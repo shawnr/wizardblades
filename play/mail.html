@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Owl post · Wizard Blades</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/wb.css">
+<link rel="stylesheet" href="../css/play.css">
+</head>
+<body>
+<main class="wrap">
+  <section class="card narrow">
+    <h2 id="title">Owl post</h2>
+    <p class="muted" id="msg">Reading the owl's leg band…</p>
+    <form id="f" class="hidden">
+      <fieldset class="couriers"><legend>How much mail</legend>
+        <label><input type="radio" name="level" value="none"> <b>Silence</b> <span>No email at all.</span></label>
+        <label><input type="radio" name="level" value="bigbad"> <b>Big Bad only</b> <span>One email a week, when the Big Bad comes.</span></label>
+        <label><input type="radio" name="level" value="gazette"> <b>Weekly gazette</b> <span>The same weekly email, plus chronicle highlights.</span></label>
+        <label><input type="radio" name="level" value="letters"> <b>Letters too</b> <span>Plus a note when a Paper Dragon lands on your tower. At most one a day.</span></label>
+      </fieldset>
+      <div class="row"><button class="primary">Save</button><span id="saved" class="ok" role="status"></span></div>
+    </form>
+    <p><a href="./">Go to the Reaches</a></p>
+  </section>
+</main>
+<script type="module">
+import { rpc } from '../js/api.js';
+const q = new URLSearchParams(location.search), token = q.get('t'), $ = id => document.getElementById(id);
+const fill = r => { for (const el of document.querySelectorAll('input[name=level]')) el.checked = el.value === r.level; $('f').classList.remove('hidden'); };
+try {
+  if (!token) throw new Error('This link is missing its owl.');
+  const r = await rpc('wb_email_token', {token, confirm:q.get('confirm') === '1'});
+  $('title').textContent = q.get('confirm') === '1' ? 'Owl confirmed' : 'Owl post';
+  $('msg').textContent = q.get('confirm') === '1' ? `Thank you. Owls will now bring news to ${r.address}. Change how much below whenever you like.` : `Mail settings for ${r.address}.`;
+  fill(r);
+} catch (e){ $('msg').textContent = e.message; }
+$('f').onsubmit = async e => { e.preventDefault(); try { const r = await rpc('wb_email_token', {token, level:e.target.level.value}); fill(r); $('saved').textContent = r.level === 'none' ? 'Done. No more owls.' : 'Saved.'; } catch (err){ $('saved').textContent = err.message; } };
+</script>
+</body>
+</html>

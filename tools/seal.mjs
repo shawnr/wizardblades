@@ -13,4 +13,5 @@ const iv = crypto.getRandomValues(new Uint8Array(12));
 const ct = new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM', iv}, key, new TextEncoder().encode(JSON.stringify(payload))));
 const blob = Buffer.concat([iv, ct]).toString('base64');
 writeFileSync(new URL('../js/sealed.js', import.meta.url), `// The committee's sealed envelope. Opened only by a correctly rebuilt card.\n// (Yes, you could try every card. The committee would prefer you didn't, but respects the hustle.)\nexport const SEALED = '${blob}';\n`);
+writeFileSync(new URL('../js/public-db.js', import.meta.url), `// Public connection details, for email links opened on a device that hasn't been through the gate.\n// Publishable keys are meant to be public. The database only answers to a Spell of Return or a card.\nexport const PUBLIC_DB = ${JSON.stringify(payload)};\n`);
 console.log('sealed', blob.length, 'chars');

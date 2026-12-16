@@ -1,5 +1,6 @@
 // Talking to the database. Connection details come out of the sealed blob
 // that only a correctly rebuilt card can open (see gate.js).
+import { PUBLIC_DB } from './public-db.js';
 const K = {cfg:'wb.cfg', env:'wb.env', spell:'wb.spell', card:'wb.card'};
 export const store = {
   get cfg(){ try { return JSON.parse(localStorage.getItem(K.cfg)); } catch { return null; } },
@@ -11,7 +12,7 @@ export const store = {
   get card(){ return localStorage.getItem(K.card); },
   set card(v){ localStorage.setItem(K.card, v); }
 };
-export function db(){ const c = store.cfg; return c && (c[store.env] || c.prod); }
+export function db(){ const c = store.cfg || PUBLIC_DB; return c[store.env] || c.prod; }
 export async function rpc(name, args = {}){
   const d = db(); if (!d) throw new Error('The door does not know you yet.');
   const h = {'Content-Type':'application/json', apikey:d.key};
