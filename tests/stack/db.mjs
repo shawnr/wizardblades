@@ -1,0 +1,43 @@
+// Test database helpers: build a fresh database from the migrations, and a
+// small client for tests that need to look behind the curtain.
+import pg from 'pg';
+import { readFileSync, readdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const root = fileURLToPath(new URL('../../', import.meta.url));
+export const ADMIN_URL = process.env.TEST_DATABASE_URL || 'postgres://postgres:postgres@localhost:5432/postgres';
+export const DB_NAME = process.env.TEST_DB_NAME || 'wbtest';
+export const dbUrl = () => { const u = new URL(ADMIN_URL); u.pathname = '/' + DB_NAME; return u.toString(); };
+
+// drop and recreate the test database, then apply bootstrap + every migration in order
+export async function rebuild(){
+  const admin = new pg.Client({connectionString: ADMIN_URL});
+  await admin.connect();
+  await admin.query(`select pg_terminate_backend(pid) from pg_stat_activity where datname = $1 and pid <> pg_backend_pid()`, [DB_NAME]);
+  await admin.query(`drop database if exists ${DB_NAME}`);
+  await admin.query(`create database ${DB_NAME}`);
+  await admin.end();
+  const c = new pg.Client({connectionString: dbUrl()});
+  await c.connect();
+  await c.query(readFileSync(root + 'tests/stack/bootstrap.sql', 'utf8'));
+  const dir = root + 'supabase/migrations/';
+  for (const f of readdirSync(dir).filter(f => f.endsWith('.sql')).sort()){
+    try { await c.query(readFileSync(dir + f, 'utf8')); }
+    catch (e){ throw new Error(`migration ${f} failed: ${e.message}`); }
+  }
+  // accept the test card, never the real one
+  const { TEST_CARD } = await import('./testcard.mjs');
+  await c.query(`update wb.config set value = to_jsonb(wb.sha('join:' || $1::text)) where key = 'card_hash'`, [TEST_CARD]);
+  await c.end();
+}
+
+let client;
+// one shared connection per test worker
+export async function sql(text, params = []){
+  if (!client){ client = new pg.Client({connectionString: dbUrl()}); await client.connect(); }
+  return (await client.query(text, params)).rows;
+}
+export async function closeSql(){ if (client){ await client.end(); client = null; } }
+
+// rate limits are per hour; tests make lots of wizards, so clear them when needed
+export const resetLimits = () => sql('delete from wb.actions');

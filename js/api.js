@@ -20,8 +20,11 @@ export const store = {
   get card(){ return localStorage.getItem(K.card); },
   set card(v){ localStorage.setItem(K.card, v); }
 };
+// ?db=local talks to the test stack on the same origin (tests/stack/up.mjs); only on localhost
+const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 // a config saved before the real keys existed says PENDING; ignore it
-export function db(){ const saved = store.cfg; const c = saved && !JSON.stringify(saved).includes('PENDING') ? saved : PUBLIC_DB; return c[store.env] || c.prod; }
+export function db(){ if (store.env === 'local' && LOCAL) return {url:location.origin, key:'local'};
+  const saved = store.cfg; const c = saved && !JSON.stringify(saved).includes('PENDING') ? saved : PUBLIC_DB; return c[store.env] || c.prod; }
 export async function rpc(name, args = {}){
   const d = db(); if (!d) throw new Error('The door does not know you yet.');
   const h = {'Content-Type':'application/json', apikey:d.key};
@@ -31,6 +34,8 @@ export async function rpc(name, args = {}){
   catch { throw new Error('The owls could not reach the Reaches. Check your connection and try again.'); }
   const body = await r.json().catch(() => null);
   if (!r.ok) throw new Error((body && body.message) || 'Something went sideways in the Reaches.');
+  // a refused spell comes back as {error} so the database can remember the wrong guess
+  if (body && typeof body === 'object' && !Array.isArray(body) && Object.keys(body).length === 1 && body.error) throw new Error(body.error);
   return body;
 }
 // SHA-256 as bytes

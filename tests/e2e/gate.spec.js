@@ -1,0 +1,73 @@
+// The card gate on the home page.
+import { test, expect } from '@playwright/test';
+import { testSealedJs } from '../stack/testcard.mjs';
+
+test.beforeEach(async ({page}) => {
+  // seal the envelope with the test card, so the real card never appears in tests
+  const body = await testSealedJs();
+  await page.route('**/js/sealed.js', r => r.fulfill({contentType: 'text/javascript', body}));
+  await page.goto('/?db=local');
+});
+
+// pick a piece from a drawer, then tap the slab to place it
+async function tap(page, drawer, id, side, fx, fy){
+  await page.locator('#drawers button', {hasText: new RegExp(`^${drawer}$`)}).click();
+  await page.locator(`.piece[data-id="${id}"]`).click();
+  const slab = page.locator('#slab' + side), box = await slab.boundingBox();
+  await slab.click({position: {x: box.width * fx, y: box.height * fy}});   // scrolls it into view on a phone
+}
+async function buildTestCard(page, inscription = 'Test  Card'){
+  await tap(page, 'Character', 'cat', 'A', .25, .5);
+  await tap(page, 'Inscription', 'text', 'A', .62, .5);
+  await page.locator('.inscr input').fill(inscription);
+  await tap(page, 'Effects', 'glow', 'A', .1, .15);
+  await tap(page, 'Effects', 'glow', 'A', .9, .85);
+  await tap(page, 'Item', 'teacup', 'B', .25, .5);
+  await tap(page, 'Weapon', 'ladle', 'B', .75, .5);
+  await tap(page, 'Effects', 'sparkle', 'B', .1, .15);
+  await tap(page, 'Effects', 'sparkle', 'B', .9, .85);
+}
+
+test('an incomplete card is turned away with the checklist', async ({page}) => {
+  await tap(page, 'Character', 'cat', 'A', .25, .5);
+  await page.locator('#file').click();
+  await expect(page.locator('#err')).toContainText('incomplete');
+  await expect(page.locator('#check li.done')).toHaveCount(1);
+});
+
+test('a complete but wrong card gets a polite letter', async ({page}) => {
+  await buildTestCard(page, 'not the words');
+  await expect(page.locator('#check li.done')).toHaveCount(5);
+  await page.locator('#file').click();
+  await expect(page.locator('#letter')).toContainText('Committee');
+  await expect(page.locator('#letter')).not.toHaveClass(/ok/);
+  expect(await page.evaluate(() => localStorage.getItem('wb.card'))).toBeNull();
+});
+
+test('the right card opens the way to the Reaches', async ({page}) => {
+  await buildTestCard(page);
+  await page.locator('#file').click();
+  await expect(page.locator('#letter')).toContainText('The committee is satisfied');
+  await page.waitForURL(/\/play\/\?db=local$/);
+  await expect(page.locator('#s-welcome')).toBeVisible();
+});
+
+test('pieces can be dragged on and off a slab', async ({page, isMobile}) => {
+  test.skip(isMobile, 'drag with a mouse; phones use tap-to-place');
+  await page.locator('#drawers button', {hasText: /^Character$/}).click();
+  const from = await page.locator('.piece[data-id="frog"]').boundingBox();
+  const slab = await page.locator('#slabB').boundingBox();
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 40, from.y - 40, {steps: 5});
+  await page.mouse.move(slab.x + slab.width / 2, slab.y + slab.height / 3, {steps: 10});
+  await page.mouse.up();
+  await expect(page.locator('#slabB .placed')).toHaveCount(1);
+  const placed = await page.locator('#slabB .placed').boundingBox();
+  await page.mouse.move(placed.x + placed.width / 2, placed.y + placed.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(placed.x + 30, placed.y + 30, {steps: 5});
+  await page.mouse.move(placed.x, placed.y + 700, {steps: 10});
+  await page.mouse.up();
+  await expect(page.locator('#slabB .placed')).toHaveCount(0);
+});

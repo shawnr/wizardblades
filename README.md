@@ -16,7 +16,32 @@ Website for Wizard Blades Secret Society of Magickal Nerds.
 python3 -m http.server 8000
 ```
 
-Then open http://localhost:8000/?db=staging to use the staging database.
+Then open http://localhost:8000/. Off wizardblades.com the site uses the staging database (`?db=prod` for prod).
+
+## Tests
+
+Every pull request runs the whole suite in GitHub Actions (`.github/workflows/tests.yml`),
+and `main` only accepts merges when it passes.
+
+- `tests/api/`: every database function, called through the API like the site does
+  (joining, plots, the Notice Board and word screen, email and lost spells, rate limits, security).
+- `tests/e2e/`: Playwright in a real browser, on a desktop and a phone screen
+  (card gate, wizard maker, placing a tower, the board, settings, email links, layout).
+- `tests/stack/up.mjs` builds a fresh database from `supabase/migrations`, runs PostgREST
+  (what Supabase uses) and serves the site, all on http://localhost:4173/?db=local.
+
+Run them on a Mac:
+
+```
+brew install postgresql@16 && brew services start postgresql@16
+npm install && npx playwright install chromium
+TEST_DATABASE_URL=postgres://$USER@localhost:5432/postgres POSTGREST_BIN=$(brew --prefix)/bin/postgrest npm test
+```
+
+(`brew install postgrest` for the last line; on Linux the stack downloads PostgREST itself.)
+`npm run stack` starts the same stack by hand, for poking at the game with a fresh database.
+
+The tests use their own made-up card (`tests/stack/testcard.mjs`), never the real one.
 
 ## Handy SQL (Supabase SQL editor)
 

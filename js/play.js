@@ -223,7 +223,7 @@ function renderBoard(){
   const sel = $('to-in'), cur = sel.value; sel.innerHTML = '';
   for (const t of world.towers.filter(t => !t.you).sort((a, b) => a.name.localeCompare(b.name))){ const o = document.createElement('option'); o.value = t.id; o.textContent = t.name; sel.appendChild(o); }
   sel.value = cur;
-  if (world.pending) $('e-post').textContent = `${world.pending} of your notices ${world.pending > 1 ? 'are' : 'is'} still on the way by snail.`;
+  if (world.pending && !$('e-post').textContent) $('e-post').textContent = `${world.pending} of your notices ${world.pending > 1 ? 'are' : 'is'} still on the way by snail.`;
   const cl = $('chron'); cl.innerHTML = '';
   for (const e of world.chronicle){ const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = day(e.at); li.append(b, document.createTextNode(e.text)); cl.appendChild(li); }
   localStorage.setItem('wb.seenLetters', String(world.letters.length)); badge();
