@@ -4,7 +4,9 @@
 //   PROD_URL=... PROD_KEY=... STAGING_URL=... STAGING_KEY=... node tools/seal.mjs
 import { webcrypto as crypto } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
-const CARD = 'A[fx:glow,fx:glow,item:hourglass@R,text:the wizard blades@L]B[char:wizard@R,fx:glow,fx:glow,weapon:blades@L]';
+//   WB_CARD='A[...]B[...]' is the card string the gate builds (ask Shawn; never commit it)
+const CARD = process.env.WB_CARD;
+if (!CARD) { console.error('Set WB_CARD to the card string. It is kept out of the repo on purpose.'); process.exit(1); }
 const e = process.env;
 const payload = {prod:{url:e.PROD_URL, key:e.PROD_KEY}, staging:{url:e.STAGING_URL, key:e.STAGING_KEY}};
 const kraw = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(CARD)));

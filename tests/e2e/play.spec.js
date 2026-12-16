@@ -1,0 +1,95 @@
+// The game pages: make a wizard, claim a plot, come back later.
+import { test, expect } from '@playwright/test';
+import { asMember, asWizard, clickWorld, nav, visible, sql, resetLimits, makeWizard, call } from './util.js';
+
+test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.towers'); });
+
+test('make a wizard, keep the spell, and raise scaffolding', async ({page}) => {
+  await asMember(page);
+  await page.goto('/play/?db=local');
+  await visible(page, 'welcome');
+  await page.locator('#go-make').click();
+  await visible(page, 'maker');
+  await page.locator('#g-hat button', {hasText: 'wide'}).click();
+  await page.locator('#g-school button[aria-label="Weather"]').click();
+  await expect(page.locator('#school-blurb')).toContainText('Weather');
+  await page.locator('#name-in').fill('Gwendolyn the Moderately Damp');
+  await page.locator('#f-make button.primary').click();
+
+  await visible(page, 'spell');
+  const spell = (await page.locator('#spell-out').textContent()).trim();
+  expect(spell.split(' ')).toHaveLength(4);
+  await expect(page.locator('#go-place')).toBeDisabled();       // must promise to write it down
+  await page.locator('#wrote').check();
+  await page.locator('#go-place').click();
+
+  await visible(page, 'map');
+  await clickWorld(page, 60, 60);                                // the sea
+  await expect(page.locator('#e-place')).toContainText('sea');
+  await expect(page.locator('#place-btn')).toBeHidden();
+  await clickWorld(page, 720, 520);
+  await expect(page.locator('#place-btn')).toBeVisible();
+  await page.locator('#place-btn').click();
+
+  await visible(page, 'plot');
+  await expect(page.locator('#plot-chron')).toContainText('The Chronicle');
+  await expect(page.locator('#chipL')).toContainText('Gwendolyn');
+  await expect(page.locator('#chipR')).toContainText(/Towers rise in|towers are rising/);
+  const [row] = await sql(`select w.look, t.x, t.y from wb.wizards w join wb.towers t on t.wizard_id = w.id where w.name = 'Gwendolyn the Moderately Damp'`);
+  expect(row.look).toMatchObject({hat: 'wide', school: 'weather'});
+  expect(Math.abs(row.x - 720)).toBeLessThan(5);
+  expect(Math.abs(row.y - 520)).toBeLessThan(5);
+
+  // reload: the device remembers the wizard
+  await page.reload();
+  await visible(page, 'plot');
+});
+
+test('a neighbour\'s garden cannot be built on', async ({page, request}) => {
+  const n = await makeWizard(request, 'Neighbour');
+  await call(request, 'wb_place', {spell: n.spell, x: 800, y: 470});
+  const w = await makeWizard(request, 'Newcomer');
+  await asWizard(page, w.spell);
+  await page.goto('/play/?db=local');
+  await visible(page, 'map');
+  await clickWorld(page, 830, 480);
+  await expect(page.locator('#e-place')).toContainText('Too close');
+  await expect(page.locator('#place-btn')).toBeHidden();
+});
+
+test('a returning wizard comes back with the spell', async ({page, request}) => {
+  const w = await makeWizard(request, 'Returning Rowan');
+  await call(request, 'wb_place', {spell: w.spell, x: 640, y: 450});
+  await asMember(page);
+  await page.goto('/play/?db=local');
+  await page.locator('#spell-in').fill('these words are wrong');
+  await page.locator('#f-return button').click();
+  await expect(page.locator('#e-return')).toContainText('opens no door');
+  await page.locator('#spell-in').fill(w.spell.toUpperCase());
+  await page.locator('#f-return button').click();
+  await visible(page, 'plot');
+  await expect(page.locator('#chipL')).toContainText('Returning Rowan');
+  await nav(page, 'map');
+  await expect(page.locator('#map-note')).toContainText('1 towers');
+});
+
+test('a lost spell is replaced from the email link', async ({page, request}, info) => {
+  const email = `fern-${info.project.name}@example.com`;
+  const w = await makeWizard(request, 'Forgetful Fern');
+  await call(request, 'wb_email_set', {spell: w.spell, email: email, level: 'bigbad'});
+  const [{token}] = await sql('select token from wb.emails where wizard_id = $1', [w.id]);
+  await call(request, 'wb_email_token', {token, confirm: true});
+  await asMember(page);
+  await page.goto('/play/?db=local');
+  await page.getByText('Lost your spell?').click();
+  await page.locator('#lost-in').fill(email);
+  await page.locator('#f-lost button').click();
+  await expect(page.locator('#e-lost')).toContainText('an owl is on its way');
+  const [mail] = await sql(`select body from wb.outbox where to_email = $1 and kind = 'lost'`, [email]);
+  const rekey = mail.body.match(/rekey=([0-9a-f]+)/)[1];
+  await page.goto(`/play/?db=local&rekey=${rekey}`);
+  await visible(page, 'spell');
+  const spell = (await page.locator('#spell-out').textContent()).trim();
+  expect(spell).not.toBe(w.spell);
+  expect(page.url()).not.toContain('rekey');                     // the one-time link is cleared from the address bar
+});
