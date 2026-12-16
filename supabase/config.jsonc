@@ -465,6 +465,14 @@
     // },
   },
 
+  // Edge Functions the GitHub integration deploys (dir supabase/functions/<slug>)
+  "functions": {
+    "send-mail": {
+      // only sends mail that is already queued, so anyone may poke it
+      "verify_jwt": false
+    }
+  },
+
   "analytics": {
     "enabled": true,
     "port": 54327,
