@@ -1,0 +1,33 @@
+// Talking to the database. Connection details come out of the sealed blob
+// that only a correctly rebuilt card can open (see gate.js).
+const K = {cfg:'wb.cfg', env:'wb.env', spell:'wb.spell', card:'wb.card'};
+export const store = {
+  get cfg(){ try { return JSON.parse(localStorage.getItem(K.cfg)); } catch { return null; } },
+  set cfg(v){ localStorage.setItem(K.cfg, JSON.stringify(v)); },
+  get env(){ return new URLSearchParams(location.search).get('db') || localStorage.getItem(K.env) || 'prod'; },
+  set env(v){ localStorage.setItem(K.env, v); },
+  get spell(){ return localStorage.getItem(K.spell); },
+  set spell(v){ v ? localStorage.setItem(K.spell, v) : localStorage.removeItem(K.spell); },
+  get card(){ return localStorage.getItem(K.card); },
+  set card(v){ localStorage.setItem(K.card, v); }
+};
+export function db(){ const c = store.cfg; return c && (c[store.env] || c.prod); }
+export async function rpc(name, args = {}){
+  const d = db(); if (!d) throw new Error('The door does not know you yet.');
+  const h = {'Content-Type':'application/json', apikey:d.key};
+  if (d.key.startsWith('ey')) h.Authorization = 'Bearer ' + d.key;
+  let r;
+  try { r = await fetch(`${d.url}/rest/v1/rpc/${name}`, {method:'POST', headers:h, body:JSON.stringify(args)}); }
+  catch { throw new Error('The owls could not reach the Reaches. Check your connection and try again.'); }
+  const body = await r.json().catch(() => null);
+  if (!r.ok) throw new Error((body && body.message) || 'Something went sideways in the Reaches.');
+  return body;
+}
+// SHA-256 as bytes
+export async function sha(text){ return new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))); }
+export async function unseal(blob, card){
+  const raw = Uint8Array.from(atob(blob), ch => ch.charCodeAt(0));
+  const key = await crypto.subtle.importKey('raw', await sha(card), 'AES-GCM', false, ['decrypt']);
+  const pt = await crypto.subtle.decrypt({name:'AES-GCM', iv:raw.slice(0, 12)}, key, raw.slice(12));
+  return JSON.parse(new TextDecoder().decode(pt));
+}

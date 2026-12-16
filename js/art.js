@@ -386,3 +386,38 @@ export function stage(canvas, frame, draw, opts = {}){
   const toWorld = e => { const r = frame.getBoundingClientRect(); return {x:(e.clientX - r.left)/r.width*VW, y:(e.clientY - r.top)/r.height*VH}; };
   return {toWorld, stop(){ on = false; }};
 }
+
+// ---------- the world map: the Muddled Reaches ----------
+// Fixed layout (seeded), shared by every player. The server checks the same
+// island ellipse and mountain box when a plot is claimed.
+const MR = rng(21);
+export const island = [];
+for (let i = 0; i < 64; i++){ const a = i/64*Math.PI*2; const r = 1 + .1*Math.sin(a*3 + 1) + .07*Math.sin(a*5 + 2) + .04*Math.sin(a*9); island.push([800 + 640*r*Math.cos(a), 470 + 350*r*Math.sin(a)]); }
+const mtns = Array.from({length:14}, (_, i) => ({x:540 + i*44 + MR()*20, y:170 + Math.abs(i - 7)*10 + MR()*20, h:70 + MR()*60}));
+const trees = []; for (let i = 0; i < 220; i++){ const x = 220 + MR()*1160, y = 160 + MR()*640; const dx = (x - 800)/620, dy = (y - 470)/340; if (dx*dx + dy*dy > .8) continue; if (y < 260 && x > 500 && x < 1160) continue; trees.push({x, y, r:8 + MR()*8}); }
+export function plotOk(x, y){ const dx = (x - 800)/620, dy = (y - 470)/340; return dx*dx + dy*dy <= .82 && !(y < 260 && x > 500 && x < 1160); }
+export function mapBase(t, towers = []){
+  c.fillStyle = lin(0, 0, 0, VH, ['#0c1a3a', '#0a1430']); c.fillRect(0, 0, VW, VH);
+  c.strokeStyle = 'rgba(140,190,255,.12)'; c.lineWidth = 2;
+  for (let i = 0; i < 40; i++){ const R = rng(i + 3); const x = (R()*VW + t*8) % (VW + 100) - 50, y = R()*VH; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 15, y - 6, x + 30, y); c.stroke(); }
+  const shape = (sc, col) => { c.fillStyle = col; c.beginPath(); island.forEach(([x, y], i) => { const X = 800 + (x - 800)*sc, Y = 470 + (y - 470)*sc; i ? c.lineTo(X, Y) : c.moveTo(X, Y); }); c.closePath(); c.fill(); };
+  shape(1.06, 'rgba(120,200,230,.18)'); shape(1.02, '#d9b98a'); shape(1.0, '#2f5a4a'); shape(.86, '#3b6e52'); shape(.6, '#4a8058');
+  c.strokeStyle = '#2a6aa8'; c.lineWidth = 12; c.lineCap = 'round'; c.beginPath(); c.moveTo(820, 230); c.bezierCurveTo(760, 380, 900, 460, 820, 560); c.bezierCurveTo(760, 640, 700, 700, 640, 840); c.stroke();
+  c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = 'rgba(150,210,255,.25)'; c.lineWidth = 4; c.setLineDash([20, 30]); c.lineDashOffset = reduce ? 0 : -t*30; c.stroke(); c.restore(); c.setLineDash([]);
+  for (const m of mtns){ c.fillStyle = '#5a4a8a'; c.beginPath(); c.moveTo(m.x - 40, m.y); c.lineTo(m.x, m.y - m.h); c.lineTo(m.x + 40, m.y); c.fill(); c.fillStyle = '#3a2f66'; c.beginPath(); c.moveTo(m.x, m.y - m.h); c.lineTo(m.x + 40, m.y); c.lineTo(m.x + 6, m.y); c.fill(); c.fillStyle = '#efe6ff'; c.beginPath(); c.moveTo(m.x - 12, m.y - m.h*.7); c.lineTo(m.x, m.y - m.h); c.lineTo(m.x + 12, m.y - m.h*.7); c.fill(); }
+  for (const tr of trees){ if (towers.some(p => Math.hypot(p.x - tr.x, p.y - tr.y) < 50)) continue; c.fillStyle = '#1f4434'; c.beginPath(); c.arc(tr.x + 3, tr.y + 3, tr.r, 0, 7); c.fill(); c.fillStyle = '#2f6a46'; c.beginPath(); c.arc(tr.x, tr.y, tr.r, 0, 7); c.fill(); c.fillStyle = 'rgba(170,240,150,.25)'; c.beginPath(); c.arc(tr.x - tr.r*.3, tr.y - tr.r*.3, tr.r*.4, 0, 7); c.fill(); }
+}
+// a dusk backdrop for the plot view and the gate
+export function dusk(t){
+  sky(t); shafts(t);
+  ridge(560, 90, .004, 1, '#3a2560', t, 0); haze(560, 120, 'rgba(190,90,140,', .35, t);
+  ridge(620, 60, .006, 2, '#2a1c4c', t, 0); haze(630, 90, 'rgba(120,70,150,', .3, t);
+  ridge(700, 40, .009, 3, '#1c1438', t, 0);
+  c.fillStyle = lin(0, 700, 0, VH, ['#1a1334', '#0e0a22']); c.fillRect(0, 700, VW, VH);
+}
+const flies = Array.from({length:36}, (_, i) => ({x:Math.random()*VW, y:620 + Math.random()*260, p:Math.random()*6, s:.3 + Math.random()*.5}));
+export function fireflies(t){
+  c.save(); c.globalCompositeOperation = 'lighter';
+  for (const f of flies){ const x = f.x + Math.sin(t*f.s + f.p)*30, y = f.y + Math.cos(t*f.s*1.3 + f.p)*16, b = Math.max(0, Math.sin(t*2*f.s + f.p*3)); glow(x, y, 14, '#d8ff8a', .7*b); }
+  c.restore();
+}

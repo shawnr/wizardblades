@@ -1,0 +1,16 @@
+// Seals the database connection details with the card, so only someone who
+// rebuilds the card can read them. The keys here are the public (publishable)
+// keys, which are safe in a web page; sealing just keeps bots out.
+//   PROD_URL=... PROD_KEY=... STAGING_URL=... STAGING_KEY=... node tools/seal.mjs
+import { webcrypto as crypto } from 'node:crypto';
+import { writeFileSync } from 'node:fs';
+const CARD = 'A[fx:glow,fx:glow,item:hourglass@R,text:the wizard blades@L]B[char:wizard@R,fx:glow,fx:glow,weapon:blades@L]';
+const e = process.env;
+const payload = {prod:{url:e.PROD_URL, key:e.PROD_KEY}, staging:{url:e.STAGING_URL, key:e.STAGING_KEY}};
+const kraw = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(CARD)));
+const key = await crypto.subtle.importKey('raw', kraw, 'AES-GCM', false, ['encrypt']);
+const iv = crypto.getRandomValues(new Uint8Array(12));
+const ct = new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM', iv}, key, new TextEncoder().encode(JSON.stringify(payload))));
+const blob = Buffer.concat([iv, ct]).toString('base64');
+writeFileSync(new URL('../js/sealed.js', import.meta.url), `// The committee's sealed envelope. Opened only by a correctly rebuilt card.\n// (Yes, you could try every card. The committee would prefer you didn't, but respects the hustle.)\nexport const SEALED = '${blob}';\n`);
+console.log('sealed', blob.length, 'chars');

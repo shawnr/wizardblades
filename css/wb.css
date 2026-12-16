@@ -1,0 +1,30 @@
+:root{color-scheme:dark;--bg:#0b0920;--ink:#efe8ff;--soft:#b9aee0;--gold:#ffd36e;--panel:#17123a;--panel2:#221a52;--line:#4a3d96;--bad:#ff9a8a}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg)}
+body{background:transparent}
+html,body{margin:0;color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Cinzel,serif;line-height:1.1;margin:0}
+a{color:var(--gold)}
+button,input,select,textarea{font:inherit;font-size:16px;color:var(--ink)}
+button{min-height:44px;padding:0 18px;border-radius:22px;cursor:pointer;background:var(--panel2);border:1px solid var(--line)}
+button:hover{border-color:var(--gold)}
+button.primary{background:var(--gold);color:#241a10;border-color:var(--gold);font-weight:700}
+button[aria-pressed=true]{background:var(--gold);color:#241a10;border-color:var(--gold)}
+button:disabled{opacity:.5;cursor:default}
+input,textarea,select{background:#0f0b2a;border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+textarea{resize:vertical;min-height:110px}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+label{display:block;color:var(--soft);font-weight:600;margin:10px 0 4px}
+.hidden{display:none!important}
+.wrap{width:min(100%,1280px);margin:0 auto;padding:0 max(16px,2vw)}
+.card{background:rgba(23,18,58,.88);border:1px solid #2f2668;border-radius:14px;padding:18px}
+.muted{color:var(--soft)}
+.err{color:var(--bad);min-height:1.5em}
+.row{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+.bg{position:fixed;inset:0;z-index:-1}
+.bg canvas,.frame canvas{position:absolute;inset:0;width:100%;height:100%}
+.frame{position:relative;width:min(100%,1280px);margin:0 auto;aspect-ratio:16/9;overflow:hidden;background:#000;touch-action:manipulation}
+@media(min-width:1300px){.frame{border-radius:14px 14px 0 0}}
+.chip{position:absolute;padding:.4em .9em;border-radius:2em;background:rgba(14,10,40,.6);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.12);font-size:clamp(11px,1.4vw,16px)}
+.chip i{font-style:normal;color:var(--gold);font-weight:700}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
