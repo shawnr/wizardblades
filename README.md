@@ -59,5 +59,5 @@ update wb.config set value = '"2027-01-01T08:00:00Z"' where key = 'launch_at';
 Game emails go into `wb.outbox`. The `send-mail` Edge Function (supabase/functions/send-mail)
 takes up to 20 at a time and sends them through Resend, staying under the free 100/day cap.
 `.github/workflows/owls.yml` calls it on both projects every 15 minutes, which also keeps the
-free projects awake. Until `RESEND_API_KEY` is set in the project's Edge Function secrets, mail
+free projects awake. Until `resend_api_key` is set in the project's Edge Function secrets, mail
 just waits in the queue. Failed sends retry up to 5 times; see `select * from wb.outbox where sent_at is null`.

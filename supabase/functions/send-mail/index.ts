@@ -4,14 +4,16 @@
 // that is already queued, so JWT verification is off (see supabase/config.jsonc).
 //
 // Secrets (Supabase dashboard > Edge Functions > Secrets):
-//   RESEND_API_KEY  required to send; without it the queue just waits
-//   MAIL_FROM       optional, default "Wizard Blades Owl Post <owls@wizardblades.com>"
+//   resend_api_key  required to send; without it the queue just waits
+//   mail_from       optional, default "Wizard Blades Owl Post <owls@wizardblades.com>"
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase.
 
 const URL_ = Deno.env.get("SUPABASE_URL")!;
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const RESEND = Deno.env.get("RESEND_API_KEY");
-const FROM = Deno.env.get("MAIL_FROM") ?? "Wizard Blades Owl Post <owls@wizardblades.com>";
+// the dashboard only allows lowercase secret names, so read either spelling
+const env = (name: string) => Deno.env.get(name.toLowerCase()) ?? Deno.env.get(name);
+const RESEND = env("RESEND_API_KEY");
+const FROM = env("MAIL_FROM") ?? "Wizard Blades Owl Post <owls@wizardblades.com>";
 
 type Mail = { id: number; to_email: string; subject: string; body: string; kind: string };
 
@@ -48,7 +50,7 @@ Deno.serve(async () => {
   const json = (o: unknown, status = 200) =>
     new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json" } });
   try {
-    if (!RESEND) return json({ ok: true, note: "no RESEND_API_KEY yet; mail waits", ...(await rpc<Record<string, number>>("wb_outbox_stats")) });
+    if (!RESEND) return json({ ok: true, note: "no resend_api_key yet; mail waits", ...(await rpc<Record<string, number>>("wb_outbox_stats")) });
     const batch = await rpc<Mail[]>("wb_outbox_take", { n: 20 });
     let sent = 0, failed = 0;
     for (const m of batch) {
