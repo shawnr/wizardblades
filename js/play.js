@@ -176,7 +176,7 @@ $('f-return').onsubmit = async e => {
 };
 $('f-lost').onsubmit = async e => {
   e.preventDefault();
-  try { await rpc('wb_lost_spell', {email:$('lost-in').value}); $('e-lost').textContent = 'If that address belongs to a confirmed wizard, an owl is on its way. Check your inbox (and the spam folder, where owls sometimes nap).'; }
+  try { await rpc('wb_lost_spell', {email:$('lost-in').value}); $('e-lost').textContent = 'If that address belongs to a confirmed wizard, a crow is on its way. Check your inbox (and the spam folder, where crows sometimes nap).'; }
   catch (err){ $('e-lost').textContent = err.message; }
 };
 
@@ -254,7 +254,7 @@ function renderSettings(){
 }
 $('f-mail').onsubmit = async ev => {
   ev.preventDefault(); const level = ev.target.level.value;
-  try { const r = await rpc('wb_email_set', {spell:store.spell, email:$('mail-in').value, level}); me.email = r; $('e-mail').textContent = r.confirmed ? 'Saved.' : 'Saved. An owl is bringing a confirmation link to your inbox.'; }
+  try { const r = await rpc('wb_email_set', {spell:store.spell, email:$('mail-in').value, level}); me.email = r; $('e-mail').textContent = r.confirmed ? 'Saved.' : 'Saved. A crow is bringing a confirmation link to your inbox.'; }
   catch (err){ $('e-mail').textContent = err.message; }
 };
 $('gnome').onchange = async () => { try { const r = await rpc('wb_prefs', {spell:store.spell, no_pranks:$('gnome').checked}); me.no_pranks = r.no_pranks; } catch { $('gnome').checked = !$('gnome').checked; } };

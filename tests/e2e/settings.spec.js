@@ -39,12 +39,12 @@ test('the confirmation link and mail levels page', async ({page, request}) => {
   const [{token}] = await sql('select token from wb.emails where wizard_id = $1', [w.id]);
   await asMember(page);
   await page.goto(`/play/mail.html?db=local&t=${token}&confirm=1`);
-  await expect(page.locator('#title')).toHaveText('Owl confirmed');
+  await expect(page.locator('#title')).toHaveText('Crow confirmed');
   await expect(page.locator('#msg')).toContainText('linky@example.com');
   await expect(page.locator('input[value=bigbad]')).toBeChecked();
   await page.locator('input[value=none]').check();
   await page.locator('#f button.primary').click();
-  await expect(page.locator('#saved')).toHaveText('Done. No more owls.');
+  await expect(page.locator('#saved')).toHaveText('Done. No more crows.');
   const [e] = await sql('select level, confirmed from wb.emails where wizard_id = $1', [w.id]);
   expect(e).toEqual({level: 'none', confirmed: true});
 });
@@ -52,7 +52,7 @@ test('the confirmation link and mail levels page', async ({page, request}) => {
 test('a broken email link says so', async ({page}) => {
   await asMember(page);
   await page.goto('/play/mail.html?db=local&t=nonsense');
-  await expect(page.locator('#msg')).toContainText('owl has flown');
+  await expect(page.locator('#msg')).toContainText('crow has flown');
   await page.goto('/play/mail.html?db=local');
-  await expect(page.locator('#msg')).toContainText('missing its owl');
+  await expect(page.locator('#msg')).toContainText('missing its crow');
 });

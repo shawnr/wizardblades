@@ -1,11 +1,11 @@
 // send-mail: drains the wb.outbox queue through Resend.
-// Called every 15 minutes by .github/workflows/owls.yml (which also keeps the
+// Called every 15 minutes by .github/workflows/crows.yml (which also keeps the
 // free Supabase project awake). Anyone may call it: all it does is send mail
 // that is already queued, so JWT verification is off (see supabase/config.jsonc).
 //
 // Secrets (Supabase dashboard > Edge Functions > Secrets):
 //   resend_api_key  required to send; without it the queue just waits
-//   mail_from       optional, default "Wizard Blades Owl Post <owls@wizardblades.com>"
+//   mail_from       optional, default "Wizard Blades Crow Post <crows@wizardblades.com>"
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase.
 
 const URL_ = Deno.env.get("SUPABASE_URL")!;
@@ -13,7 +13,7 @@ const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 // the dashboard only allows lowercase secret names, so read either spelling
 const env = (name: string) => Deno.env.get(name.toLowerCase()) ?? Deno.env.get(name);
 const RESEND = env("RESEND_API_KEY");
-const FROM = env("MAIL_FROM") ?? "Wizard Blades Owl Post <owls@wizardblades.com>";
+const FROM = env("MAIL_FROM") ?? "Wizard Blades Crow Post <crows@wizardblades.com>";
 
 type Mail = { id: number; to_email: string; subject: string; body: string; kind: string };
 
