@@ -7,8 +7,16 @@ export const store = {
   set cfg(v){ localStorage.setItem(K.cfg, JSON.stringify(v)); },
   get env(){ return new URLSearchParams(location.search).get('db') || localStorage.getItem(K.env) || (/(^|\.)wizardblades\.com$/.test(location.hostname) ? 'prod' : 'staging'); },
   set env(v){ localStorage.setItem(K.env, v); },
-  get spell(){ return localStorage.getItem(K.spell); },
-  set spell(v){ v ? localStorage.setItem(K.spell, v) : localStorage.removeItem(K.spell); },
+  // each database keeps its own spell, so ?db=staging on the live site can't mix them up
+  get spellKey(){ return this.env === 'prod' ? K.spell : K.spell + '.' + this.env; },
+  get spell(){
+    const k = this.spellKey, v = localStorage.getItem(k);
+    if (v || k === K.spell || location.hostname.endsWith('wizardblades.com')) return v;
+    // local testing before spells were split: move the old one over
+    const old = localStorage.getItem(K.spell); if (old) { localStorage.setItem(k, old); localStorage.removeItem(K.spell); }
+    return old;
+  },
+  set spell(v){ v ? localStorage.setItem(this.spellKey, v) : localStorage.removeItem(this.spellKey); },
   get card(){ return localStorage.getItem(K.card); },
   set card(v){ localStorage.setItem(K.card, v); }
 };
