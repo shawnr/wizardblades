@@ -5,14 +5,15 @@ const K = {cfg:'wb.cfg', env:'wb.env', spell:'wb.spell', card:'wb.card'};
 export const store = {
   get cfg(){ try { return JSON.parse(localStorage.getItem(K.cfg)); } catch { return null; } },
   set cfg(v){ localStorage.setItem(K.cfg, JSON.stringify(v)); },
-  get env(){ return new URLSearchParams(location.search).get('db') || localStorage.getItem(K.env) || 'prod'; },
+  get env(){ return new URLSearchParams(location.search).get('db') || localStorage.getItem(K.env) || (/(^|\.)wizardblades\.com$/.test(location.hostname) ? 'prod' : 'staging'); },
   set env(v){ localStorage.setItem(K.env, v); },
   get spell(){ return localStorage.getItem(K.spell); },
   set spell(v){ v ? localStorage.setItem(K.spell, v) : localStorage.removeItem(K.spell); },
   get card(){ return localStorage.getItem(K.card); },
   set card(v){ localStorage.setItem(K.card, v); }
 };
-export function db(){ const c = store.cfg || PUBLIC_DB; return c[store.env] || c.prod; }
+// a config saved before the real keys existed says PENDING; ignore it
+export function db(){ const saved = store.cfg; const c = saved && !JSON.stringify(saved).includes('PENDING') ? saved : PUBLIC_DB; return c[store.env] || c.prod; }
 export async function rpc(name, args = {}){
   const d = db(); if (!d) throw new Error('The door does not know you yet.');
   const h = {'Content-Type':'application/json', apikey:d.key};

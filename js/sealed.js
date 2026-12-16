@@ -1,3 +1,3 @@
 // The committee's sealed envelope. Opened only by a correctly rebuilt card.
 // (Yes, you could try every card. The committee would prefer you didn't, but respects the hustle.)
-export const SEALED = 'FugkdJLHnRawclKiM2lbR5KFNpEG15zriquluEKkwivvgJKplSxxxdQgl05d8JrBiXVjzOIWrj0+3aRdR43SqGd2Th4K7+iXULmhlMCDkWLXcOEjUqH7FY5PeQa5+PT9mur7TwvNEHXuuXEJcXLQAAVlfJEcDOU+rGpsmLe6WB+/I5mBtO0T7C4asdZuYF27iLvihDfnQ6yqT9jvVaJbSN6tHBGyfnupXhjiizmHGJBf5h3X';
+export const SEALED = 'h1w2XLgHDXfiT1UXAqiv2ryans9B9ObAGMJf89IQCAgFTlSSKaPvhWV9bbBdWtmC0v6ZQf76dNVnwirXCEF5CbcuuWNSuvHJNepHtVShsnlgovZ1vRMmPQmquBSQU//XhnhyBUGTpIObYQkoor4NNpaOQQO8tp+3zvoDgudbxfjFiKrW2JS+stMqpl78fg0RcY5bAsigb/QJgW4v1p8wxFuBgu0hMtRVG6qZ0bzGqZyw8wPVka6ejQz5dyNuAhGr7cIiq2SYroutKxe4Nz7dE5y249INodp9sSNIT1J4SIR0GZY7f2WUtmrJO/yfV513EUhst4SnXRIvR4dJFhGDLEh2';
