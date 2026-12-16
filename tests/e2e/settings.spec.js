@@ -1,0 +1,58 @@
+// Settings and the email link page.
+import { test, expect } from '@playwright/test';
+import { asWizard, asMember, nav, visible, sql, resetLimits, makeWizard, call } from './util.js';
+
+test.beforeEach(() => resetLimits());
+
+test('email, gnome, show spell, and leaving the device', async ({page, request}) => {
+  const w = await makeWizard(request, 'Settled Sorrel');
+  await call(request, 'wb_place', {spell: w.spell, x: 1100, y: 600});
+  await asWizard(page, w.spell);
+  await page.goto('/play/?db=local');
+  await visible(page, 'plot');
+  await nav(page, 'settings');
+
+  await page.locator('#mail-in').fill('sorrel@example.com');
+  await page.locator('#f-mail input[value=letters]').check();
+  await page.locator('#f-mail button.primary').click();
+  await expect(page.locator('#e-mail')).toContainText('confirmation link');
+  const [e] = await sql('select email, level, confirmed from wb.emails where wizard_id = $1', [w.id]);
+  expect(e).toEqual({email: 'sorrel@example.com', level: 'letters', confirmed: false});
+
+  await page.locator('#gnome').check();
+  await expect.poll(async () => (await sql('select no_pranks from wb.wizards where id = $1', [w.id]))[0].no_pranks).toBe(true);
+
+  await page.locator('#show-spell').click();
+  await expect(page.locator('#my-spell')).toHaveText(w.spell);
+  await page.locator('#show-spell').click();
+  await expect(page.locator('#my-spell')).toBeHidden();
+
+  await page.locator('#logout').click();
+  await visible(page, 'welcome');
+  await page.reload();
+  await visible(page, 'welcome');                                // stays logged out
+});
+
+test('the confirmation link and mail levels page', async ({page, request}) => {
+  const w = await makeWizard(request);
+  await call(request, 'wb_email_set', {spell: w.spell, email: 'linky@example.com', level: 'bigbad'});
+  const [{token}] = await sql('select token from wb.emails where wizard_id = $1', [w.id]);
+  await asMember(page);
+  await page.goto(`/play/mail.html?db=local&t=${token}&confirm=1`);
+  await expect(page.locator('#title')).toHaveText('Owl confirmed');
+  await expect(page.locator('#msg')).toContainText('linky@example.com');
+  await expect(page.locator('input[value=bigbad]')).toBeChecked();
+  await page.locator('input[value=none]').check();
+  await page.locator('#f button.primary').click();
+  await expect(page.locator('#saved')).toHaveText('Done. No more owls.');
+  const [e] = await sql('select level, confirmed from wb.emails where wizard_id = $1', [w.id]);
+  expect(e).toEqual({level: 'none', confirmed: true});
+});
+
+test('a broken email link says so', async ({page}) => {
+  await asMember(page);
+  await page.goto('/play/mail.html?db=local&t=nonsense');
+  await expect(page.locator('#msg')).toContainText('owl has flown');
+  await page.goto('/play/mail.html?db=local');
+  await expect(page.locator('#msg')).toContainText('missing its owl');
+});

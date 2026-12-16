@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Muddled Reaches · Wizard Blades</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/wb.css">
+<link rel="stylesheet" href="../css/play.css">
+</head>
+<body>
+<header class="wrap bar">
+  <h1><a href="../" class="home">Wizard Blades</a></h1>
+  <nav class="row hidden" id="nav" aria-label="Screens">
+    <button data-go="plot" aria-pressed="true">Your plot</button>
+    <button data-go="map" aria-pressed="false">The Reaches</button>
+    <button data-go="board" aria-pressed="false">Notice Board <span id="nletters" class="badge hidden"></span></button>
+    <button data-go="settings" aria-pressed="false">Settings</button>
+  </nav>
+</header>
+
+<!-- the canvas, shared by every screen that draws -->
+<div class="frame hidden" id="frame">
+  <canvas id="cv" role="img" aria-label="The scene"></canvas>
+  <div class="chip tl" id="chipL"></div>
+  <div class="chip tr" id="chipR"></div>
+  <div class="tip hidden" id="tip"></div>
+</div>
+
+<main class="wrap">
+  <!-- no card yet -->
+  <section id="s-door" class="screen card narrow hidden">
+    <h2>The door does not know you yet.</h2>
+    <p class="muted">Members rebuild their membership card at the front gate first.</p>
+    <p><a href="../">Go to the gate</a></p>
+  </section>
+
+  <!-- through the gate, no wizard on this device -->
+  <section id="s-welcome" class="screen card narrow hidden">
+    <h2>Welcome to the Muddled Reaches.</h2>
+    <p class="muted">The towers rise on January 1. Until then, make your wizard, claim a plot, and leave a note on the Notice Board.</p>
+    <div class="row"><button class="primary" id="go-make">Make my wizard</button></div>
+    <h3>Been here before?</h3>
+    <form id="f-return" class="row">
+      <label for="spell-in" class="sr">Your Spell of Return</label>
+      <input id="spell-in" placeholder="four words, like marmalade owl ladder thursday" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button>Speak the spell</button>
+    </form>
+    <p class="err" id="e-return" role="status"></p>
+    <details><summary>Lost your spell?</summary>
+      <p class="muted">If you confirmed an email, an owl can bring you a link to a new spell.</p>
+      <form id="f-lost" class="row"><label for="lost-in" class="sr">Email</label><input id="lost-in" type="email" placeholder="you@example.com"><button>Send the owl</button></form>
+      <p class="muted" id="e-lost" role="status"></p>
+    </details>
+  </section>
+
+  <!-- the wizard maker -->
+  <section id="s-maker" class="screen hidden">
+    <div class="panel">
+      <div class="row"><div class="grp" id="g-school"><b>School</b></div><div class="grp" id="g-hat"><b>Hat</b></div></div>
+      <div class="row"><div class="grp" id="g-beard"><b>Beard</b></div><div class="grp" id="g-robe"><b>Robe</b></div><div class="grp" id="g-staff"><b>Staff</b></div><button id="rnd">Surprise me</button></div>
+      <p class="muted" id="school-blurb"></p>
+      <form id="f-make" class="row">
+        <label for="name-in" class="sr">Your wizard's name</label>
+        <input id="name-in" maxlength="40" placeholder="Your wizard's name" autocomplete="off" required>
+        <button class="primary">Become this wizard</button>
+      </form>
+      <p class="err" id="e-make" role="status"></p>
+    </div>
+  </section>
+
+  <!-- your Spell of Return -->
+  <section id="s-spell" class="screen card narrow hidden">
+    <h2>Your Spell of Return</h2>
+    <p class="muted">This is how you get back in on any device. There are no passwords. Write it down somewhere safe. Nobody else should know it.</p>
+    <p class="spell" id="spell-out"></p>
+    <div class="row"><button id="copy">Copy it</button><span class="muted" id="copied" role="status"></span></div>
+    <label class="tick"><input type="checkbox" id="wrote"> I have written it down</label>
+    <button class="primary" id="go-place" disabled>Choose where my tower will stand</button>
+  </section>
+
+  <!-- under the canvas: plot and map captions -->
+  <section id="s-plot" class="screen panel hidden">
+    <div class="row"><div class="chron grow" id="plot-chron"></div><button data-go="map">The Reaches</button><button data-go="board">Notice Board</button></div>
+  </section>
+  <section id="s-map" class="screen panel hidden">
+    <div class="row"><p class="grow muted" id="map-note"></p><button class="primary hidden" id="place-btn">Raise scaffolding here</button></div>
+    <p class="err" id="e-place" role="status"></p>
+  </section>
+
+  <!-- the Notice Board -->
+  <section id="s-board" class="screen hidden board">
+    <div class="card">
+      <h2>Send a notice</h2>
+      <form id="f-post">
+        <fieldset class="couriers"><legend>Courier</legend>
+          <label><input type="radio" name="courier" value="raven" checked> <b>Raven</b> <span>Posts right away.</span></label>
+          <label><input type="radio" name="courier" value="snail"> <b>Snail Post</b> <span>Arrives tomorrow, trailing glitter.</span></label>
+          <label><input type="radio" name="courier" value="goose"> <b>Carrier Goose</b> <span>Pinned to the top for an hour. It honks. Once a day.</span></label>
+          <label><input type="radio" name="courier" value="dragon"> <b>Paper Dragon</b> <span>A sealed letter to one tower only.</span></label>
+        </fieldset>
+        <div id="to-wrap" class="hidden"><label for="to-in">To</label><select id="to-in"></select></div>
+        <label for="h-in">Heading</label><input id="h-in" maxlength="80">
+        <label for="b-in">Message</label><textarea id="b-in" maxlength="1000"></textarea>
+        <label for="sig-in">Signed</label><input id="sig-in" maxlength="40" placeholder="any name you like">
+        <p class="muted small">Plain words only. The Hourglass declines to record cruelty.</p>
+        <div class="row"><button class="primary">Send</button><span id="e-post" class="err" role="status"></span></div>
+      </form>
+    </div>
+    <div>
+      <div id="letters-wrap" class="hidden"><h2>Sealed letters for you</h2><ol class="posts" id="letters"></ol></div>
+      <h2>The Notice Board</h2>
+      <ol class="posts" id="posts"></ol>
+      <h2>The Chronicle</h2>
+      <ol class="chronlist" id="chron"></ol>
+    </div>
+  </section>
+
+  <!-- settings -->
+  <section id="s-settings" class="screen hidden settings">
+    <div class="card">
+      <h2>Owl post</h2>
+      <p class="muted">Optional. About one email a week at most, unless you ask for more.</p>
+      <form id="f-mail">
+        <label for="mail-in">Email</label><input id="mail-in" type="email" placeholder="you@example.com">
+        <fieldset class="couriers"><legend>How much mail</legend>
+          <label><input type="radio" name="level" value="none"> <b>Silence</b> <span>No email at all.</span></label>
+          <label><input type="radio" name="level" value="bigbad" checked> <b>Big Bad only</b> <span>One email a week, when the Big Bad comes.</span></label>
+          <label><input type="radio" name="level" value="gazette"> <b>Weekly gazette</b> <span>The same weekly email, plus chronicle highlights.</span></label>
+          <label><input type="radio" name="level" value="letters"> <b>Letters too</b> <span>Plus a note when a Paper Dragon lands on your tower. At most one a day.</span></label>
+        </fieldset>
+        <div class="row"><button class="primary">Save</button><span id="e-mail" class="muted" role="status"></span></div>
+      </form>
+    </div>
+    <div class="card">
+      <h2>Your garden</h2>
+      <label class="tick"><input type="checkbox" id="gnome"> Put out the No Pranks Please gnome</label>
+      <p class="muted small">Pranks begin when the towers rise. With the gnome out, pranks bounce off and turn into small polite gifts.</p>
+      <h2>Your Spell of Return</h2>
+      <p class="row"><button id="show-spell">Show it</button><span class="spell small hidden" id="my-spell"></span></p>
+      <p><button id="logout">Leave this device</button></p>
+      <p class="muted small">Leaving only forgets you on this device. Your wizard and plot stay put.</p>
+    </div>
+  </section>
+</main>
+<footer class="wrap foot muted small">The chronicle is kept by the Hourglass. Corrections are not accepted.</footer>
+<script type="module" src="../js/play.js"></script>
+</body>
+</html>
