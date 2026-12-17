@@ -120,6 +120,10 @@ body.scene main.wrap{padding:0}
 @keyframes alertpulse{50%{box-shadow:0 0 0 4px rgba(255,140,80,.25)}}
 @media(prefers-reduced-motion:reduce){#tw-alert{animation:none}}
 #tw-mine{left:calc((100% - var(--ir,0px))/2);transform:translateX(-50%);white-space:nowrap}
+/* visiting: the way home takes the middle of the top row, so the alarm and the floor name step down a row */
+#tw-ctl:has(#tw-mine:not(.hidden)) #tw-alert{top:92px;max-width:calc(100% - 24px - var(--ir,0px))}
+#tw-ctl:has(#tw-mine:not(.hidden)):has(#tw-alert:not(.hidden)) .where{top:146px}
+#tw-ctl:has(#tw-up:not(.hidden)) #tw-mine{left:164px;transform:none}
 .onscene .side{position:absolute;top:calc((100% - var(--ib,0px))/2 - 32px);width:44px;height:64px;min-height:0;padding:0;font-size:30px;line-height:1;border-radius:14px;background:rgba(23,18,58,.7)}
 .onscene .side.l{left:8px}.onscene .side.r{right:calc(8px + var(--ir,0px))}
 .onscene .side:disabled{opacity:.25}

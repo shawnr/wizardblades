@@ -30,6 +30,8 @@ export async function rebuild(){
   // accept the test card, never the real one
   const { TEST_CARD } = await import('./testcard.mjs');
   await c.query(`update wb.config set value = to_jsonb(wb.sha('join:' || $1::text)) where key = 'card_hash'`, [TEST_CARD]);
+  // the doors stand open in tests, except where a test closes them (tests/api/doors.spec.js)
+  await c.query(`update wb.config set value = '"2000-01-01T00:00:00Z"' where key = 'doors_open_at'`);
   await c.end();
 }
 

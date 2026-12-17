@@ -55,6 +55,9 @@ test('conjure minions, raise a Kitchen stone by stone, and look inside a floor',
 test('visit a neighbour from the map, then come home', async ({page, request}) => {
   const me = await wizardWithTower(request, 'Homebody Hal', 800, 470);
   await wizardWithTower(request, 'Neighbour Nan', 600, 600);
+  // a long-named Big Bad due today puts an alarm on every tower
+  await sql('delete from wb.bigbads where outcome is null');
+  await sql(`insert into wb.bigbads (variant, arrives_at) select key, now() + interval '13 hours' from wb.bigbad_variants order by length(name) desc limit 1`);
   await asWizard(page, me.spell);
   await page.goto('/play/?db=local');
   await visible(page, 'tower');
@@ -67,6 +70,14 @@ test('visit a neighbour from the map, then come home', async ({page, request}) =
   await expect(page.locator('#lane-def')).toBeVisible();
   await expect(page.locator('#lanes .lane:not(#lane-def)').first()).toBeHidden();
   await expect(page.locator('#chipR')).toHaveText('Visiting');
+  // the way home, the alarm and the floor name never cover each other
+  await expect(page.locator('#tw-alert')).toBeVisible();
+  const boxes = [];
+  for (const id of ['#tw-mine', '#tw-alert', '#tw-up', '#tw-where']) if (await page.locator(id).isVisible()) boxes.push(await page.locator(id).boundingBox());
+  for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++){
+    const a = boxes[i], b = boxes[j];
+    expect(a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y).toBe(true);
+  }
   await page.locator('#tw-mine').click();
   await expect(page.locator('#chipL')).toContainText('Homebody Hal');
   await expect(page.locator('#lanes')).toBeVisible();

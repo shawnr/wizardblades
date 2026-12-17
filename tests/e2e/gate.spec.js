@@ -1,6 +1,7 @@
 // The card gate on the home page.
 import { test, expect } from './fixtures.js';
 import { testSealedJs } from '../stack/testcard.mjs';
+import { closeDoors, openDoors, setFounderKey, FOUNDER_KEY } from './util.js';
 
 test.beforeEach(async ({page}) => {
   // seal the envelope with the test card, so the real card never appears in tests
@@ -71,4 +72,26 @@ test('pieces can be dragged on and off a slab', async ({page, isMobile}) => {
   await page.mouse.move(placed.x, placed.y + 700, {steps: 10});
   await page.mouse.up();
   await expect(page.locator('#slabB .placed')).toHaveCount(0);
+});
+
+test.describe('before the solstice', () => {
+  test.afterEach(() => openDoors());
+  test('the right card is recognised but not let in', async ({page}) => {
+    await closeDoors();
+    await buildTestCard(page);
+    await page.locator('#file').click();
+    await expect(page.locator('#letter')).toContainText('recognises your card');
+    await expect(page.locator('#letter')).toContainText('solstice');
+    await page.waitForTimeout(2000);
+    await expect(page).toHaveURL(/\/card\/\?db=local$/);
+    expect(await page.evaluate(() => localStorage.getItem('wb.cfg'))).toBeNull();
+  });
+  test("with the founder's key, the right card goes through", async ({page}) => {
+    await closeDoors(); await setFounderKey();
+    await page.evaluate(k => localStorage.setItem('wb.early', k), FOUNDER_KEY);
+    await buildTestCard(page);
+    await page.locator('#file').click();
+    await expect(page.locator('#letter')).toContainText('The committee is satisfied');
+    await page.waitForURL(/\/play\/\?db=local$/);
+  });
 });
