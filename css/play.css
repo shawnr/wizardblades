@@ -204,3 +204,10 @@ button.big .small{display:block;font-weight:600;font-size:12px;opacity:.75;line-
 .replay-card ul{margin:6px 0;padding-left:18px}
 .replay-card button{min-height:44px;width:100%;margin-top:6px}
 .pledges.again{grid-template-columns:1fr 1fr}
+/* an apprentice's life */
+.app-card h4{margin:10px 0 4px;color:#ffd36e;font-family:Cinzel,serif;font-size:14px}
+.app-card .diary{list-style:none;padding:0;margin:0}
+.app-card .diary li{margin:0 0 8px}
+.app-card .diary b{display:block;color:rgba(255,233,168,.8);font-size:12px}
+.named li button.who{all:unset;cursor:pointer;font-weight:700;color:#ffe9a8;text-decoration:underline dotted;text-underline-offset:3px}
+.named li button.who:focus-visible{outline:2px solid #ffd36e}
