@@ -435,6 +435,7 @@ async function act(args){
   catch (err){ $('e-tower').textContent = err.message; }
 }
 $('hire').onclick = () => act({act:'foreman'});
+$('clipboard').onclick = () => act({act:'clipboard'});
 $('tw-up').onclick = () => { floorIdx = null; renderTower(); };
 $('tw-mine').onclick = () => { watching = null; floorIdx = null; tw = null; loadTower().catch(() => {}); };
 const stepFloor = d => { if (!tw || floorIdx === null) return; const ids = tw.floors.map(f => f.idx); const i = ids.indexOf(floorIdx) + d; if (i >= 0 && i < ids.length){ floorIdx = ids[i]; renderTower(); } };
@@ -476,13 +477,31 @@ function renderTower(){
     $('build-prog').value = L.done / tw.building.need;
     $('ln-floor').textContent = `Raising a ${KINDS[tw.building.kind].name}: ${Math.floor(L.done)} of ${tw.building.need} stones laid.`
       + (tw.builders ? ` Builders are laying ${fmt(tw.rates.stones)} a minute.` : ` After ${tw.builders_after} floors, idle minions start building on their own.`);
-  } else $('ln-floor').textContent = `The next floor costs ${tw.floor_cost} Mana.${tw.foreman ? ' Your Foreman starts one whenever there is Mana to spare.' : ''}`;
-  const pick = $('build-pick'); pick.innerHTML = ''; pick.classList.toggle('hidden', !!tw.building);
-  if (!tw.building) for (const k of Object.keys(KINDS).filter(k => k !== 'hearth')){
+  } else $('ln-floor').textContent = `The next floor costs ${tw.floor_cost} Mana.${tw.foreman ? ' Your Foreman starts the next one whenever there is Mana to spare.' : ''}`;
+  // with a Foreman you queue floors; he builds the front of the list and picks only when it is empty
+  const Q = tw.queue || [], room = Q.length < (tw.queue_slots || 0);
+  $('queue-wrap').classList.toggle('hidden', !tw.foreman);
+  if (tw.foreman){
+    $('queue-note').textContent = Q.length
+      ? `The Foreman's list (${Q.length} of ${tw.queue_slots}). He builds from the top whenever there is Mana.`
+      : `The Foreman's list is empty, so he will pick (next: ${KINDS[tw.next_floor].name}). Tap a floor below to queue it.`;
+    const ol = $('queue'); ol.innerHTML = '';
+    Q.forEach((k, i) => { const li = document.createElement('li'); li.textContent = KINDS[k].name + (k === tw.affinity ? ' ✦' : '');
+      const x = document.createElement('button'); x.type = 'button'; x.className = 'x'; x.textContent = '×'; x.setAttribute('aria-label', `Take ${KINDS[k].name} off the list`);
+      x.onclick = () => act({act:'unqueue', n:i + 1}); li.appendChild(x); ol.appendChild(li); });
+  }
+  const pick = $('build-pick'); pick.innerHTML = '';
+  const picking = tw.foreman ? room : !tw.building;
+  pick.classList.toggle('hidden', !picking);
+  if (picking) for (const k of Object.keys(KINDS).filter(k => k !== 'hearth')){
     const b = document.createElement('button'); b.type = 'button';
     b.innerHTML = `<b>${KINDS[k].name}${k === tw.affinity ? ' ✦' : ''}</b><span>${KINDS[k].does}</span>`;
-    b.disabled = L.mana < tw.floor_cost; b.onclick = () => act({act:'build', kind:k}); pick.appendChild(b);
+    if (tw.foreman) b.onclick = () => act({act:'queue', kind:k});
+    else { b.disabled = L.mana < tw.floor_cost; b.onclick = () => act({act:'build', kind:k}); }
+    pick.appendChild(b);
   }
+  $('clipboard').classList.toggle('hidden', !tw.foreman || tw.clipboard_lore == null);
+  if (tw.clipboard_lore != null){ $('clipboard').textContent = `A bigger clipboard (${tw.clipboard_lore} Lore): 2 more places on the Foreman's list`; $('clipboard').disabled = L.lore < tw.clipboard_lore; }
   $('hire').classList.toggle('hidden', tw.foreman);
   $('hire').textContent = `Hire a Foreman (${tw.foreman_lore} Lore): builds floors on their own`;
   $('hire').disabled = L.lore < tw.foreman_lore;

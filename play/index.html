@@ -140,8 +140,13 @@
           <progress id="build-prog" max="1" value="0"></progress>
           <button class="primary big" id="stone">Lay a stone <span class="small">(hold to keep laying)</span></button>
         </div>
+        <div id="queue-wrap" class="hidden">
+          <p class="muted small" id="queue-note"></p>
+          <ol class="queue" id="queue"></ol>
+        </div>
         <div class="picks" id="build-pick"></div>
         <button id="hire" class="hidden"></button>
+        <button id="clipboard" class="hidden"></button>
       </div>
     </div>
     <p class="err" id="e-tower" role="status"></p>

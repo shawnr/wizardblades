@@ -83,3 +83,27 @@ test('the Wardrobe changes school freely in the first two days', async ({page, r
   const [row] = await sql('select look from wb.wizards where id = $1', [w.id]);
   expect(row.look).toMatchObject({school: 'fire', hat: 'crown'});
 });
+
+test('with a Foreman you queue floors, take one off, and he builds from the top', async ({page, request}) => {
+  const w = await wizardWithTower(request, 'Quentin Queue');
+  await sql(`update wb.towers set foreman = true, mana = 10, lore = 100 where wizard_id = $1`, [w.id]);
+  await asWizard(page, w.spell);
+  await page.goto('/play/?db=local');
+  await visible(page, 'tower');
+  await expect(page.locator('#queue-note')).toContainText('list is empty, so he will pick');
+  await page.locator('#build-pick button', {hasText: 'Library'}).click();
+  await page.locator('#build-pick button', {hasText: 'Forge'}).click();
+  await page.locator('#build-pick button', {hasText: 'Hall of Mirrors'}).click();
+  await expect(page.locator('#queue li')).toHaveCount(3);
+  await expect(page.locator('#build-pick')).toBeHidden();   // the list is full
+  await page.locator('#queue li', {hasText: 'Forge'}).getByRole('button').click();
+  await expect(page.locator('#queue li')).toHaveText([/Library/, /Hall of Mirrors/]);
+  // a bigger clipboard
+  await page.locator('#clipboard').click();
+  await expect(page.locator('#queue-note')).toContainText('2 of 5');
+  // with Mana, the Foreman starts the top of the list
+  await sql(`update wb.towers set mana = 500 where wizard_id = $1`, [w.id]);
+  await page.locator('#build-pick button', {hasText: 'Garden'}).click();
+  await expect(page.locator('#ln-floor')).toContainText('Raising a Library');
+  await expect(page.locator('#queue li')).toHaveText([/Hall of Mirrors/, /Garden/]);
+});

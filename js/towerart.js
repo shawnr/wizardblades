@@ -90,7 +90,7 @@ export function view(floor = false){
 // ---------------------------------------------------------------- the whole tower
 // Window figures wander: walk to a spot, stop for a bit, turn about, go somewhere else.
 // Each keeps its own pace, so a floor looks busy instead of marching in step.
-const crews = new Map();
+export const crews = new Map();   // floor index -> its window figures
 function mill(floor, n){
   let crew = crews.get(floor);
   if (!crew){ crew = []; crews.set(floor, crew); }
