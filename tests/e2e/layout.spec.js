@@ -12,7 +12,7 @@ test('no page errors and no sideways scrolling on any screen', async ({page, req
   await call(request, 'wb_place', {spell: w.spell, x: 800, y: 470});
   const noSideScroll = async () => expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
 
-  await page.goto('/?db=local');
+  await page.goto('/card/?db=local');
   await expect(page.locator('#slabA')).toBeVisible();
   await noSideScroll();
 

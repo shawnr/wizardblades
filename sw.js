@@ -2,9 +2,9 @@
 // Pages, scripts and styles are network-first, so a new version always wins
 // when there is a connection; the cached copy is only used offline.
 // Database calls are never cached.
-const CACHE = 'wb-shell-v1';
-const SHELL = ['/', '/play/', '/play/mail.html', '/css/wb.css', '/css/play.css', '/css/gate.css',
-  '/js/api.js', '/js/art.js', '/js/gate.js', '/js/pieces.js', '/js/play.js', '/js/public-db.js', '/js/sealed.js', '/js/traits.js', '/js/towerart.js',
+const CACHE = 'wb-shell-v2';
+const SHELL = ['/', '/card/', '/play/', '/play/mail.html', '/css/wb.css', '/css/play.css', '/css/gate.css', '/css/landing.css',
+  '/js/api.js', '/js/art.js', '/js/gate.js', '/js/landing.js', '/js/pieces.js', '/js/play.js', '/js/public-db.js', '/js/sealed.js', '/js/traits.js', '/js/towerart.js',
   '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {}).then(() => self.skipWaiting()));

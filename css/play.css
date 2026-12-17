@@ -116,7 +116,7 @@ body.scene main.wrap{padding:0}
 .onscene .where:empty{display:none}
 .onscene .pill{position:absolute;top:46px;min-height:40px;padding:0 14px;font-weight:700;background:rgba(23,18,58,.85);backdrop-filter:blur(6px)}
 #tw-up{left:12px}
-#tw-alert{right:calc(12px + var(--ir,0px));color:#ffd36e;border-color:rgba(255,140,80,.6);animation:alertpulse 2.4s ease-in-out infinite}
+#tw-alert{right:calc(12px + var(--ir,0px));max-width:calc(100% - 184px - var(--ir,0px));overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#ffd36e;border-color:rgba(255,140,80,.6);animation:alertpulse 2.4s ease-in-out infinite}
 @keyframes alertpulse{50%{box-shadow:0 0 0 4px rgba(255,140,80,.25)}}
 @media(prefers-reduced-motion:reduce){#tw-alert{animation:none}}
 #tw-mine{left:calc((100% - var(--ir,0px))/2);transform:translateX(-50%);white-space:nowrap}

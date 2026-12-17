@@ -5,7 +5,7 @@ Website for Wizard Blades Secret Society of Magickal Nerds.
 ## How it fits together
 
 - **Static site on GitHub Pages**, served from `main`. No build step: plain HTML, CSS and JavaScript modules.
-  - `index.html` is the card gate. `play/` is the game. `js/art.js` draws everything on a canvas in code.
+  - `index.html` is the threshold (front page: card or Spell of Return). `card/` is the card gate. `play/` is the game. `js/art.js` draws everything on a canvas in code.
 - **Supabase** holds the world. Tables live in a private `wb` schema; the browser can only call the `wb_*` functions in `supabase/migrations/`, and those check the player's Spell of Return.
   - Push to `staging` → the staging project gets the migrations. Merge to `main` → production gets them.
 - **Connection details** are sealed with the card (`js/sealed.js`, made by `tools/seal.mjs`). Publishable keys only, never the secret key.
@@ -26,7 +26,7 @@ and `main` only accepts merges when it passes.
 - `tests/api/`: every database function, called through the API like the site does
   (joining, plots, the Notice Board and word screen, email and lost spells, rate limits, security).
 - `tests/e2e/`: Playwright in a real browser, on a desktop and a phone screen
-  (card gate, wizard maker, placing a tower, the board, settings, email links, layout).
+  (threshold, card gate, wizard maker, placing a tower, the board, settings, email links, layout).
 - `tests/stack/up.mjs` builds a fresh database from `supabase/migrations`, runs PostgREST
   (what Supabase uses) and serves the site, all on http://localhost:4173/?db=local.
 

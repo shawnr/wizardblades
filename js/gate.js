@@ -175,7 +175,7 @@ $('file').onclick = async () => {
     const env = new URLSearchParams(location.search).get('db'); if (env) store.env = env;
     L.classList.add('ok');
     L.innerHTML = '<h3>The committee is satisfied.</h3><p>Welcome back, member. Your tower is this way.</p>';
-    setTimeout(() => location.href = 'play/' + location.search, 1600);
+    setTimeout(() => location.href = '../play/' + location.search, 1600);
   } catch {
     L.innerHTML = '<h3>From the desk of the Committee</h3><p></p><p><em>Regards, the Committee (acting)</em></p>';
     L.querySelector('p').textContent = letter();

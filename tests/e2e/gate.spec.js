@@ -6,7 +6,7 @@ test.beforeEach(async ({page}) => {
   // seal the envelope with the test card, so the real card never appears in tests
   const body = await testSealedJs();
   await page.route('**/js/sealed.js', r => r.fulfill({contentType: 'text/javascript', body}));
-  await page.goto('/?db=local');
+  await page.goto('/card/?db=local');
 });
 
 // pick a piece from a drawer, then tap the slab to place it
