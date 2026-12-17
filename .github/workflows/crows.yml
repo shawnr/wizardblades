@@ -2,6 +2,7 @@
 # both Supabase projects. That sends any queued email and, because it touches the
 # database, keeps the free projects from pausing after a quiet week.
 # GitHub only runs scheduled workflows from the default branch (main).
+# Mail should now fly
 name: Crow post
 on:
   schedule:
