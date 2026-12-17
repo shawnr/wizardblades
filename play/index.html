@@ -17,6 +17,7 @@
     <button data-go="map" aria-pressed="false">The Reaches</button>
     <button data-go="board" aria-pressed="false">Notice Board <span id="nletters" class="badge hidden"></span></button>
     <button data-go="settings" aria-pressed="false">Settings</button>
+    <button id="nav-logout">Log out</button>
   </nav>
 </header>
 
@@ -26,7 +27,19 @@
   <div class="chip tl" id="chipL"></div>
   <div class="chip tr" id="chipR"></div>
   <div class="tip hidden" id="tip"></div>
+  <!-- the wizard's character sheet (maker only); moved below the scene on narrow screens -->
+  <aside class="sheet hidden" id="sheet" aria-live="polite">
+    <p class="kicker" id="sh-school"></p>
+    <h2 id="sh-title"></h2>
+    <p class="prose" id="sh-prose"></p>
+    <dl class="stats" id="sh-stats"></dl>
+    <div class="tq">
+      <div><h3>Strengths</h3><ul id="sh-good"></ul></div>
+      <div><h3>Quirks</h3><ul id="sh-bad"></ul></div>
+    </div>
+  </aside>
 </div>
+<div id="sheet-below"></div>
 
 <main class="wrap">
   <!-- no card yet -->
@@ -60,10 +73,11 @@
     <div class="panel">
       <div class="row"><div class="grp" id="g-school"><b>School</b></div><div class="grp" id="g-hat"><b>Hat</b></div></div>
       <div class="row"><div class="grp" id="g-beard"><b>Beard</b></div><div class="grp" id="g-robe"><b>Robe</b></div><div class="grp" id="g-staff"><b>Staff</b></div><button id="rnd">Surprise me</button></div>
-      <p class="muted" id="school-blurb"></p>
       <form id="f-make" class="row">
         <label for="name-in" class="sr">Your wizard's name</label>
         <input id="name-in" maxlength="40" placeholder="Your wizard's name" autocomplete="off" required>
+        <span class="titlebox"><span class="muted small">Title</span> <b id="title-out" aria-live="polite">…</b></span>
+        <button type="button" id="roll">Roll a new title</button>
         <button class="primary">Become this wizard</button>
       </form>
       <p class="err" id="e-make" role="status"></p>
@@ -139,8 +153,16 @@
       <p class="muted small">Pranks begin when the towers rise. With the gnome out, pranks bounce off and turn into small polite gifts.</p>
       <h2>Your Spell of Return</h2>
       <p class="row"><button id="show-spell">Show it</button><span class="spell small hidden" id="my-spell"></span></p>
-      <p><button id="logout">Leave this device</button></p>
-      <p class="muted small">Leaving only forgets you on this device. Your wizard and plot stay put.</p>
+      <p><button id="logout">Log out of this device</button></p>
+      <p class="muted small">Logging out only forgets you on this device. Your wizard and plot stay put, and your Spell of Return brings you back.</p>
+      <h2>Start over</h2>
+      <p class="muted small">Your wizard leaves the Reaches for good: the tower comes down, the plot is freed, and your spell stops working. Your notices stay on the board. This cannot be undone.</p>
+      <form id="f-forget">
+        <label for="forget-in">Type your wizard's name to confirm</label>
+        <input id="forget-in" autocomplete="off">
+        <p><button class="danger" id="forget">Send my wizard away forever</button></p>
+        <p class="err" id="e-forget" role="status"></p>
+      </form>
     </div>
   </section>
 </main>

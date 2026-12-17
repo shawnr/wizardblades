@@ -28,7 +28,7 @@ export async function call(request, name, args = {}, ip){
 let n = 0;
 export async function makeWizard(request, name = `Testwiz ${++n}`, look = LOOK){
   const r = await call(request, 'wb_join', {card: CARD, name, look});
-  return {...r, name};
+  return {...r, name};  // r has id, spell and title
 }
 // a free spot on the island, a little apart from every other test's tower
 let slot = 0;
