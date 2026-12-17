@@ -1,5 +1,5 @@
 // The game pages: make a wizard, claim a plot, come back later.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 import { asMember, asWizard, clickWorld, nav, visible, sql, resetLimits, makeWizard, call, towersOpen } from './util.js';
 
 test.beforeEach(async () => { await resetLimits(); await towersOpen(false); await sql('delete from wb.towers'); });
