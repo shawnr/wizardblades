@@ -6,12 +6,12 @@ test.beforeEach(() => resetLimits());
 const outbox = (email, kind) => sql('select * from wb.outbox where to_email = $1 and kind = $2 order by id', [email, kind]);
 const tokenFor = async id => (await sql('select token from wb.emails where wizard_id = $1', [id]))[0].token;
 
-test('setting an email queues a confirmation owl', async ({request}) => {
+test('setting an email queues a confirmation crow', async ({request}) => {
   const w = await makeWizard(request, 'Owlish');
-  const r = await call(request, 'wb_email_set', {spell: w.spell, email: '  Owl@Example.COM ', level: 'gazette'});
-  expect(r).toEqual({address: 'owl@example.com', level: 'gazette', confirmed: false});
-  const [m] = await outbox('owl@example.com', 'confirm');
-  expect(m.subject).toBe('Confirm your owl');
+  const r = await call(request, 'wb_email_set', {spell: w.spell, email: '  Crow@Example.COM ', level: 'gazette'});
+  expect(r).toEqual({address: 'crow@example.com', level: 'gazette', confirmed: false});
+  const [m] = await outbox('crow@example.com', 'confirm');
+  expect(m.subject).toBe('Confirm your crow');
   expect(m.body).toContain('Owlish');
   expect(m.body).toContain(`mail.html?t=${await tokenFor(w.id)}&confirm=1`);
   expect((await call(request, 'wb_me', {spell: w.spell})).email).toEqual(r);
@@ -34,7 +34,7 @@ test('changing only the level keeps confirmation; a new address resets it', asyn
   expect(await outbox('keep@example.com', 'confirm')).toHaveLength(1);
   expect((await call(request, 'wb_email_set', {spell: w.spell, email: 'new@example.com', level: 'letters'})).confirmed).toBe(false);
   expect(await tokenFor(w.id)).not.toBe(t1);    // old links stop working
-  expect((await rpc(request, 'wb_email_token', {token: t1})).error).toMatch(/owl has flown/);
+  expect((await rpc(request, 'wb_email_token', {token: t1})).error).toMatch(/crow has flown/);
 });
 
 test('email links confirm, change level and stop mail without a spell', async ({request}) => {
@@ -45,13 +45,13 @@ test('email links confirm, change level and stop mail without a spell', async ({
   expect((await call(request, 'wb_email_token', {token, confirm: true})).confirmed).toBe(true);
   expect((await call(request, 'wb_email_token', {token, level: 'none'})).level).toBe('none');
   expect((await rpc(request, 'wb_email_token', {token, level: 'loud'})).error).toMatch(/Unknown mail level/);
-  expect((await rpc(request, 'wb_email_token', {token: 'made-up'})).error).toMatch(/owl has flown/);
+  expect((await rpc(request, 'wb_email_token', {token: 'made-up'})).error).toMatch(/crow has flown/);
 });
 
-test('the owls rest after 5 address changes an hour', async ({request}) => {
+test('the crows rest after 5 address changes an hour', async ({request}) => {
   const w = await makeWizard(request);
   for (let i = 0; i < 5; i++) await call(request, 'wb_email_set', {spell: w.spell, email: `n${i}@example.com`, level: 'bigbad'});
-  expect((await rpc(request, 'wb_email_set', {spell: w.spell, email: 'n9@example.com', level: 'bigbad'})).error).toMatch(/owls need a rest/);
+  expect((await rpc(request, 'wb_email_set', {spell: w.spell, email: 'n9@example.com', level: 'bigbad'})).error).toMatch(/crows need a rest/);
 });
 
 test('a paper dragon emails the recipient only at the letters level, confirmed, once a day', async ({request}) => {
@@ -72,14 +72,14 @@ test('a paper dragon emails the recipient only at the letters level, confirmed, 
 test('a lost spell can be replaced through a confirmed email, once', async ({request}) => {
   const w = await makeWizard(request, 'Forgetful');
   await call(request, 'wb_email_set', {spell: w.spell, email: 'lost@example.com', level: 'bigbad'});
-  // unconfirmed address: same answer, no owl
+  // unconfirmed address: same answer, no crow
   expect(await call(request, 'wb_lost_spell', {email: 'lost@example.com'}, newIp())).toEqual({ok: true});
   expect(await outbox('lost@example.com', 'lost')).toHaveLength(0);
   await call(request, 'wb_email_token', {token: await tokenFor(w.id), confirm: true});
   // unknown address: same answer too, so nobody can probe for members
   expect(await call(request, 'wb_lost_spell', {email: 'stranger@example.com'}, newIp())).toEqual({ok: true});
   await call(request, 'wb_lost_spell', {email: ' LOST@example.com '}, newIp());
-  await call(request, 'wb_lost_spell', {email: 'lost@example.com'}, newIp());    // second ask within the hour: no second owl
+  await call(request, 'wb_lost_spell', {email: 'lost@example.com'}, newIp());    // second ask within the hour: no second crow
   const mails = await outbox('lost@example.com', 'lost');
   expect(mails).toHaveLength(1);
   const token = mails[0].body.match(/rekey=([0-9a-f]+)/)[1];
@@ -99,5 +99,15 @@ test('rekey links expire after a day', async ({request}) => {
 test('lost-spell requests are limited to 5 an hour per address', async ({request}) => {
   const ip = newIp();
   for (let i = 0; i < 5; i++) await call(request, 'wb_lost_spell', {email: `x${i}@example.com`}, ip);
-  expect((await rpc(request, 'wb_lost_spell', {email: 'x@example.com'}, ip)).error).toMatch(/owls need a rest/);
+  expect((await rpc(request, 'wb_lost_spell', {email: 'x@example.com'}, ip)).error).toMatch(/crows need a rest/);
+});
+
+test('the mail is carried by crows, not owls', async ({request}) => {
+  const w = await makeWizard(request);
+  await call(request, 'wb_email_set', {spell: w.spell, email: 'corvid@example.com', level: 'letters'});
+  const [m] = await outbox('corvid@example.com', 'confirm');
+  expect(m.subject + m.body).not.toMatch(/owl/i);
+  expect(m.body).toContain('A crow was asked');
+  const chron = await sql(`select text from wb.chronicle where text ilike '%owls%'`);
+  expect(chron).toEqual([]);
 });
