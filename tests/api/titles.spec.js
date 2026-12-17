@@ -41,12 +41,15 @@ test('joining without a roll still gets a title', async ({request}) => {
 });
 
 test('a held title is not rolled by anyone else, and used titles never come up', async ({request}) => {
-  await sql(`update wb.titles set used_at = now() where title not in ('the Grey', 'the Damp', 'the Polite')`);
+  // keep three titles that no earlier test has used or is holding, and mark the rest used
+  const free = (await sql(`select title from wb.titles where used_at is null and (held_until is null or held_until < now()) order by random() limit 3`)).map(r => r.title);
+  expect(free).toHaveLength(3);
+  await sql(`update wb.titles set used_at = now() where used_at is null and not (title = any($1))`, [free]);
   try {
     const a = await call(request, 'wb_roll_title', {}, newIp());
     const b = await call(request, 'wb_roll_title', {}, newIp());
     const c = await call(request, 'wb_roll_title', {}, newIp());
-    expect(new Set([a.title, b.title, c.title])).toEqual(new Set(['the Grey', 'the Damp', 'the Polite']));
+    expect(new Set([a.title, b.title, c.title])).toEqual(new Set(free));
     expect((await rpc(request, 'wb_roll_title', {}, newIp())).error).toMatch(/run out of titles/);
   } finally {
     await sql('update wb.titles set used_at = null, hold = null, held_until = null where used_by is null');
