@@ -41,6 +41,14 @@
     <button id="tw-up" class="pill hidden" aria-label="Zoom out to the whole tower">⤢ Whole tower</button>
     <button id="tw-mine" class="pill hidden">Back to my tower</button>
     <button id="tw-alert" class="pill alert hidden" aria-label="Invaders are coming: show the defenses"></button>
+    <button id="tw-skip" class="pill skip hidden">Skip ›</button>
+    <div id="replay-card" class="replay-card hidden" role="dialog" aria-labelledby="rc-title">
+      <h3 id="rc-title"></h3>
+      <p class="small" id="rc-story"></p>
+      <ul class="small" id="rc-tower"></ul>
+      <p class="muted small" id="rc-world"></p>
+      <button type="button" id="rc-ok">Carry on</button>
+    </div>
     <button id="tw-prev" class="side l hidden" aria-label="Floor below">‹</button>
     <button id="tw-next" class="side r hidden" aria-label="Floor above">›</button>
   </div>
@@ -176,6 +184,7 @@
           </div>
         </div>
         <p class="muted small" id="def-last"></p>
+        <div class="pledges again"><button type="button" id="again-raid" class="hidden">Watch the last attack</button><button type="button" id="again-bb" class="hidden">Watch the last Big Bad</button></div>
       </div>
     </div>
     <p class="err" id="e-tower" role="status"></p>

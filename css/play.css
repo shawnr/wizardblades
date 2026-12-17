@@ -197,3 +197,10 @@ button.big .small{display:block;font-weight:600;font-size:12px;opacity:.75;line-
 .bigbad p{margin:2px 0}
 .tidy p{margin:6px 0 0}
 .lanes.visiting > .lane:not(#lane-def){display:none}
+/* replays and their results card */
+#tw-skip{right:calc(12px + var(--ir,0px))}
+.replay-card{position:absolute;left:50%;top:96px;max-height:calc(100% - 120px);overflow:auto;transform:translateX(-50%);width:min(380px,calc(100% - 24px - var(--ir,0px)));background:rgba(23,18,58,.94);border:1px solid rgba(255,211,110,.45);border-radius:14px;padding:14px 16px;backdrop-filter:blur(8px);pointer-events:auto;z-index:5}
+.replay-card h3{margin:0 0 6px;color:#ffd36e;font-family:Cinzel,serif}
+.replay-card ul{margin:6px 0;padding-left:18px}
+.replay-card button{min-height:44px;width:100%;margin-top:6px}
+.pledges.again{grid-template-columns:1fr 1fr}
