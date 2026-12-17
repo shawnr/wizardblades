@@ -366,26 +366,42 @@ export function miniScaffold(x, y, school, t, you){
 // draw(t, dt) works in a 1600x900 space. Pauses itself while the tab is hidden.
 export function stage(canvas, frame, draw, opts = {}){
   bind(canvas);
-  let S = 1, last = 0, on = true;
-  const resize = () => { const r = frame.getBoundingClientRect(); const dpr = Math.min(2, devicePixelRatio || 1); canvas.width = Math.max(1, Math.round(r.width*dpr)); canvas.height = Math.max(1, Math.round(r.height*dpr)); S = canvas.width/VW; };
+  let last = 0, on = true, k = 1;
+  // the camera maps the 1600x900 world onto the canvas: scale s, offset ox/oy in canvas pixels.
+  // By default the world fills the canvas width; screens can pass opts.camera(w, h) to frame it differently.
+  let cam = {s:1, ox:0, oy:0};
+  const fit = () => { const cw = canvas.width, ch = canvas.height; cam = opts.camera ? opts.camera(cw, ch) || {s:cw/VW, ox:0, oy:0} : {s:cw/VW, ox:0, oy:0}; };
+  const resize = () => { const r = frame.getBoundingClientRect(); const dpr = Math.min(2, devicePixelRatio || 1); canvas.width = Math.max(1, Math.round(r.width*dpr)); canvas.height = Math.max(1, Math.round(r.height*dpr)); k = canvas.width/Math.max(1, r.width); };
   new ResizeObserver(resize).observe(frame); resize();
   const loop = ts => {
     if (!on) return;
     bind(canvas);
     const t = ts/1000, dt = Math.min(.05, t - last || 0); last = t;
-    c.setTransform(S, 0, 0, S, 0, 0);
+    fit();
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    if (opts.backdrop){ c.fillStyle = opts.backdrop(); c.fillRect(0, 0, canvas.width, canvas.height); }
+    c.setTransform(cam.s, 0, 0, cam.s, cam.ox, cam.oy);
     draw(t, dt);
     c.setTransform(1, 0, 0, 1, 0, 0);
-    const k = typeof opts.bloom === 'function' ? opts.bloom() : (opts.bloom ?? 1);
-    if (k) bloom(k);
+    const b = typeof opts.bloom === 'function' ? opts.bloom() : (opts.bloom ?? 1);
+    if (b) bloom(b);
     grain();
     const g = c.createRadialGradient(cv.width/2, cv.height/2, cv.height*.4, cv.width/2, cv.height/2, cv.height); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(5,3,20,.75)'); c.fillStyle = g; c.fillRect(0, 0, cv.width, cv.height);
     requestAnimationFrame(loop);
   };
   requestAnimationFrame(loop);
-  // pointer position in 1600x900 units
-  const toWorld = e => { const r = frame.getBoundingClientRect(); return {x:(e.clientX - r.left)/r.width*VW, y:(e.clientY - r.top)/r.height*VH}; };
-  return {toWorld, stop(){ on = false; }};
+  // pointer position in world (1600x900) units, and back
+  const toWorld = e => { fit(); const r = frame.getBoundingClientRect(); return {x:((e.clientX - r.left)*k - cam.ox)/cam.s, y:((e.clientY - r.top)*k - cam.oy)/cam.s}; };
+  const toScreen = (x, y) => { fit(); const r = frame.getBoundingClientRect(); return {x:r.left + (x*cam.s + cam.ox)/k, y:r.top + (y*cam.s + cam.oy)/k}; };
+  return {toWorld, toScreen, get k(){ return k; }, stop(){ on = false; }};
+}
+// a camera that keeps a region of the world on screen: zoom 1 = the whole width (or height) just covers
+// the canvas; pan.x/pan.y in world units move the centre. Clamped so you never see past the world's edge
+// when zoomed in, and centred when zoomed out past it.
+export function coverCamera(cw, ch, cx, cy, zoom = 1, minS = 0){
+  const s = Math.max(minS, Math.max(cw/VW, ch/VH)*zoom);
+  const clamp = (o, view, world) => world <= view ? (view - world)/2 : Math.min(0, Math.max(view - world, o));
+  return {s, ox:clamp(cw/2 - cx*s, cw, VW*s), oy:clamp(ch/2 - cy*s, ch, VH*s)};
 }
 
 // ---------- the world map: the Muddled Reaches ----------

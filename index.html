@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>The Wizard Blades</title>
 <meta name="description" content="The Wizard Blades. Members only. Membership is not available. Please do not ask.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -32,12 +32,16 @@
   <p id="back" class="hidden"><a href="play/">Already admitted on this device? Enter the Reaches.</a></p>
 </header>
 <main class="wrap gate">
-  <section class="cards" aria-label="Your card">
-    <div class="side">
+  <section class="cards" aria-label="Your card" id="cards" data-show="A">
+    <div class="flip" role="tablist" aria-label="Which side of the card">
+      <button id="flip-A" role="tab" aria-selected="true" aria-pressed="true">Side A <span class="muted">front</span></button>
+      <button id="flip-B" role="tab" aria-selected="false" aria-pressed="false">Side B <span class="muted">back</span></button>
+    </div>
+    <div class="side" data-side="A">
       <h2>Side A <span class="muted">(front)</span></h2>
       <div class="slab" id="slabA" data-side="A" aria-label="Side A of the card. Drop pieces here."><div class="halfline"></div></div>
     </div>
-    <div class="side">
+    <div class="side" data-side="B">
       <h2>Side B <span class="muted">(back)</span></h2>
       <div class="slab" id="slabB" data-side="B" aria-label="Side B of the card. Drop pieces here."><div class="halfline"></div></div>
     </div>
@@ -45,7 +49,7 @@
   <section class="tray card" aria-label="Pieces">
     <div class="drawers row" role="tablist" id="drawers"></div>
     <div class="pieces" id="pieces"></div>
-    <p class="muted small" id="hint">Drag a piece onto either side of the card. Or tap a piece, then tap the card. Drag a placed piece off the card to remove it.</p>
+    <p class="muted small" id="hint">Tap a piece, then tap the card where it goes. Or drag it on. Drag a placed piece off the card to remove it.</p>
   </section>
   <aside class="form card" aria-label="Application checklist">
     <h3>Required fields</h3>

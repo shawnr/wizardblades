@@ -37,3 +37,33 @@
 .letter h3{font-family:Cinzel,serif;margin-bottom:8px}
 .letter.ok{background:#1d1650;color:var(--ink);font-family:inherit;text-align:center}
 .foot{padding-top:20px;padding-bottom:40px;font-size:14px}
+
+/* phones: one side of the card at a time, the pieces in one strip you swipe sideways,
+   and the whole form fits on about one screen */
+.flip{display:none}
+.slab{touch-action:manipulation}
+.placed,.grip,.ghost{touch-action:none}
+.piece{touch-action:pan-x}
+@media(max-width:700px){
+  .top{padding-top:14px}
+  .top h1{font-size:28px}
+  .top p{font-size:14px;margin:6px 0 0}
+  .gate{gap:12px;padding-top:10px}
+  .cards{grid-template-columns:1fr;gap:8px;position:sticky;top:0;z-index:5;padding:8px 0;background:linear-gradient(#0b0920 85%,rgba(11,9,32,0))}
+  .flip{display:flex;gap:6px}
+  .flip button{flex:1;min-height:40px;border-radius:12px}
+  .flip button .muted{font-size:12px}
+  .cards[data-show=A] .side[data-side=B],.cards[data-show=B] .side[data-side=A]{display:none}
+  .side h2{display:none}
+  .drawers{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:6px;margin:0 -18px 8px;padding:0 18px}
+  .drawers button{flex:0 0 auto;min-height:38px;padding:0 14px}
+  .tray{padding:12px 18px}
+  .pieces{display:flex;overflow-x:auto;gap:8px;margin:0 -18px;padding:2px 18px 6px;scrollbar-width:none;scroll-snap-type:x proximity}
+  .pieces::-webkit-scrollbar,.drawers::-webkit-scrollbar{display:none}
+  .piece{flex:0 0 84px;scroll-snap-align:start}
+  .piece canvas{width:56px;height:56px}
+  .form{position:static}
+  .check{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:14px}
+  #file{width:100%}
+}
+.flip button[aria-pressed=true] .muted{color:#5a4320}

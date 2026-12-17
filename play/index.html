@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>The Muddled Reaches · Wizard Blades</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wizard Blades</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../css/wb.css">
@@ -18,16 +18,16 @@
 <link rel="icon" href="../icons/icon-192.png">
 </head>
 <body>
-<header class="wrap bar">
+<header class="appbar">
   <h1><a href="../" class="home">Wizard Blades</a></h1>
-  <nav class="row hidden" id="nav" aria-label="Screens">
-    <button data-go="plot" aria-pressed="true" id="nav-home">Your plot</button>
-    <button data-go="map" aria-pressed="false">The Reaches</button>
-    <button data-go="board" aria-pressed="false">Notice Board <span id="nletters" class="badge hidden"></span></button>
-    <button data-go="settings" aria-pressed="false">Settings</button>
-    <button id="nav-logout">Log out</button>
-  </nav>
 </header>
+<!-- the tab bar along the bottom (along the top on wide screens is fine too) -->
+<nav class="tabbar hidden" id="nav" aria-label="Screens">
+  <button data-go="plot" aria-pressed="true" id="nav-home"><span class="ico" aria-hidden="true">♜</span><span class="lbl">Tower</span></button>
+  <button data-go="map" aria-pressed="false"><span class="ico" aria-hidden="true">✦</span><span class="lbl">Map</span></button>
+  <button data-go="board" aria-pressed="false"><span class="ico" aria-hidden="true">✉</span><span class="lbl">Board</span><span id="nletters" class="badge hidden"></span></button>
+  <button data-go="settings" aria-pressed="false"><span class="ico" aria-hidden="true">⚙</span><span class="lbl">Settings</span></button>
+</nav>
 
 <!-- the canvas, shared by every screen that draws -->
 <div class="frame hidden" id="frame">
@@ -35,6 +35,14 @@
   <div class="chip tl" id="chipL"></div>
   <div class="chip tr" id="chipR"></div>
   <div class="tip hidden" id="tip"></div>
+  <!-- tower controls that sit on the scene -->
+  <div class="onscene hidden" id="tw-ctl">
+    <b id="tw-where" class="where"></b>
+    <button id="tw-up" class="pill hidden" aria-label="Zoom out to the whole tower">⤢ Whole tower</button>
+    <button id="tw-mine" class="pill hidden">Back to my tower</button>
+    <button id="tw-prev" class="side l hidden" aria-label="Floor below">‹</button>
+    <button id="tw-next" class="side r hidden" aria-label="Floor above">›</button>
+  </div>
   <!-- the wizard's character sheet (maker only); moved below the scene on narrow screens -->
   <aside class="sheet hidden" id="sheet" aria-live="polite">
     <p class="kicker" id="sh-school"></p>
@@ -47,8 +55,6 @@
     </div>
   </aside>
 </div>
-<div id="sheet-below"></div>
-
 <main class="wrap">
   <!-- no card yet -->
   <section id="s-door" class="screen card narrow hidden">
@@ -59,7 +65,7 @@
 
   <!-- through the gate, no wizard on this device -->
   <section id="s-welcome" class="screen card narrow hidden">
-    <h2>Welcome to the Muddled Reaches.</h2>
+    <h2>Welcome, wizard.</h2>
     <p class="muted">Make your wizard, claim a plot, raise a tower, and leave a note on the Notice Board.</p>
     <div class="row"><button class="primary" id="go-make">Make my wizard</button></div>
     <h3>Been here before?</h3>
@@ -77,19 +83,26 @@
   </section>
 
   <!-- the wizard maker -->
-  <section id="s-maker" class="screen hidden">
-    <div class="panel">
-      <div class="row"><div class="grp" id="g-school"><b>School</b></div><div class="grp" id="g-hat"><b>Hat</b></div></div>
-      <div class="row"><div class="grp" id="g-beard"><b>Beard</b></div><div class="grp" id="g-robe"><b>Robe</b></div><div class="grp" id="g-staff"><b>Staff</b></div><button id="rnd">Surprise me</button></div>
-      <form id="f-make" class="row">
-        <label for="name-in" class="sr">Your wizard's name</label>
-        <input id="name-in" maxlength="40" placeholder="Your wizard's name" autocomplete="off" required>
-        <span class="titlebox"><span class="muted small">Title</span> <b id="title-out" aria-live="polite">…</b></span>
-        <button type="button" id="roll">Roll a new title</button>
-        <button class="primary">Become this wizard</button>
-      </form>
-      <p class="err" id="e-make" role="status"></p>
+  <section id="s-maker" class="screen maker hidden">
+    <div class="panel picks-m">
+      <div class="grp" id="g-school"><b>School</b></div>
+      <div class="grp" id="g-hat"><b>Hat</b></div>
+      <div class="grp" id="g-beard"><b>Beard</b></div>
+      <div class="grp" id="g-robe"><b>Robe</b></div>
+      <div class="grp" id="g-staff"><b>Staff</b></div>
+      <p><button type="button" id="rnd">Surprise me</button></p>
     </div>
+    <div id="sheet-below"></div>
+    <form id="f-make" class="panel makebar">
+      <label for="name-in" class="sr">Your wizard's name</label>
+      <input id="name-in" maxlength="40" placeholder="Your wizard's name" autocomplete="off" required>
+      <div class="row titlerow">
+        <span class="titlebox"><span class="muted small">Title</span> <b id="title-out" aria-live="polite">…</b></span>
+        <button type="button" id="roll">Roll again</button>
+      </div>
+      <button class="primary big">Become this wizard</button>
+      <p class="err" id="e-make" role="status"></p>
+    </form>
   </section>
 
   <!-- your Spell of Return -->
@@ -103,19 +116,16 @@
   </section>
 
   <!-- under the canvas: plot and map captions -->
-  <section id="s-plot" class="screen panel hidden">
-    <div class="row"><div class="chron grow" id="plot-chron"></div><button data-go="map">The Reaches</button><button data-go="board">Notice Board</button></div>
+  <section id="s-plot" class="screen float hidden">
+    <div class="chron" id="plot-chron"></div>
   </section>
   <!-- the tower: resources, the two lanes, and who works here -->
-  <section id="s-tower" class="screen panel hidden tower">
-    <div class="res" id="res" aria-live="off"></div>
-    <div class="row viewbar">
-      <button id="tw-up" class="hidden">Whole tower</button>
-      <button id="tw-prev" class="hidden" aria-label="Floor below">‹</button>
-      <b id="tw-where" class="grow"></b>
-      <button id="tw-next" class="hidden" aria-label="Floor above">›</button>
-      <button id="tw-mine" class="hidden">Back to my tower</button>
+  <section id="s-tower" class="screen drawer hidden tower" aria-label="Tower controls">
+    <div class="peek" id="tw-peek">
+      <div class="res" id="res" aria-live="off"></div>
+      <button id="tw-handle" class="handle" aria-expanded="true" aria-controls="tw-body" aria-label="Hide the controls"><span aria-hidden="true">▾</span></button>
     </div>
+    <div class="drawer-body" id="tw-body">
     <p class="muted small" id="tw-hint"></p>
     <div class="lanes" id="lanes">
       <div class="lane card">
@@ -137,10 +147,12 @@
     <p class="err" id="e-tower" role="status"></p>
     <details class="card" id="named-wrap"><summary id="named-sum">Your named apprentices</summary><ul class="named" id="named"></ul></details>
     <div class="chron" id="tower-chron"></div>
+    </div>
   </section>
 
-  <section id="s-map" class="screen panel hidden">
-    <div class="row"><p class="grow muted" id="map-note"></p><button class="primary hidden" id="place-btn">Raise scaffolding here</button></div>
+  <section id="s-map" class="screen float hidden">
+    <p class="muted" id="map-note"></p>
+    <button class="primary hidden" id="place-btn">Raise scaffolding here</button>
     <p class="err" id="e-place" role="status"></p>
   </section>
 
@@ -209,7 +221,7 @@
       <p><button id="logout">Log out of this device</button></p>
       <p class="muted small">Logging out only forgets you on this device. Your wizard and plot stay put, and your Spell of Return brings you back.</p>
       <h2>Start over</h2>
-      <p class="muted small">Your wizard leaves the Reaches for good: the tower comes down, the plot is freed, and your spell stops working. Your notices stay on the board. This cannot be undone.</p>
+      <p class="muted small">Your wizard leaves for good: the tower comes down, the plot is freed, and your spell stops working. Your notices stay on the board. This cannot be undone.</p>
       <form id="f-forget">
         <label for="forget-in">Type your wizard's name to confirm</label>
         <input id="forget-in" autocomplete="off">
@@ -219,7 +231,7 @@
     </div>
   </section>
 </main>
-<footer class="wrap foot muted small">The chronicle is kept by the Hourglass. Corrections are not accepted.</footer>
+<footer class="wrap foot muted small" id="foot">The chronicle is kept by the Hourglass. Corrections are not accepted.</footer>
 <script type="module" src="../js/play.js"></script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js', {scope:'../'}).catch(() => {});</script>
 </body>

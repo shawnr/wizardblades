@@ -18,10 +18,22 @@ export async function asWizard(page, spell){
   await asMember(page);
   await page.addInitScript(s => { if (!sessionStorage.getItem('wb.started')){ sessionStorage.setItem('wb.started', '1'); localStorage.setItem('wb.spell.local', s); } }, spell);
 }
-// click a point given in the game's 1600x900 world units
+// where a 1600x900 world point is on the page right now (the map pans and zooms)
+export const worldToPage = (page, x, y) => page.evaluate(([x, y]) => window.wbStage.toScreen(x, y), [x, y]);
+// click a point given in the game's world units, dragging the map first if it is off screen
 export async function clickWorld(page, x, y){
   const box = await page.locator('#frame').boundingBox();
-  await page.mouse.click(box.x + box.width * x / 1600, box.y + box.height * y / 900);
+  let p = await worldToPage(page, x, y);
+  const inside = q => q.x > box.x + 20 && q.x < box.x + box.width - 20 && q.y > box.y + 90 && q.y < box.y + box.height - 140;
+  if (!inside(p)){
+    const cx = box.x + box.width/2, cy = box.y + box.height/2;
+    await page.mouse.move(cx, cy); await page.mouse.down();
+    await page.mouse.move(cx + (cx - p.x)/2, cy + (cy - p.y)/2, {steps: 4});
+    await page.mouse.move(cx + (cx - p.x), cy + (cy - p.y), {steps: 4});
+    await page.mouse.up();
+    p = await worldToPage(page, x, y);
+  }
+  await page.mouse.click(p.x, p.y);
 }
 export const nav = (page, where) => page.locator(`#nav [data-go=${where}]`).click();
 export const visible = (page, screen) => expect(page.locator('#s-' + screen)).toBeVisible();

@@ -1,5 +1,5 @@
 // The card gate: rebuild both sides of your membership card.
-import { stage, bind, c, dusk, fireflies, stepParts } from './art.js';
+import { stage, coverCamera, bind, c, dusk, fireflies, stepParts } from './art.js';
 import { DRAWERS, drawPiece } from './pieces.js';
 import { store, unseal } from './api.js';
 import { SEALED } from './sealed.js';
@@ -7,7 +7,7 @@ import { SEALED } from './sealed.js';
 const $ = id => document.getElementById(id);
 if (store.cfg) $('back').classList.remove('hidden');
 const bgFrame = $('bg');
-stage($('bgc'), bgFrame, (t, dt) => { dusk(t); fireflies(t); stepParts(dt); }, {bloom:.6});
+stage($('bgc'), bgFrame, (t, dt) => { dusk(t); fireflies(t); stepParts(dt); }, {bloom:.6, camera:(w, h) => coverCamera(w, h, 800, 600)});
 
 // ---------- piece canvases: one loop draws every little piece ----------
 function pieceCanvas(id){ const cv = document.createElement('canvas'); cv.width = cv.height = 128; cv.dataset.piece = id; return cv; }
@@ -45,6 +45,12 @@ function buildTray(){
 }
 function markArmed(){ for (const s of slabs()) s.classList.toggle('armed', !!armed); }
 const slabs = () => [$('slabA'), $('slabB')];
+// phones show one side of the card at a time
+function flip(side){
+  $('cards').dataset.show = side;
+  for (const s of ['A', 'B']){ const b = $('flip-' + s); b.setAttribute('aria-selected', s === side); b.setAttribute('aria-pressed', s === side); }
+}
+$('flip-A').onclick = () => flip('A'); $('flip-B').onclick = () => flip('B');
 
 // ---------- placing ----------
 const placed = {A:[], B:[]};   // {id, kind, x, y, el, text?}
@@ -168,7 +174,7 @@ $('file').onclick = async () => {
     store.cfg = cfg; store.card = card;
     const env = new URLSearchParams(location.search).get('db'); if (env) store.env = env;
     L.classList.add('ok');
-    L.innerHTML = '<h3>The committee is satisfied.</h3><p>Welcome back, member. The Reaches are this way.</p>';
+    L.innerHTML = '<h3>The committee is satisfied.</h3><p>Welcome back, member. Your tower is this way.</p>';
     setTimeout(() => location.href = 'play/' + location.search, 1600);
   } catch {
     L.innerHTML = '<h3>From the desk of the Committee</h3><p></p><p><em>Regards, the Committee (acting)</em></p>';

@@ -13,6 +13,7 @@ test.beforeEach(async ({page}) => {
 async function tap(page, drawer, id, side, fx, fy){
   await page.locator('#drawers button', {hasText: new RegExp(`^${drawer}$`)}).click();
   await page.locator(`.piece[data-id="${id}"]`).click();
+  if (await page.locator('#flip-' + side).isVisible()) await page.locator('#flip-' + side).click();   // phones show one side at a time
   const slab = page.locator('#slab' + side), box = await slab.boundingBox();
   await slab.click({position: {x: box.width * fx, y: box.height * fy}});   // scrolls it into view on a phone
 }

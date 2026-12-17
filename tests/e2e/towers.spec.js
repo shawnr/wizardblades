@@ -1,9 +1,17 @@
 // Drop 1 in the browser: the tower opens, and you grow it by hand.
 import { test, expect } from './fixtures.js';
-import { asWizard, nav, visible, sql, resetLimits, makeWizard, call, towersOpen } from './util.js';
+import { asWizard, nav, visible, sql, resetLimits, makeWizard, call, towersOpen, clickWorld } from './util.js';
 
 test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.towers'); await towersOpen(true); });
 
+// tap a floor of the tower where it is drawn right now
+async function tapFloor(page, idx){
+  await page.waitForFunction(i => (window.wbTowerHits() || []).some(h => h.idx === i), idx);
+  const box = await page.locator('#frame').boundingBox();
+  const h = await page.evaluate(i => window.wbTowerHits().find(h => h.idx === i), idx);
+  const k = box.width/1600;
+  await page.mouse.click(box.x + (h.x + h.w/2)*k, box.y + (h.y + h.h/2)*k);
+}
 async function wizardWithTower(request, name, x = 800, y = 470, look){
   const w = await makeWizard(request, name, look);
   await call(request, 'wb_place', {spell: w.spell, x, y});
@@ -15,7 +23,7 @@ test('conjure minions, raise a Kitchen stone by stone, and look inside a floor',
   await asWizard(page, w.spell);
   await page.goto('/play/?db=local');
   await visible(page, 'tower');
-  await expect(page.locator('#nav-home')).toHaveText('Your tower');
+  await expect(page.locator('#nav-home')).toContainText('Tower');
   await expect(page.locator('#res')).toContainText('Mana');
   await expect(page.locator('#ln-minions')).toContainText('0 of 35 nooks');
   // conjuring: a few clicks make a minion
@@ -32,15 +40,13 @@ test('conjure minions, raise a Kitchen stone by stone, and look inside a floor',
   await expect(page.locator('#ln-floors')).toHaveText('2 built', {timeout: 10_000});
   await expect(page.locator('#build-pick')).toBeVisible();
   // tap the ground floor to look inside
-  const box = await page.locator('#frame').boundingBox();
-  await page.locator('#frame').evaluate(e => e.scrollIntoView());
-  const b2 = await page.locator('#frame').boundingBox();
-  await page.mouse.click(b2.x + b2.width/2, b2.y + b2.height*0.86);
-  await expect(page.locator('#tw-where')).toContainText('Hearth, floor 1 of 2');
+  await tapFloor(page, 0);
+  await expect(page.locator('#tw-where')).toContainText('Hearth · floor 1 of 2');
   await page.locator('#tw-next').click();
-  await expect(page.locator('#tw-where')).toContainText('Kitchen, floor 2 of 2');
+  await expect(page.locator('#tw-where')).toContainText('Kitchen · floor 2 of 2');
   await page.locator('#tw-up').click();
-  await expect(page.locator('#tw-where')).toContainText('Tess Tower');
+  await expect(page.locator('#tw-up')).toBeHidden();
+  await expect(page.locator('#chipL')).toContainText('Tess Tower');
   // the named apprentices are listed
   await page.locator('#named-sum').click();
   await expect(page.locator('#named li').first()).toContainText('Works in the');
@@ -54,14 +60,13 @@ test('visit a neighbour from the map, then come home', async ({page, request}) =
   await visible(page, 'tower');
   await nav(page, 'map');
   await expect(page.locator('#map-note')).toContainText('Tap one to look inside');
-  const box = await page.locator('#frame').boundingBox();
-  await page.mouse.click(box.x + box.width*600/1600, box.y + box.height*(600 - 25)/900);
+  await clickWorld(page, 600, 575);
   await visible(page, 'tower');
-  await expect(page.locator('#tw-where')).toContainText('Neighbour Nan');
+  await expect(page.locator('#chipL')).toContainText('Neighbour Nan');
   await expect(page.locator('#lanes')).toBeHidden();
   await expect(page.locator('#chipR')).toHaveText('Visiting');
   await page.locator('#tw-mine').click();
-  await expect(page.locator('#tw-where')).toContainText('Homebody Hal');
+  await expect(page.locator('#chipL')).toContainText('Homebody Hal');
   await expect(page.locator('#lanes')).toBeVisible();
 });
 
