@@ -270,7 +270,7 @@ $('go-make').onclick = () => { buildMaker(); show('maker'); if (!rolled.title) r
 $('f-make').onsubmit = async e => {
   e.preventDefault(); const btn = e.submitter; btn.disabled = true; $('e-make').textContent = '';
   try {
-    const r = await rpc('wb_join', {card:store.card, name:$('name-in').value, look, hold:rolled.hold}); rolled = {title:'', hold:null};
+    const r = await rpc('wb_join', {card:store.card, name:$('name-in').value, look, hold:rolled.hold, early:store.early || null}); rolled = {title:'', hold:null};
     store.spell = r.spell; await loadMe(); await refresh(); showSpell(r.spell);
   } catch (err){ $('e-make').textContent = err.message; }
   btn.disabled = false;

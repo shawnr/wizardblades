@@ -27,6 +27,8 @@ test('the threshold shows the name, the sigil and both ways in, with no errors o
 
 test('presenting a card leads to the card gate, keeping the database choice', async ({page}) => {
   await page.goto('/?db=local');
+  await expect(page.locator('body')).toHaveAttribute('data-gate', 'open');
+  await expect(page.locator('#vigil')).toBeHidden();
   await page.locator('#present').click();
   await page.waitForURL(/\/card\/\?db=local$/);
   await expect(page.locator('#slabA')).toBeVisible();

@@ -38,3 +38,11 @@ export function freeSpot(){
   return spots[slot++ % spots.length];
 }
 export const clearTowers = () => sql('delete from wb.towers');
+// the solstice gate: close the doors to new wizards (opening this far from now), or open them
+export const closeDoors = (from = '3 days 2 hours') => sql(`update wb.config set value = to_jsonb(to_char((now() + $1::interval) at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')) where key = 'doors_open_at'`, [from]);
+export const openDoors = async () => {
+  await sql(`update wb.config set value = '"2000-01-01T00:00:00Z"' where key = 'doors_open_at'`);
+  await sql(`delete from wb.config where key = 'early_hash'`);
+};
+export const FOUNDER_KEY = 'velvet founders lantern';
+export const setFounderKey = () => sql(`insert into wb.config (key, value) values ('early_hash', to_jsonb(wb.sha('early:' || $1::text))) on conflict (key) do update set value = excluded.value`, [FOUNDER_KEY]);

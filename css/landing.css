@@ -40,6 +40,20 @@ h1{margin:.18em 0 .12em;font:400 clamp(38px,9vw,104px)/1 Cinzel,serif;letter-spa
   background:linear-gradient(90deg,transparent,var(--gold))}
 .oath::after{background:linear-gradient(90deg,var(--gold),transparent)}
 
+/* the vigil: a countdown to the solstice, while the gate is sealed */
+.vigil{margin:-8px 0 clamp(22px,4vh,40px);opacity:0;animation:rise 2s 1.6s ease-out forwards}
+.vigil-cap{margin:0 0 10px;font:400 clamp(11px,1.5vw,13px) Cinzel,serif;letter-spacing:.45em;padding-left:.45em;text-transform:uppercase;color:var(--ember);opacity:.85}
+.clock{display:flex;justify-content:center;gap:clamp(10px,3vw,30px)}
+.clock span{display:flex;flex-direction:column;align-items:center;min-width:clamp(52px,10vw,92px)}
+.clock b{font:400 clamp(32px,6vw,64px)/1 Cinzel,serif;color:var(--bone);font-variant-numeric:tabular-nums;text-shadow:0 0 18px rgba(255,138,61,.25),0 2px 0 #000}
+.clock i{margin-top:4px;font:400 10px Cinzel,serif;font-style:normal;letter-spacing:.3em;text-transform:uppercase;color:var(--ash)}
+.clock span+span{border-left:1px solid rgba(201,164,92,.25);padding-left:clamp(10px,3vw,30px)}
+.vigil-when{margin:10px 0 0;font-style:italic;color:var(--ash)}
+.vigil-key{margin:4px 0 0;font-style:italic;color:var(--gold-hi)}
+.way.sealed{cursor:not-allowed;border-color:rgba(141,135,124,.35);transform:none;box-shadow:inset 0 0 0 4px rgba(0,0,0,.55),0 12px 40px rgba(0,0,0,.6)}
+.way.sealed .name{color:var(--ash)}
+.way.sealed::before,.way.sealed::after{border-color:var(--ash)}
+
 /* the two ways in */
 .ways{display:flex;flex-wrap:wrap;justify-content:center;gap:16px 22px;width:min(100%,880px);opacity:0;animation:rise 2s 1.9s ease-out forwards}
 .way{position:relative;flex:1 1 300px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:18px 22px 16px;min-height:44px;

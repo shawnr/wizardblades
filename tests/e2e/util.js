@@ -1,7 +1,7 @@
 // Browser test helpers.
 import { expect } from '@playwright/test';
-import { sql, resetLimits, makeWizard, call, CARD } from '../helpers.js';
-export { sql, resetLimits, makeWizard, call, CARD };
+import { sql, resetLimits, makeWizard, call, CARD, closeDoors, openDoors, setFounderKey, FOUNDER_KEY } from '../helpers.js';
+export { sql, resetLimits, makeWizard, call, CARD, closeDoors, openDoors, setFounderKey, FOUNDER_KEY };
 
 // start as someone who already got through the card gate
 export async function asMember(page){

@@ -1,7 +1,7 @@
 // Talking to the database. Connection details come out of the sealed blob
 // that only a correctly rebuilt card can open (see gate.js).
 import { PUBLIC_DB } from './public-db.js';
-const K = {cfg:'wb.cfg', env:'wb.env', spell:'wb.spell', card:'wb.card'};
+const K = {cfg:'wb.cfg', env:'wb.env', spell:'wb.spell', card:'wb.card', early:'wb.early'};
 export const store = {
   get cfg(){ try { return JSON.parse(localStorage.getItem(K.cfg)); } catch { return null; } },
   set cfg(v){ localStorage.setItem(K.cfg, JSON.stringify(v)); },
@@ -18,8 +18,19 @@ export const store = {
   },
   set spell(v){ v ? localStorage.setItem(this.spellKey, v) : localStorage.removeItem(this.spellKey); },
   get card(){ return localStorage.getItem(K.card); },
-  set card(v){ localStorage.setItem(K.card, v); }
+  set card(v){ localStorage.setItem(K.card, v); },
+  // the founder's key lets this device make wizards before the doors open (see wb_gate)
+  get early(){ return localStorage.getItem(K.early); },
+  set early(v){ v ? localStorage.setItem(K.early, v) : localStorage.removeItem(K.early); }
 };
+// when the doors open to new wizards, and whether this device holds a good founder's key
+export const SOLSTICE = '2026-12-21T20:50:00Z';
+// the opening moment in the reader's own time, e.g. "Monday, December 21 at 12:50 PM PST"
+export const whenOpen = ms => new Date(ms).toLocaleString('en-US', {weekday:'long', month:'long', day:'numeric', hour:'numeric', minute:'2-digit', timeZoneName:'short'});
+export async function gate(){
+  try { const g = await rpc('wb_gate', {early:store.early || null}); return {opensAt:Date.parse(g.opens_at || SOLSTICE), skew:Date.parse(g.now) - Date.now(), open:!!g.open, early:!!g.early}; }
+  catch { return null; }
+}
 // ?db=local talks to the test stack on the same origin (tests/stack/up.mjs); only on localhost
 const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 // a config saved before the real keys existed says PENDING; ignore it

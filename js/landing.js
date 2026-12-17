@@ -1,13 +1,55 @@
 // The threshold (front page): a cold vista of crags, a broken spire and a field of
 // old blades, with fog and embers; and the two ways in: the card, or the Spell of Return.
-import { store, rpc } from './api.js';
+import { store, rpc, gate, whenOpen, SOLSTICE } from './api.js';
 
 const $ = id => document.getElementById(id);
 const q = new URLSearchParams(location.search);
 if (q.get('db')) store.env = q.get('db');
+// ?key=... hands this device the founder's key; it leaves the address bar at once
+const newKey = q.get('key');
+if (newKey){ store.early = newKey; q.delete('key'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '')); }
 // keep ?db=... on the way in, so testing against staging stays on staging
 for (const a of document.querySelectorAll('a[href="card/"], a[href="play/"]')) a.href = a.getAttribute('href') + location.search;
 if (store.spell) $('known').classList.remove('hidden');
+
+// ---------------------------------------------------------------- the solstice gate
+// Until the doors open, the card is sealed and the page keeps a vigil. The database
+// refuses new wizards too (wb_join), so this is only the face of the lock.
+const present = $('present'), cardHref = present.getAttribute('href');
+const cardText = [present.querySelector('.name').textContent, present.querySelector('.hint').textContent];
+let opensAt = Date.parse(SOLSTICE), skew = 0, open = Date.now() >= opensAt, early = false, badKey = false, asking = false;
+function seal(){
+  const shut = !open && !early;
+  $('vigil').classList.toggle('hidden', open);
+  present.classList.toggle('sealed', shut);
+  if (shut){ present.removeAttribute('href'); present.setAttribute('aria-disabled', 'true'); present.querySelector('.name').textContent = 'The gate is sealed'; present.querySelector('.hint').textContent = 'Cards are received from the solstice'; }
+  else { present.setAttribute('href', cardHref); present.removeAttribute('aria-disabled'); present.querySelector('.name').textContent = cardText[0]; present.querySelector('.hint').textContent = cardText[1]; }
+  $('cd-when').textContent = whenOpen(opensAt);
+  $('cd-key').classList.toggle('hidden', !early && !badKey);
+  $('cd-key').textContent = early ? "The founder's key is accepted. The gate opens for you." : 'That key turns no lock.';
+}
+const pad = n => String(n).padStart(2, '0');
+function tick(){
+  if (open) return;
+  const left = Math.max(0, opensAt - (Date.now() + skew)), s = Math.floor(left / 1000);
+  $('cd-d').textContent = Math.floor(s / 86400); $('cd-h').textContent = pad(Math.floor(s / 3600) % 24);
+  $('cd-m').textContent = pad(Math.floor(s / 60) % 60); $('cd-s').textContent = pad(s % 60);
+  if (left === 0 && !asking) ask();
+}
+async function ask(){
+  asking = true;
+  const g = await gate();
+  if (g){
+    ({opensAt, skew, open, early} = g);
+    if (store.early && !early){ store.early = null; badKey = true; }
+  } else open = Date.now() >= opensAt;   // the crows are lost; trust the clock (the database still guards the door)
+  seal(); tick();
+  document.body.dataset.gate = open ? 'open' : early ? 'early' : 'sealed';
+  setTimeout(() => asking = false, 5000);
+}
+present.addEventListener('click', e => { if (present.classList.contains('sealed')) e.preventDefault(); });
+seal(); tick(); ask();
+setInterval(tick, 1000);
 
 // ---------------------------------------------------------------- the incantation
 const words = [1, 2, 3, 4].map(i => $('w' + i));

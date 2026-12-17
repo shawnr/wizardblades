@@ -1,7 +1,7 @@
 // The card gate: rebuild both sides of your membership card.
 import { stage, coverCamera, bind, c, dusk, fireflies, stepParts } from './art.js';
 import { DRAWERS, drawPiece } from './pieces.js';
-import { store, unseal } from './api.js';
+import { store, unseal, gate, whenOpen } from './api.js';
 import { SEALED } from './sealed.js';
 
 const $ = id => document.getElementById(id);
@@ -171,8 +171,17 @@ $('file').onclick = async () => {
   const L = $('letter'); L.classList.remove('hidden', 'ok');
   try {
     const cfg = await unseal(SEALED, card);
-    store.cfg = cfg; store.card = card;
     const env = new URLSearchParams(location.search).get('db'); if (env) store.env = env;
+    // a right card before the solstice: recognised, but not yet let in
+    const g = await gate();
+    if (g && !g.open && !g.early){
+      L.classList.add('ok');
+      L.innerHTML = '<h3>The committee recognises your card.</h3><p></p><p><em>Keep it somewhere dark until then. Regards, the Committee (acting)</em></p>';
+      L.querySelector('p').textContent = `It is not yet receiving new wizards. The gate opens at the solstice: ${whenOpen(g.opensAt)}.`;
+      L.scrollIntoView({behavior:'smooth', block:'center'});
+      return;
+    }
+    store.cfg = cfg; store.card = card;
     L.classList.add('ok');
     L.innerHTML = '<h3>The committee is satisfied.</h3><p>Welcome back, member. Your tower is this way.</p>';
     setTimeout(() => location.href = '../play/' + location.search, 1600);
