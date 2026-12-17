@@ -80,7 +80,7 @@ test('a returning wizard comes back with the spell', async ({page, request}) => 
   await visible(page, 'plot');
   await expect(page.locator('#chipL')).toContainText('Returning Rowan');
   await nav(page, 'map');
-  await expect(page.locator('#map-note')).toContainText('1 towers');
+  await expect(page.locator('#map-note')).toContainText('1 tower is going up');
 });
 
 test('a lost spell is replaced from the email link', async ({page, request}, info) => {
