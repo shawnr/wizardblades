@@ -1,5 +1,5 @@
 // The living tower: a whole-tower view and a single-floor view, with apprentices
-// walking about. What you see is acted out from the real numbers the server
+// walking about and their conjured minions scurrying around them. What you see is acted out from the real numbers the server
 // sends (floors, staff per floor, named apprentices); it costs the server nothing.
 // Cheap on phones: each figure is drawn once into a small image and then stamped,
 // only what is on screen moves, and there are never more than ~30 figures a floor.
@@ -14,7 +14,7 @@ export const KINDS = {
   forge:       {name:'Forge',           wall:'#3a1a1a', warm:'#ff8a40', does:'Makes Blades, which add to Might.'},
   mirrors:     {name:'Hall of Mirrors', wall:'#34183e', warm:'#ff9ee8', does:'Turns up Odd Things.'},
   rooftop:     {name:'Rooftop',         wall:'#173c48', warm:'#8ff6ee', does:'Lifts the work of every floor a little.'},
-  hall:        {name:'Recruiting Hall', wall:'#2e2a18', warm:'#ffe08a', does:'Recruits apprentices on its own.'},
+  hall:        {name:'Conjuring Hall', wall:'#2e2a18', warm:'#ffe08a', does:'Conjures minions on its own.'},
 };
 
 // ---------------------------------------------------------------- sprites
@@ -35,6 +35,38 @@ function sprite(robe, hat, named){
   x.shadowColor = x.fillStyle; x.shadowBlur = 6;
   x.beginPath(); x.arc(27, 46, 2.4, 0, 7); x.arc(37, 46, 2.4, 0, 7); x.fill();
   sprites.set(key, s); return s;
+}
+
+// a minion: a little conjured soot beastie. A smoky round body, pointy ears, a
+// curly wisp of a tail and two bright eyes. Faces right; flip it to face left.
+// Tints: soot, moss, ember, frost, dusk.
+export const MINION_TINTS = [['#2b2540', '#5a4f86'], ['#223a30', '#4f8a6a'], ['#3a2420', '#9a5a3a'], ['#22303f', '#6a8aa8'], ['#33223a', '#86558a']];
+const minions = new Map();
+export function minionSprite(tint, eye = '#fff3b0'){
+  const key = tint + eye;
+  if (minions.has(key)) return minions.get(key);
+  const [dark, light] = MINION_TINTS[tint % MINION_TINTS.length];
+  const s = document.createElement('canvas'); s.width = 64; s.height = 56;
+  const x = s.getContext('2d');
+  x.fillStyle = 'rgba(0,0,0,.3)'; x.beginPath(); x.ellipse(30, 52, 14, 3, 0, 0, 7); x.fill();
+  // tail: a soft curl of smoke behind
+  x.strokeStyle = light; x.globalAlpha = .55; x.lineWidth = 9; x.lineCap = 'round';
+  x.beginPath(); x.moveTo(20, 40); x.quadraticCurveTo(2, 36, 6, 20); x.quadraticCurveTo(10, 8, 18, 14); x.stroke();
+  x.globalAlpha = 1;
+  // body: a fuzzy ball, lighter at the top
+  const g = x.createRadialGradient(28, 26, 2, 30, 34, 20); g.addColorStop(0, light); g.addColorStop(1, dark);
+  x.fillStyle = g; x.beginPath(); x.ellipse(31, 36, 17, 15, 0, 0, 7); x.fill();
+  // fuzz around the edge
+  x.fillStyle = dark; for (let i = 0; i < 14; i++){ const a = i/14*Math.PI*2; x.beginPath(); x.arc(31 + Math.cos(a)*16, 36 + Math.sin(a)*14, 3, 0, 7); x.fill(); }
+  // ears
+  x.fillStyle = dark; x.beginPath(); x.moveTo(24, 24); x.lineTo(27, 12); x.lineTo(32, 23); x.fill();
+  x.beginPath(); x.moveTo(34, 23); x.lineTo(40, 11); x.lineTo(42, 25); x.fill();
+  // feet
+  x.fillStyle = dark; x.beginPath(); x.ellipse(25, 50, 4, 2.5, 0, 0, 7); x.ellipse(37, 50, 4, 2.5, 0, 0, 7); x.fill();
+  // eyes, looking the way it runs
+  x.fillStyle = eye; x.shadowColor = eye; x.shadowBlur = 6;
+  x.beginPath(); x.arc(34, 33, 2.8, 0, 7); x.arc(42, 33, 2.8, 0, 7); x.fill();
+  minions.set(key, s); return s;
 }
 
 // ---------------------------------------------------------------- camera
@@ -84,12 +116,12 @@ export function drawTower(t, dt, tw, opts = {}){
     c.globalCompositeOperation = 'lighter'; glow(wx + ww/2, wy + wh*.6, ww*.6, K.warm, .18 + .3*busy + .04*Math.sin(t*3 + i));
     c.globalCompositeOperation = 'source-over';
     // a few figures pass the window
-    const shown = Math.min(5, Math.ceil(f.staff || 0));
+    const shown = Math.min(7, Math.ceil(f.staff || 0));
     for (let k = 0; k < shown; k++){
       const sp = 18 + (k*7 + i*3) % 14, ph = k*1.7 + i;
       const fx = wx + ((t*sp + ph*90) % (ww + 40)) - 20;
-      const img = sprite(ROBES[(k + i) % ROBES.length], hexA(K.warm, .9), false);
-      c.drawImage(img, fx - 10, wy + wh - 46, 30, 45);
+      if (k % 3 === 0){ const img = sprite(ROBES[(k + i) % ROBES.length], hexA(K.warm, .9), false); c.drawImage(img, fx - 10, wy + wh - 46, 30, 45); }
+      else { const hop = Math.abs(Math.sin(t*10 + k))*4; c.drawImage(minionSprite(k + i), fx - 8, wy + wh - 24 - hop, 26, 23); }
     }
     c.restore();
     c.strokeStyle = '#120e2c'; c.lineWidth = 4; c.strokeRect(wx, wy, ww, wh);
@@ -112,6 +144,12 @@ export function drawTower(t, dt, tw, opts = {}){
     c.beginPath(); c.moveTo(cx - bw - 10, top + 10); c.lineTo(cx + bw + 10, top + 10); c.stroke();
     c.fillStyle = lin(cx - bw, 0, cx + bw, 0, ['#3b3168', '#2a2250']); c.fillRect(cx - bw, y - FH*k, bw*2, FH*k);
     c.save(); c.globalCompositeOperation = 'lighter'; glow(cx, y - FH*k, 120, '#ffb060', .3); c.restore();
+    // idle minions haul stones up the scaffold
+    const haul = Math.min(8, Math.ceil((tw.rates || {}).idle || 0));
+    for (let m = 0; m < haul; m++){
+      const ph = (t*.35 + m/haul) % 1, side = m % 2 ? 1 : -1, px = cx + side*bw*(1 - ph*.3), py = y - FH*k*ph;
+      c.save(); c.translate(px, py - 20); if (side > 0) c.scale(-1, 1); c.drawImage(minionSprite(m), -13, -12, 26, 23); c.restore();
+    }
     if (!reduce && Math.random() < .15) spawn({x:cx + (Math.random() - .5)*bw*1.8, y:y - FH*k, vx:(Math.random() - .5)*40, vy:-40, life:1.2, r:2, col:'#ffcf7a'});
     c.font = '700 20px Cinzel, serif'; c.textAlign = 'left'; c.fillStyle = '#ffd36e';
     c.fillText(`${(KINDS[b.kind] || {}).name || b.kind} ↑`, cx + Math.min(160, W*.22), top + FH/2, W - cx - Math.min(166, W*.23));
@@ -135,17 +173,18 @@ export function drawTower(t, dt, tw, opts = {}){
 let agents = [], agentKey = '';
 function setupAgents(tw, f, W, floorY){
   const named = (tw.apprentices || []).filter((_, i) => i % tw.floors.length === tw.floors.indexOf(f));
-  const hands = Math.max(0, Math.round(f.staff || 0) - named.length);
-  const n = Math.min(30, named.length + hands);
+  const mins = Math.max(0, Math.round(f.staff || 0) - named.length);
+  const n = Math.min(30, named.length + mins);
   const R = rng((tw.id || 'x').split('').reduce((h, ch) => h*31 + ch.charCodeAt(0) | 0, 7) + f.idx*97);
   agents = [];
   for (let i = 0; i < n; i++){
     const nm = named[i];
-    agents.push({x:80 + R()*(W - 160), tx:0, wait:R()*3, sp:40 + R()*50, named:nm ? nm.name : null, quirk:nm ? nm.quirk : '',
-      img:sprite(ROBES[Math.floor(R()*ROBES.length)], nm ? '#ffd36e' : ['#3d5fd0', '#c8402e', '#3f8a4e', '#b0419f', '#2f9aa8'][Math.floor(R()*5)], !!nm),
-      s:nm ? 1.15 : .8 + R()*.25, bob:R()*6, back:R() < .4});
+    if (nm) agents.push({x:80 + R()*(W - 160), tx:0, wait:R()*3, sp:40 + R()*50, named:nm.name, quirk:nm.quirk, dir:1,
+      img:sprite(ROBES[Math.floor(R()*ROBES.length)], '#ffd36e', true), s:1.15, bob:R()*6, back:R() < .4});
+    else agents.push({minion:true, x:60 + R()*(W - 120), tx:0, wait:R()*1.5, sp:110 + R()*90, named:null, dir:R() < .5 ? -1 : 1,
+      img:minionSprite(Math.floor(R()*MINION_TINTS.length)), s:.8 + R()*.35, bob:R()*6, back:R() < .5});
   }
-  return Math.max(0, Math.round(f.staff || 0) + 0) - n;
+  return Math.max(0, Math.round(f.staff || 0)) - n;
 }
 export function drawFloor(t, dt, tw, idx){
   const {z, W, H} = view();
@@ -167,19 +206,27 @@ export function drawFloor(t, dt, tw, idx){
   c.strokeStyle = '#120e2c'; c.lineWidth = 8; c.stroke();
   furniture(f.kind, W, floorY, t, K);
   c.save(); c.globalCompositeOperation = 'lighter'; glow(W/2, floorY - 60, W*.55, K.warm, .16 + .02*Math.sin(t*2)); c.restore();
-  // apprentices go about their business
+  // apprentices go about their business; minions scurry
   for (const a of agents){
     if (a.wait > 0){ a.wait -= dt; }
     else {
-      if (!a.tx) a.tx = 80 + Math.random()*(W - 160);
+      if (!a.tx) a.tx = 60 + Math.random()*(W - 120);
       const d = a.tx - a.x, step = a.sp*dt;
-      if (Math.abs(d) <= step){ a.x = a.tx; a.tx = 0; a.wait = 1 + Math.random()*4; } else a.x += Math.sign(d)*step;
+      if (Math.abs(d) <= step){ a.x = a.tx; a.tx = 0; a.wait = a.minion ? .2 + Math.random()*1.2 : 1 + Math.random()*4; } else { a.x += Math.sign(d)*step; a.dir = Math.sign(d); }
     }
   }
   const sorted = [...agents].sort((p, q) => (p.back ? 0 : 1) - (q.back ? 0 : 1));
   for (const a of sorted){
     const sc = a.s*(a.back ? .8 : 1), y = floorY + (a.back ? -10 : 24);
-    const hop = a.wait > 0 || reduce ? Math.abs(Math.sin(t*3 + a.bob))*2 : Math.abs(Math.sin(t*9 + a.bob))*5;
+    const moving = a.wait <= 0 && !reduce;
+    if (a.minion){
+      // scurry: quick hops with a squash on landing
+      const ph = Math.abs(Math.sin(t*(moving ? 16 : 4) + a.bob)), hop = ph*(moving ? 12 : 2), sq = moving ? 1 + (1 - ph)*.18 : 1;
+      c.save(); c.translate(a.x, y - hop); c.scale(a.dir*sc*sq, sc/sq);
+      c.drawImage(a.img, -32, -54, 64, 56); c.restore();
+      continue;
+    }
+    const hop = moving ? Math.abs(Math.sin(t*9 + a.bob))*5 : Math.abs(Math.sin(t*3 + a.bob))*2;
     c.drawImage(a.img, a.x - 32*sc, y - 96*sc - hop, 64*sc, 96*sc);
     if (a.named){ c.font = '700 17px Nunito, sans-serif'; c.textAlign = 'center'; c.fillStyle = '#ffe9a8'; c.fillText(a.named, a.x, y - 100*sc - hop); }
   }
@@ -187,7 +234,7 @@ export function drawFloor(t, dt, tw, idx){
     c.font = '700 26px Cinzel, serif'; c.textAlign = 'right'; c.fillStyle = '#ffd36e';
     c.fillText(`×${extra} more`, W - 24, floorY - 20);
   }
-  if (!agents.length){ c.font = 'italic 600 22px Nunito, sans-serif'; c.textAlign = 'center'; c.fillStyle = 'rgba(220,210,255,.7)'; c.fillText('Nobody works here yet. Recruit more apprentices.', W/2, floorY + 60, W - 40); }
+  if (!agents.length){ c.font = 'italic 600 22px Nunito, sans-serif'; c.textAlign = 'center'; c.fillStyle = 'rgba(220,210,255,.7)'; c.fillText('Nobody works here yet. Conjure more minions.', W/2, floorY + 60, W - 40); }
   stepParts(dt);
   c.restore();
   return {named:agents.filter(a => a.named)};

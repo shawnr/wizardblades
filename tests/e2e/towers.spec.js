@@ -10,23 +10,25 @@ async function wizardWithTower(request, name, x = 800, y = 470, look){
   return w;
 }
 
-test('pin notices, raise a Kitchen stone by stone, and look inside a floor', async ({page, request}) => {
+test('conjure minions, raise a Kitchen stone by stone, and look inside a floor', async ({page, request}) => {
   const w = await wizardWithTower(request, 'Tess Tower');
   await asWizard(page, w.spell);
   await page.goto('/play/?db=local');
   await visible(page, 'tower');
   await expect(page.locator('#nav-home')).toHaveText('Your tower');
   await expect(page.locator('#res')).toContainText('Mana');
-  await expect(page.locator('#ln-hands')).toContainText('1 of 20 beds');
-  // pinning notices brings apprentices
-  for (let i = 0; i < 4; i++) await page.locator('#recruit').click();
-  await expect(page.locator('#ln-hands')).not.toContainText('1 of 20 beds');
+  await expect(page.locator('#ln-minions')).toContainText('0 of 35 nooks');
+  // conjuring: a few clicks make a minion
+  await sql(`update wb.towers set click_at = now() - interval '1 minute' where wizard_id = $1`, [w.id]);
+  for (let i = 0; i < 8; i++) await page.locator('#conjure').click();
+  await expect(page.locator('#ln-minions')).toContainText('2 of 35 nooks');
   // build a Kitchen and lay its stones by hand
   await page.locator('#build-pick button', {hasText: 'Kitchen'}).click();
   await expect(page.locator('#building')).toBeVisible();
   await expect(page.locator('#ln-floor')).toContainText('Raising a Kitchen');
-  await sql(`update wb.towers set click_at = now() - interval '1 minute' where wizard_id = $1`, [w.id]);
-  for (let i = 0; i < 27; i++) await page.locator('#stone').click({delay: 5});
+  // most of the stones are already laid (the click limit is tested in the API suite)
+  await sql(`update wb.towers set click_at = now() - interval '1 minute', building = jsonb_set(building, '{done}', to_jsonb((building->>'need')::float - 8)) where wizard_id = $1`, [w.id]);
+  for (let i = 0; i < 10; i++) await page.locator('#stone').click({delay: 5});
   await expect(page.locator('#ln-floors')).toHaveText('2 built', {timeout: 10_000});
   await expect(page.locator('#build-pick')).toBeVisible();
   // tap the ground floor to look inside

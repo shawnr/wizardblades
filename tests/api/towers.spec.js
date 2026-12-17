@@ -1,4 +1,4 @@
-// Drop 1: towers grow in two lanes (apprentices and floors), by hand first, then on their own.
+// Drop 1: towers grow in two lanes (minions and floors), by hand first, then on their own.
 import { test, expect } from '@playwright/test';
 import { rpc, call, makeWizard, sql, resetLimits, clearTowers, freeSpot, LOOK } from '../helpers.js';
 
@@ -22,41 +22,41 @@ test('a new tower has a Hearth, one named apprentice and some Mana', async ({req
   expect(t.apprentices).toHaveLength(1);
   expect(t.apprentices[0].quirk.length).toBeGreaterThan(3);
   expect(t.mana).toBeGreaterThanOrEqual(40);
-  expect(t.hands).toBe(0);
+  expect(t.minions).toBe(0);
   expect(t.stats).toEqual({might: 1, wisdom: 2, mending: 4, mischief: 0});   // Nature, cone hat, long beard, bell robe, orb staff
   expect(t.affinity).toBe('garden');
   const chron = await sql(`select text from wb.chronicle where kind = 'apprentice' order by id desc limit 1`);
   expect(chron[0].text).toContain(t.apprentices[0].name);
 });
 
-test('recruiting by hand: Wisdom helps, beds cap it, clicks are limited to a few a second', async ({request}) => {
+test('conjuring minions by hand: Wisdom helps, nooks cap it, clicks are limited to a few a second', async ({request}) => {
   const w = await towerFor(request);
   await rewind(w.id, 1);
-  let t = await act(request, w, {act: 'recruit', n: 5});
-  expect(t.hands).toBeCloseTo(5 * 1.16 - 1, 1);   // Wisdom 2 -> +16% per click; at 5 hands one is promoted to a named apprentice
+  let t = await act(request, w, {act: 'conjure', n: 5});
+  expect(t.minions).toBeCloseTo(5 * 0.25 * 1.16, 2);   // a quarter of a minion a click; Wisdom 2 -> +16%
   // a huge batch right after is trimmed to what a person could click
-  t = await act(request, w, {act: 'recruit', n: 1000});
-  expect(t.hands).toBeLessThan(5 * 1.16 + 10);
-  // beds: the yard (10) plus 10 per floor, minus named apprentices
-  await rewind(w.id, 10);
-  t = await act(request, w, {act: 'recruit', n: 120});
-  expect(t.hands).toBeLessThanOrEqual(t.beds);
-  expect(t.beds).toBe(10 + 10 - t.apprentices.length);   // named apprentices take beds too
-  expect((await rpc(request, 'wb_act', {spell: w.spell, act: 'recruit'})).error).toMatch(/Every bed is taken/);
+  t = await act(request, w, {act: 'conjure', n: 1000});
+  expect(t.minions).toBeLessThan(5 * 0.29 + 3);
+  // nooks: the yard (10) plus 25 per floor; named apprentices have their own rooms
+  expect(t.beds).toBe(10 + 25);
+  await sql(`update wb.towers set minions = 34.95 where wizard_id = $1`, [w.id]);
+  t = await act(request, w, {act: 'conjure', n: 1});
+  expect(t.minions).toBe(35);
+  expect((await rpc(request, 'wb_act', {spell: w.spell, act: 'conjure'})).error).toMatch(/Every nook is full/);
 });
 
 test('building a floor costs Mana and stones; laying the last stone raises it', async ({request}) => {
   const w = await towerFor(request);
   expect((await rpc(request, 'wb_act', {spell: w.spell, act: 'build', kind: 'dungeon'})).error).toMatch(/do not know how/);
   let t = await act(request, w, {act: 'build', kind: 'kitchen'});
-  expect(t.mana).toBeLessThan(1);
+  expect(t.mana).toBeLessThan(11);   // 40 to start, 30 for the first floor
   expect(t.building).toMatchObject({kind: 'kitchen', done: 0});
   expect((await rpc(request, 'wb_act', {spell: w.spell, act: 'build', kind: 'library'})).error).toMatch(/One floor at a time/);
   await rewind(w.id, 1);
   t = await act(request, w, {act: 'stone', n: 200});
   expect(t.building).toBeNull();
   expect(t.floors.map(f => f.kind)).toEqual(['hearth', 'kitchen']);
-  expect(t.floor_cost).toBe(64);
+  expect(t.floor_cost).toBe(60);
   const chron = await sql(`select text from wb.chronicle where kind = 'tower' order by id desc limit 1`);
   expect(chron[0].text).toBe(`In this year a Kitchen was raised upon the tower of ${w.name}.`);
   expect((await rpc(request, 'wb_act', {spell: w.spell, act: 'stone'})).error).toMatch(/Nothing is being built/);
@@ -64,39 +64,40 @@ test('building a floor costs Mana and stones; laying the last stone raises it', 
 
 test('idle earnings come from staffed floors and stop at 72 hours', async ({request}) => {
   const w = await towerFor(request);
-  await sql(`update wb.towers set hands = 7, tea = 1, mana = 0 where wizard_id = $1`, [w.id]);
+  await sql(`update wb.towers set minions = 7, tea = 1, mana = 0 where wizard_id = $1`, [w.id]);
   await rewind(w.id, 60);
   let t = await tower(request, w);
-  // 8 workers (7 hands + 1 named) on the Hearth, about 1 Mana a minute each at full mood (x1.2), Tea drifting down
-  expect(t.mana).toBeGreaterThan(8 * 60 * 1.0);
-  expect(t.mana).toBeLessThan(8 * 60 * 1.2 + 1);
-  expect(t.rates.staff).toEqual([8]);
+  // 9 workers (7 minions + 2 named) on the Hearth, a quarter Mana a minute each, up to x1.2 when cheerful
+  expect(t.mana).toBeGreaterThan(9 * 60 * 0.25);
+  expect(t.mana).toBeLessThan(9 * 60 * 0.3 + 1);
+  expect(t.rates.staff).toEqual([9]);
   await sql(`update wb.towers set mana = 0 where wizard_id = $1`, [w.id]);
   await rewind(w.id, 60 * 24 * 10);
   t = await tower(request, w);
-  expect(t.mana).toBeLessThan(8 * 72 * 60 * 1.2 + 1);
+  expect(t.mana).toBeLessThan(9 * 72 * 60 * 0.3 + 1);
   expect(t.tea).toBeGreaterThanOrEqual(0);
 });
 
-test('senior apprentices start recruiting at 15 hands', async ({request}) => {
+test('apprentices learn to conjure minions at 15', async ({request}) => {
   const w = await towerFor(request);
   await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, 1, 'kitchen'), ($1, 2, 'library')`, [w.id]);
-  await sql(`update wb.towers set hands = 16 where wizard_id = $1`, [w.id]);
+  await sql(`update wb.towers set minions = 16 where wizard_id = $1`, [w.id]);
   let t = await tower(request, w);
-  expect(t.seniors).toBe(true);
-  expect(t.rates.hands).toBeGreaterThan(0);
+  expect(t.conjuring).toBe(true);
+  expect(t.apprentices.length).toBe(3);   // apprentices arrived at 5 and 15 minions
+  expect(t.rates.minions).toBeGreaterThan(0);
   await rewind(w.id, 30);
-  const before = t.hands;
+  const before = t.minions;
   t = await tower(request, w);
-  expect(t.hands).toBeGreaterThan(before);
-  const chron = await sql(`select text from wb.chronicle where kind = 'tower' and text like '%senior apprentices%' order by id desc limit 1`);
+  expect(t.minions).toBeGreaterThan(before);
+  const chron = await sql(`select text from wb.chronicle where kind = 'tower' and text like '%learned to conjure%' order by id desc limit 1`);
   expect(chron[0].text).toContain(w.name);
 });
 
-test('builders take over after three floors, and a Foreman starts floors on his own', async ({request}) => {
+test('idle minions build after three floors, and a Foreman starts floors on their own', async ({request}) => {
   const w = await towerFor(request);
   await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, 1, 'kitchen'), ($1, 2, 'library')`, [w.id]);
-  await sql(`update wb.towers set hands = 29, mana = 500, lore = 100 where wizard_id = $1`, [w.id]);
+  await sql(`update wb.towers set minions = 80, mana = 500, lore = 100 where wizard_id = $1`, [w.id]);
   let t = await act(request, w, {act: 'build', kind: 'garden'});
   expect(t.builders).toBe(true);
   expect(t.rates.stones).toBeGreaterThan(0);
@@ -118,9 +119,10 @@ test('a school runs its own floor better: Fire gets more Blades from a Forge', a
   const nature = await towerFor(request, LOOK);
   for (const w of [fire, nature]){
     await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, 1, 'forge')`, [w.id]);
-    await sql(`update wb.towers set hands = 15, tea = 1 where wizard_id = $1`, [w.id]);
+    await sql(`update wb.towers set minions = 40, tea = 1 where wizard_id = $1`, [w.id]);
   }
   const a = await tower(request, fire), b = await tower(request, nature);
+  expect(b.rates.staff).toEqual([20, 20]);
   // same staff, but Fire has the affinity (x1.5) and more Might
   expect(a.rates.blades).toBeGreaterThan(b.rates.blades * 1.5);
   expect(a.affinity).toBe('forge');
@@ -137,14 +139,14 @@ test('anyone can watch any tower, but only act in their own', async ({request}) 
   expect((await tower(request, b)).building).toBeNull();
   const nobody = await makeWizard(request);
   expect((await rpc(request, 'wb_tower', {spell: nobody.spell})).error).toMatch(/no tower there/);
-  expect((await rpc(request, 'wb_act', {spell: nobody.spell, act: 'recruit'})).error).toMatch(/Choose where your tower/);
+  expect((await rpc(request, 'wb_act', {spell: nobody.spell, act: 'conjure'})).error).toMatch(/Choose where your tower/);
 });
 
 test('while the towers are closed, nothing opens', async ({request}) => {
   const w = await towerFor(request);
   await sql(`update wb.config set value = 'false' where key = 'towers_open'`);
   expect((await rpc(request, 'wb_tower', {spell: w.spell})).error).toMatch(/not risen yet/);
-  expect((await rpc(request, 'wb_act', {spell: w.spell, act: 'recruit'})).error).toMatch(/not risen yet/);
+  expect((await rpc(request, 'wb_act', {spell: w.spell, act: 'conjure'})).error).toMatch(/not risen yet/);
   expect((await call(request, 'wb_world', {spell: w.spell})).towers_open).toBe(false);
 });
 

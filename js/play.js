@@ -319,7 +319,7 @@ $('f-forget').onsubmit = async ev => {
 // The server keeps the real numbers. Between polls the page counts them up from
 // the rates it was given, and clicks are saved in small batches.
 let tw = null, twAt = 0, watching = null, floorIdx = null;
-const pend = {recruit:0, stone:0}; let flushT = null, busy = false;
+const pend = {conjure:0, stone:0}; let flushT = null, busy = false;
 const fmt = n => n >= 1e6 ? (n/1e6).toFixed(1) + 'M' : n >= 1e4 ? (n/1e3).toFixed(1) + 'k' : n >= 100 ? Math.floor(n).toString() : (Math.floor(n*10)/10).toString();
 const k8 = s => 1 + .08*s;
 async function loadTower(){
@@ -333,20 +333,20 @@ function live(){
   if (!tw) return null;
   const m = Math.min((Date.now() - twAt)/6e4, 5), R = tw.rates;
   return {mana:tw.mana + R.mana*m, lore:tw.lore + R.lore*m, odd:tw.odd + R.odd*m, blades:tw.blades + R.blades*m,
-    tea:Math.max(0, Math.min(1, tw.tea + R.tea*m)), hands:Math.min(tw.beds, tw.hands + R.hands*m),
+    tea:Math.max(0, Math.min(1, tw.tea + R.tea*m)), minions:Math.max(tw.minions, Math.min(tw.beds, tw.minions + R.minions*m)),
     done:tw.building ? Math.min(tw.building.need, tw.building.done + R.stones*m) : 0};
 }
 function applyPending(){
   if (!tw) return;
-  if (pend.recruit) tw.hands = Math.min(tw.beds, tw.hands + pend.recruit*k8(tw.stats.wisdom));
+  if (pend.conjure) tw.minions = Math.min(tw.beds, tw.minions + pend.conjure*tw.click_minions*k8(tw.stats.wisdom));
   if (pend.stone && tw.building) tw.building.done = Math.min(tw.building.need, tw.building.done + pend.stone*k8(tw.stats.might));
 }
 function click(act){
   if (!tw || !tw.you) return;
-  if (act === 'recruit' && live().hands >= tw.beds - .01){ $('e-tower').textContent = 'Every bed is taken. Build another floor first.'; return; }
+  if (act === 'conjure' && live().minions >= tw.beds - .01){ $('e-tower').textContent = 'Every nook is full of minions. Build another floor first.'; return; }
   if (act === 'stone' && !tw.building) return;
   pend[act]++;
-  if (act === 'recruit') tw.hands = Math.min(tw.beds, tw.hands + k8(tw.stats.wisdom));
+  if (act === 'conjure') tw.minions = Math.min(tw.beds, tw.minions + tw.click_minions*k8(tw.stats.wisdom));
   else tw.building.done = Math.min(tw.building.need, tw.building.done + k8(tw.stats.might));
   renderTower();
   clearTimeout(flushT); flushT = setTimeout(flush, pend[act] >= 20 ? 0 : 1200);
@@ -354,7 +354,7 @@ function click(act){
 async function flush(){
   if (busy){ flushT = setTimeout(flush, 400); return; }
   busy = true;
-  for (const act of ['recruit', 'stone']){
+  for (const act of ['conjure', 'stone']){
     const n = pend[act]; if (!n) continue; pend[act] = 0;
     try { tw = await rpc('wb_act', {spell:store.spell, act, n}); twAt = Date.now(); applyPending(); $('e-tower').textContent = ''; }
     catch (err){ $('e-tower').textContent = err.message; }
@@ -370,7 +370,7 @@ function holdable(btn, act){
   btn.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); click(act); } });
   btn.addEventListener('contextmenu', e => e.preventDefault());
 }
-holdable($('recruit'), 'recruit'); holdable($('stone'), 'stone');
+holdable($('conjure'), 'conjure'); holdable($('stone'), 'stone');
 async function act(args){
   $('e-tower').textContent = '';
   try { await flush(); tw = await rpc('wb_act', {spell:store.spell, ...args}); twAt = Date.now(); renderTower(); }
@@ -403,21 +403,21 @@ function renderTower(){
   $('tw-hint').textContent = f ? `${KINDS[f.kind].does}${f.kind === tw.affinity ? ' Your school runs this floor half again as well.' : ''} Swipe sideways for the next floor.`
     : 'Tap a floor to look inside.' + (mine ? '' : ' You are visiting.');
   $('lanes').classList.toggle('hidden', !mine);
-  // apprentices lane
-  const named = tw.apprentices.length, wis = tw.stats.wisdom;
-  $('ln-hands').textContent = `${Math.floor(L.hands) + named} of ${tw.beds + named} beds`;
-  $('ln-app').textContent = tw.seniors
-    ? `Senior apprentices are bringing their friends (+${fmt(tw.rates.hands)} a minute).${tw.floors.some(q => q.kind === 'hall') ? ' The Recruiting Hall helps.' : ' A Recruiting Hall would bring even more.'}`
-    : `Pin notices to draw apprentices in. Your Wisdom (${wis}) makes each notice count for more. At ${tw.seniors_at} apprentices, the seniors start recruiting on their own.`;
-  $('recruit').disabled = L.hands >= tw.beds - .01;
-  if ($('recruit').disabled) $('ln-app').textContent = 'Every bed is taken. Each new floor brings 10 more beds.' + (tw.seniors ? ' The seniors will keep recruiting as beds open up.' : '');
+  // minions lane
+  const named = tw.apprentices.length, wis = tw.stats.wisdom, full = L.minions >= tw.beds - .01;
+  $('ln-minions').textContent = `${Math.floor(L.minions)} of ${tw.beds} nooks`;
+  $('ln-app').textContent = tw.conjuring
+    ? `Your ${named} apprentices are conjuring minions on their own (+${fmt(tw.rates.minions)} a minute).${tw.floors.some(q => q.kind === 'hall') ? ' The Conjuring Hall helps.' : ' A Conjuring Hall would add more.'}`
+    : `Conjure minions to do the work. Your Wisdom (${wis}) makes each spell stronger. At ${tw.conjure_at} minions, your apprentices learn to conjure them on their own.`;
+  $('conjure').disabled = full;
+  if (full) $('ln-app').textContent = `Every nook is full. Each new floor makes room for ${tw.nooks_per_floor} more minions.` + (tw.conjuring ? ' Your apprentices will keep conjuring as room opens up.' : '');
   // floors lane
   $('ln-floors').textContent = `${tw.floors.length} built`;
   $('building').classList.toggle('hidden', !tw.building);
   if (tw.building){
     $('build-prog').value = L.done / tw.building.need;
     $('ln-floor').textContent = `Raising a ${KINDS[tw.building.kind].name}: ${Math.floor(L.done)} of ${tw.building.need} stones laid.`
-      + (tw.builders ? ` Builders are laying ${fmt(tw.rates.stones)} a minute.` : ` After ${tw.builders_after} floors, idle apprentices start building on their own.`);
+      + (tw.builders ? ` Builders are laying ${fmt(tw.rates.stones)} a minute.` : ` After ${tw.builders_after} floors, idle minions start building on their own.`);
   } else $('ln-floor').textContent = `The next floor costs ${tw.floor_cost} Mana.${tw.foreman ? ' Your Foreman starts one whenever there is Mana to spare.' : ''}`;
   const pick = $('build-pick'); pick.innerHTML = ''; pick.classList.toggle('hidden', !!tw.building);
   if (!tw.building) for (const k of Object.keys(KINDS).filter(k => k !== 'hearth')){
@@ -426,7 +426,7 @@ function renderTower(){
     b.disabled = L.mana < tw.floor_cost; b.onclick = () => act({act:'build', kind:k}); pick.appendChild(b);
   }
   $('hire').classList.toggle('hidden', tw.foreman);
-  $('hire').textContent = `Hire a Foreman (${tw.foreman_lore} Lore): builds floors on his own`;
+  $('hire').textContent = `Hire a Foreman (${tw.foreman_lore} Lore): builds floors on their own`;
   $('hire').disabled = L.lore < tw.foreman_lore;
   // named apprentices
   $('named-sum').textContent = `${mine ? 'Your' : 'Their'} named apprentices (${named})`;
@@ -473,7 +473,7 @@ function renderWardrobe(){
   const free = Date.parse(me.free_until) > Date.now() + clockSkew;
   $('wd-rule').textContent = free
     ? `Until ${new Date(me.free_until).toLocaleString('en-US', {weekday:'long', hour:'numeric', minute:'2-digit'})}, change anything as often as you like, school included.`
-    : 'Hat, beard, robe and staff can change once a day. Changing school takes a Change of Heart: it unlocks once your tower runs a lane on its own (a Foreman or a Recruiting Hall), costs 50 Lore, and works once a month.';
+    : 'Hat, beard, robe and staff can change once a day. Changing school takes a Change of Heart: it unlocks once your tower runs a lane on its own (a Foreman or a Conjuring Hall), costs 50 Lore, and works once a month.';
 }
 $('f-wardrobe').onsubmit = async ev => {
   ev.preventDefault(); $('e-wardrobe').className = 'err'; $('e-wardrobe').textContent = '';
