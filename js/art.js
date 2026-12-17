@@ -371,7 +371,8 @@ export function stage(canvas, frame, draw, opts = {}){
   // By default the world fills the canvas width; screens can pass opts.camera(w, h) to frame it differently.
   let cam = {s:1, ox:0, oy:0};
   const fit = () => { const cw = canvas.width, ch = canvas.height; cam = opts.camera ? opts.camera(cw, ch) || {s:cw/VW, ox:0, oy:0} : {s:cw/VW, ox:0, oy:0}; };
-  const resize = () => { const r = frame.getBoundingClientRect(); const dpr = Math.min(2, devicePixelRatio || 1); canvas.width = Math.max(1, Math.round(r.width*dpr)); canvas.height = Math.max(1, Math.round(r.height*dpr)); k = canvas.width/Math.max(1, r.width); };
+  // opts.res lowers the canvas resolution (a soft background needs far fewer pixels than the game)
+  const resize = () => { const r = frame.getBoundingClientRect(); const dpr = Math.min(2, devicePixelRatio || 1)*(opts.res || 1); canvas.width = Math.max(1, Math.round(r.width*dpr)); canvas.height = Math.max(1, Math.round(r.height*dpr)); k = canvas.width/Math.max(1, r.width); };
   new ResizeObserver(resize).observe(frame); resize();
   const loop = ts => {
     if (!on) return;

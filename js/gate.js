@@ -7,7 +7,7 @@ import { SEALED } from './sealed.js';
 const $ = id => document.getElementById(id);
 if (store.cfg) $('back').classList.remove('hidden');
 const bgFrame = $('bg');
-stage($('bgc'), bgFrame, (t, dt) => { dusk(t); fireflies(t); stepParts(dt); }, {bloom:.6, camera:(w, h) => coverCamera(w, h, 800, 600)});
+stage($('bgc'), bgFrame, (t, dt) => { dusk(t); fireflies(t); stepParts(dt); }, {bloom:.6, res:.4, camera:(w, h) => coverCamera(w, h, 800, 600)});
 
 // ---------- piece canvases: one loop draws every little piece ----------
 function pieceCanvas(id){ const cv = document.createElement('canvas'); cv.width = cv.height = 128; cv.dataset.piece = id; return cv; }
