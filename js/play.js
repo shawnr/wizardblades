@@ -535,6 +535,14 @@ function renderTower(){
   const ul = $('named'); ul.innerHTML = '';
   tw.apprentices.forEach((a, i) => { const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = a.name;
     li.append(b, ` ${a.quirk}. Works in the ${KINDS[tw.floors[i % tw.floors.length].kind].name}.`); ul.appendChild(li); });
+  // the tower's own small news; the chronicle keeps to world history
+  const log = tw.log || [], lsig = log.length + (log[0] ? log[0].at + log[0].text : '');
+  $('log-wrap').classList.toggle('hidden', !log.length);
+  if ($('tlog').dataset.sig !== lsig){
+    $('tlog').dataset.sig = lsig; $('tlog').innerHTML = '';
+    for (const e of log){ const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = day(e.at) + ' '; li.append(b, e.text); $('tlog').appendChild(li); }
+  }
+  $('log-sum').textContent = `${mine ? 'Your' : 'Their'} tower's log`;
   chips();
 }
 // ---------------------------------------------------------------- research
