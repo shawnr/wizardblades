@@ -196,7 +196,7 @@ function chips(){
   if (view === 'maker'){ L.textContent = 'The wizard maker · click your wizard'; R.textContent = ''; return; }
   if (!me || !world){ L.textContent = ''; R.textContent = ''; return; }
   if (view === 'tower'){ L.innerHTML = tw ? `${esc(tw.name + (tw.title ? ' ' + tw.title : ''))} · <i>${SCH[tw.look.school].name}</i>` : ''; R.innerHTML = tw && !tw.you ? 'Visiting' : ''; return; }
-  L.innerHTML = view === 'map' ? `<i>${world.wizards}</i> wizards on the map` : `${esc(me.name + (me.title ? ' ' + me.title : ''))} · <i>${SCH[me.look.school].name}</i>`;
+  L.innerHTML = view === 'map' ? `<i>${world.wizards}</i> ${world.wizards === 1 ? 'wizard' : 'wizards'} on the map` : `${esc(me.name + (me.title ? ' ' + me.title : ''))} · <i>${SCH[me.look.school].name}</i>`;
   R.innerHTML = countdown();
 }
 setInterval(chips, 20000);
@@ -299,7 +299,7 @@ function renderMapNote(){
   $('place-btn').classList.toggle('hidden', !(placing && chosen));
   $('map-note').textContent = placing
     ? 'Choose where your tower will stand. Click an open spot on the island. Each tower keeps a garden around it, and once raised, a tower does not move.'
-    : (world && world.towers_open ? `${world.towers.length} towers on the map. Tap one to look inside.` : `${world ? world.towers.length : 0} towers are going up. Tap one to see whose it is.`)
+    : (world && world.towers_open ? `${world.towers.length} ${world.towers.length === 1 ? 'tower' : 'towers'} on the map. Tap one to look inside.` : `${world ? world.towers.length : 0} ${world && world.towers.length === 1 ? 'tower is' : 'towers are'} going up. Tap one to see whose it is.`)
       + (world && world.attacks && world.attacks.length ? ` ${world.attacks.length === 1 ? 'A band of marauders is' : `${world.attacks.length} bands of marauders are`} on the move.` : '')
       + (world && world.bigbad ? ` The Big Bad, ${world.bigbad.name}, comes in ${until(world.bigbad.arrives_at)}.` : '');
 }

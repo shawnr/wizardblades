@@ -41,6 +41,7 @@ test('the Big Bad is put on the calendar, between 5 AM and midnight Pacific, and
   expect(ch.text).toContain('Be it known that');
   expect(ch.text).toContain(t.bigbad.name);
   expect(ch.text).toContain('Pacific');
+  expect(ch.text).toMatch(/ the \d+(st|nd|rd|th) of (January|February|March|April|May|June|July|August|September|October|November|December) at /);
   // the map shows it too
   const world = await call(request, 'wb_world', {spell: w.spell});
   expect(world.bigbad.id).toBe(t.bigbad.id);
