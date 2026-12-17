@@ -5,7 +5,8 @@
   "description": "Tests and tools for wizardblades.com. The site itself has no build step.",
   "scripts": {
     "stack": "node tests/stack/up.mjs",
-    "test": "playwright test",
+    "test": "rm -rf .coverage && playwright test && node tests/coverage/check.mjs",
+    "coverage": "node tests/coverage/check.mjs",
     "test:api": "playwright test --project=api",
     "test:e2e": "playwright test --project=desktop --project=phone"
   },

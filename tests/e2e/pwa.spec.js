@@ -1,5 +1,5 @@
 // The site can be added to a home screen: a manifest, icons, and an offline-ready service worker.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 test.use({serviceWorkers: 'allow'});
 
 test('the manifest and icons are there, and the service worker takes charge', async ({page, request}) => {

@@ -1,5 +1,5 @@
 // The card gate on the home page.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 import { testSealedJs } from '../stack/testcard.mjs';
 
 test.beforeEach(async ({page}) => {

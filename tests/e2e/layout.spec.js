@@ -1,5 +1,5 @@
 // Nothing important should spill off screen or throw errors, on desktop or phone.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 import { asWizard, nav, visible, sql, resetLimits, makeWizard, call, towersOpen } from './util.js';
 
 test('no page errors and no sideways scrolling on any screen', async ({page, request}) => {

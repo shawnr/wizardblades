@@ -16,6 +16,8 @@ export async function rebuild(){
   await admin.query(`select pg_terminate_backend(pid) from pg_stat_activity where datname = $1 and pid <> pg_backend_pid()`, [DB_NAME]);
   await admin.query(`drop database if exists ${DB_NAME}`);
   await admin.query(`create database ${DB_NAME}`);
+  // count calls to every function, for the coverage gate (tests/coverage/check.mjs)
+  await admin.query(`alter database ${DB_NAME} set track_functions = 'all'`);
   await admin.end();
   const c = new pg.Client({connectionString: dbUrl()});
   await c.connect();

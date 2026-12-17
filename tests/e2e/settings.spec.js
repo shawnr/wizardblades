@@ -1,5 +1,5 @@
 // Settings and the email link page.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 import { asWizard, asMember, nav, visible, sql, resetLimits, makeWizard, call, towersOpen } from './util.js';
 
 test.beforeEach(async () => { await resetLimits(); await towersOpen(false); });

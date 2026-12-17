@@ -1,5 +1,5 @@
 // The Notice Board in the browser.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 import { asWizard, nav, visible, sql, resetLimits, makeWizard, call, towersOpen } from './util.js';
 
 test.beforeEach(async () => { await resetLimits(); await towersOpen(false); await sql('delete from wb.towers'); await sql('delete from wb.posts'); });
