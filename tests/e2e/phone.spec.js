@@ -17,15 +17,23 @@ async function enter(page, w){
   await visible(page, 'tower');
 }
 
-test('the scene fills the screen between the header and the tab bar', async ({page, request}) => {
+test('the scene fills the screen; the tab bar is along the bottom on phones and in the top bar on desktop', async ({page, request}) => {
   await enter(page, await towerOf(request, page, 'Roomy Rhea'));
   for (const s of ['plot', 'map']){
     await nav(page, s);
     const frame = await page.locator('#frame').boundingBox(), tabs = await page.locator('#nav').boundingBox(), bar = await page.locator('.appbar').boundingBox();
     const vh = await page.evaluate(() => innerHeight);
     expect(Math.abs(frame.y - (bar.y + bar.height))).toBeLessThan(2);
-    expect(Math.abs(frame.y + frame.height - tabs.y)).toBeLessThan(2);
-    expect(Math.abs(tabs.y + tabs.height - vh)).toBeLessThan(2);
+    if (await page.evaluate(() => innerWidth >= 900)){
+      // desktop: the main buttons sit in the top bar, and the scene runs to the bottom
+      expect(tabs.y).toBeLessThan(2);
+      expect(Math.abs(tabs.height - bar.height)).toBeLessThan(2);
+      expect(Math.abs(frame.y + frame.height - vh)).toBeLessThan(2);
+    } else {
+      // phones: the tab bar runs along the bottom
+      expect(Math.abs(frame.y + frame.height - tabs.y)).toBeLessThan(2);
+      expect(Math.abs(tabs.y + tabs.height - vh)).toBeLessThan(2);
+    }
     // nothing to scroll: the page is exactly one screen
     expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(1);
   }

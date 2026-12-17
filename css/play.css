@@ -211,3 +211,14 @@ button.big .small{display:block;font-weight:600;font-size:12px;opacity:.75;line-
 .app-card .diary b{display:block;color:rgba(255,233,168,.8);font-size:12px}
 .named li button.who{all:unset;cursor:pointer;font-weight:700;color:#ffe9a8;text-decoration:underline dotted;text-underline-offset:3px}
 .named li button.who:focus-visible{outline:2px solid #ffd36e}
+/* desktop: the main buttons move to the top bar, where desktop people look for them; phones keep them along the bottom */
+@media(min-width:900px){
+  body.tabs{--bot:0px}
+  .tabbar{top:0;bottom:auto;left:auto;right:0;height:var(--top);padding:env(safe-area-inset-top) 12px 0;gap:4px;background:none;backdrop-filter:none;border:none;z-index:21}
+  .tabbar button{flex:none;display:flex;align-items:center;gap:8px;height:100%;padding:0 16px;border-bottom:3px solid transparent}
+  .tabbar .ico{font-size:18px}
+  .tabbar .lbl{font-size:14px}
+  .tabbar button[aria-pressed=true]{border-bottom-color:var(--gold)}
+  .tabbar button:hover{color:var(--gold)}
+  .tabbar .badge{top:8px;left:auto;right:2px}
+}
