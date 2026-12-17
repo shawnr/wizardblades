@@ -377,9 +377,10 @@ $('f-forget').onsubmit = async ev => {
 // The server keeps the real numbers. Between polls the page counts them up from
 // the rates it was given, and clicks are saved in small batches.
 let tw = null, twAt = 0, watching = null, floorIdx = null;
-const pend = {conjure:0, stone:0}; let flushT = null, busy = false;
+const pend = {conjure:0, stone:0, page:0}; let flushT = null, busy = false;
 const fmt = n => n >= 1e6 ? (n/1e6).toFixed(1) + 'M' : n >= 1e4 ? (n/1e3).toFixed(1) + 'k' : n >= 100 ? Math.floor(n).toString() : (Math.floor(n*10)/10).toString();
 const k8 = s => 1 + .08*s;
+const knack = () => 1 + .25*((tw && tw.levels && tw.levels.knack) || 0);
 async function loadTower(){
   if (!store.spell) return;
   const r = await rpc('wb_tower', {spell:store.spell, id:watching});
@@ -392,27 +393,31 @@ function live(){
   const m = Math.min((Date.now() - twAt)/6e4, 5), R = tw.rates;
   return {mana:tw.mana + R.mana*m, lore:tw.lore + R.lore*m, odd:tw.odd + R.odd*m, blades:tw.blades + R.blades*m,
     tea:Math.max(0, Math.min(1, tw.tea + R.tea*m)), minions:Math.max(tw.minions, Math.min(tw.beds, tw.minions + R.minions*m)),
-    done:tw.building ? Math.min(tw.building.need, tw.building.done + R.stones*m) : 0};
+    done:tw.building ? Math.min(tw.building.need, tw.building.done + R.stones*m) : 0,
+    read:tw.research ? Math.min(tw.research.need, tw.research.done + (R.pages || 0)*m) : 0};
 }
 function applyPending(){
   if (!tw) return;
-  if (pend.conjure) tw.minions = Math.min(tw.beds, tw.minions + pend.conjure*tw.click_minions*k8(tw.stats.wisdom));
-  if (pend.stone && tw.building) tw.building.done = Math.min(tw.building.need, tw.building.done + pend.stone*k8(tw.stats.might));
+  if (pend.conjure) tw.minions = Math.min(tw.beds, tw.minions + pend.conjure*knack()*tw.click_minions*k8(tw.stats.wisdom));
+  if (pend.stone && tw.building) tw.building.done = Math.min(tw.building.need, tw.building.done + pend.stone*knack()*k8(tw.stats.might));
+  if (pend.page && tw.research) tw.research.done = Math.min(tw.research.need, tw.research.done + pend.page*knack()*k8(tw.stats.wisdom));
 }
 function click(act){
   if (!tw || !tw.you) return;
   if (act === 'conjure' && live().minions >= tw.beds - .01){ $('e-tower').textContent = 'Every nook is full of minions. Build another floor first.'; return; }
   if (act === 'stone' && !tw.building) return;
+  if (act === 'page' && !tw.research) return;
   pend[act]++;
-  if (act === 'conjure') tw.minions = Math.min(tw.beds, tw.minions + tw.click_minions*k8(tw.stats.wisdom));
-  else tw.building.done = Math.min(tw.building.need, tw.building.done + k8(tw.stats.might));
+  if (act === 'conjure') tw.minions = Math.min(tw.beds, tw.minions + knack()*tw.click_minions*k8(tw.stats.wisdom));
+  else if (act === 'page') tw.research.done = Math.min(tw.research.need, tw.research.done + knack()*k8(tw.stats.wisdom));
+  else tw.building.done = Math.min(tw.building.need, tw.building.done + knack()*k8(tw.stats.might));
   renderTower();
   clearTimeout(flushT); flushT = setTimeout(flush, pend[act] >= 20 ? 0 : 1200);
 }
 async function flush(){
   if (busy){ flushT = setTimeout(flush, 400); return; }
   busy = true;
-  for (const act of ['conjure', 'stone']){
+  for (const act of ['conjure', 'stone', 'page']){
     const n = pend[act]; if (!n) continue; pend[act] = 0;
     try { tw = await rpc('wb_act', {spell:store.spell, act, n}); twAt = Date.now(); applyPending(); $('e-tower').textContent = ''; }
     catch (err){ $('e-tower').textContent = err.message; }
@@ -428,7 +433,7 @@ function holdable(btn, act){
   btn.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); click(act); } });
   btn.addEventListener('contextmenu', e => e.preventDefault());
 }
-holdable($('conjure'), 'conjure'); holdable($('stone'), 'stone');
+holdable($('conjure'), 'conjure'); holdable($('stone'), 'stone'); holdable($('page'), 'page');
 async function act(args){
   $('e-tower').textContent = '';
   try { await flush(); tw = await rpc('wb_act', {spell:store.spell, ...args}); twAt = Date.now(); renderTower(); }
@@ -436,6 +441,7 @@ async function act(args){
 }
 $('hire').onclick = () => act({act:'foreman'});
 $('clipboard').onclick = () => act({act:'clipboard'});
+$('archivist').onclick = () => act({act:'archivist'});
 $('tw-up').onclick = () => { floorIdx = null; renderTower(); };
 $('tw-mine').onclick = () => { watching = null; floorIdx = null; tw = null; loadTower().catch(() => {}); };
 const stepFloor = d => { if (!tw || floorIdx === null) return; const ids = tw.floors.map(f => f.idx); const i = ids.indexOf(floorIdx) + d; if (i >= 0 && i < ids.length){ floorIdx = ids[i]; renderTower(); } };
@@ -510,6 +516,7 @@ function renderTower(){
   $('hire').classList.toggle('hidden', tw.foreman);
   $('hire').textContent = `Hire a Foreman (${tw.foreman_lore} Lore): builds floors on their own`;
   $('hire').disabled = L.lore < tw.foreman_lore;
+  research(L);
   defenses(L);
   // named apprentices
   $('named-sum').textContent = `${mine ? 'Your' : 'Their'} named apprentices (${named})`;
@@ -517,6 +524,31 @@ function renderTower(){
   tw.apprentices.forEach((a, i) => { const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = a.name;
     li.append(b, ` ${a.quirk}. Works in the ${KINDS[tw.floors[i % tw.floors.length].kind].name}.`); ul.appendChild(li); });
   chips();
+}
+// ---------------------------------------------------------------- research
+function research(L){
+  const ups = tw.upgrades || [], lv = k => (tw.levels || {})[k] || 0;
+  const done = ups.reduce((n, u) => n + lv(u.key), 0);
+  $('ln-rs').textContent = ups.length ? `${done} of ${ups.reduce((n, u) => n + u.max, 0)} studied` : '';
+  const cur = tw.research, U = cur && ups.find(u => u.key === cur.key);
+  $('studying').classList.toggle('hidden', !cur);
+  if (!tw.can_research) $('rs-note').textContent = 'Build a Library or a Scriptorium to start research. Studies cost Lore and make the whole tower better.';
+  else if (cur){
+    $('rs-prog').value = L.read / cur.need;
+    $('rs-note').textContent = `Studying ${U ? U.name : cur.key} (level ${lv(cur.key) + 1}): ${Math.floor(L.read)} of ${cur.need} pages.`
+      + (tw.rates.pages > 0 ? ` Scribes are turning ${fmt(tw.rates.pages)} a minute.` : ' Minions in a Library or Scriptorium turn pages on their own.');
+  } else $('rs-note').textContent = `Pick a study. It costs Lore up front, then pages to read.${tw.archivist ? ' Your Archivist starts the cheapest one whenever the scribes are free.' : ''}`;
+  const pick = $('rs-pick'); pick.innerHTML = '';
+  pick.classList.toggle('hidden', !tw.can_research || !!cur);
+  if (tw.can_research && !cur) for (const u of ups){
+    const b = document.createElement('button'); b.type = 'button'; b.dataset.up = u.key;
+    const maxed = u.level >= u.max;
+    b.innerHTML = `<b>${u.name} <span class="lv">${'●'.repeat(u.level)}${'○'.repeat(u.max - u.level)}</span></b><span>${u.does}${maxed ? ' Fully studied.' : ` ${u.cost} Lore.`}</span>`;
+    b.disabled = maxed || L.lore < u.cost; b.onclick = () => act({act:'research', kind:u.key}); pick.appendChild(b);
+  }
+  $('archivist').classList.toggle('hidden', !tw.can_research || tw.archivist);
+  $('archivist').textContent = `Hire an Archivist (${tw.archivist_lore} Lore): starts the next study on their own`;
+  $('archivist').disabled = L.lore < tw.archivist_lore;
 }
 // ---------------------------------------------------------------- invasions
 const until = iso => { const m = Math.round((new Date(iso) - Date.now())/6e4); return m <= 0 ? 'any moment' : m < 60 ? `${m}m` : `${Math.floor(m/60)}h ${m % 60}m`; };
