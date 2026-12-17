@@ -1,8 +1,8 @@
 // The Notice Board in the browser.
 import { test, expect } from '@playwright/test';
-import { asWizard, nav, visible, sql, resetLimits, makeWizard, call } from './util.js';
+import { asWizard, nav, visible, sql, resetLimits, makeWizard, call, towersOpen } from './util.js';
 
-test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.towers'); await sql('delete from wb.posts'); });
+test.beforeEach(async () => { await resetLimits(); await towersOpen(false); await sql('delete from wb.towers'); await sql('delete from wb.posts'); });
 
 async function wizardWithTower(request, name, x){
   const w = await makeWizard(request, name);

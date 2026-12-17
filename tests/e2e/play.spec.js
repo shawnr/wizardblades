@@ -1,8 +1,8 @@
 // The game pages: make a wizard, claim a plot, come back later.
 import { test, expect } from '@playwright/test';
-import { asMember, asWizard, clickWorld, nav, visible, sql, resetLimits, makeWizard, call } from './util.js';
+import { asMember, asWizard, clickWorld, nav, visible, sql, resetLimits, makeWizard, call, towersOpen } from './util.js';
 
-test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.towers'); });
+test.beforeEach(async () => { await resetLimits(); await towersOpen(false); await sql('delete from wb.towers'); });
 
 test('make a wizard, keep the spell, and raise scaffolding', async ({page}) => {
   await asMember(page);

@@ -77,3 +77,35 @@ button.danger:hover{background:rgba(255,154,138,.12)}
 .titlebox{display:inline-flex;gap:.5em;align-items:baseline;font:700 18px Cinzel,serif;color:var(--gold)}
 .titlebox .muted{font:600 14px Nunito,sans-serif}
 #f-make input{flex:1 1 220px;width:auto}
+
+/* ---------------- the tower (phone first) ---------------- */
+.frame.tall{aspect-ratio:4/5;max-height:72vh}
+@media(min-width:700px){.frame.tall{aspect-ratio:16/10;max-height:none}}
+@media(min-width:1000px){.frame.tall{aspect-ratio:16/9}}
+.tower .res{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.tower .stat{flex:1 1 90px;background:var(--panel2);border:1px solid #2f2668;border-radius:12px;padding:6px 10px;display:grid;line-height:1.2}
+.tower .stat span{font-size:12px;color:var(--soft);text-transform:uppercase;letter-spacing:.08em;font-weight:700}
+.tower .stat b{font:700 20px Cinzel,serif;color:var(--gold)}
+.tower .stat i{font-style:normal;font-size:12px;color:#a6f28a}
+.tower .stat meter{width:100%;height:8px}
+.tower .viewbar{margin:0 0 4px}
+.tower .viewbar b{font:700 18px Cinzel,serif}
+.tower #tw-hint{margin:0 0 10px}
+.lanes{display:grid;gap:12px;grid-template-columns:1fr}
+@media(min-width:860px){.lanes{grid-template-columns:1fr 1fr}}
+.lane h3{margin:0 0 6px}
+.lane p{margin:0 0 10px}
+button.big{width:100%;min-height:56px;font-size:18px;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+button.big .small{display:block;font-weight:600;font-size:12px;opacity:.75;line-height:1.1}
+.lane progress{width:100%;height:12px;margin:0 0 10px;accent-color:var(--gold)}
+.picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:0 0 10px}
+.picks button{display:grid;text-align:left;padding:8px 12px;border-radius:12px;min-height:56px;line-height:1.2}
+.picks button b{font-size:15px}.picks button span{font-size:12px;color:var(--soft)}
+#hire{width:100%}
+.named{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:6px}
+.named b{color:var(--gold)}
+#named-wrap{margin:12px 0}
+#tower-chron{margin-top:10px}
+.wd{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:4px 10px}
+.tower .viewbar b{flex:1 1 100%;order:-1}
+.tower .viewbar button{min-width:44px}
