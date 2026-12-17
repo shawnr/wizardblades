@@ -95,7 +95,7 @@ test('every kind of floor gives its minions jobs, and every room draws cleanly',
   expect(known).toEqual([...kinds].sort());
   for (let i = 0; i <= kinds.length; i++){
     await page.evaluate(i => window.wbDebugFloor(i), i);
-    await page.waitForTimeout(250);
+    await page.waitForTimeout(900);   // long enough for the minions to reach their stations and work
     await expect(page.locator('#tw-where')).toContainText(`floor ${i + 1} of ${kinds.length + 1}`);
   }
   expect(errors).toEqual([]);
