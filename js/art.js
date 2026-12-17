@@ -285,14 +285,15 @@ export function goblin(x, y, s, t){
 }
 
 
-export function miniTower(x, y, school, t, you){
-  const P = SCH[school];
+export function miniTower(x, y, school, t, you, floors = 1){
+  const P = SCH[school], h = 46 + Math.min(10, Math.max(0, floors - 1))*7;
   c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(x, y, 26, 7, 0, 0, 7); c.fill();
-  c.fillStyle = lin(x - 14, 0, x + 14, 0, ['#4a3f80', '#231b4a']); c.beginPath(); c.moveTo(x - 14, y); c.lineTo(x - 11, y - 46); c.lineTo(x + 11, y - 46); c.lineTo(x + 14, y); c.fill();
-  c.fillStyle = lin(x - 20, 0, x + 20, 0, [P.mid, P.deep]); c.beginPath(); c.moveTo(x - 20, y - 44); c.quadraticCurveTo(x, y - 70, x + 4, y - 86); c.quadraticCurveTo(x + 6, y - 70, x + 20, y - 44); c.fill();
+  c.fillStyle = lin(x - 14, 0, x + 14, 0, ['#4a3f80', '#231b4a']); c.beginPath(); c.moveTo(x - 14, y); c.lineTo(x - 11, y - h); c.lineTo(x + 11, y - h); c.lineTo(x + 14, y); c.fill();
+  c.fillStyle = lin(x - 20, 0, x + 20, 0, [P.mid, P.deep]); c.beginPath(); c.moveTo(x - 20, y - h + 2); c.quadraticCurveTo(x, y - h - 24, x + 4, y - h - 40); c.quadraticCurveTo(x + 6, y - h - 24, x + 20, y - h + 2); c.fill();
   c.fillStyle = '#ffcf7a'; c.fillRect(x - 3, y - 32, 6, 9);
+  for (let i = 1; i < Math.min(11, floors); i++) c.fillRect(x - 2 + (i % 2 ? 3 : -3), y - 32 - i*7, 4, 4);
   c.save(); c.globalCompositeOperation = 'lighter';
-  glow(x, y - 28, 22, '#ff9a40', .22); glow(x + 4, y - 88, 14, P.light, .3 + .06*Math.sin(t*.8 + x));
+  glow(x, y - 28, 22, '#ff9a40', .22); glow(x + 4, y - h - 42, 14, P.light, .3 + .06*Math.sin(t*.8 + x));
   c.restore();
   if (you){ const r = 34 + 3*Math.sin(t*1.5); c.strokeStyle = `rgba(255,211,110,${.6 + .2*Math.sin(t*1.5)})`; c.lineWidth = 3; c.beginPath(); c.ellipse(x, y, r, r*.3, 0, 0, 7); c.stroke(); if (!reduce && Math.random() < .08) spawn({x:x + (Math.random()-.5)*30, y:y - 10, vx:0, vy:-25, life:1.5, r:2, col:'#ffd36e'}); }
 }

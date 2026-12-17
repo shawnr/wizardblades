@@ -16,6 +16,7 @@ export default defineConfig({
     baseURL: `http://localhost:${PORT}`,
     trace: 'off',
     screenshot: 'only-on-failure',
+    serviceWorkers: 'block',     // the offline cache would hide routed test files; tests/e2e/pwa.spec.js allows it
     launchOptions: process.env.PW_CHROMIUM ? {executablePath: process.env.PW_CHROMIUM} : {},
   },
   projects: [
