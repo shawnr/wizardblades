@@ -44,3 +44,5 @@ details summary{cursor:pointer;color:var(--gold);margin-top:18px}
 .chronlist{list-style:none;padding:0;margin:0;display:grid;gap:10px}
 .chronlist li{border-left:2px solid #3a2f7a;padding-left:12px;color:#cfc6ee;font-family:Georgia,serif}
 .chronlist b{display:block;font:600 13px Nunito,sans-serif;color:var(--gold);letter-spacing:.04em;text-transform:uppercase}
+button.danger{border-color:var(--bad);color:var(--bad)}
+button.danger:hover{background:rgba(255,154,138,.12)}

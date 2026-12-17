@@ -56,3 +56,36 @@ test('a broken email link says so', async ({page}) => {
   await page.goto('/play/mail.html?db=local');
   await expect(page.locator('#msg')).toContainText('missing its crow');
 });
+
+test('log out from the top bar', async ({page, request}) => {
+  await resetLimits();
+  const w = await makeWizard(request, 'Leaving Lou');
+  await call(request, 'wb_place', {spell: w.spell, x: 400, y: 450}).catch(() => {});
+  await asWizard(page, w.spell);
+  await page.goto('/play/?db=local');
+  await expect(page.locator('#nav')).toBeVisible();
+  await page.locator('#nav-logout').click();
+  await visible(page, 'welcome');
+  await expect(page.locator('#nav')).toBeHidden();
+});
+
+test('start over sends the wizard away and returns to the welcome', async ({page, request}) => {
+  await resetLimits();
+  const w = await makeWizard(request, 'Restless Robin');
+  await asWizard(page, w.spell);
+  await page.goto('/play/?db=local');
+  await visible(page, 'map');
+  await nav(page, 'settings');
+  await page.locator('#forget-in').fill('Someone Else');
+  await page.locator('#forget').click();
+  await expect(page.locator('#e-forget')).toContainText("Type your wizard's name");
+  await page.locator('#forget-in').fill('restless robin');
+  await page.locator('#forget').click();
+  await visible(page, 'welcome');
+  await expect(page.locator('#e-return')).toContainText('wandered off');
+  expect(await sql(`select 1 from wb.wizards where name = 'Restless Robin'`)).toEqual([]);
+  await page.reload();
+  await visible(page, 'welcome');
+  await page.locator('#go-make').click();
+  await visible(page, 'maker');
+});
