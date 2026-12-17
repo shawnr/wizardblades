@@ -493,10 +493,15 @@ function renderTower(){
   const pick = $('build-pick'); pick.innerHTML = '';
   const picking = tw.foreman ? room : !tw.building;
   pick.classList.toggle('hidden', !picking);
-  if (picking) for (const k of Object.keys(KINDS).filter(k => k !== 'hearth')){
-    const b = document.createElement('button'); b.type = 'button';
-    b.innerHTML = `<b>${KINDS[k].name}${k === tw.affinity ? ' ✦' : ''}</b><span>${KINDS[k].does}</span>`;
-    if (tw.foreman) b.onclick = () => act({act:'queue', kind:k});
+  // floors unlock as the tower grows; counting what is already being built or queued
+  const height = tw.floors.length + (tw.foreman ? Q.length + (tw.building ? 1 : 0) : 0), U = tw.unlocks || {};
+  const kinds = Object.keys(KINDS).filter(k => k !== 'hearth').sort((a, b) => (height >= (U[a] || 0)) === (height >= (U[b] || 0)) ? 0 : height >= (U[a] || 0) ? -1 : 1);
+  if (picking) for (const k of kinds){
+    const b = document.createElement('button'); b.type = 'button'; b.dataset.kind = k;
+    const locked = height < (U[k] || 0);
+    b.innerHTML = `<b>${KINDS[k].name}${k === tw.affinity ? ' ✦' : ''}</b><span>${locked ? `Unlocks at ${U[k]} floors.` : KINDS[k].does}</span>`;
+    if (locked){ b.disabled = true; b.classList.add('locked'); }
+    else if (tw.foreman) b.onclick = () => act({act:'queue', kind:k});
     else { b.disabled = L.mana < tw.floor_cost; b.onclick = () => act({act:'build', kind:k}); }
     pick.appendChild(b);
   }

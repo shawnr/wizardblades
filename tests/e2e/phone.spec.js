@@ -83,16 +83,20 @@ test('zoom into a floor and back out without leaving the tower', async ({page, r
 test('every kind of floor gives its minions jobs, and every room draws cleanly', async ({page, request}) => {
   const errors = []; page.on('pageerror', e => errors.push(e.message));
   const w = await towerOf(request, page, 'Busy Bea');
-  const kinds = ['kitchen', 'library', 'garden', 'observatory', 'forge', 'mirrors', 'rooftop', 'hall'];
+  const kinds = ['kitchen', 'library', 'garden', 'observatory', 'forge', 'mirrors', 'rooftop', 'hall',
+    'workshop', 'bathhouse', 'armory', 'scriptorium', 'belfry', 'alchemy', 'dormitory', 'menagerie', 'music'];
   for (let i = 0; i < kinds.length; i++) await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, $2, $3)`, [w.id, i + 1, kinds[i]]);
   await sql(`update wb.towers set minions = 200 where wizard_id = $1`, [w.id]);
   await enter(page, w);
   const missing = await page.evaluate(async () => { const m = await import('/js/towerart.js'); return Object.keys(m.KINDS).filter(k => !(m.JOBS[k] || []).length); });
   expect(missing).toEqual([]);
+  // every kind the browser knows is one the builders can make, and the other way round
+  const known = await page.evaluate(async () => Object.keys((await import('/js/towerart.js')).KINDS).filter(k => k !== 'hearth').sort());
+  expect(known).toEqual([...kinds].sort());
   for (let i = 0; i <= kinds.length; i++){
     await page.evaluate(i => window.wbDebugFloor(i), i);
     await page.waitForTimeout(250);
-    await expect(page.locator('#tw-where')).toContainText(`floor ${i + 1} of 9`);
+    await expect(page.locator('#tw-where')).toContainText(`floor ${i + 1} of ${kinds.length + 1}`);
   }
   expect(errors).toEqual([]);
 });
