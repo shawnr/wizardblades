@@ -2,7 +2,7 @@
 import { stage, coverCamera, c, VW, VH, reduce, SCH, OPT, glow, lin, hexA, wizard, scaffold, miniScaffold, miniTower, mapBase, plotOk, dusk, fireflies, foreground, stepParts, spawn, parts, goose } from './art.js';
 import { store, rpc } from './api.js';
 import { TRAITS, STATS, describe } from './traits.js';
-import { KINDS, drawTower, drawFloor, hits, cam, inset, view as towerView, foeFigure, replay, REPLAY_SECONDS } from './towerart.js';
+import { KINDS, drawTower, drawFloor, hits, cam, inset, view as towerView, foeFigure, replay, REPLAY_SECONDS, follow } from './towerart.js';
 
 const $ = id => document.getElementById(id);
 const SK = Object.keys(SCH);
@@ -453,7 +453,7 @@ async function act(args){
 $('hire').onclick = () => act({act:'foreman'});
 $('clipboard').onclick = () => act({act:'clipboard'});
 $('archivist').onclick = () => act({act:'archivist'});
-$('tw-up').onclick = () => { floorIdx = null; renderTower(); };
+$('tw-up').onclick = () => { floorIdx = null; follow.name = null; renderTower(); };
 $('tw-mine').onclick = () => { watching = null; floorIdx = null; tw = null; loadTower().catch(() => {}); };
 const stepFloor = d => { if (!tw || floorIdx === null) return; const ids = tw.floors.map(f => f.idx); const i = ids.indexOf(floorIdx) + d; if (i >= 0 && i < ids.length){ floorIdx = ids[i]; renderTower(); } };
 $('tw-prev').onclick = () => stepFloor(-1); $('tw-next').onclick = () => stepFloor(1);
@@ -533,7 +533,8 @@ function renderTower(){
   // named apprentices
   $('named-sum').textContent = `${mine ? 'Your' : 'Their'} named apprentices (${named})`;
   const ul = $('named'); ul.innerHTML = '';
-  tw.apprentices.forEach((a, i) => { const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = a.name;
+  tw.apprentices.forEach((a, i) => { const li = document.createElement('li'); const b = document.createElement('button'); b.type = 'button'; b.className = 'who'; b.textContent = a.name;
+    b.dataset.app = a.id; b.onclick = () => openApprentice(a.id);
     li.append(b, ` ${a.quirk}. Works in the ${KINDS[tw.floors[i % tw.floors.length].kind].name}.`); ul.appendChild(li); });
   // the tower's own small news; the chronicle keeps to world history
   const log = tw.log || [], lsig = log.length + (log[0] ? log[0].at + log[0].text : '');
@@ -699,6 +700,34 @@ $('rc-ok').onclick = () => { $('replay-card').classList.add('hidden'); if (repla
 $('again-raid').onclick = () => { if (tw && tw.last_raid) playReplay('attack', tw.last_raid); };
 $('again-bb').onclick = () => { if (tw && tw.last_bigbad) playReplay('bigbad', tw.last_bigbad); };
 window.wbReplayEnd = endReplay;   // tests skip ahead
+// ---------------------------------------------------------------- an apprentice's life: tap a name to read it
+let app = null;
+async function openApprentice(id){
+  $('e-tower').textContent = '';
+  try { app = await rpc('wb_apprentice', {spell:store.spell, id}); }
+  catch (err){ $('e-tower').textContent = err.message; return; }
+  $('ap-name').textContent = app.name;
+  $('ap-about').textContent = `${app.name} ${app.quirk}. Works in the ${(KINDS[app.floor.kind] || KINDS.hearth).name}.`;
+  const tl = $('ap-traits'); tl.innerHTML = '';
+  for (const [k, v] of [['Likes', app.likes.join(' and ')], ['Afraid of', app.fear], ['Dreams of', app.goal], ['Strength', app.strength], ['Weakness', app.weakness]]){
+    const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = k + ': '; li.append(b, v); tl.appendChild(li);
+  }
+  const hearts = app.people.filter(p => p.kind === 'sweetheart'), friends = app.people.filter(p => p.kind === 'friend');
+  $('ap-people').textContent = [hearts.length && `Sweetheart: ${names(hearts.map(p => p.name))}.`, friends.length && `Friends: ${names(friends.map(p => p.name))}.`].filter(Boolean).join(' ')
+    || 'Still getting to know everyone.';
+  const dl = $('ap-diary'); dl.innerHTML = '';
+  for (const d of app.diary){ const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = day(d.day + 'T12:00:00'); li.append(b, d.text); dl.appendChild(li); }
+  if (!wideUI.matches && $('app-card').classList.contains('hidden')){ app.drawer = !$('s-tower').classList.contains('closed'); setDrawer(false); }
+  $('app-card').classList.remove('hidden'); $('app-card').scrollTop = 0;
+}
+$('ap-close').onclick = () => { $('app-card').classList.add('hidden'); if (app && app.drawer) setDrawer(true); };
+// follow them: open the floor they work on and keep a light on them
+$('ap-follow').onclick = () => {
+  if (!app) return;
+  follow.name = app.name; floorIdx = app.floor.idx;
+  $('app-card').classList.add('hidden'); renderTower();
+};
+window.wbFollowing = () => follow.name;   // for tests
 async function help(attack, args){
   $('e-tower').textContent = '';
   try { await flush(); await rpc('wb_help', {spell:store.spell, attack, ...args}); await loadTower(); }

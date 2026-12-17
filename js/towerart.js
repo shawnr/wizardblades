@@ -292,6 +292,7 @@ export function drawTower(t, dt, tw, opts = {}){
 // ---------------------------------------------------------------- replays
 // The last attack (or Big Bad) acted out at the foot of the tower: the band marches
 // in, blades flash, the nervous ones bolt, and the end shows how it went.
+export const follow = {name:null};   // a named apprentice the player is following on screen
 export const REPLAY_SECONDS = 15;
 export const replay = {r:null, kind:'attack', start:0};
 const ease = x => x < 0 ? 0 : x > 1 ? 1 : x*x*(3 - 2*x);
@@ -462,8 +463,11 @@ export function drawFloor(t, dt, tw, idx){
     }
     const moving = a.wait <= 0 && !reduce;
     const hop = moving ? Math.abs(Math.sin(t*9 + a.bob))*5 : Math.abs(Math.sin(t*3 + a.bob))*2;
+    const followed = follow.name && a.named === follow.name;
+    if (followed){ c.save(); c.globalCompositeOperation = 'lighter'; glow(a.x, y - 50*sc, 70, '#ffd36e', .35 + .1*Math.sin(t*4)); c.restore();
+      c.strokeStyle = 'rgba(255,211,110,.8)'; c.lineWidth = 3; c.beginPath(); c.ellipse(a.x, y + 2, 34*sc, 9*sc, 0, 0, 7); c.stroke(); }
     c.drawImage(a.img, a.x - 32*sc, y - 96*sc - hop, 64*sc, 96*sc);
-    c.font = '700 17px Nunito, sans-serif'; c.textAlign = 'center'; c.fillStyle = '#ffe9a8'; c.fillText(a.named, a.x, y - 100*sc - hop);
+    c.font = followed ? '800 20px Nunito, sans-serif' : '700 17px Nunito, sans-serif'; c.textAlign = 'center'; c.fillStyle = followed ? '#ffd36e' : '#ffe9a8'; c.fillText(followed ? `▼ ${a.named}` : a.named, a.x, y - 100*sc - hop);
   }
   if (extra > 0){
     c.font = '700 24px Cinzel, serif'; c.textAlign = 'right'; c.fillStyle = '#ffd36e';
