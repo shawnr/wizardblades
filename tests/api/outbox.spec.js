@@ -1,4 +1,4 @@
-// The owl post office used by the send-mail Edge Function (service role only).
+// The crow post office used by the send-mail Edge Function (service role only).
 import { test, expect } from '@playwright/test';
 import { sql } from '../helpers.js';
 

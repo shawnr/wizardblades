@@ -1,4 +1,4 @@
--- The owl post office: lets the send-mail Edge Function take queued emails
+-- The crow post office: lets the send-mail Edge Function take queued emails
 -- and mark them sent. Only the service role (used inside the function) may call these.
 
 alter table wb.outbox add column attempts int not null default 0;

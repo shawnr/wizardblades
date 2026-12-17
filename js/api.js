@@ -31,7 +31,7 @@ export async function rpc(name, args = {}){
   if (d.key.startsWith('ey')) h.Authorization = 'Bearer ' + d.key;
   let r;
   try { r = await fetch(`${d.url}/rest/v1/rpc/${name}`, {method:'POST', headers:h, body:JSON.stringify(args)}); }
-  catch { throw new Error('The owls could not reach the Reaches. Check your connection and try again.'); }
+  catch { throw new Error('The crows could not reach the Reaches. Check your connection and try again.'); }
   const body = await r.json().catch(() => null);
   if (!r.ok) throw new Error((body && body.message) || 'Something went sideways in the Reaches.');
   // a refused spell comes back as {error} so the database can remember the wrong guess

@@ -84,7 +84,7 @@ test('a lost spell is replaced from the email link', async ({page, request}, inf
   await page.getByText('Lost your spell?').click();
   await page.locator('#lost-in').fill(email);
   await page.locator('#f-lost button').click();
-  await expect(page.locator('#e-lost')).toContainText('an owl is on its way');
+  await expect(page.locator('#e-lost')).toContainText('a crow is on its way');
   const [mail] = await sql(`select body from wb.outbox where to_email = $1 and kind = 'lost'`, [email]);
   const rekey = mail.body.match(/rekey=([0-9a-f]+)/)[1];
   await page.goto(`/play/?db=local&rekey=${rekey}`);
