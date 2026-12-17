@@ -25,3 +25,5 @@ export async function clickWorld(page, x, y){
 }
 export const nav = (page, where) => page.locator(`#nav [data-go=${where}]`).click();
 export const visible = (page, screen) => expect(page.locator('#s-' + screen)).toBeVisible();
+// the pre-launch screens (scaffolding, countdown) show while the towers are closed
+export const towersOpen = open => sql(`update wb.config set value = $1 where key = 'towers_open'`, [JSON.stringify(!!open)]);

@@ -8,12 +8,20 @@
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../css/wb.css">
 <link rel="stylesheet" href="../css/play.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0b0920">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Wizard Blades">
+<link rel="apple-touch-icon" href="../icons/icon-180.png">
+<link rel="icon" href="../icons/icon-192.png">
 </head>
 <body>
 <header class="wrap bar">
   <h1><a href="../" class="home">Wizard Blades</a></h1>
   <nav class="row hidden" id="nav" aria-label="Screens">
-    <button data-go="plot" aria-pressed="true">Your plot</button>
+    <button data-go="plot" aria-pressed="true" id="nav-home">Your plot</button>
     <button data-go="map" aria-pressed="false">The Reaches</button>
     <button data-go="board" aria-pressed="false">Notice Board <span id="nletters" class="badge hidden"></span></button>
     <button data-go="settings" aria-pressed="false">Settings</button>
@@ -52,7 +60,7 @@
   <!-- through the gate, no wizard on this device -->
   <section id="s-welcome" class="screen card narrow hidden">
     <h2>Welcome to the Muddled Reaches.</h2>
-    <p class="muted">The towers rise on January 1. Until then, make your wizard, claim a plot, and leave a note on the Notice Board.</p>
+    <p class="muted">Make your wizard, claim a plot, raise a tower, and leave a note on the Notice Board.</p>
     <div class="row"><button class="primary" id="go-make">Make my wizard</button></div>
     <h3>Been here before?</h3>
     <form id="f-return" class="row">
@@ -98,6 +106,39 @@
   <section id="s-plot" class="screen panel hidden">
     <div class="row"><div class="chron grow" id="plot-chron"></div><button data-go="map">The Reaches</button><button data-go="board">Notice Board</button></div>
   </section>
+  <!-- the tower: resources, the two lanes, and who works here -->
+  <section id="s-tower" class="screen panel hidden tower">
+    <div class="res" id="res" aria-live="off"></div>
+    <div class="row viewbar">
+      <button id="tw-up" class="hidden">Whole tower</button>
+      <button id="tw-prev" class="hidden" aria-label="Floor below">‹</button>
+      <b id="tw-where" class="grow"></b>
+      <button id="tw-next" class="hidden" aria-label="Floor above">›</button>
+      <button id="tw-mine" class="hidden">Back to my tower</button>
+    </div>
+    <p class="muted small" id="tw-hint"></p>
+    <div class="lanes" id="lanes">
+      <div class="lane card">
+        <h3>Minions <span class="muted small" id="ln-minions"></span></h3>
+        <p class="muted small" id="ln-app"></p>
+        <button class="primary big" id="conjure">Conjure a minion <span class="small">(hold to keep conjuring)</span></button>
+      </div>
+      <div class="lane card">
+        <h3>Floors <span class="muted small" id="ln-floors"></span></h3>
+        <p class="muted small" id="ln-floor"></p>
+        <div id="building" class="hidden">
+          <progress id="build-prog" max="1" value="0"></progress>
+          <button class="primary big" id="stone">Lay a stone <span class="small">(hold to keep laying)</span></button>
+        </div>
+        <div class="picks" id="build-pick"></div>
+        <button id="hire" class="hidden"></button>
+      </div>
+    </div>
+    <p class="err" id="e-tower" role="status"></p>
+    <details class="card" id="named-wrap"><summary id="named-sum">Your named apprentices</summary><ul class="named" id="named"></ul></details>
+    <div class="chron" id="tower-chron"></div>
+  </section>
+
   <section id="s-map" class="screen panel hidden">
     <div class="row"><p class="grow muted" id="map-note"></p><button class="primary hidden" id="place-btn">Raise scaffolding here</button></div>
     <p class="err" id="e-place" role="status"></p>
@@ -151,6 +192,18 @@
       <h2>Your garden</h2>
       <label class="tick"><input type="checkbox" id="gnome"> Put out the No Pranks Please gnome</label>
       <p class="muted small">Pranks begin when the towers rise. With the gnome out, pranks bounce off and turn into small polite gifts.</p>
+      <h2>Wardrobe</h2>
+      <p class="muted small" id="wd-rule"></p>
+      <form id="f-wardrobe">
+        <div class="wd">
+          <label>School <select id="wd-school"></select></label>
+          <label>Hat <select id="wd-hat"></select></label>
+          <label>Beard <select id="wd-beard"></select></label>
+          <label>Robe <select id="wd-robe"></select></label>
+          <label>Staff <select id="wd-staff"></select></label>
+        </div>
+        <div class="row"><button class="primary">Change</button><span id="e-wardrobe" class="err" role="status"></span></div>
+      </form>
       <h2>Your Spell of Return</h2>
       <p class="row"><button id="show-spell">Show it</button><span class="spell small hidden" id="my-spell"></span></p>
       <p><button id="logout">Log out of this device</button></p>
@@ -168,5 +221,6 @@
 </main>
 <footer class="wrap foot muted small">The chronicle is kept by the Hourglass. Corrections are not accepted.</footer>
 <script type="module" src="../js/play.js"></script>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js', {scope:'../'}).catch(() => {});</script>
 </body>
 </html>

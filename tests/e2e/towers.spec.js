@@ -1,0 +1,80 @@
+// Drop 1 in the browser: the tower opens, and you grow it by hand.
+import { test, expect } from '@playwright/test';
+import { asWizard, nav, visible, sql, resetLimits, makeWizard, call, towersOpen } from './util.js';
+
+test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.towers'); await towersOpen(true); });
+
+async function wizardWithTower(request, name, x = 800, y = 470, look){
+  const w = await makeWizard(request, name, look);
+  await call(request, 'wb_place', {spell: w.spell, x, y});
+  return w;
+}
+
+test('conjure minions, raise a Kitchen stone by stone, and look inside a floor', async ({page, request}) => {
+  const w = await wizardWithTower(request, 'Tess Tower');
+  await asWizard(page, w.spell);
+  await page.goto('/play/?db=local');
+  await visible(page, 'tower');
+  await expect(page.locator('#nav-home')).toHaveText('Your tower');
+  await expect(page.locator('#res')).toContainText('Mana');
+  await expect(page.locator('#ln-minions')).toContainText('0 of 35 nooks');
+  // conjuring: a few clicks make a minion
+  await sql(`update wb.towers set click_at = now() - interval '1 minute' where wizard_id = $1`, [w.id]);
+  for (let i = 0; i < 8; i++) await page.locator('#conjure').click();
+  await expect(page.locator('#ln-minions')).toContainText('2 of 35 nooks');
+  // build a Kitchen and lay its stones by hand
+  await page.locator('#build-pick button', {hasText: 'Kitchen'}).click();
+  await expect(page.locator('#building')).toBeVisible();
+  await expect(page.locator('#ln-floor')).toContainText('Raising a Kitchen');
+  // most of the stones are already laid (the click limit is tested in the API suite)
+  await sql(`update wb.towers set click_at = now() - interval '1 minute', building = jsonb_set(building, '{done}', to_jsonb((building->>'need')::float - 8)) where wizard_id = $1`, [w.id]);
+  for (let i = 0; i < 10; i++) await page.locator('#stone').click({delay: 5});
+  await expect(page.locator('#ln-floors')).toHaveText('2 built', {timeout: 10_000});
+  await expect(page.locator('#build-pick')).toBeVisible();
+  // tap the ground floor to look inside
+  const box = await page.locator('#frame').boundingBox();
+  await page.locator('#frame').evaluate(e => e.scrollIntoView());
+  const b2 = await page.locator('#frame').boundingBox();
+  await page.mouse.click(b2.x + b2.width/2, b2.y + b2.height*0.86);
+  await expect(page.locator('#tw-where')).toContainText('Hearth, floor 1 of 2');
+  await page.locator('#tw-next').click();
+  await expect(page.locator('#tw-where')).toContainText('Kitchen, floor 2 of 2');
+  await page.locator('#tw-up').click();
+  await expect(page.locator('#tw-where')).toContainText('Tess Tower');
+  // the named apprentices are listed
+  await page.locator('#named-sum').click();
+  await expect(page.locator('#named li').first()).toContainText('Works in the');
+});
+
+test('visit a neighbour from the map, then come home', async ({page, request}) => {
+  const me = await wizardWithTower(request, 'Homebody Hal', 800, 470);
+  await wizardWithTower(request, 'Neighbour Nan', 600, 600);
+  await asWizard(page, me.spell);
+  await page.goto('/play/?db=local');
+  await visible(page, 'tower');
+  await nav(page, 'map');
+  await expect(page.locator('#map-note')).toContainText('Tap one to look inside');
+  const box = await page.locator('#frame').boundingBox();
+  await page.mouse.click(box.x + box.width*600/1600, box.y + box.height*(600 - 25)/900);
+  await visible(page, 'tower');
+  await expect(page.locator('#tw-where')).toContainText('Neighbour Nan');
+  await expect(page.locator('#lanes')).toBeHidden();
+  await expect(page.locator('#chipR')).toHaveText('Visiting');
+  await page.locator('#tw-mine').click();
+  await expect(page.locator('#tw-where')).toContainText('Homebody Hal');
+  await expect(page.locator('#lanes')).toBeVisible();
+});
+
+test('the Wardrobe changes school freely in the first two days', async ({page, request}) => {
+  const w = await wizardWithTower(request, 'Wardrobe Wyn');
+  await asWizard(page, w.spell);
+  await page.goto('/play/?db=local');
+  await nav(page, 'settings');
+  await expect(page.locator('#wd-rule')).toContainText('change anything as often as you like');
+  await page.locator('#wd-school').selectOption('fire');
+  await page.locator('#wd-hat').selectOption('crown');
+  await page.locator('#f-wardrobe button.primary').click();
+  await expect(page.locator('#e-wardrobe')).toHaveText('The tailor bows. Done.');
+  const [row] = await sql('select look from wb.wizards where id = $1', [w.id]);
+  expect(row.look).toMatchObject({school: 'fire', hat: 'crown'});
+});

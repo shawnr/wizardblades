@@ -1,8 +1,8 @@
 // Settings and the email link page.
 import { test, expect } from '@playwright/test';
-import { asWizard, asMember, nav, visible, sql, resetLimits, makeWizard, call } from './util.js';
+import { asWizard, asMember, nav, visible, sql, resetLimits, makeWizard, call, towersOpen } from './util.js';
 
-test.beforeEach(() => resetLimits());
+test.beforeEach(async () => { await resetLimits(); await towersOpen(false); });
 
 test('email, gnome, show spell, and leaving the device', async ({page, request}) => {
   const w = await makeWizard(request, 'Settled Sorrel');
