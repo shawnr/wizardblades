@@ -510,6 +510,7 @@ function renderTower(){
   $('hire').classList.toggle('hidden', tw.foreman);
   $('hire').textContent = `Hire a Foreman (${tw.foreman_lore} Lore): builds floors on their own`;
   $('hire').disabled = L.lore < tw.foreman_lore;
+  defenses(L);
   // named apprentices
   $('named-sum').textContent = `${mine ? 'Your' : 'Their'} named apprentices (${named})`;
   const ul = $('named'); ul.innerHTML = '';
@@ -517,6 +518,43 @@ function renderTower(){
     li.append(b, ` ${a.quirk}. Works in the ${KINDS[tw.floors[i % tw.floors.length].kind].name}.`); ul.appendChild(li); });
   chips();
 }
+// ---------------------------------------------------------------- invasions
+const until = iso => { const m = Math.round((new Date(iso) - Date.now())/6e4); return m <= 0 ? 'any moment' : m < 60 ? `${m}m` : `${Math.floor(m/60)}h ${m % 60}m`; };
+const OUTCOME = {rout:'a Rout', standoff:'a Standoff', shenanigans:'Shenanigans'};
+function defenses(L){
+  const v = tw.invasion, last = tw.last_raid, mine = tw.you;
+  const seen = !!(v && v.seen);
+  $('tw-alert').classList.toggle('hidden', !seen);
+  if (seen) $('tw-alert').textContent = `⚔ ${v.name.replace(/^(The|A) /, '')} · ${until(v.arrives_at)}`;
+  $('ln-def').textContent = v ? `strength ${v.defense}` : '';
+  if (!seen){
+    $('def-note').textContent = 'The horizon is quiet. A wave of invaders comes every eight hours or so, and the lookouts shout two hours ahead.'
+      + (mine ? ' An Observatory or a Bell Tower spots them sooner. Blades (from the Forge and the Armory), Might and the Hall of Mirrors all help hold them off.' : '');
+  } else {
+    $('def-note').textContent = `${v.name} ${['auditors', 'knights', 'weeds'].includes(v.foe) ? 'arrive' : 'arrives'} in ${until(v.arrives_at)}.`
+      + (v.early ? ' Your lookouts spotted them early.' : '') + ` The shared Ward holds ${Math.round(v.ward)}.` + (v.pledged ? ` You pledged ${Math.round(v.pledged)} Mana.` : '');
+  }
+  $('def-odds').classList.toggle('hidden', !seen);
+  if (seen){
+    const r = Math.max(0, Math.min(2, v.ratio));
+    $('def-bar').style.width = `${Math.round(r/2*100)}%`;
+    $('def-vs').textContent = `All the towers: ${v.power}. The wave: ${v.size}. `
+      + (r >= 1.25 ? 'The towers look strong.' : r >= .8 ? 'Evenly matched.' : 'Outmatched. Pledge Mana to the Ward, or forge more Blades.');
+  }
+  $('pledges').classList.toggle('hidden', !seen || !mine);
+  if (seen && mine){
+    const half = Math.floor(L.mana/2);
+    $('pledge-half').textContent = `Pledge half (${fmt(half)})`; $('pledge-half').dataset.pledge = half;
+    for (const b of $('pledges').querySelectorAll('button')) b.disabled = L.mana < Math.max(1, Number(b.dataset.pledge));
+  }
+  $('def-last').textContent = last ? `Last wave: ${OUTCOME[last.outcome]} against ${last.name.replace(/^The /, 'the ')}. `
+    + (!last.active ? 'This wizard was away, so the tower sat it out.'
+       : [last.odd > 0 && `+${Math.round(last.odd)} Odd Things`, last.lore > 0 && `+${Math.round(last.lore)} Lore`, last.mana > 0 && `+${Math.round(last.mana)} Mana back`,
+          last.mana < 0 && `${Math.round(-last.mana)} Mana went missing`, last.blades < 0 && `${Math.round(-last.blades)} Blades blunted`,
+          last.mess_floor != null && `floor ${last.mess_floor + 1} left in a mess`].filter(Boolean).join(', ') + '.') : '';
+}
+for (const b of document.querySelectorAll('#pledges button')) b.onclick = () => act({act:'pledge', n:Number(b.dataset.pledge)});
+$('tw-alert').onclick = () => { setDrawer(true); $('lane-def').scrollIntoView({block:'nearest', behavior:'smooth'}); };
 // the control panel slides away and back; it remembers how you left it
 const wideUI = matchMedia('(min-width: 900px)');
 function setDrawer(open){
