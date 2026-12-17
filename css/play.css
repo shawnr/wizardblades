@@ -116,6 +116,9 @@ body.scene main.wrap{padding:0}
 .onscene .where:empty{display:none}
 .onscene .pill{position:absolute;top:46px;min-height:40px;padding:0 14px;font-weight:700;background:rgba(23,18,58,.85);backdrop-filter:blur(6px)}
 #tw-up{left:12px}
+#tw-alert{right:calc(12px + var(--ir,0px));color:#ffd36e;border-color:rgba(255,140,80,.6);animation:alertpulse 2.4s ease-in-out infinite}
+@keyframes alertpulse{50%{box-shadow:0 0 0 4px rgba(255,140,80,.25)}}
+@media(prefers-reduced-motion:reduce){#tw-alert{animation:none}}
 #tw-mine{left:calc((100% - var(--ir,0px))/2);transform:translateX(-50%);white-space:nowrap}
 .onscene .side{position:absolute;top:calc((100% - var(--ib,0px))/2 - 32px);width:44px;height:64px;min-height:0;padding:0;font-size:30px;line-height:1;border-radius:14px;background:rgba(23,18,58,.7)}
 .onscene .side.l{left:8px}.onscene .side.r{right:calc(8px + var(--ir,0px))}
@@ -157,6 +160,10 @@ button.big .small{display:block;font-weight:600;font-size:12px;opacity:.75;line-
 .queue li::before{content:counter(q) ".";color:var(--soft)}
 .queue .x{min-height:0;width:28px;height:28px;padding:0;border-radius:50%;line-height:1}
 #hire,#clipboard{width:100%;margin-top:6px}
+.odds .mbar{height:12px;border-radius:6px;background:rgba(255,120,90,.35);overflow:hidden;margin:6px 0 4px}
+.odds .mbar i{display:block;height:100%;background:linear-gradient(90deg,#6ad0a0,#ffd36e);border-radius:6px;transition:width .4s}
+.pledges{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
+.pledges button{min-height:44px;padding:4px 6px;font-size:14px}
 .named{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:6px}
 .named b{color:var(--gold)}
 #named-wrap{margin:12px 0}

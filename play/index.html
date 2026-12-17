@@ -40,6 +40,7 @@
     <b id="tw-where" class="where"></b>
     <button id="tw-up" class="pill hidden" aria-label="Zoom out to the whole tower">⤢ Whole tower</button>
     <button id="tw-mine" class="pill hidden">Back to my tower</button>
+    <button id="tw-alert" class="pill alert hidden" aria-label="Invaders are coming: show the defenses"></button>
     <button id="tw-prev" class="side l hidden" aria-label="Floor below">‹</button>
     <button id="tw-next" class="side r hidden" aria-label="Floor above">›</button>
   </div>
@@ -147,6 +148,20 @@
         <div class="picks" id="build-pick"></div>
         <button id="hire" class="hidden"></button>
         <button id="clipboard" class="hidden"></button>
+      </div>
+      <div class="lane card" id="lane-def">
+        <h3>Defenses <span class="muted small" id="ln-def"></span></h3>
+        <p class="small" id="def-note"></p>
+        <div id="def-odds" class="odds hidden">
+          <div class="mbar" aria-hidden="true"><i id="def-bar"></i></div>
+          <p class="muted small" id="def-vs"></p>
+        </div>
+        <div class="pledges hidden" id="pledges">
+          <button type="button" data-pledge="10">Pledge 10 Mana</button>
+          <button type="button" data-pledge="100">Pledge 100</button>
+          <button type="button" data-pledge="half" id="pledge-half">Pledge half</button>
+        </div>
+        <p class="muted small" id="def-last"></p>
       </div>
     </div>
     <p class="err" id="e-tower" role="status"></p>

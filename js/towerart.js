@@ -97,6 +97,65 @@ export function view(floor = false){
 }
 
 // ---------------------------------------------------------------- the whole tower
+// ---------------------------------------------------------------- invaders and the messes they leave
+// what an invasion leaves on a floor after Shenanigans, drawn at a point on the floor
+export const MESS = ['puddle', 'stamp', 'cones', 'scrolls', 'weeds', 'notes', 'graffiti', 'goose'];
+export function drawMess(mark, x, y, s, t, i = 0){
+  c.save(); c.translate(x, y); c.scale(s, s);
+  switch (mark){
+    case 'puddle': c.fillStyle = 'rgba(120,180,255,.5)'; c.beginPath(); c.ellipse(0, -2, 30, 6, 0, 0, 7); c.fill();
+      c.fillStyle = 'rgba(200,230,255,.6)'; c.beginPath(); c.ellipse(-8, -3, 8, 1.5, 0, 0, 7); c.fill(); break;
+    case 'stamp': c.strokeStyle = '#d83a3a'; c.lineWidth = 3; c.save(); c.translate(0, -50); c.rotate(-.2 + i*.3); c.strokeRect(-16, -10, 32, 20);
+      c.font = '700 11px Nunito, sans-serif'; c.textAlign = 'center'; c.fillStyle = '#d83a3a'; c.fillText(i % 2 ? 'NO' : 'VOID', 0, 4); c.restore(); break;
+    case 'cones': c.fillStyle = '#ff8a2a'; c.beginPath(); c.moveTo(-10, 0); c.lineTo(0, -28); c.lineTo(10, 0); c.fill(); c.fillStyle = '#fff'; c.fillRect(-5, -14, 10, 4); c.fillStyle = '#ff8a2a'; c.fillRect(-13, -3, 26, 3); break;
+    case 'scrolls': c.fillStyle = '#efe6d0'; for (let k = 0; k < 4; k++){ c.save(); c.translate(-20 + k*13, -3 - (k % 2)*4); c.rotate((k*1.7 + i) % 1.4 - .7); c.fillRect(-7, -5, 14, 10); c.restore(); } break;
+    case 'weeds': c.strokeStyle = '#4ab04a'; c.lineWidth = 4; c.lineCap = 'round'; for (let k = -1; k <= 1; k++){ const sw = Math.sin(t*1.5 + k + i)*6;
+      c.beginPath(); c.moveTo(k*8, 0); c.quadraticCurveTo(k*10, -24, k*14 + sw, -44 - Math.abs(k)*-8); c.stroke(); } break;
+    case 'notes': c.fillStyle = '#ffa8d8'; c.font = '700 26px serif'; c.textAlign = 'center'; c.fillText('♪', -10, -30 - Math.sin(t*2 + i)*4); c.fillText('♫', 14, -46 + Math.sin(t*2 + i)*4); break;
+    case 'graffiti': c.strokeStyle = '#ff6ad0'; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.moveTo(-18, -50);
+      for (let k = 0; k < 6; k++) c.lineTo(-18 + k*7, -50 + (k % 2 ? -10 : 6)); c.stroke();
+      c.beginPath(); c.moveTo(-14, -30); c.quadraticCurveTo(-7, -22, 0, -30); c.quadraticCurveTo(7, -22, 14, -30); c.stroke(); break;   // a rude moustache
+    case 'goose': { const bob = Math.sin(t*3 + i)*2; c.fillStyle = '#f4f4f8'; c.beginPath(); c.ellipse(0, -12, 16, 10, 0, 0, 7); c.fill();
+      c.fillRect(8, -34 + bob, 5, 22); c.beginPath(); c.arc(11, -36 + bob, 6, 0, 7); c.fill(); c.fillStyle = '#ff9a2a'; c.beginPath(); c.moveTo(16, -38 + bob); c.lineTo(26, -35 + bob); c.lineTo(16, -32 + bob); c.fill();
+      c.fillStyle = '#111'; c.beginPath(); c.arc(13, -38 + bob, 1.5, 0, 7); c.fill(); c.fillStyle = '#ff9a2a'; c.fillRect(-4, -3, 3, 4); c.fillRect(3, -3, 3, 4); break; }
+  }
+  c.restore();
+}
+// one invader, standing at (x, y) and facing the tower (dir = +1 means facing right)
+function foeFigure(key, x, y, s, t, i, dir){
+  c.save(); c.translate(x, y); c.scale(s*dir, s);
+  const step = Math.abs(Math.sin(t*6 + i))*3;
+  switch (key){
+    case 'damp': { c.save(); c.globalAlpha = .45; const g = c.createRadialGradient(0, -24, 4, 0, -24, 36); g.addColorStop(0, '#a8b8d8'); g.addColorStop(1, 'rgba(120,140,180,0)');
+      c.fillStyle = g; c.beginPath(); c.ellipse(Math.sin(t + i)*4, -24, 40, 28, 0, 0, 7); c.fill(); c.restore();
+      c.fillStyle = 'rgba(220,235,255,.8)'; c.beginPath(); c.arc(6, -28, 2.5, 0, 7); c.arc(14, -28, 2.5, 0, 7); c.fill(); break; }
+    case 'auditors': c.fillStyle = '#4a8a3a'; c.beginPath(); c.arc(0, -16 - step, 12, 0, 7); c.fill(); c.beginPath(); c.moveTo(-10, -22 - step); c.lineTo(-20, -30 - step); c.lineTo(-6, -26 - step); c.fill();
+      c.beginPath(); c.moveTo(8, -24 - step); c.lineTo(18, -32 - step); c.lineTo(10, -20 - step); c.fill();
+      c.fillStyle = '#c8a070'; c.fillRect(8, -16 - step, 12, 15); c.fillStyle = '#fff'; c.fillRect(10, -14 - step, 8, 2); c.fillRect(10, -10 - step, 8, 2);
+      c.fillStyle = '#ffe14a'; c.beginPath(); c.arc(4, -19 - step, 2, 0, 7); c.fill(); break;
+    case 'knights': c.fillStyle = '#8a90a8'; c.fillRect(-10, -34 - step, 20, 30); c.beginPath(); c.arc(0, -36 - step, 10, Math.PI, 0); c.fill();
+      c.fillStyle = '#1a1a2a'; c.fillRect(-1, -40 - step, 10, 3); c.fillStyle = '#d83a3a'; c.beginPath(); c.ellipse(-4, -50 - step, 4, 8, -.4, 0, 7); c.fill();
+      c.fillStyle = '#5a5a6a'; c.fillRect(-8, -4, 6, 4); c.fillRect(3, -4, 6, 4); break;
+    case 'dragon': if (i === 0){ const fl = Math.sin(t*3)*.4; c.fillStyle = '#b8482e'; c.beginPath(); c.ellipse(0, -40, 46, 26, 0, 0, 7); c.fill();
+        c.beginPath(); c.moveTo(-10, -56); c.lineTo(-40, -110 - fl*30); c.lineTo(20, -60); c.fill();
+        c.beginPath(); c.moveTo(30, -50); c.quadraticCurveTo(60, -80, 66, -70); c.lineTo(70, -60); c.quadraticCurveTo(54, -52, 38, -36); c.fill();
+        c.fillStyle = '#ffe14a'; c.beginPath(); c.arc(62, -70, 3, 0, 7); c.fill();
+        c.fillStyle = '#efe6d0'; c.save(); c.translate(54, -44); c.rotate(.2); c.fillRect(0, 0, 16, 22); c.restore(); }
+      else { c.fillStyle = '#efe6d0'; c.save(); c.translate(0, -6 - Math.abs(Math.sin(t*2 + i))*20); c.rotate(t + i); c.fillRect(-6, -4, 12, 8); c.restore(); }   // loose pages of the poem
+      break;
+    case 'weeds': c.strokeStyle = '#3a9a3a'; c.lineWidth = 6; c.lineCap = 'round'; const sw = Math.sin(t*2 + i)*6;
+      c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(-6, -30, sw, -56); c.stroke(); c.fillStyle = '#4ab04a';
+      c.beginPath(); c.ellipse(-8, -26, 10, 4, -.6, 0, 7); c.ellipse(8, -38, 10, 4, .6, 0, 7); c.fill();
+      c.fillStyle = '#ffe14a'; c.beginPath(); c.arc(sw - 3, -58, 2, 0, 7); c.arc(sw + 4, -58, 2, 0, 7); c.fill(); break;
+    case 'choir': c.fillStyle = '#7a6ab0'; c.beginPath(); c.moveTo(0, -40 - step); c.lineTo(12, 0); c.lineTo(-12, 0); c.fill(); c.fillStyle = '#e9dcc0'; c.beginPath(); c.arc(0, -40 - step, 8, 0, 7); c.fill();
+      c.fillStyle = '#2a1a2a'; c.beginPath(); c.ellipse(3, -38 - step, 2.5, 3.5 + Math.abs(Math.sin(t*5 + i))*2, 0, 0, 7); c.fill();
+      if (!reduce && Math.random() < .01) spawn({x, y:y - 50*s, vx:(Math.random() - .5)*20, vy:-30, life:2, r:3, col:'#ffa8d8'}); break;
+    case 'rivals': c.drawImage(sprite('#8a2a2a', '#ff6060', false), -15, -46 - step, 30, 45); break;
+    case 'geese': drawMess('goose', 0, 0, 1, t, i); break;
+  }
+  c.restore();
+}
+
 // Window figures wander: walk to a spot, stop for a bit, turn about, go somewhere else.
 // Each keeps its own pace, so a floor looks busy instead of marching in step.
 export const crews = new Map();   // floor index -> its window figures
@@ -140,6 +199,19 @@ export function drawTower(t, dt, tw, opts = {}){
   c.save(); c.globalCompositeOperation = 'lighter'; c.translate(W/2, ground); c.scale(1, .18); glow(0, 0, 420, P.light, .25); c.restore();
   hits = [];
   const cx = W/2;
+  // a wave in sight gathers at the foot of the tower, closer as it nears
+  const inv = tw.invasion;
+  if (inv && inv.seen){
+    const now = Date.now(), a = new Date(inv.arrives_at).getTime(), wn = new Date(inv.warned_at).getTime();
+    const p = Math.max(0, Math.min(1, (now - wn) / Math.max(1, a - wn)));
+    const n = Math.max(3, Math.min(12, Math.round((inv.size || 20)/6))), half = Math.min(300, W*.42)/2;
+    for (let i = 0; i < n; i++){
+      const side = i % 2 ? 1 : -1, rank = Math.floor(i/2);
+      const far = side < 0 ? -40 : W + 40, near = cx + side*(half + 40);
+      const x = far + (near - far)*p*.9 - side*0 + side*rank*34 + Math.sin(t*.8 + i)*6;
+      foeFigure(inv.foe, x, ground + 34 + (rank % 2)*14, 1.5, t, i, -side);
+    }
+  }
   let y = ground;
   floors.forEach((f, i) => {
     const K = KINDS[f.kind] || KINDS.hearth;
@@ -166,6 +238,7 @@ export function drawTower(t, dt, tw, opts = {}){
       else c.drawImage(minionSprite(m.look), -13, -23, 26, 23);
       c.restore();
     }
+    if (f.mess){ drawMess(f.mess, wx + ww*.22, wy + wh - 2, .55, t, i); drawMess(f.mess, wx + ww*.72, wy + wh - 2, .55, t, i + 1); }
     c.restore();
     c.strokeStyle = '#120e2c'; c.lineWidth = 4; c.strokeRect(wx, wy, ww, wh);
     for (let m = 1; m < 3; m++){ c.beginPath(); c.moveTo(wx + ww*m/3, wy); c.lineTo(wx + ww*m/3, wy + wh); c.stroke(); }
@@ -297,6 +370,7 @@ export function drawFloor(t, dt, tw, idx){
   }
   furniture(f.kind, W, floorY, t, K);
   c.save(); c.globalCompositeOperation = 'lighter'; glow(W/2, floorY - 60, W*.55, K.warm, .16 + .02*Math.sin(t*2)); c.restore();
+  if (f.mess) for (const [k, x] of [W*.14, W*.38, W*.64, W*.9].entries()) drawMess(f.mess, x, floorY + 10, 1.6, t, k);
   // apprentices stroll and supervise
   for (const a of agents) if (!a.minion){
     if (a.wait > 0){ a.wait -= dt; continue; }
