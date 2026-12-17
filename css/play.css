@@ -76,29 +76,79 @@ button.danger{border-color:var(--bad);color:var(--bad)}
 button.danger:hover{background:rgba(255,154,138,.12)}
 .titlebox{display:inline-flex;gap:.5em;align-items:baseline;font:700 18px Cinzel,serif;color:var(--gold)}
 .titlebox .muted{font:600 14px Nunito,sans-serif}
-#f-make input{flex:1 1 220px;width:auto}
+#f-make input{width:100%}
 
-/* ---------------- the tower (phone first) ---------------- */
-.frame.tall{aspect-ratio:4/5;max-height:72vh}
-@media(min-width:700px){.frame.tall{aspect-ratio:16/10;max-height:none}}
-@media(min-width:1000px){.frame.tall{aspect-ratio:16/9}}
-.tower .res{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
-.tower .stat{flex:1 1 90px;background:var(--panel2);border:1px solid #2f2668;border-radius:12px;padding:6px 10px;display:grid;line-height:1.2}
-.tower .stat span{font-size:12px;color:var(--soft);text-transform:uppercase;letter-spacing:.08em;font-weight:700}
-.tower .stat b{font:700 20px Cinzel,serif;color:var(--gold)}
-.tower .stat i{font-style:normal;font-size:12px;color:#a6f28a}
-.tower .stat meter{width:100%;height:8px}
-.tower .viewbar{margin:0 0 4px}
-.tower .viewbar b{font:700 18px Cinzel,serif}
-.tower #tw-hint{margin:0 0 10px}
-.lanes{display:grid;gap:12px;grid-template-columns:1fr}
-@media(min-width:860px){.lanes{grid-template-columns:1fr 1fr}}
-.lane h3{margin:0 0 6px}
-.lane p{margin:0 0 10px}
+/* ---------------- the app shell (phone first) ----------------
+   A slim header on top, a tab bar at the bottom, and on the tower, map and plot
+   screens the scene fills everything in between. Controls slide over the scene. */
+:root{--top:calc(48px + env(safe-area-inset-top));--tabs:calc(62px + env(safe-area-inset-bottom));--bot:0px}
+body.tabs{--bot:var(--tabs)}
+.appbar{position:sticky;top:0;z-index:20;height:var(--top);padding:env(safe-area-inset-top) 16px 0;display:flex;align-items:center;background:rgba(11,9,32,.92);backdrop-filter:blur(8px);border-bottom:1px solid #221a52}
+.appbar h1{font-size:20px}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:20;height:var(--tabs);padding:0 4px env(safe-area-inset-bottom);display:flex;background:rgba(11,9,32,.96);backdrop-filter:blur(8px);border-top:1px solid #221a52}
+.tabbar button{flex:1;display:grid;place-items:center;gap:0;min-height:0;height:62px;padding:4px 0;border:none;border-radius:0;background:none;color:var(--soft);position:relative}
+.tabbar .ico{font-size:22px;line-height:1}
+.tabbar .lbl{font-size:12px;font-weight:700;letter-spacing:.04em}
+.tabbar button[aria-pressed=true]{background:none;color:var(--gold)}
+.tabbar button[aria-pressed=true] .ico{text-shadow:0 0 12px rgba(255,211,110,.6)}
+.tabbar .badge{position:absolute;top:6px;left:calc(50% + 8px)}
+main.wrap{padding-bottom:calc(var(--bot) + 30px)}
+body.tabs .foot{display:none}
+
+/* scene screens: the canvas fills the space between the bars, nothing scrolls */
+body.scene{overflow:hidden;height:100dvh}
+body.scene .frame{position:fixed;top:var(--top);bottom:var(--bot);left:0;right:0;width:auto;max-width:none;aspect-ratio:auto;margin:0;border-radius:0;touch-action:none}
+body.scene main.wrap{padding:0}
+.tl{left:12px;top:10px}.tr{right:12px;top:10px}
+.chip{font-size:13px}
+
+/* a small card floating over the scene (map and plot) */
+.float{position:fixed;left:12px;right:12px;bottom:calc(var(--bot) + 12px);z-index:5;padding:10px 14px;border-radius:14px;background:rgba(23,18,58,.9);border:1px solid #2f2668;backdrop-filter:blur(8px)}
+.float p{margin:0}
+.float .primary{width:100%;margin-top:10px}
+.float .err:empty{display:none}
+@media(min-width:900px){.float{left:auto;width:420px}}
+
+/* things that sit on the tower scene */
+.onscene{position:absolute;inset:0;pointer-events:none}
+.onscene>*{pointer-events:auto}
+.onscene .where{position:absolute;left:calc((100% - var(--ir,0px))/2);top:100px;transform:translateX(-50%);font:700 16px Cinzel,serif;white-space:nowrap;padding:.3em .9em;border-radius:2em;background:rgba(14,10,40,.6);backdrop-filter:blur(6px)}
+.onscene .where:empty{display:none}
+.onscene .pill{position:absolute;top:46px;min-height:40px;padding:0 14px;font-weight:700;background:rgba(23,18,58,.85);backdrop-filter:blur(6px)}
+#tw-up{left:12px}
+#tw-mine{left:calc((100% - var(--ir,0px))/2);transform:translateX(-50%);white-space:nowrap}
+.onscene .side{position:absolute;top:calc((100% - var(--ib,0px))/2 - 32px);width:44px;height:64px;min-height:0;padding:0;font-size:30px;line-height:1;border-radius:14px;background:rgba(23,18,58,.7)}
+.onscene .side.l{left:8px}.onscene .side.r{right:calc(8px + var(--ir,0px))}
+.onscene .side:disabled{opacity:.25}
+
+/* the tower's control panel: a sheet over the bottom of the scene on phones,
+   a column on the right on wide screens. It slides away to a slim bar. */
+.drawer{position:fixed;z-index:6;left:0;right:0;bottom:var(--bot);max-height:58dvh;display:flex;flex-direction:column;
+  background:rgba(23,18,58,.95);backdrop-filter:blur(10px);border-top:1px solid #3a2f7a;border-radius:18px 18px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.4)}
+.drawer .peek{display:flex;gap:8px;align-items:stretch;padding:8px 10px 6px}
+.drawer .handle{flex:0 0 44px;min-height:0;padding:0;border-radius:12px;font-size:20px}
+.drawer.closed .handle span{display:inline-block;transform:rotate(180deg)}
+.drawer-body{overflow:auto;padding:4px 12px 14px;overscroll-behavior:contain}
+.drawer.closed .drawer-body{display:none}
+@media(min-width:900px){
+  .drawer{left:auto;right:12px;top:calc(var(--top) + 12px);bottom:calc(var(--bot) + 12px);width:400px;max-height:none;border:1px solid #3a2f7a;border-radius:16px}
+  .drawer.closed{bottom:auto}
+}
+.tower .res{flex:1;display:flex;gap:6px;margin:0;cursor:pointer;overflow-x:auto;scrollbar-width:none}
+.tower .stat{flex:1 0 68px;background:var(--panel2);border:1px solid #2f2668;border-radius:12px;padding:4px 8px;display:grid;line-height:1.15}
+.tower .stat span{font-size:10px;color:var(--soft);text-transform:uppercase;letter-spacing:.08em;font-weight:700;white-space:nowrap}
+.tower .stat b{font:700 17px Cinzel,serif;color:var(--gold)}
+.tower .stat i{font-style:normal;font-size:11px;color:#a6f28a;white-space:nowrap}
+.tower .stat meter{width:100%;height:6px}
+.tower #tw-hint{margin:2px 0 10px}
+.lanes{display:grid;gap:10px;grid-template-columns:1fr}
+.lane{padding:12px}
+.lane h3{margin:0 0 4px}
+.lane p{margin:0 0 8px}
 button.big{width:100%;min-height:56px;font-size:18px;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 button.big .small{display:block;font-weight:600;font-size:12px;opacity:.75;line-height:1.1}
 .lane progress{width:100%;height:12px;margin:0 0 10px;accent-color:var(--gold)}
-.picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:0 0 10px}
+.picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin:0 0 10px}
 .picks button{display:grid;text-align:left;padding:8px 12px;border-radius:12px;min-height:56px;line-height:1.2}
 .picks button b{font-size:15px}.picks button span{font-size:12px;color:var(--soft)}
 #hire{width:100%}
@@ -107,5 +157,21 @@ button.big .small{display:block;font-weight:600;font-size:12px;opacity:.75;line-
 #named-wrap{margin:12px 0}
 #tower-chron{margin-top:10px}
 .wd{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:4px 10px}
-.tower .viewbar b{flex:1 1 100%;order:-1}
-.tower .viewbar button{min-width:44px}
+
+/* the wizard maker on phones: wizard on top, choices in rows you can swipe, the sheet, then a bar to finish */
+@media(max-width:899px){
+  body[data-screen=maker] .frame{height:40dvh;aspect-ratio:auto}
+  .picks-m{padding:10px 0 4px;margin:0}
+  .picks-m .grp{flex-wrap:nowrap;overflow-x:auto;padding:4px 12px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .picks-m .grp::-webkit-scrollbar{display:none}
+  .picks-m .grp b{flex:0 0 4.2em}
+  .picks-m .grp button{flex:0 0 auto}
+  .picks-m p{padding:4px 12px;margin:0}
+  .makebar{position:sticky;bottom:0;z-index:4;margin:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid #3a2f7a;box-shadow:0 -8px 20px rgba(0,0,0,.4)}
+  #s-maker{margin:0 calc(-1*max(16px,2vw))}
+}
+.makebar input{width:100%}
+.makebar .titlerow{margin:8px 0;justify-content:space-between}
+.makebar .titlerow button{min-height:36px;padding:0 12px}
+.makebar .err:empty{display:none}
+@media(min-width:900px){.makebar{display:grid;grid-template-columns:1fr auto 260px;gap:12px;align-items:center}.makebar .titlerow{margin:0}.makebar .err{grid-column:1/-1}}

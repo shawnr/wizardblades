@@ -57,14 +57,15 @@ test('a broken email link says so', async ({page}) => {
   await expect(page.locator('#msg')).toContainText('missing its crow');
 });
 
-test('log out from the top bar', async ({page, request}) => {
+test('log out from Settings', async ({page, request}) => {
   await resetLimits();
   const w = await makeWizard(request, 'Leaving Lou');
   await call(request, 'wb_place', {spell: w.spell, x: 400, y: 450}).catch(() => {});
   await asWizard(page, w.spell);
   await page.goto('/play/?db=local');
   await expect(page.locator('#nav')).toBeVisible();
-  await page.locator('#nav-logout').click();
+  await nav(page, 'settings');
+  await page.locator('#logout').click();
   await visible(page, 'welcome');
   await expect(page.locator('#nav')).toBeHidden();
 });

@@ -1,0 +1,149 @@
+// Phone-first layout: the scene fills the screen, controls slide over it, and the
+// card gate and the map work with a thumb. Runs on desktop and on a Pixel 7.
+import { test, expect } from './fixtures.js';
+import { testSealedJs } from '../stack/testcard.mjs';
+import { asWizard, nav, visible, sql, resetLimits, makeWizard, call, towersOpen, worldToPage } from './util.js';
+
+test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.towers'); await towersOpen(true); });
+
+async function towerOf(request, page, name, x = 800, y = 470){
+  const w = await makeWizard(request, name);
+  await call(request, 'wb_place', {spell: w.spell, x, y});
+  return w;
+}
+async function enter(page, w){
+  await asWizard(page, w.spell);
+  await page.goto('/play/?db=local');
+  await visible(page, 'tower');
+}
+
+test('the scene fills the screen between the header and the tab bar', async ({page, request}) => {
+  await enter(page, await towerOf(request, page, 'Roomy Rhea'));
+  for (const s of ['plot', 'map']){
+    await nav(page, s);
+    const frame = await page.locator('#frame').boundingBox(), tabs = await page.locator('#nav').boundingBox(), bar = await page.locator('.appbar').boundingBox();
+    const vh = await page.evaluate(() => innerHeight);
+    expect(Math.abs(frame.y - (bar.y + bar.height))).toBeLessThan(2);
+    expect(Math.abs(frame.y + frame.height - tabs.y)).toBeLessThan(2);
+    expect(Math.abs(tabs.y + tabs.height - vh)).toBeLessThan(2);
+    // nothing to scroll: the page is exactly one screen
+    expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(1);
+  }
+  expect(await page.locator('#nav .lbl').allTextContents()).toEqual(['Tower', 'Map', 'Board', 'Settings']);
+  expect(await page.evaluate(() => document.body.innerText)).not.toContain('Reaches');
+});
+
+test('the tower panel slides away, stays away after a reload, and comes back', async ({page, request}) => {
+  await enter(page, await towerOf(request, page, 'Drawer Dot'));
+  await expect(page.locator('#conjure')).toBeVisible();
+  await expect(page.locator('#tw-handle')).toHaveAttribute('aria-expanded', 'true');
+  const open = await page.locator('#s-tower').boundingBox();
+  await page.locator('#tw-handle').click();
+  await expect(page.locator('#conjure')).toBeHidden();
+  await expect(page.locator('#res')).toBeVisible();             // the numbers stay in view
+  const closed = await page.locator('#s-tower').boundingBox();
+  expect(closed.height).toBeLessThan(open.height / 2);
+  await page.reload();
+  await visible(page, 'tower');
+  await expect(page.locator('#conjure')).toBeHidden();
+  await page.locator('#res').click();                           // tapping the numbers opens it too
+  await expect(page.locator('#conjure')).toBeVisible();
+  await expect(page.locator('#tw-handle')).toHaveAttribute('aria-expanded', 'true');
+});
+
+test('zoom into a floor and back out without leaving the tower', async ({page, request}) => {
+  const w = await towerOf(request, page, 'Zoomy Zed');
+  await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, 1, 'kitchen'), ($1, 2, 'forge')`, [w.id]);
+  await enter(page, w);
+  const tap = async idx => {
+    await page.waitForFunction(i => (window.wbTowerHits() || []).some(h => h.idx === i), idx);
+    const box = await page.locator('#frame').boundingBox(), h = await page.evaluate(i => window.wbTowerHits().find(h => h.idx === i), idx), k = box.width / 1600;
+    await page.mouse.click(box.x + (h.x + h.w/2)*k, box.y + (h.y + h.h/2)*k);
+  };
+  await tap(2);
+  await expect(page.locator('#tw-where')).toContainText('Forge · floor 3 of 3');
+  await expect(page.locator('#tw-up')).toBeVisible();
+  // the on-scene button zooms out
+  await page.locator('#tw-up').click();
+  await expect(page.locator('#tw-up')).toBeHidden();
+  await expect(page.locator('#tw-where')).toBeEmpty();
+  // so does tapping the Tower tab again
+  await tap(1);
+  await expect(page.locator('#tw-where')).toContainText('Kitchen');
+  await nav(page, 'plot');
+  await expect(page.locator('#tw-up')).toBeHidden();
+  await visible(page, 'tower');
+  // and Escape, on a keyboard
+  await tap(0);
+  await expect(page.locator('#tw-where')).toContainText('Hearth');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#tw-up')).toBeHidden();
+});
+
+test('every kind of floor gives its minions jobs, and every room draws cleanly', async ({page, request}) => {
+  const errors = []; page.on('pageerror', e => errors.push(e.message));
+  const w = await towerOf(request, page, 'Busy Bea');
+  const kinds = ['kitchen', 'library', 'garden', 'observatory', 'forge', 'mirrors', 'rooftop', 'hall'];
+  for (let i = 0; i < kinds.length; i++) await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, $2, $3)`, [w.id, i + 1, kinds[i]]);
+  await sql(`update wb.towers set minions = 200 where wizard_id = $1`, [w.id]);
+  await enter(page, w);
+  const missing = await page.evaluate(async () => { const m = await import('/js/towerart.js'); return Object.keys(m.KINDS).filter(k => !(m.JOBS[k] || []).length); });
+  expect(missing).toEqual([]);
+  for (let i = 0; i <= kinds.length; i++){
+    await page.evaluate(i => window.wbDebugFloor(i), i);
+    await page.waitForTimeout(250);
+    await expect(page.locator('#tw-where')).toContainText(`floor ${i + 1} of 9`);
+  }
+  expect(errors).toEqual([]);
+});
+
+test('the map pans with a drag and zooms with the wheel or a pinch', async ({page, request}) => {
+  await enter(page, await towerOf(request, page, 'Panning Pip'));
+  await nav(page, 'map');
+  await page.waitForTimeout(300);
+  const box = await page.locator('#frame').boundingBox(), cx = box.x + box.width/2, cy = box.y + box.height/2;
+  const before = await worldToPage(page, 800, 470);
+  await page.mouse.move(cx, cy); await page.mouse.down();
+  await page.mouse.move(cx - 60, cy - 30, {steps: 5}); await page.mouse.up();
+  const after = await worldToPage(page, 800, 470);
+  expect(after.x).toBeLessThan(before.x - 20);
+  // a drag is not a tap: still on the map
+  await visible(page, 'map');
+  // zoom in with the wheel: the same distance on the ground looks bigger
+  const span = async () => { const a = await worldToPage(page, 700, 470), b = await worldToPage(page, 900, 470); return b.x - a.x; };
+  const s0 = await span();
+  await page.mouse.move(cx, cy); await page.mouse.wheel(0, -400);
+  await page.waitForTimeout(100);
+  expect(await span()).toBeGreaterThan(s0 * 1.2);
+});
+
+test.describe('the card gate on a phone', () => {
+  test.beforeEach(async ({page}) => {
+    const body = await testSealedJs();
+    await page.route('**/js/sealed.js', r => r.fulfill({contentType: 'text/javascript', body}));
+    await page.goto('/?db=local');
+  });
+  test('one side at a time, a swipeable strip of pieces, and the page still scrolls', async ({page, isMobile}) => {
+    test.skip(!isMobile, 'phone layout');
+    await expect(page.locator('#slabA')).toBeVisible();
+    await expect(page.locator('#slabB')).toBeHidden();
+    await page.locator('#flip-B').click();
+    await expect(page.locator('#slabB')).toBeVisible();
+    await expect(page.locator('#slabA')).toBeHidden();
+    // the pieces sit in one row that scrolls sideways
+    const strip = page.locator('#pieces');
+    expect(await strip.evaluate(e => e.scrollWidth > e.clientWidth)).toBe(true);
+    const tops = await page.locator('.piece').evaluateAll(els => new Set(els.map(e => Math.round(e.getBoundingClientRect().top))).size);
+    expect(tops).toBe(1);
+    // the card background and the pieces leave scrolling to the browser
+    expect(await page.locator('#slabB').evaluate(e => getComputedStyle(e).touchAction)).not.toBe('none');
+    expect(await page.locator('.piece').first().evaluate(e => getComputedStyle(e).touchAction)).toBe('pan-x');
+    // the card, the pieces and the file button all fit on about one screen
+    const file = await page.locator('#file').boundingBox(), vh = await page.evaluate(() => innerHeight);
+    expect(file.y + file.height).toBeLessThan(vh * 1.35);
+    // tap to place works on the side you flipped to
+    await page.locator('.piece[data-id="frog"]').click();
+    await page.locator('#slabB').click({position: {x: 60, y: 60}});
+    await expect(page.locator('#slabB .placed')).toHaveCount(1);
+  });
+});

@@ -1,8 +1,8 @@
-// The Muddled Reaches, pre-launch: make a wizard, claim a plot, use the Notice Board.
-import { stage, c, VW, VH, reduce, SCH, OPT, glow, lin, hexA, wizard, scaffold, miniScaffold, miniTower, mapBase, plotOk, dusk, fireflies, foreground, stepParts, spawn, parts, goose } from './art.js';
+// The game: make a wizard, raise a tower, look around the map, use the Notice Board.
+import { stage, coverCamera, c, VW, VH, reduce, SCH, OPT, glow, lin, hexA, wizard, scaffold, miniScaffold, miniTower, mapBase, plotOk, dusk, fireflies, foreground, stepParts, spawn, parts, goose } from './art.js';
 import { store, rpc } from './api.js';
 import { TRAITS, STATS, describe } from './traits.js';
-import { KINDS, drawTower, drawFloor, hits, cam, view as towerView } from './towerart.js';
+import { KINDS, drawTower, drawFloor, hits, cam, inset, view as towerView } from './towerart.js';
 
 const $ = id => document.getElementById(id);
 const SK = Object.keys(SCH);
@@ -15,15 +15,26 @@ function randomLook(){ const r = a => a[Math.floor(Math.random()*a.length)]; ret
 // ---------------------------------------------------------------- screens
 const SCREENS = ['door', 'welcome', 'maker', 'spell', 'plot', 'tower', 'map', 'board', 'settings'];
 const DRAWN = {maker:'maker', plot:'plot', map:'map', tower:'tower'};
+const SCENES = ['plot', 'tower', 'map'];   // these fill the screen between the header and the tab bar
 function show(name){
   // once the towers are open, "your plot" is your tower
   if (name === 'plot' && world && world.towers_open && me && me.tower) name = 'tower';
+  // the Tower tab again, while on the tower: zoom back out to the whole tower (your own)
+  if (name === 'tower' && view === 'tower' && !$('s-tower').classList.contains('hidden')){
+    const away = !!watching; floorIdx = null; cam.y = 0;
+    if (away){ watching = null; tw = null; loadTower().catch(() => {}); }
+    renderTower(); return;
+  }
   if (name === 'tower' && $('s-tower').classList.contains('hidden')) { if (!watching) floorIdx = null; cam.y = 0; }
-  $('frame').classList.toggle('tall', name === 'tower');
   for (const s of SCREENS) $('s-' + s).classList.toggle('hidden', s !== name);
   view = DRAWN[name] || 'none';
   $('frame').classList.toggle('hidden', !DRAWN[name]);
   $('nav').classList.toggle('hidden', !me);
+  document.body.classList.toggle('scene', SCENES.includes(name));
+  document.body.classList.toggle('tabs', !!me);
+  document.body.dataset.screen = name;
+  $('tw-ctl').classList.toggle('hidden', name !== 'tower');
+  if (name === 'map' && me && me.tower && !placing){ mapCam.x = me.tower.x; mapCam.y = me.tower.y; }
   $('sheet').classList.toggle('hidden', name !== 'maker');
   for (const b of document.querySelectorAll('#nav button')) b.setAttribute('aria-pressed', b.dataset.go === name);
   $('tip').classList.add('hidden'); parts.length = 0;
@@ -39,7 +50,24 @@ for (const b of document.querySelectorAll('[data-go]')) b.addEventListener('clic
 
 // ---------------------------------------------------------------- the canvas
 const frame = $('frame');
-const st = stage($('cv'), frame, draw, {bloom:() => view === 'map' ? .35 : 1});
+// how each screen frames the 1600x900 world: the map pans and zooms, the plot and the maker
+// keep their subject in the middle of a tall phone screen, the tower draws its own camera
+const mapCam = {x:800, y:470, zoom:1};
+function camera(cw, ch){
+  if (view === 'map'){
+    const cover = Math.max(cw/VW, ch/VH), contain = Math.min(cw/VW, ch/VH);
+    mapCam.zoom = Math.min(3, Math.max(contain/cover, mapCam.zoom));
+    const k = coverCamera(cw, ch, mapCam.x, mapCam.y, mapCam.zoom);
+    // keep the centre where the clamp put it, so panning never feels stuck
+    mapCam.x = (cw/2 - k.ox)/k.s; mapCam.y = (ch/2 - k.oy)/k.s;
+    return k;
+  }
+  if (view === 'plot') return coverCamera(cw, ch, 760, 700);
+  if (view === 'maker' && !sheetOver) return coverCamera(cw, ch, 800, 600);
+  return null;
+}
+const st = stage($('cv'), frame, draw, {bloom:() => view === 'map' ? .35 : 1, camera, backdrop:() => view === 'map' ? '#0a1430' : '#0b0920'});
+window.wbStage = st;   // tests use st.toScreen to click on world spots
 function draw(t, dt){
   nowT = t;
   if (view === 'maker') drawMaker(t, dt);
@@ -93,11 +121,36 @@ frame.addEventListener('pointermove', e => {
   let best = null, bd = 50; for (const tw of towers()){ const d = Math.hypot(tw.x - p.x, tw.y - 25 - p.y); if (d < bd){ bd = d; best = tw; } }
   const tip = $('tip');
   if (!best){ tip.classList.add('hidden'); return; }
-  tip.classList.remove('hidden'); tip.style.left = (best.x/VW*100) + '%'; tip.style.top = ((best.y - 60)/VH*100) + '%';
+  const fr = frame.getBoundingClientRect(), sp = st.toScreen(best.x, best.y - 60);
+  tip.classList.remove('hidden'); tip.style.left = (sp.x - fr.left) + 'px'; tip.style.top = (sp.y - fr.top) + 'px';
   tip.textContent = `${best.name}${best.title ? ' ' + best.title : ''} · ${SCH[best.look.school].name} school`;
 });
 frame.addEventListener('pointerleave', () => { hoverPt = null; $('tip').classList.add('hidden'); });
+// the map: drag to pan, pinch or scroll to zoom, tap to choose
+const touches = new Map(); let mapDrag = null;
 frame.addEventListener('pointerdown', e => {
+  if (view !== 'map') return;
+  touches.set(e.pointerId, {x:e.clientX, y:e.clientY});
+  mapDrag = {moved:0, pinch:touches.size === 2 ? dist() : 0};
+  frame.setPointerCapture?.(e.pointerId);
+});
+const dist = () => { const [a, b] = [...touches.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+frame.addEventListener('pointermove', e => {
+  if (view !== 'map' || !mapDrag || !touches.has(e.pointerId)) return;
+  const prev = touches.get(e.pointerId), dx = e.clientX - prev.x, dy = e.clientY - prev.y;
+  touches.set(e.pointerId, {x:e.clientX, y:e.clientY});
+  const s = st.toWorld({clientX:1, clientY:0}).x - st.toWorld({clientX:0, clientY:0}).x;   // world units per CSS pixel
+  if (touches.size === 2){ const d = dist(); if (mapDrag.pinch) mapCam.zoom *= d/mapDrag.pinch; mapDrag.pinch = d; mapDrag.moved += 99; return; }
+  mapDrag.moved += Math.abs(dx) + Math.abs(dy);
+  if (mapDrag.moved > 8){ mapCam.x -= dx*s; mapCam.y -= dy*s; }
+});
+const endTouch = e => { touches.delete(e.pointerId); if (!touches.size) setTimeout(() => { mapDrag = null; }, 0); };
+frame.addEventListener('pointercancel', endTouch);
+frame.addEventListener('wheel', e => { if (view === 'map'){ e.preventDefault(); mapCam.zoom *= Math.exp(-e.deltaY*.0015); } }, {passive:false});
+frame.addEventListener('pointerup', e => {
+  const tap = view !== 'map' || (mapDrag && mapDrag.moved <= 8);
+  if (view === 'map') endTouch(e);
+  if (!tap || view !== 'map') return;
   const p = st.toWorld(e);
   if (view === 'map' && placing){
     if (plotFree(p.x, p.y)){ chosen = {x:Math.round(p.x), y:Math.round(p.y)}; $('place-btn').classList.remove('hidden'); $('e-place').textContent = ''; }
@@ -105,9 +158,14 @@ frame.addEventListener('pointerdown', e => {
     return;
   }
   if (view === 'map' && world && world.towers_open){
-    let best = null, bd = 50; for (const tw2 of towers()){ const d = Math.hypot(tw2.x - p.x, tw2.y - 25 - p.y); if (d < bd){ bd = d; best = tw2; } }
+    let best = null, bd = 60; for (const tw2 of towers()){ const d = Math.hypot(tw2.x - p.x, tw2.y - 25 - p.y); if (d < bd){ bd = d; best = tw2; } }
     if (best){ visit(best.you ? null : best.id); return; }
   }
+});
+// tap your wizard for a little surprise
+frame.addEventListener('pointerdown', e => {
+  if (view !== 'maker' && view !== 'plot') return;
+  const p = st.toWorld(e);
   const b = heroHit.box;
   if (b && p.x > b.x && p.x < b.x + b.w && p.y > b.y && p.y < b.y + b.h){
     heroHit.until = nowT + 1.4; const P = SCH[(view === 'maker' ? look : me.look).school];
@@ -119,7 +177,8 @@ frame.addEventListener('pointerdown', e => {
 function countdown(){
   if (!world) return '';
   const ms = Date.parse(world.launch_at) - (Date.now() + clockSkew);
-  if (world.towers_open || ms <= 0) return 'The towers are rising';
+  if (world.towers_open) return '';
+  if (ms <= 0) return 'The towers are rising';
   const d = Math.floor(ms/864e5), h = Math.floor(ms%864e5/36e5), m = Math.floor(ms%36e5/6e4);
   return `Towers rise in <i>${d}d ${h}h ${m}m</i>`;
 }
@@ -128,7 +187,7 @@ function chips(){
   if (view === 'maker'){ L.textContent = 'The wizard maker · click your wizard'; R.textContent = ''; return; }
   if (!me || !world){ L.textContent = ''; R.textContent = ''; return; }
   if (view === 'tower'){ L.innerHTML = tw ? `${esc(tw.name + (tw.title ? ' ' + tw.title : ''))} · <i>${SCH[tw.look.school].name}</i>` : ''; R.innerHTML = tw && !tw.you ? 'Visiting' : ''; return; }
-  L.innerHTML = view === 'map' ? `<i>${world.wizards}</i> wizards in the Reaches` : `${esc(me.name + (me.title ? ' ' + me.title : ''))} · <i>${SCH[me.look.school].name}</i>`;
+  L.innerHTML = view === 'map' ? `<i>${world.wizards}</i> wizards on the map` : `${esc(me.name + (me.title ? ' ' + me.title : ''))} · <i>${SCH[me.look.school].name}</i>`;
   R.innerHTML = countdown();
 }
 setInterval(chips, 20000);
@@ -231,7 +290,7 @@ function renderMapNote(){
   $('place-btn').classList.toggle('hidden', !(placing && chosen));
   $('map-note').textContent = placing
     ? 'Choose where your tower will stand. Click an open spot on the island. Each tower keeps a garden around it, and once raised, a tower does not move.'
-    : world && world.towers_open ? `${world.towers.length} towers stand in the Reaches. Tap one to look inside.` : `${world ? world.towers.length : 0} towers are going up in the Reaches. Hover over one to see whose it is.`;
+    : world && world.towers_open ? `${world.towers.length} towers on the map. Tap one to look inside.` : `${world ? world.towers.length : 0} towers are going up. Tap one to see whose it is.`;
 }
 function startPlacing(){ placing = !(me && me.tower); chosen = null; show('map'); }
 $('place-btn').onclick = async () => {
@@ -308,7 +367,6 @@ $('gnome').onchange = async () => { try { const r = await rpc('wb_prefs', {spell
 $('show-spell').onclick = () => { const s = $('my-spell'); s.textContent = store.spell; s.classList.toggle('hidden'); $('show-spell').textContent = s.classList.contains('hidden') ? 'Show it' : 'Hide it'; };
 function logout(){ store.spell = null; me = null; world = null; show(store.cfg ? 'welcome' : 'door'); }
 $('logout').onclick = logout;
-$('nav-logout').onclick = logout;
 $('f-forget').onsubmit = async ev => {
   ev.preventDefault(); $('e-forget').textContent = '';
   try { await rpc('wb_forget', {spell:store.spell, name:$('forget-in').value}); $('forget-in').value = ''; logout(); $('e-return').className = 'ok'; $('e-return').textContent = 'Your wizard has wandered off. Make a new one whenever you like.'; }
@@ -389,19 +447,19 @@ function renderTower(){
   const L = live(), mine = tw.you;
   const tea = Math.round(L.tea*100);
   $('res').innerHTML = '';
-  const res = [['Mana', fmt(L.mana), tw.rates.mana], ['Lore', fmt(L.lore), tw.rates.lore], ['Odd Things', Math.floor(L.odd), 0], ['Blades', fmt(L.blades), tw.rates.blades]];
-  for (const [label, v, r] of res){ if (label === 'Blades' && !L.blades && !r) continue; if (label === 'Odd Things' && !L.odd) continue;
+  const res = [['Mana', fmt(L.mana), tw.rates.mana], ['Lore', fmt(L.lore), tw.rates.lore], ['Odd', Math.floor(L.odd), 0], ['Blades', fmt(L.blades), tw.rates.blades]];
+  for (const [label, v, r] of res){ if (label === 'Blades' && !L.blades && !r) continue; if (label === 'Odd' && !L.odd) continue;
     const d = document.createElement('div'); d.className = 'stat'; d.innerHTML = `<span>${label}</span><b>${v}</b>${r > 0 ? `<i>+${fmt(r)}/min</i>` : ''}`; $('res').appendChild(d); }
   const t = document.createElement('div'); t.className = 'stat tea'; t.title = 'Tea is the apprentices\' mood. Kitchens and Gardens keep it full; happy apprentices work faster.';
   t.innerHTML = `<span>Tea</span><b>${tea}%</b><meter min="0" max="100" low="35" optimum="90" value="${tea}"></meter>`; $('res').appendChild(t);
   // where we are
   const f = floorIdx === null ? null : tw.floors.find(q => q.idx === floorIdx);
-  $('tw-where').textContent = f ? `${KINDS[f.kind].name}, floor ${f.idx + 1} of ${tw.floors.length}` : `${tw.name} ${tw.title || ''}`.trim() + (mine ? '' : '’s tower');
+  $('tw-where').textContent = f ? `${KINDS[f.kind].name} · floor ${f.idx + 1} of ${tw.floors.length}` : '';
   $('tw-up').classList.toggle('hidden', !f); $('tw-prev').classList.toggle('hidden', !f); $('tw-next').classList.toggle('hidden', !f);
   if (f){ const ids = tw.floors.map(q => q.idx), i = ids.indexOf(f.idx); $('tw-prev').disabled = i <= 0; $('tw-next').disabled = i >= ids.length - 1; }
   $('tw-mine').classList.toggle('hidden', mine);
-  $('tw-hint').textContent = f ? `${KINDS[f.kind].does}${f.kind === tw.affinity ? ' Your school runs this floor half again as well.' : ''} Swipe sideways for the next floor.`
-    : 'Tap a floor to look inside.' + (mine ? '' : ' You are visiting.');
+  $('tw-hint').textContent = f ? `${KINDS[f.kind].does}${f.kind === tw.affinity ? ' Your school runs this floor half again as well.' : ''} Swipe sideways for the next floor, or tap “Whole tower” to zoom out.`
+    : 'Tap a floor to look inside. Drag to scroll up and down the tower.' + (mine ? '' : ' You are visiting.');
   $('lanes').classList.toggle('hidden', !mine);
   // minions lane
   const named = tw.apprentices.length, wis = tw.stats.wisdom, full = L.minions >= tw.beds - .01;
@@ -435,7 +493,28 @@ function renderTower(){
     li.append(b, ` ${a.quirk}. Works in the ${KINDS[tw.floors[i % tw.floors.length].kind].name}.`); ul.appendChild(li); });
   chips();
 }
+// the control panel slides away and back; it remembers how you left it
+const wideUI = matchMedia('(min-width: 900px)');
+function setDrawer(open){
+  $('s-tower').classList.toggle('closed', !open);
+  $('tw-handle').setAttribute('aria-expanded', open); $('tw-handle').setAttribute('aria-label', open ? 'Hide the controls' : 'Show the controls');
+  localStorage.setItem('wb.drawer', open ? 'open' : 'closed');
+}
+setDrawer(localStorage.getItem('wb.drawer') !== 'closed');
+$('tw-handle').onclick = () => setDrawer($('s-tower').classList.contains('closed'));
+$('res').onclick = () => setDrawer($('s-tower').classList.contains('closed'));
+// keep the tower and the room clear of whatever part of the scene the panel covers
+function measureInset(){
+  const d = $('s-tower'); inset.b = 0; inset.r = 0;
+  if (d.classList.contains('hidden')) return;
+  const fr = frame.getBoundingClientRect(), r = d.getBoundingClientRect();
+  if (wideUI.matches) inset.r = Math.max(0, Math.min(fr.width*.6, fr.right - r.left));
+  else inset.b = Math.max(0, Math.min(fr.height*.7, fr.bottom - r.top));
+  // the on-scene buttons stay in the visible part too
+  const ctl = $('tw-ctl'); ctl.style.setProperty('--ib', inset.b + 'px'); ctl.style.setProperty('--ir', inset.r + 'px');
+}
 function drawTowerScreen(t, dt){
+  measureInset();
   if (!tw){ c.fillStyle = '#0b0920'; c.fillRect(0, 0, VW, VH*3); return; }
   if (floorIdx === null) drawTower(t, dt, {...tw, building:tw.building ? {...tw.building, done:live().done} : null});
   else drawFloor(t, dt, tw, floorIdx);
@@ -460,7 +539,10 @@ frame.addEventListener('pointerup', e => {
   drag = null;
 });
 frame.addEventListener('wheel', e => { if (view === 'tower' && floorIdx === null){ e.preventDefault(); cam.y -= e.deltaY*.8; } }, {passive:false});
-function visit(id){ watching = id; floorIdx = null; tw = null; show('tower'); }
+function visit(id){ watching = id; floorIdx = null; tw = null; view = 'none'; show('tower'); }
+window.wbDebugFloor = i => { floorIdx = i; renderTower(); };   // for screenshot tours
+window.wbTowerHits = () => hits;   // where each floor is drawn, for tests
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && view === 'tower' && floorIdx !== null){ floorIdx = null; renderTower(); } });
 
 // ---------------------------------------------------------------- the Wardrobe
 const PARTS_UI = ['school', 'hat', 'beard', 'robe', 'staff'];
@@ -498,7 +580,7 @@ setInterval(() => { if (me && !document.hidden) refresh().catch(() => {}); }, 30
 document.addEventListener('visibilitychange', () => { if (me && !document.hidden) refresh().catch(() => {}); });
 
 async function enter(){ await refresh(); if (me.tower) show('plot'); else startPlacing(); }
-function homeLabel(){ $('nav-home').textContent = world && world.towers_open ? 'Your tower' : 'Your plot'; }
+function homeLabel(){ $('nav-home').querySelector('.lbl').textContent = world && world.towers_open ? 'Tower' : 'Plot'; }
 
 (async function init(){
   const q = new URLSearchParams(location.search);
