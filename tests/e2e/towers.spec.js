@@ -124,3 +124,28 @@ test('locked floors show when they unlock, and open up as the tower grows', asyn
   await workshop.click();
   await expect(page.locator('#ln-floor')).toContainText("Raising a Tinker's Workshop");
 });
+
+test('research: pick a study, turn its pages, and the upgrade goes up a level', async ({page, request}) => {
+  const w = await wizardWithTower(request, 'Rhoda Reads');
+  await asWizard(page, w.spell);
+  await page.goto('/play/?db=local');
+  await visible(page, 'tower');
+  await expect(page.locator('#rs-note')).toContainText('Build a Library or a Scriptorium');
+  await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, 1, 'library')`, [w.id]);
+  await sql(`update wb.towers set lore = 200 where wizard_id = $1`, [w.id]);
+  await page.reload();
+  const quills = page.locator('#rs-pick button[data-up=quills]');
+  await expect(quills).toContainText('15 Lore');
+  await quills.click();
+  await expect(page.locator('#rs-note')).toContainText('Studying Sharper Quills (level 1): 0 of 20 pages');
+  // most of the pages are read already (the click limit is tested in the API suite)
+  await sql(`update wb.towers set click_at = now() - interval '1 minute', research = jsonb_set(research, '{done}', '15') where wizard_id = $1`, [w.id]);
+  for (let i = 0; i < 6; i++) await page.locator('#page').click({delay: 5});
+  await expect(page.locator('#rs-pick button[data-up=quills]')).toContainText('●○○○○', {timeout: 10_000});
+  await expect(page.locator('#rs-pick button[data-up=quills]')).toContainText('26 Lore');
+  await expect(page.locator('#ln-rs')).toContainText('1 of 35 studied');
+  // the Archivist takes over
+  await page.locator('#archivist').click();
+  await expect(page.locator('#archivist')).toBeHidden();
+  await expect(page.locator('#rs-note')).toContainText(/Archivist|Studying/);
+});
