@@ -1,16 +1,10 @@
 // The Muddled Reaches, pre-launch: make a wizard, claim a plot, use the Notice Board.
 import { stage, c, VW, VH, reduce, SCH, OPT, glow, lin, hexA, wizard, scaffold, miniScaffold, mapBase, plotOk, dusk, fireflies, foreground, stepParts, spawn, parts, goose } from './art.js';
 import { store, rpc } from './api.js';
+import { TRAITS, STATS, describe } from './traits.js';
 
 const $ = id => document.getElementById(id);
 const SK = Object.keys(SCH);
-const BLURB = {
-  fire:'Fire: strongest in a fight. Occasionally sets the kitchen alight.',
-  hedge:'Hedge: brews extra Tea and can mend other towers.',
-  seeing:'Seeing: spots invaders early and warns the whole map.',
-  trickery:'Trickery: decoys in battle, and the best at pranks.',
-  weather:'Weather: changes the weather for nearby towers, for better or worse.'
-};
 let me = null, world = null, look = randomLook(), view = 'none', clockSkew = 0;
 let placing = false, hoverPt = null, chosen = null;
 const heroHit = {box:null, until:0}; let nowT = 0;
@@ -25,6 +19,7 @@ function show(name){
   view = DRAWN[name] || 'none';
   $('frame').classList.toggle('hidden', !DRAWN[name]);
   $('nav').classList.toggle('hidden', !me);
+  $('sheet').classList.toggle('hidden', name !== 'maker');
   for (const b of document.querySelectorAll('#nav button')) b.setAttribute('aria-pressed', b.dataset.go === name);
   $('tip').classList.add('hidden'); parts.length = 0;
   if (name === 'board') renderBoard();
@@ -44,20 +39,14 @@ function draw(t, dt){
   else if (view === 'map') drawMap(t, dt);
   else { c.fillStyle = '#0b0920'; c.fillRect(0, 0, VW, VH); }
 }
-const crowd = Array.from({length:7}, () => randomLook());
 function drawMaker(t, dt){
   c.fillStyle = lin(0, 0, 0, VH, ['#140f34', '#0b0920']); c.fillRect(0, 0, VW, VH);
-  const P = SCH[look.school];
-  c.save(); c.globalCompositeOperation = 'lighter'; glow(560, 700, 420, P.light, .22); c.restore();
-  c.fillStyle = lin(380, 0, 740, 0, ['#2a2156', '#3a2f72', '#2a2156']); c.beginPath(); c.ellipse(560, 760, 200, 40, 0, 0, 7); c.fill();
-  c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = hexA(P.light, .6); c.lineWidth = 3; c.beginPath(); c.ellipse(560, 760, 200, 40, 0, 0, 7); c.stroke(); c.restore();
-  wizard(560, 760, 230, look, t, {hit:heroHit, mood:t < heroHit.until ? 'surprised' : undefined});
-  if (!reduce && Math.random() < .2) spawn({x:560 + (Math.random()-.5)*360, y:760, vx:0, vy:-40 - Math.random()*40, life:3, r:2.5, col:P.light});
-  const name = $('name-in').value.trim();
-  c.font = '700 44px Cinzel, serif'; c.textAlign = 'left'; c.fillStyle = '#efe8ff'; c.fillText(name || `A ${P.name} wizard`, 960, 300, 600);
-  c.font = '400 26px Nunito, sans-serif'; c.fillStyle = '#b9aee0'; c.fillText(name ? `of the ${P.name} school` : 'name to be decided', 960, 344);
-  c.fillText('Others the Reaches have seen:', 960, 540);
-  crowd.forEach((w, i) => wizard(990 + i*80, 700, 44, w, t, {sparks:false}));
+  const P = SCH[look.school], X = sheetOver ? 440 : 800;
+  c.save(); c.globalCompositeOperation = 'lighter'; glow(X, 700, 420, P.light, .22); c.restore();
+  c.fillStyle = lin(X - 180, 0, X + 180, 0, ['#2a2156', '#3a2f72', '#2a2156']); c.beginPath(); c.ellipse(X, 760, 200, 40, 0, 0, 7); c.fill();
+  c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = hexA(P.light, .6); c.lineWidth = 3; c.beginPath(); c.ellipse(X, 760, 200, 40, 0, 0, 7); c.stroke(); c.restore();
+  wizard(X, 760, 230, look, t, {hit:heroHit, mood:t < heroHit.until ? 'surprised' : undefined});
+  if (!reduce && Math.random() < .2) spawn({x:X + (Math.random()-.5)*360, y:760, vx:0, vy:-40 - Math.random()*40, life:3, r:2.5, col:P.light});
   stepParts(dt);
 }
 function drawPlot(t, dt){
@@ -123,7 +112,7 @@ function countdown(){
 }
 function chips(){
   const L = $('chipL'), R = $('chipR');
-  if (view === 'maker'){ L.textContent = 'The wizard maker'; R.innerHTML = 'Click your wizard'; return; }
+  if (view === 'maker'){ L.textContent = 'The wizard maker · click your wizard'; R.textContent = ''; return; }
   if (!me || !world){ L.textContent = ''; R.textContent = ''; return; }
   L.innerHTML = view === 'map' ? `<i>${world.wizards}</i> wizards in the Reaches` : `${esc(me.name)} · <i>${SCH[me.look.school].name}</i>`;
   R.innerHTML = countdown();
@@ -146,11 +135,40 @@ function buildMaker(){
   const mk = (gid, key, vals, swatch) => { const g = $(gid); g.querySelectorAll('button').forEach(b => b.remove());
     vals.forEach(v => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-pressed', look[key] === v);
       if (swatch){ b.className = 'sw'; b.style.background = `radial-gradient(circle at 60% 40%, ${SCH[v].light}, ${SCH[v].mid} 55%, ${SCH[v].deep})`; b.setAttribute('aria-label', SCH[v].name); b.style.outline = look[key] === v ? '3px solid #ffd36e' : ''; }
-      else b.textContent = v;
+      else { b.textContent = TRAITS[key][v].name; b.title = TRAITS[key][v].good; }
       b.onclick = () => { look[key] = v; buildMaker(); }; g.appendChild(b); }); };
   mk('g-school', 'school', SK, true); mk('g-hat', 'hat', OPT.hat); mk('g-beard', 'beard', OPT.beard); mk('g-robe', 'robe', OPT.robe); mk('g-staff', 'staff', OPT.staff);
-  $('school-blurb').textContent = BLURB[look.school];
+  renderSheet();
 }
+
+// ---------------------------------------------------------------- the character sheet
+let lastLook = null;
+function renderSheet(){
+  const P = SCH[look.school], d = describe(look, $('name-in').value.trim(), P.name);
+  const sh = $('sheet'); sh.style.setProperty('--hue', P.light);
+  $('sh-school').textContent = `${P.name} school`;
+  $('sh-title').textContent = d.title;
+  $('sh-prose').textContent = d.prose;
+  const dl = $('sh-stats'); dl.innerHTML = '';
+  for (const [k, label, what] of STATS){
+    const dt = document.createElement('dt'); dt.textContent = label; dt.title = what;
+    const dd = document.createElement('dd'); dd.className = 'pips'; dd.setAttribute('aria-label', `${label} ${d.stats[k]} of 7`);
+    for (let i = 0; i < 7; i++){ const pip = document.createElement('i'); if (i < d.stats[k]) pip.className = 'on'; dd.appendChild(pip); }
+    const n = document.createElement('dd'); n.className = 'n'; n.textContent = d.stats[k];
+    dl.append(dt, dd, n);
+  }
+  const list = (id, items) => { const ul = $(id); ul.innerHTML = '';
+    for (const it of items){ const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = it.from + ': '; li.append(b, it.text);
+      if (lastLook && lastLook[it.part] !== look[it.part]) li.className = 'new'; ul.appendChild(li); } };
+  list('sh-good', d.strengths); list('sh-bad', d.quirks);
+  lastLook = {...look};
+}
+// wide screens: the sheet floats beside the wizard; narrow: it drops below the scene
+let sheetOver = true;
+const wide = matchMedia('(min-width: 900px)');
+function placeSheet(){ sheetOver = wide.matches; (sheetOver ? $('frame') : $('sheet-below')).appendChild($('sheet')); }
+wide.addEventListener('change', placeSheet); placeSheet();
+$('name-in').addEventListener('input', () => { if (view === 'maker') renderSheet(); });
 $('rnd').onclick = () => { look = randomLook(); buildMaker(); };
 $('go-make').onclick = () => { buildMaker(); show('maker'); $('name-in').focus(); };
 $('f-make').onsubmit = async e => {
@@ -281,6 +299,8 @@ async function enter(){ await refresh(); if (me.tower) show('plot'); else startP
 (async function init(){
   const q = new URLSearchParams(location.search);
   if (q.get('db')) store.env = q.get('db');
+  // ?preview=maker shows the wizard maker without a database, for design reviews
+  if (q.get('preview') === 'maker' || window.WB_PREVIEW === 'maker'){ buildMaker(); show('maker'); $('f-make').onsubmit = e => { e.preventDefault(); $('e-make').textContent = 'Preview only. The real maker is behind the card gate.'; }; return; }
   if (q.get('rekey')){
     try { const r = await rpc('wb_rekey', {token:q.get('rekey')}); store.spell = r.spell; await loadMe(); await refresh(); history.replaceState(null, '', location.pathname); showSpell(r.spell); return; }
     catch (err){ alertMsg(err.message); }

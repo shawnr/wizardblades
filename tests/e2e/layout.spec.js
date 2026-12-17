@@ -27,3 +27,14 @@ test('no page errors and no sideways scrolling on any screen', async ({page, req
   await expect(page.locator('#frame canvas')).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('the maker preview shows a full character sheet beside the wizard', async ({page, isMobile}) => {
+  await page.goto('/play/?preview=maker');
+  await expect(page.locator('#s-maker')).toBeVisible();
+  await expect(page.locator('#sheet')).toBeVisible();
+  await expect(page.locator('#sh-good li')).toHaveCount(5);
+  await expect(page.locator('#sh-bad li')).toHaveCount(5);
+  await expect(page.locator('#sh-stats .pips')).toHaveCount(4);
+  // beside the scene on wide screens, under it on phones
+  expect(await page.locator('#sheet').evaluate(e => e.parentElement.id)).toBe(isMobile ? 'sheet-below' : 'frame');
+});

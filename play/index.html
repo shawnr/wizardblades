@@ -26,7 +26,19 @@
   <div class="chip tl" id="chipL"></div>
   <div class="chip tr" id="chipR"></div>
   <div class="tip hidden" id="tip"></div>
+  <!-- the wizard's character sheet (maker only); moved below the scene on narrow screens -->
+  <aside class="sheet hidden" id="sheet" aria-live="polite">
+    <p class="kicker" id="sh-school"></p>
+    <h2 id="sh-title"></h2>
+    <p class="prose" id="sh-prose"></p>
+    <dl class="stats" id="sh-stats"></dl>
+    <div class="tq">
+      <div><h3>Strengths</h3><ul id="sh-good"></ul></div>
+      <div><h3>Quirks</h3><ul id="sh-bad"></ul></div>
+    </div>
+  </aside>
 </div>
+<div id="sheet-below"></div>
 
 <main class="wrap">
   <!-- no card yet -->
@@ -60,7 +72,6 @@
     <div class="panel">
       <div class="row"><div class="grp" id="g-school"><b>School</b></div><div class="grp" id="g-hat"><b>Hat</b></div></div>
       <div class="row"><div class="grp" id="g-beard"><b>Beard</b></div><div class="grp" id="g-robe"><b>Robe</b></div><div class="grp" id="g-staff"><b>Staff</b></div><button id="rnd">Surprise me</button></div>
-      <p class="muted" id="school-blurb"></p>
       <form id="f-make" class="row">
         <label for="name-in" class="sr">Your wizard's name</label>
         <input id="name-in" maxlength="40" placeholder="Your wizard's name" autocomplete="off" required>
