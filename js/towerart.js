@@ -122,7 +122,7 @@ export function drawMess(mark, x, y, s, t, i = 0){
   c.restore();
 }
 // one invader, standing at (x, y) and facing the tower (dir = +1 means facing right)
-function foeFigure(key, x, y, s, t, i, dir){
+export function foeFigure(key, x, y, s, t, i, dir){
   c.save(); c.translate(x, y); c.scale(s*dir, s);
   const step = Math.abs(Math.sin(t*6 + i))*3;
   switch (key){
@@ -199,17 +199,20 @@ export function drawTower(t, dt, tw, opts = {}){
   c.save(); c.globalCompositeOperation = 'lighter'; c.translate(W/2, ground); c.scale(1, .18); glow(0, 0, 420, P.light, .25); c.restore();
   hits = [];
   const cx = W/2;
-  // a wave in sight gathers at the foot of the tower, closer as it nears
-  const inv = tw.invasion;
-  if (inv && inv.seen){
-    const now = Date.now(), a = new Date(inv.arrives_at).getTime(), wn = new Date(inv.warned_at).getTime();
-    const p = Math.max(0, Math.min(1, (now - wn) / Math.max(1, a - wn)));
+  // a band in sight gathers at the foot of the tower, closer as it nears; the nervous ones hang back
+  const inv = (tw.attacks || []).find(a => a.targets && a.targets.some(x => x.id === tw.id));
+  if (inv){
+    const left = (new Date(inv.arrives_at).getTime() - Date.now()) / 6e4;
+    const p = Math.max(0, Math.min(1, 1 - left/45));
     const n = Math.max(3, Math.min(12, Math.round((inv.size || 20)/6))), half = Math.min(300, W*.42)/2;
+    const shy = Math.min(n - 1, Math.round(n * (inv.scared || 0) / Math.max(1, inv.size || 1)));
     for (let i = 0; i < n; i++){
-      const side = i % 2 ? 1 : -1, rank = Math.floor(i/2);
+      const side = i % 2 ? 1 : -1, rank = Math.floor(i/2), nervous = i >= n - shy;
       const far = side < 0 ? -40 : W + 40, near = cx + side*(half + 40);
-      const x = far + (near - far)*p*.9 - side*0 + side*rank*34 + Math.sin(t*.8 + i)*6;
-      foeFigure(inv.foe, x, ground + 34 + (rank % 2)*14, 1.5, t, i, -side);
+      const x = far + (near - far)*p*(nervous ? .45 : .9) + side*rank*34 + Math.sin(t*(nervous ? 3 : .8) + i)*6;
+      c.save(); if (nervous) c.globalAlpha = .55;
+      foeFigure(inv.foe, x, ground + 34 + (rank % 2)*14, 1.5, t, i, nervous ? side : -side);
+      c.restore();
     }
   }
   let y = ground;

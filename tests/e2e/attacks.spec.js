@@ -1,0 +1,123 @@
+// Attacks and the Big Bad in the browser: the alarm, the band cards with Help
+// buttons, tidying a neighbour's mess, the Big Bad forecast and pledging.
+import { test, expect } from './fixtures.js';
+import { asWizard, visible, sql, resetLimits, makeWizard, call, towersOpen } from './util.js';
+
+test.describe.configure({mode: 'serial'});
+test.afterAll(async () => { await sql('delete from wb.invasions'); await sql('delete from wb.bigbads'); await sql(`update wb.config set value = '1.0' where key = 'threat'`); });
+test.beforeEach(async () => {
+  await resetLimits(); await sql('delete from wb.towers'); await sql('delete from wb.invasions'); await sql('delete from wb.bigbads'); await towersOpen(true);
+  await sql(`update wb.config set value = '1.0' where key = 'threat'`);
+});
+
+async function placed(request, name, x = 800, y = 470){
+  const w = await makeWizard(request, name);
+  await call(request, 'wb_place', {spell: w.spell, x, y});
+  await call(request, 'wb_tower', {spell: w.spell});   // puts a band and the Big Bad on the calendar
+  return w;
+}
+async function enter(page, request, name, x, y){
+  const w = await placed(request, name, x, y);
+  await asWizard(page, w.spell);
+  return w;
+}
+// one band in sight, after these towers
+const band = async (targets, foe = 'geese', arriveIn = 20) => {
+  await sql('delete from wb.invasions');
+  await sql(`insert into wb.invasions (foe, warned_at, arrives_at, targets, x, y) select $1, now() - interval '1 minute', now() + make_interval(mins => $2), $3::uuid[], t.x, t.y from wb.towers t where t.wizard_id = ($3::uuid[])[1]`, [foe, arriveIn, targets]);
+};
+
+test('a quiet horizon shows no band, but the Big Bad is forecast', async ({page, request}) => {
+  await enter(page, request, 'Quiet Quincy');
+  await page.goto('/play/?db=local');
+  await visible(page, 'tower');
+  await expect(page.locator('#def-note')).toContainText('No bands in sight');
+  await expect(page.locator('#attacks .attack')).toHaveCount(0);
+  await expect(page.locator('#bigbad')).toBeVisible();
+  await expect(page.locator('#bb-name')).toContainText('The Big Bad:');
+  await expect(page.locator('#bb-when')).toContainText('every tower');
+});
+
+test('a band coming for you: the alarm, the odds, and sending help', async ({page, request}) => {
+  const w = await enter(page, request, 'Helping Hal', 800, 470);
+  await band([w.id], 'geese', 20);
+  await sql(`update wb.towers set mana = 300, blades = 30 where wizard_id = $1`, [w.id]);
+  await page.addInitScript(() => localStorage.setItem('wb.drawer', 'closed'));
+  await page.goto('/play/?db=local');
+  await visible(page, 'tower');
+  const alert = page.locator('#tw-alert');
+  await expect(alert).toBeVisible();
+  await expect(alert).toContainText('Gaggle of Geese ·');
+  await alert.click();
+  await expect(page.locator('#lane-def')).toBeInViewport();
+  const card = page.locator('#attacks .attack');
+  await expect(card).toHaveCount(1);
+  await expect(card).toContainText('is after you');
+  await card.getByRole('button', {name: 'Send 50 Mana'}).click();
+  await expect(card).toContainText('You sent 50 Mana');
+  await card.getByRole('button', {name: 'Send 10 Blades'}).click();
+  await expect(card).toContainText('50 Mana and 10 Blades');
+  const left = await sql(`select mana, blades from wb.towers where wizard_id = $1`, [w.id]);
+  expect(left[0].mana).toBeLessThan(255); expect(left[0].blades).toBeLessThan(21);
+});
+
+test('the map shows bands on the move and the Big Bad', async ({page, request}) => {
+  const errors = []; page.on('pageerror', e => errors.push(e.message));
+  const w = await enter(page, request, 'Mapping Mo');
+  await band([w.id], 'dragon');
+  await page.goto('/play/?db=local');
+  await visible(page, 'tower');
+  await page.locator('#nav button[data-go="map"]').click();
+  await expect(page.locator('#map-note')).toContainText('band of marauders is on the move');
+  await expect(page.locator('#map-note')).toContainText('The Big Bad');
+  await page.waitForTimeout(400);
+  expect(errors).toEqual([]);
+});
+
+test('tidying a neighbour\'s mess, and the reach of Mending', async ({page, request}) => {
+  const next = await placed(request, 'Messy Mags', 930, 470);
+  await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, 1, 'kitchen')`, [next.id]);
+  await sql(`update wb.floors set mess = 'goose', mess_until = now() + interval '1 day' where wizard_id = $1 and idx = 1`, [next.id]);
+  const w = await enter(page, request, 'Mopping Mel', 800, 470);
+  await sql(`update wb.towers set mana = 100 where wizard_id = $1`, [w.id]);
+  await page.goto(`/play/?db=local`);
+  await visible(page, 'tower');
+  await page.evaluate(id => window.wbWatch(id), next.id);
+  const btn = page.locator('#tidy button', {hasText: 'Tidy Kitchen'});
+  await expect(btn).toBeEnabled();
+  await btn.click();
+  await expect(page.locator('#tidy')).toBeHidden();
+  expect((await sql(`select mess from wb.floors where wizard_id = $1 and idx = 1`, [next.id]))[0].mess).toBeNull();
+});
+
+test('pledging to the Big Bad\'s Ward', async ({page, request}) => {
+  const w = await enter(page, request, 'Pledging Pru');
+  await sql(`update wb.towers set mana = 300 where wizard_id = $1`, [w.id]);
+  await page.goto('/play/?db=local');
+  await visible(page, 'tower');
+  await page.locator('#pledges button', {hasText: 'Pledge 100'}).click();
+  await expect(page.locator('#bb-vs')).toContainText('You pledged 100 Mana');
+  const left = await sql(`select mana from wb.towers where wizard_id = $1`, [w.id]);
+  expect(left[0].mana).toBeLessThan(205);
+});
+
+test('every invader, nervous or not, and every mess draws cleanly', async ({page, request}) => {
+  await enter(page, request, 'Drawing Dot');
+  await page.goto('/play/?db=local');
+  await visible(page, 'tower');
+  const bad = await page.evaluate(async () => {
+    const m = await import('/js/towerart.js'), out = [];
+    const foes = ['damp', 'auditors', 'knights', 'dragon', 'weeds', 'choir', 'rivals', 'geese'];
+    const now = Date.now();
+    for (const [i, foe] of foes.entries()){
+      const mess = m.MESS[i % m.MESS.length];
+      const tw = {id: 'x', look: {school: 'fire'}, affinity: 'forge', rates: {}, apprentices: [],
+        floors: [{idx: 0, kind: 'hearth', staff: 6}, {idx: 1, kind: 'kitchen', staff: 6, mess}],
+        attacks: [{id: 1, foe, size: 50, scared: 10 * i, targets: [{id: 'x'}], arrives_at: new Date(now + 6e5).toISOString()}]};
+      try { m.drawTower(i, .016, tw); m.drawFloor(i, .016, tw, 1); } catch (e){ out.push(`${foe}/${mess}: ${e.message}`); }
+    }
+    return {out, n: m.MESS.length};
+  });
+  expect(bad.out).toEqual([]);
+  expect(bad.n).toBe(8);
+});

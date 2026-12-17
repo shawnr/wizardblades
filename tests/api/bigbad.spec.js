@@ -1,0 +1,142 @@
+// The Big Bad: once a week, forecast ahead, against every tower. Certain floors and
+// one stat hold off each kind. Everyone who was around gets Mana and Odd Things.
+import { test, expect } from '@playwright/test';
+import { rpc, call, makeWizard, sql, resetLimits, clearTowers, freeSpot } from '../helpers.js';
+
+test.describe.configure({mode: 'serial'});
+test.afterAll(async () => { await sql('delete from wb.bigbads'); await sql('delete from wb.invasions'); await sql(`update wb.config set value = '1.0' where key = 'bb_threat'`); });
+test.beforeEach(async () => {
+  await resetLimits(); await clearTowers(); await sql('delete from wb.bigbads'); await sql('delete from wb.invasions');
+  await sql(`update wb.config set value = 'true' where key = 'towers_open'`);
+  await sql(`update wb.config set value = '1.0' where key = 'bb_threat'`);
+});
+
+async function towerFor(request){
+  const w = await makeWizard(request);
+  await call(request, 'wb_place', {spell: w.spell, ...freeSpot()});
+  return w;
+}
+const tower = (request, w) => call(request, 'wb_tower', {spell: w.spell});
+const act = (request, w, args) => call(request, 'wb_act', {spell: w.spell, ...args});
+const addFloors = async (id, kinds) => { for (const [i, k] of kinds.entries()) await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, $2, $3)`, [id, i + 1, k]); };
+const coming = async () => (await sql('select * from wb.bigbads where outcome is null'))[0];
+const setVariant = (key) => sql('update wb.bigbads set variant = $1 where outcome is null', [key]);
+const arrive = () => sql(`update wb.bigbads set arrives_at = now() - interval '1 second' where outcome is null`);
+const bbThreat = async () => Number((await sql(`select value #>> '{}' as v from wb.config where key = 'bb_threat'`))[0].v);
+
+test('the Big Bad is put on the calendar, between 5 AM and midnight Pacific, and forecast in the chronicle', async ({request}) => {
+  const w = await towerFor(request);
+  const t = await tower(request, w);
+  const b = await coming();
+  expect(b).toBeTruthy();
+  const hours = (new Date(b.arrives_at) - Date.now()) / 36e5;
+  expect(hours).toBeGreaterThan(12); expect(hours).toBeLessThan(24 * 14);
+  const [{h}] = await sql(`select extract(hour from $1::timestamptz at time zone 'America/Los_Angeles')::int as h`, [b.arrives_at]);
+  expect(h).toBeGreaterThanOrEqual(5); expect(h).toBeLessThanOrEqual(23);
+  // everybody can see it coming, with a hint about which floors help
+  expect(t.bigbad.name).toBeTruthy();
+  expect(t.bigbad.hint).toBeTruthy();
+  expect(t.bigbad.yours).toBeGreaterThan(0);
+  const [ch] = await sql(`select text from wb.chronicle where kind = 'bigbad' order by id desc limit 1`);
+  expect(ch.text).toContain('Be it known that');
+  expect(ch.text).toContain(t.bigbad.name);
+  expect(ch.text).toContain('Pacific');
+  // the map shows it too
+  const world = await call(request, 'wb_world', {spell: w.spell});
+  expect(world.bigbad.id).toBe(t.bigbad.id);
+  // only one at a time
+  await tower(request, w);
+  expect((await sql('select count(*)::int as n from wb.bigbads where outcome is null'))[0].n).toBe(1);
+});
+
+test('six kinds, five variants each, and every story names a hero', async () => {
+  const kinds = await sql('select key, floors, stat from wb.bigbad_kinds order by key');
+  expect(kinds.map(k => k.key)).toEqual(['curse', 'deluge', 'horde', 'sky', 'tempest', 'wild']);
+  for (const k of kinds){
+    for (const f of k.floors) expect((await sql('select wb.floor_kind_ok($1) as ok', [f]))[0].ok).toBe(true);
+    expect(['might', 'wisdom', 'mending', 'mischief']).toContain(k.stat);
+  }
+  const vs = await sql('select kind, rout, standoff, mess from wb.bigbad_variants');
+  expect(vs).toHaveLength(30);
+  for (const k of kinds) expect(vs.filter(v => v.kind === k.key)).toHaveLength(5);
+  for (const v of vs){
+    expect(v.rout.split('%s')).toHaveLength(2);
+    expect(v.standoff).not.toContain('%s'); expect(v.mess).not.toContain('%s');
+  }
+});
+
+test('the right floors and stat hold off the right kind', async ({request}) => {
+  const w = await towerFor(request);
+  await tower(request, w);
+  await sql(`update wb.towers set minions = 60 where wizard_id = $1`, [w.id]);
+  const before = (await sql(`select wb.bigbad_power($1, 'deluge') as d, wb.bigbad_power($1, 'curse') as c`, [w.id]))[0];
+  await addFloors(w.id, ['bathhouse', 'garden']);
+  const after = (await sql(`select wb.bigbad_power($1, 'deluge') as d, wb.bigbad_power($1, 'curse') as c`, [w.id]))[0];
+  // two floors help against anything a little, against a flood a lot
+  expect(after.d - before.d).toBeGreaterThan(2 * (after.c - before.c));
+});
+
+test('pledging Mana strengthens the Ward, more so with Wisdom', async ({request}) => {
+  const w = await towerFor(request);
+  await sql(`update wb.towers set mana = 100 where wizard_id = $1`, [w.id]);
+  const t0 = await tower(request, w);
+  const t = await act(request, w, {act: 'pledge', n: 50});
+  expect(t.bigbad.pledged).toBe(50);
+  expect(t.bigbad.ward).toBeCloseTo(50 * 0.1 * (1 + 0.08 * t0.stats.wisdom), 5);
+  expect(t.mana).toBeLessThan(t0.mana - 49);
+  const r = await rpc(request, 'wb_act', {spell: w.spell, act: 'pledge', n: 0});
+  expect(r.error).toContain('Not enough Mana');
+});
+
+test('a Rout: everyone around gets Mana and Odd Things, the hero is named, and the next one is set', async ({request}) => {
+  const a = await towerFor(request);
+  const b = await towerFor(request);
+  const gone = await towerFor(request);
+  await tower(request, a);
+  await sql(`update wb.wizards set last_seen = now() - interval '5 days' where id = $1`, [gone.id]);
+  await setVariant('soup_rain');
+  await sql(`update wb.towers set mana = 5000 where wizard_id = $1`, [a.id]);
+  await act(request, a, {act: 'pledge', n: 4000});
+  const first = await coming();
+  const odd0 = (await tower(request, b)).odd;
+  await arrive();
+  const tb = await tower(request, b);
+  const [done] = await sql('select * from wb.bigbads where id = $1', [first.id]);
+  expect(done.outcome).toBe('rout');
+  expect(done.hero).toBe(a.id);
+  expect(tb.odd).toBeCloseTo(odd0 + 3, 3);
+  expect(tb.last_bigbad.outcome).toBe('rout');
+  expect(tb.last_bigbad.mana).toBeGreaterThanOrEqual(40);
+  const [r] = await sql('select * from wb.bigbad_raids where bigbad_id = $1 and wizard_id = $2', [first.id, gone.id]);
+  expect(r.active).toBe(false);
+  expect(r.mana).toBe(0);
+  const [ch] = await sql(`select text from wb.chronicle where kind = 'bigbad' and text like 'In this year%' order by id desc limit 1`);
+  expect(ch.text).toContain(a.name);
+  expect(ch.text).toContain('soup');
+  expect(await bbThreat()).toBeCloseTo(1.2, 5);
+  // a new one is already on the calendar
+  const next = await coming();
+  expect(next.id).not.toBe(first.id);
+  expect(new Date(next.arrives_at) - Date.now()).toBeGreaterThan(12 * 36e5);
+});
+
+test('Shenanigans: two funny messes upstairs, Tea spilled, but Mana and Odd Things anyway', async ({request}) => {
+  const w = await towerFor(request);
+  await addFloors(w.id, ['kitchen', 'library', 'forge']);
+  await tower(request, w);
+  await setVariant('odd_socks');
+  await sql(`update wb.config set value = '20' where key = 'bb_threat'`);
+  const t0 = await tower(request, w);
+  await arrive();
+  const t = await tower(request, w);
+  expect(t.last_bigbad.outcome).toBe('shenanigans');
+  const messy = t.floors.filter(f => f.mess);
+  expect(messy).toHaveLength(2);
+  expect(messy.every(f => f.idx > 0 && f.mess === 'scrolls')).toBe(true);
+  expect(t.odd).toBeCloseTo(t0.odd + 1, 3);
+  expect(t.mana).toBeGreaterThan(t0.mana + 39);
+  expect(t.tea).toBeLessThan(t0.tea);
+  // Mending tidies up: messes do not last a whole day for a mender
+  const until = Math.max(...messy.map(f => new Date(f.mess_until)));
+  expect(until - Date.now()).toBeLessThan(24 * 36e5);
+});

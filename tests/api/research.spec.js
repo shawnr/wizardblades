@@ -40,10 +40,11 @@ test('turning pages by hand finishes a study and raises the upgrade a level', as
   await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, 1, 'library')`, [w.id]);
   await sql(`update wb.towers set lore = 100 where wizard_id = $1`, [w.id]);
   await act(request, w, {act: 'research', kind: 'cauldrons'});
-  const before = (await tower(request, w)).rates.mana;
+  const start = await tower(request, w);
+  const before = start.rates.mana;
   await rewind(w.id, 1);
   let t = await act(request, w, {act: 'page', n: 10});
-  expect(t.research.done).toBeCloseTo(10 * 1.16, 1);   // Wisdom 2: +16% a page
+  expect(t.research.done).toBeCloseTo(10 * (1 + 0.08 * start.stats.wisdom), 1);   // Wisdom: +8% a page per point
   await rewind(w.id, 1);
   t = await act(request, w, {act: 'page', n: 10});
   expect(t.research).toBeNull();
@@ -97,18 +98,16 @@ test('upgrades do what they say', async ({request}) => {
   // The Knack: one tap conjures twice as much
   const m0 = b.minions;
   const c = await act(request, w, {act: 'conjure', n: 1});
-  expect(c.minions - m0).toBeCloseTo(0.25 * 2 * 1.16, 2);
+  expect(c.minions - m0).toBeCloseTo(0.25 * 2 * (1 + 0.08 * b.stats.wisdom), 2);
 });
 
-test('the Long Spyglass sees waves sooner', async ({request}) => {
+test('the Long Spyglass sees bands sooner', async ({request}) => {
   const w = await towerFor(request);
-  await tower(request, w);
-  await sql(`update wb.invasions set warned_at = now() + interval '90 minutes', arrives_at = now() + interval '210 minutes' where outcome is null`);
-  expect((await tower(request, w)).invasion.seen).toBe(false);
+  const other = await towerFor(request);
+  await sql('delete from wb.invasions');
+  await sql(`insert into wb.invasions (foe, warned_at, arrives_at, targets, x, y) values ('geese', now() + interval '90 minutes', now() + interval '120 minutes', array[$1::uuid], 0, 0)`, [other.id]);
+  expect((await tower(request, w)).attacks).toHaveLength(0);
   await sql(`update wb.towers set levels = '{"spyglass": 2}' where wizard_id = $1`, [w.id]);
-  const t = await tower(request, w);
-  expect(t.invasion.seen).toBe(true);
-  expect(t.invasion.spotted_by).toBe('spyglass');
-  await act(request, w, {act: 'pledge', n: 5});
+  expect((await tower(request, w)).attacks).toHaveLength(1);
   await sql('delete from wb.invasions');
 });

@@ -1,0 +1,212 @@
+// Attacks: small bands go after one to three towers close together. Anyone can
+// send Mana or Blades from anywhere; tidying up afterwards only reaches as far as Mending.
+import { test, expect } from '@playwright/test';
+import { rpc, call, makeWizard, sql, resetLimits, clearTowers, freeSpot } from '../helpers.js';
+
+test.describe.configure({mode: 'serial'});   // one world, one set of bands at a time
+test.afterAll(async () => { await sql('delete from wb.invasions'); await sql('delete from wb.bigbads'); await sql(`update wb.config set value = '1.0' where key = 'threat'`); });
+test.beforeEach(async () => {
+  await resetLimits(); await clearTowers(); await sql('delete from wb.invasions');
+  await sql(`update wb.config set value = 'true' where key = 'towers_open'`);
+  await sql(`update wb.config set value = '1.0' where key = 'threat'`);
+});
+
+async function towerFor(request, spot = freeSpot()){
+  const w = await makeWizard(request);
+  await call(request, 'wb_place', {spell: w.spell, ...spot});
+  return w;
+}
+const tower = (request, w) => call(request, 'wb_tower', {spell: w.spell});
+const help = (request, w, args) => rpc(request, 'wb_help', {spell: w.spell, ...args});
+const addFloors = async (id, kinds) => { for (const [i, k] of kinds.entries()) await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, $2, $3)`, [id, i + 1, k]); };
+const pending = () => sql(`select * from wb.invasions where outcome is null order by id`);
+// replace whatever is coming with one band, seen and arriving this many minutes from now
+async function band(targets, foe = 'geese', warnIn = -1, arriveIn = 29){
+  await sql('delete from wb.invasions');
+  return (await sql(`insert into wb.invasions (foe, warned_at, arrives_at, targets, x, y)
+    select $1, now() + make_interval(mins => $2), now() + make_interval(mins => $3), $4::uuid[], t.x, t.y from wb.towers t where t.wizard_id = ($4::uuid[])[1] returning *`,
+    [foe, warnIn, arriveIn, targets]))[0];
+}
+const arrive = (id) => sql(`update wb.invasions set arrives_at = now() - interval '1 second' where id = $1`, [id]);
+const threat = async () => Number((await sql(`select value #>> '{}' as v from wb.config where key = 'threat'`))[0].v);
+
+test('a band sets out 45 minutes to 2 hours away and is seen half an hour out', async ({request}) => {
+  const w = await towerFor(request);
+  let t = await tower(request, w);
+  const v = await pending();
+  expect(v).toHaveLength(1);
+  expect(v[0].targets).toEqual([w.id]);
+  const mins = (new Date(v[0].arrives_at) - Date.now()) / 6e4;
+  expect(mins).toBeGreaterThan(44); expect(mins).toBeLessThan(121);
+  expect((new Date(v[0].arrives_at) - new Date(v[0].warned_at)) / 6e4).toBeCloseTo(30, 5);
+  expect(t.attacks).toEqual([]);   // not yet
+  await sql(`update wb.invasions set warned_at = now() - interval '1 minute', arrives_at = now() + interval '29 minutes'`);
+  t = await tower(request, w);
+  expect(t.attacks).toHaveLength(1);
+  expect(t.attacks[0].you).toBe(true);
+  expect(t.attacks[0].targets[0].name).toBe(w.name);
+  expect(t.attacks[0].size).toBeGreaterThan(0);
+  expect(t.attacks[0].power).toBeGreaterThan(0);
+});
+
+test('one band for every five wizards who have been around; the long-gone are left alone', async ({request}) => {
+  const ws = [];
+  for (let i = 0; i < 6; i++) ws.push(await towerFor(request));
+  const away = ws[5];
+  await sql(`update wb.wizards set last_seen = now() - interval '4 days' where id = $1`, [away.id]);
+  await sql('delete from wb.invasions');
+  await tower(request, ws[0]);
+  // five around: one band
+  expect(await pending()).toHaveLength(1);
+  const w6 = await towerFor(request);
+  await tower(request, w6);
+  // six around: two bands, and nobody is hit twice
+  const v = await pending();
+  expect(v).toHaveLength(2);
+  const hit = v.flatMap(x => x.targets);
+  expect(new Set(hit).size).toBe(hit.length);
+  expect(hit).not.toContain(away.id);
+});
+
+test('a band only hits towers close together, never more than three', async ({request}) => {
+  const a = await towerFor(request, {x: 400, y: 400});
+  const b = await towerFor(request, {x: 520, y: 400});
+  const c = await towerFor(request, {x: 1240, y: 590});
+  for (let i = 0; i < 12; i++){
+    await sql('delete from wb.invasions');
+    const [v] = await sql('select * from wb.schedule_attack()');
+    expect(v.targets.length).toBeGreaterThan(0);
+    expect(v.targets.length).toBeLessThanOrEqual(3);
+    if (v.targets.includes(c.id)) expect(v.targets).toEqual([c.id]);
+    else expect(v.targets.every(id => [a.id, b.id].includes(id))).toBe(true);
+  }
+});
+
+test('anyone can send Mana or Blades from anywhere, and Wisdom and Might make it count', async ({request}) => {
+  const near = await towerFor(request, {x: 400, y: 400});
+  const far = await towerFor(request, {x: 1240, y: 590});
+  const v = await band([near.id]);
+  await sql(`update wb.towers set mana = 100, blades = 40 where wizard_id = $1`, [far.id]);
+  const st = (await tower(request, far)).stats;
+  let r = await help(request, far, {attack: v.id, mana: 30, blades: 10});
+  expect(r.ok).toBe(true);
+  const ward = 30 * 0.1 * (1 + 0.08 * st.wisdom) + 10 * 0.5 * (1 + 0.08 * st.might);
+  expect(r.body[0].ward).toBeCloseTo(ward, 5);
+  expect(r.body[0].helped).toEqual({mana: 30, blades: 10});
+  const t = await tower(request, far);
+  expect(t.mana).toBeCloseTo(70, 0); expect(t.blades).toBeCloseTo(30, 0);
+  // never more than you have; nothing at all is refused
+  r = await help(request, far, {attack: v.id, mana: 0, blades: 0});
+  expect(r.error).toContain('nothing to send');
+  r = await help(request, far, {attack: v.id, mana: 1000});
+  expect(r.body[0].helped.mana).toBeCloseTo(100, 0);
+  // a band nobody can see yet
+  const hidden = await band([near.id], 'geese', 60, 90);
+  r = await help(request, far, {attack: hidden.id, mana: 1});
+  expect(r.error).toContain('see that band');
+  r = await help(request, far, {attack: 999999, mana: 1});
+  expect(r.error).toContain('already over');
+  expect((await rpc(request, 'wb_help', {spell: 'nope nope nope nope', attack: v.id, mana: 1})).error).toBeTruthy();
+});
+
+test('a Rout: helpers get half their Mana back and a thank-you, and the chronicle names them', async ({request}) => {
+  const near = await towerFor(request, {x: 400, y: 400});
+  const far = await towerFor(request, {x: 1240, y: 590});
+  const v = await band([near.id], 'geese');
+  await sql(`update wb.towers set mana = 2000 where wizard_id = $1`, [far.id]);
+  await help(request, far, {attack: v.id, mana: 1000});
+  const t0 = await threat();
+  await arrive(v.id);
+  await tower(request, far);
+  const [done] = await sql('select * from wb.invasions where id = $1', [v.id]);
+  expect(done.outcome).toBe('rout');
+  expect(done.hero).toBe(near.id);
+  expect(await threat()).toBeCloseTo(t0 * 1.2, 5);
+  const t = await tower(request, far);
+  expect(t.mana).toBeGreaterThan(1490); expect(t.odd).toBeGreaterThanOrEqual(1);
+  const [ch] = await sql(`select text from wb.chronicle where kind = 'help' order by id desc limit 1`);
+  expect(ch.text).toContain(far.name);
+  expect(ch.text).toContain(near.name);
+  expect(ch.text).toContain('put to flight');
+  const mine = await tower(request, near);
+  expect(mine.last_raid.outcome).toBe('rout');
+});
+
+test('Shenanigans leave a mess on an upper floor; nobody writes it in the chronicle', async ({request}) => {
+  const w = await towerFor(request);
+  await addFloors(w.id, ['kitchen', 'library']);
+  await sql(`update wb.config set value = '5' where key = 'threat'`);
+  const helpLines = async () => (await sql(`select count(*)::int as n from wb.chronicle where kind = 'help'`))[0].n;
+  const before = await helpLines();
+  const v = await band([w.id], 'weeds');
+  await arrive(v.id);
+  const t = await tower(request, w);
+  const [done] = await sql('select * from wb.invasions where id = $1', [v.id]);
+  expect(done.outcome).toBe('shenanigans');
+  const messy = t.floors.filter(f => f.mess);
+  expect(messy).toHaveLength(1);
+  expect(messy[0].idx).toBeGreaterThan(0);
+  expect(await helpLines()).toBe(before);
+});
+
+test('Mischief and a Hall of Mirrors scare some of the band off', async ({request}) => {
+  const w = await towerFor(request);
+  const v = await band([w.id]);
+  let t = await tower(request, w);
+  const plain = t.attacks[0];
+  await addFloors(w.id, ['mirrors', 'menagerie', 'music']);
+  await sql(`update wb.towers set minions = 60 where wizard_id = $1`, [w.id]);
+  t = await tower(request, w);
+  expect(t.attacks[0].scared).toBeGreaterThan(plain.scared);
+  expect(t.attacks[0].scared).toBeLessThanOrEqual(t.attacks[0].size * 0.5);
+  expect(t.attacks[0].id).toBe(Number(v.id));
+});
+
+test('Wisdom spots a band coming for you sooner; an Observatory sees every band', async ({request}) => {
+  const w = await towerFor(request, {x: 400, y: 400});
+  const other = await towerFor(request, {x: 1240, y: 590});
+  await band([w.id], 'geese', 8, 40);   // seen by all in 8 minutes
+  expect((await tower(request, other)).attacks).toHaveLength(0);
+  const t = await tower(request, w);
+  if (t.stats.wisdom * 5 >= 8) expect(t.attacks).toHaveLength(1);
+  await band([w.id], 'geese', 300, 330);
+  expect((await tower(request, other)).attacks).toHaveLength(0);
+  await addFloors(other.id, ['observatory']);
+  expect((await tower(request, other)).attacks).toHaveLength(1);
+});
+
+test('tidying a mess: your own or a neighbour within reach, for a little Mana', async ({request}) => {
+  const me = await towerFor(request, {x: 400, y: 400});
+  const next = await towerFor(request, {x: 530, y: 400});
+  const far = await towerFor(request, {x: 1240, y: 590});
+  await addFloors(next.id, ['kitchen']);
+  await sql(`update wb.floors set mess = 'feathers', mess_until = now() + interval '1 day' where wizard_id = $1 and idx = 1`, [next.id]);
+  await sql(`update wb.towers set mana = 100 where wizard_id in ($1, $2)`, [me.id, far.id]);
+  let r = await rpc(request, 'wb_tidy', {spell: far.spell, tower: next.id, idx: 1});
+  expect(r.error).toContain('out of your reach');
+  r = await rpc(request, 'wb_tidy', {spell: me.spell, tower: next.id, idx: 1});
+  expect(r.ok).toBe(true);
+  expect(r.body.floors[1].mess).toBeNull();
+  expect((await tower(request, me)).mana).toBeCloseTo(80, 0);
+  const [ch] = await sql(`select text from wb.chronicle where kind = 'help' order by id desc limit 1`);
+  expect(ch.text).toContain('mop');
+  r = await rpc(request, 'wb_tidy', {spell: me.spell, tower: next.id, idx: 1});
+  expect(r.error).toContain('tidy');
+  // broke wizards cannot tidy
+  await sql(`update wb.floors set mess = 'feathers', mess_until = now() + interval '1 day' where wizard_id = $1 and idx = 1`, [next.id]);
+  await sql(`update wb.towers set mana = 5 where wizard_id = $1`, [me.id]);
+  r = await rpc(request, 'wb_tidy', {spell: me.spell, tower: next.id, idx: 1});
+  expect(r.error).toContain('20 Mana');
+  // the reach grows with Mending
+  const reach = (await tower(request, me)).reach;
+  expect(reach).toBeGreaterThanOrEqual(200);
+});
+
+test('a band whose towers have gone wanders off', async ({request}) => {
+  const w = await towerFor(request);
+  const v = await band([w.id]);
+  await sql('delete from wb.towers where wizard_id = $1', [w.id]);
+  const other = await towerFor(request);
+  await tower(request, other);
+  expect((await sql('select * from wb.invasions where id = $1', [v.id]))).toHaveLength(0);
+});

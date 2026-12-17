@@ -2,7 +2,7 @@
 import { stage, coverCamera, c, VW, VH, reduce, SCH, OPT, glow, lin, hexA, wizard, scaffold, miniScaffold, miniTower, mapBase, plotOk, dusk, fireflies, foreground, stepParts, spawn, parts, goose } from './art.js';
 import { store, rpc } from './api.js';
 import { TRAITS, STATS, describe } from './traits.js';
-import { KINDS, drawTower, drawFloor, hits, cam, inset, view as towerView } from './towerart.js';
+import { KINDS, drawTower, drawFloor, hits, cam, inset, view as towerView, foeFigure } from './towerart.js';
 
 const $ = id => document.getElementById(id);
 const SK = Object.keys(SCH);
@@ -108,6 +108,15 @@ function drawMap(t, dt){
     c.font = '600 20px Nunito, sans-serif'; c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = 'rgba(10,8,30,.7)'; c.strokeText(p.name, p.x, p.y + 32, 220);
     c.fillStyle = p.you ? '#ffd36e' : 'rgba(240,232,255,.92)'; c.fillText(p.name, p.x, p.y + 32, 220);
   });
+  // bands on the move: a little knot of trouble beside the towers it is after
+  if (!placing && world && world.attacks) for (const a of world.attacks){
+    const hx = a.x - 80, hy = a.y + 30;
+    c.save(); c.globalCompositeOperation = 'lighter'; glow(hx, hy, 46, a.you ? '#ff7a6a' : '#ffb070', .18 + .08*Math.sin(t*3)); c.restore();
+    c.save(); c.strokeStyle = 'rgba(255,140,110,.45)'; c.lineWidth = 2; c.setLineDash([5, 7]); c.lineDashOffset = -t*20;
+    for (const g of a.targets){ c.beginPath(); c.moveTo(hx, hy - 10); c.lineTo(g.x, g.y - 10); c.stroke(); }
+    c.restore();
+    for (let i = 0; i < 3; i++) foeFigure(a.foe, hx - 16 + i*16, hy + (i % 2)*6, .5, t, i, 1);
+  }
   if (placing){
     const ring = (x, y, ok, strong) => { c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = ok ? `rgba(166,242,138,${strong ? .9 : .55})` : 'rgba(255,120,110,.6)'; c.lineWidth = 3; c.beginPath(); c.ellipse(x, y, 60, 20, 0, 0, 7); c.stroke(); glow(x, y, 50, ok ? '#a6f28a' : '#ff7a6a', .15); c.restore(); };
     if (hoverPt) ring(hoverPt.x, hoverPt.y, plotFree(hoverPt.x, hoverPt.y), false);
@@ -290,7 +299,9 @@ function renderMapNote(){
   $('place-btn').classList.toggle('hidden', !(placing && chosen));
   $('map-note').textContent = placing
     ? 'Choose where your tower will stand. Click an open spot on the island. Each tower keeps a garden around it, and once raised, a tower does not move.'
-    : world && world.towers_open ? `${world.towers.length} towers on the map. Tap one to look inside.` : `${world ? world.towers.length : 0} towers are going up. Tap one to see whose it is.`;
+    : (world && world.towers_open ? `${world.towers.length} towers on the map. Tap one to look inside.` : `${world ? world.towers.length : 0} towers are going up. Tap one to see whose it is.`)
+      + (world && world.attacks && world.attacks.length ? ` ${world.attacks.length === 1 ? 'A band of marauders is' : `${world.attacks.length} bands of marauders are`} on the move.` : '')
+      + (world && world.bigbad ? ` The Big Bad, ${world.bigbad.name}, comes in ${until(world.bigbad.arrives_at)}.` : '');
 }
 function startPlacing(){ placing = !(me && me.tower); chosen = null; show('map'); }
 $('place-btn').onclick = async () => {
@@ -467,7 +478,8 @@ function renderTower(){
   $('tw-mine').classList.toggle('hidden', mine);
   $('tw-hint').textContent = f ? `${KINDS[f.kind].does}${f.kind === tw.affinity ? ' Your school runs this floor half again as well.' : ''} Swipe sideways for the next floor, or tap “Whole tower” to zoom out.`
     : 'Tap a floor to look inside. Drag to scroll up and down the tower.' + (mine ? '' : ' You are visiting.');
-  $('lanes').classList.toggle('hidden', !mine);
+  $('lanes').classList.toggle('hidden', !mine && !(me && me.tower));
+  $('lanes').classList.toggle('visiting', !mine);   // visitors only see the Defenses lane, to help or tidy
   // minions lane
   const named = tw.apprentices.length, wis = tw.stats.wisdom, full = L.minions >= tw.beds - .01;
   $('ln-minions').textContent = `${Math.floor(L.minions)} of ${tw.beds} nooks`;
@@ -550,40 +562,103 @@ function research(L){
   $('archivist').textContent = `Hire an Archivist (${tw.archivist_lore} Lore): starts the next study on their own`;
   $('archivist').disabled = L.lore < tw.archivist_lore;
 }
-// ---------------------------------------------------------------- invasions
-const until = iso => { const m = Math.round((new Date(iso) - Date.now())/6e4); return m <= 0 ? 'any moment' : m < 60 ? `${m}m` : `${Math.floor(m/60)}h ${m % 60}m`; };
+// ---------------------------------------------------------------- attacks and the Big Bad
+const until = iso => { const m = Math.round((new Date(iso) - Date.now())/6e4); return m <= 0 ? 'any moment' : m < 60 ? `${m}m` : m < 2880 ? `${Math.floor(m/60)}h ${m % 60}m` : `${Math.round(m/1440)} days`; };
 const OUTCOME = {rout:'a Rout', standoff:'a Standoff', shenanigans:'Shenanigans'};
+const PLURAL = ['auditors', 'knights', 'weeds'];
+const short = n => n.replace(/^(The|A) /, '');
+const names = list => list.length < 2 ? list.join('') : `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}`;
+const oddsWord = r => r >= 1.25 ? 'The towers look strong.' : r >= .8 ? 'Evenly matched.' : 'Outmatched.';
+// the bands after this tower, and the Big Bad if it is less than a day off
+function towerAlarm(t){
+  const here = (t.attacks || []).filter(a => a.targets.some(x => x.id === t.id)).sort((a, b) => new Date(a.arrives_at) - new Date(b.arrives_at));
+  if (here.length) return `⚔ ${short(here[0].name)} · ${until(here[0].arrives_at)}`;
+  if (t.bigbad && new Date(t.bigbad.arrives_at) - Date.now() < 864e5) return `☄ ${short(t.bigbad.name)} · ${until(t.bigbad.arrives_at)}`;
+  return '';
+}
 function defenses(L){
-  const v = tw.invasion, last = tw.last_raid, mine = tw.you;
-  const seen = !!(v && v.seen);
-  $('tw-alert').classList.toggle('hidden', !seen);
-  if (seen) $('tw-alert').textContent = `⚔ ${v.name.replace(/^(The|A) /, '')} · ${until(v.arrives_at)}`;
-  $('ln-def').textContent = v ? `strength ${v.defense}` : '';
-  if (!seen){
-    $('def-note').textContent = 'The horizon is quiet. A wave of invaders comes every eight hours or so, and the lookouts shout two hours ahead.'
-      + (mine ? ' An Observatory or a Bell Tower spots them sooner. Blades (from the Forge and the Armory), Might and the Hall of Mirrors all help hold them off.' : '');
-  } else {
-    $('def-note').textContent = `${v.name} ${['auditors', 'knights', 'weeds'].includes(v.foe) ? 'arrive' : 'arrives'} in ${until(v.arrives_at)}.`
-      + (v.early ? ' Your lookouts spotted them early.' : '') + ` The shared Ward holds ${Math.round(v.ward)}.` + (v.pledged ? ` You pledged ${Math.round(v.pledged)} Mana.` : '');
+  const list = tw.attacks || [], bb = tw.bigbad, mine = tw.you;
+  const purse = mine ? L : {mana: Infinity, blades: Infinity};   // a visitor's own purse isn't on this page; the server checks it
+  const alarm = towerAlarm(tw);
+  $('tw-alert').classList.toggle('hidden', !alarm);
+  $('tw-alert').textContent = alarm;
+  $('ln-def').textContent = list.length ? `${list.length} band${list.length > 1 ? 's' : ''} in sight` : '';
+  $('def-note').textContent = list.length ? '' : 'No bands in sight. Small bands of marauders go after a tower or two every hour or so; the lookouts shout half an hour ahead.'
+    + (mine ? ' Observatories and Bell Towers see them sooner. Anyone can send Mana or Blades to help, from anywhere on the map.' : '');
+  // one card per band, with its odds and the help buttons
+  const box = $('attacks'), sig = JSON.stringify(list.map(a => [a.id, a.ratio, a.ward, a.helped, Math.round((new Date(a.arrives_at) - Date.now())/6e4)])) + Math.floor(purse.mana) + Math.floor(purse.blades) + !!me;
+  if (box.dataset.sig !== sig){
+    box.dataset.sig = sig; box.innerHTML = '';
+    for (const a of list){
+      const d = document.createElement('div'); d.className = 'attack' + (a.you ? ' you' : ''); d.dataset.attack = a.id;
+      const who = a.targets.map(x => x.name), r = Math.max(0, Math.min(2, Number(a.ratio)));
+      d.innerHTML = `<p class="small"><b>${esc(a.name)}</b> ${PLURAL.includes(a.foe) ? 'are' : 'is'} after ${a.you ? (who.length > 1 ? `you and ${esc(names(who.filter(n => n !== me.name)))}` : 'you') : esc(names(who))}. ${until(a.arrives_at) === 'any moment' ? 'Any moment now.' : `${until(a.arrives_at)} away.`}</p>
+        <div class="odds"><div class="mbar" aria-hidden="true"><i style="width:${Math.round(r/2*100)}%"></i></div>
+        <p class="muted small">Defenders ${a.power} against ${a.size}${a.scared ? `, and ${a.scared} of them already look nervous` : ''}. ${oddsWord(r)}${a.helped ? ` You sent ${[a.helped.mana && `${Math.round(a.helped.mana)} Mana`, a.helped.blades && `${Math.round(a.helped.blades)} Blades`].filter(Boolean).join(' and ')}.` : ''}</p></div>`;
+      if (me && me.tower){
+        const row = document.createElement('div'); row.className = 'pledges help';
+        for (const [label, args, ok] of [['Send 10 Mana', {mana: 10}, purse.mana >= 10], ['Send 50 Mana', {mana: 50}, purse.mana >= 50], ['Send 10 Blades', {blades: 10}, purse.blades >= 10]]){
+          const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.disabled = !ok;
+          b.onclick = () => help(a.id, args); row.appendChild(b);
+        }
+        d.appendChild(row);
+      }
+      box.appendChild(d);
+    }
   }
-  $('def-odds').classList.toggle('hidden', !seen);
-  if (seen){
-    const r = Math.max(0, Math.min(2, v.ratio));
-    $('def-bar').style.width = `${Math.round(r/2*100)}%`;
-    $('def-vs').textContent = `All the towers: ${v.power}. The wave: ${v.size}. `
-      + (r >= 1.25 ? 'The towers look strong.' : r >= .8 ? 'Evenly matched.' : 'Outmatched. Pledge Mana to the Ward, or forge more Blades.');
+  // messes here that you can reach to tidy
+  const messy = tw.floors.filter(f => f.mess);
+  const tidy = $('tidy'); tidy.classList.toggle('hidden', !messy.length || !me || !me.tower);
+  if (messy.length && me && me.tower){
+    const far = Math.hypot((tw.x ?? me.tower.x) - me.tower.x, (tw.y ?? me.tower.y) - me.tower.y) > (tw.reach || 200);
+    const sig2 = messy.map(f => f.idx).join() + far + (purse.mana >= 20);
+    if (tidy.dataset.sig !== sig2){
+      tidy.dataset.sig = sig2; tidy.innerHTML = `<p class="small">${far ? 'This tower is out of your reach. Mending reaches farther.' : 'A mop and a little Mana sets a floor right.'}</p>`;
+      const row = document.createElement('div'); row.className = 'pledges';
+      for (const f of messy){
+        const b = document.createElement('button'); b.type = 'button'; b.dataset.tidy = f.idx;
+        b.textContent = `Tidy ${(KINDS[f.kind] || KINDS.hearth).name} (20 Mana)`; b.disabled = far || purse.mana < 20;
+        b.onclick = () => tidyUp(f.idx); row.appendChild(b);
+      }
+      tidy.appendChild(row);
+    }
   }
-  $('pledges').classList.toggle('hidden', !seen || !mine);
-  if (seen && mine){
+  // the Big Bad on the calendar
+  $('bigbad').classList.toggle('hidden', !bb);
+  if (bb){
+    const at = new Date(bb.arrives_at);
+    $('bb-name').textContent = `The Big Bad: ${bb.name}`;
+    $('bb-when').textContent = `${at.toLocaleString(undefined, {weekday: 'long', hour: 'numeric', minute: '2-digit'})}, in ${until(bb.arrives_at)}. It comes against every tower.`;
+    $('bb-hint').textContent = bb.hint;
+    const r = Math.max(0, Math.min(2, Number(bb.ratio)));
+    $('bb-bar').style.width = `${Math.round(r/2*100)}%`;
+    $('bb-vs').textContent = `Every tower together: ${bb.power} against ${bb.size}. ${oddsWord(r)}`
+      + (mine ? ` Your tower adds ${bb.yours}.` : '') + (bb.pledged ? ` You pledged ${Math.round(bb.pledged)} Mana; the Ward holds ${Math.round(bb.ward)}.` : '');
+  }
+  $('pledges').classList.toggle('hidden', !bb || !mine);
+  if (bb && mine){
     const half = Math.floor(L.mana/2);
     $('pledge-half').textContent = `Pledge half (${fmt(half)})`; $('pledge-half').dataset.pledge = half;
     for (const b of $('pledges').querySelectorAll('button')) b.disabled = L.mana < Math.max(1, Number(b.dataset.pledge));
   }
-  $('def-last').textContent = last ? `Last wave: ${OUTCOME[last.outcome]} against ${last.name.replace(/^The /, 'the ')}. `
-    + (!last.active ? 'This wizard was away, so the tower sat it out.'
-       : [last.odd > 0 && `+${Math.round(last.odd)} Odd Things`, last.lore > 0 && `+${Math.round(last.lore)} Lore`, last.mana > 0 && `+${Math.round(last.mana)} Mana back`,
-          last.mana < 0 && `${Math.round(-last.mana)} Mana went missing`, last.blades < 0 && `${Math.round(-last.blades)} Blades blunted`,
-          last.mess_floor != null && `floor ${last.mess_floor + 1} left in a mess`].filter(Boolean).join(', ') + '.') : '';
+  const last = tw.last_raid, lb = tw.last_bigbad;
+  $('def-last').textContent = (last ? `Last attack: ${OUTCOME[last.outcome]} against ${last.name.replace(/^The /, 'the ')}. `
+    + [last.odd > 0 && `+${Math.round(last.odd)} Odd Things`, last.lore > 0 && `+${Math.round(last.lore)} Lore`,
+       last.mana < 0 && `${Math.round(-last.mana)} Mana went missing`, last.blades < 0 && `${Math.round(-last.blades)} Blades blunted`,
+       last.mess_floor != null && `floor ${last.mess_floor + 1} left in a mess`].filter(Boolean).join(', ') + '. ' : '')
+    + (lb ? `Last Big Bad: ${OUTCOME[lb.outcome]} against ${lb.name.replace(/^The /, 'the ')}. `
+       + (!lb.active ? 'This wizard was away.' : [`+${Math.round(lb.mana)} Mana`, lb.odd > 0 && `+${Math.round(lb.odd)} Odd Things`,
+          lb.mess_floors && `${lb.mess_floors.length} floors left in a mess`].filter(Boolean).join(', ') + '.') : '');
+}
+async function help(attack, args){
+  $('e-tower').textContent = '';
+  try { await flush(); await rpc('wb_help', {spell:store.spell, attack, ...args}); await loadTower(); }
+  catch (err){ $('e-tower').textContent = err.message; }
+}
+async function tidyUp(idx){
+  $('e-tower').textContent = '';
+  try { await flush(); tw = await rpc('wb_tidy', {spell:store.spell, tower:tw.id, idx}); twAt = Date.now(); renderTower(); }
+  catch (err){ $('e-tower').textContent = err.message; }
 }
 for (const b of document.querySelectorAll('#pledges button')) b.onclick = () => act({act:'pledge', n:Number(b.dataset.pledge)});
 $('tw-alert').onclick = () => { setDrawer(true); $('lane-def').scrollIntoView({block:'nearest', behavior:'smooth'}); };
@@ -635,6 +710,7 @@ frame.addEventListener('pointerup', e => {
 frame.addEventListener('wheel', e => { if (view === 'tower' && floorIdx === null){ e.preventDefault(); cam.y -= e.deltaY*.8; } }, {passive:false});
 function visit(id){ watching = id; floorIdx = null; tw = null; view = 'none'; show('tower'); }
 window.wbDebugFloor = i => { floorIdx = i; renderTower(); };   // for screenshot tours
+window.wbWatch = visit;   // look in on another tower, for tests
 window.wbTowerHits = () => hits;   // where each floor is drawn, for tests
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && view === 'tower' && floorIdx !== null){ floorIdx = null; renderTower(); } });
 

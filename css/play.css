@@ -188,3 +188,12 @@ button.big .small{display:block;font-weight:600;font-size:12px;opacity:.75;line-
 .makebar .titlerow button{min-height:36px;padding:0 12px}
 .makebar .err:empty{display:none}
 @media(min-width:900px){.makebar{display:grid;grid-template-columns:1fr auto 260px;gap:12px;align-items:center}.makebar .titlerow{margin:0}.makebar .err{grid-column:1/-1}}
+/* attacks and the Big Bad */
+.attacks .attack{border-left:3px solid rgba(255,176,112,.6);padding:4px 0 2px 10px;margin:8px 0}
+.attacks .attack.you{border-left-color:#ff7a6a}
+.attacks .attack p{margin:2px 0}
+.bigbad{margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,.08)}
+.bigbad h4{margin:0 0 4px;font-size:15px;color:#ffd36e}
+.bigbad p{margin:2px 0}
+.tidy p{margin:6px 0 0}
+.lanes.visiting > .lane:not(#lane-def){display:none}

@@ -162,14 +162,18 @@
       <div class="lane card" id="lane-def">
         <h3>Defenses <span class="muted small" id="ln-def"></span></h3>
         <p class="small" id="def-note"></p>
-        <div id="def-odds" class="odds hidden">
-          <div class="mbar" aria-hidden="true"><i id="def-bar"></i></div>
-          <p class="muted small" id="def-vs"></p>
-        </div>
-        <div class="pledges hidden" id="pledges">
-          <button type="button" data-pledge="10">Pledge 10 Mana</button>
-          <button type="button" data-pledge="100">Pledge 100</button>
-          <button type="button" data-pledge="half" id="pledge-half">Pledge half</button>
+        <div id="attacks" class="attacks"></div>
+        <div id="tidy" class="tidy hidden"></div>
+        <div id="bigbad" class="bigbad hidden">
+          <h4 id="bb-name"></h4>
+          <p class="small" id="bb-when"></p>
+          <p class="small muted" id="bb-hint"></p>
+          <div class="odds"><div class="mbar" aria-hidden="true"><i id="bb-bar"></i></div><p class="muted small" id="bb-vs"></p></div>
+          <div class="pledges hidden" id="pledges">
+            <button type="button" data-pledge="10">Pledge 10 Mana</button>
+            <button type="button" data-pledge="100">Pledge 100</button>
+            <button type="button" data-pledge="half" id="pledge-half">Pledge half</button>
+          </div>
         </div>
         <p class="muted small" id="def-last"></p>
       </div>
