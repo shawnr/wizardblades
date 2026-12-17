@@ -7,7 +7,7 @@ export const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 export function bind(canvas){ cv = canvas; c = canvas.getContext('2d'); gpat = null; }
 export const SCH = {
   fire:     {name:'Fire',     deep:'#7a1f2b', mid:'#c8402e', light:'#ffb15a'},
-  hedge:    {name:'Hedge',    deep:'#1f4a35', mid:'#3f8a4e', light:'#a6f28a'},
+  hedge:    {name:'Nature',   deep:'#1f4a35', mid:'#3f8a4e', light:'#a6f28a'},
   seeing:   {name:'Seeing',   deep:'#1d2a6e', mid:'#3d5fd0', light:'#9cc6ff'},
   trickery: {name:'Trickery', deep:'#5a1d62', mid:'#b0419f', light:'#ff9ee8'},
   weather:  {name:'Weather',  deep:'#154a5a', mid:'#2f9aa8', light:'#8ff6ee'}

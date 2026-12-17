@@ -22,7 +22,7 @@ test('the anon role can only execute the public game functions', async () => {
   const rows = await sql(`
     select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname in ('public', 'wb') and has_function_privilege('anon', p.oid, 'execute') order by 1`);
-  expect([...new Set(rows.map(r => r.proname))]).toEqual(['wb_email_set', 'wb_email_token', 'wb_flag', 'wb_join', 'wb_lost_spell', 'wb_me', 'wb_place', 'wb_post', 'wb_prefs', 'wb_rekey', 'wb_world']);
+  expect([...new Set(rows.map(r => r.proname))]).toEqual(['wb_email_set', 'wb_email_token', 'wb_flag', 'wb_forget', 'wb_join', 'wb_lost_spell', 'wb_me', 'wb_place', 'wb_post', 'wb_prefs', 'wb_rekey', 'wb_world']);
   const tables = await sql(`select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
     where n.nspname = 'wb' and c.relkind = 'r' and has_table_privilege('anon', c.oid, 'select')`);
   expect(tables).toEqual([]);
@@ -62,7 +62,7 @@ test('the right spell still works for a locked-out neighbour address', async ({r
 test('a spell is needed for everything that acts as a wizard', async ({request}) => {
   await makeWizard(request);
   for (const [fn, args] of [['wb_me', {}], ['wb_world', {}], ['wb_place', {x: 800, y: 470}], ['wb_post', {courier: 'raven', heading: 'x', body: '', signature: ''}],
-    ['wb_flag', {post_id: 1}], ['wb_prefs', {no_pranks: true}], ['wb_email_set', {email: 'a@b.cd', level: 'none'}]]){
+    ['wb_flag', {post_id: 1}], ['wb_prefs', {no_pranks: true}], ['wb_forget', {name: 'x'}], ['wb_email_set', {email: 'a@b.cd', level: 'none'}]]){
     const r = await rpc(request, fn, {spell: 'open sesame please now', ...args});
     expect(r.error, fn).toMatch(/opens no door/);
   }

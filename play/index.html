@@ -17,6 +17,7 @@
     <button data-go="map" aria-pressed="false">The Reaches</button>
     <button data-go="board" aria-pressed="false">Notice Board <span id="nletters" class="badge hidden"></span></button>
     <button data-go="settings" aria-pressed="false">Settings</button>
+    <button id="nav-logout">Log out</button>
   </nav>
 </header>
 
@@ -150,8 +151,16 @@
       <p class="muted small">Pranks begin when the towers rise. With the gnome out, pranks bounce off and turn into small polite gifts.</p>
       <h2>Your Spell of Return</h2>
       <p class="row"><button id="show-spell">Show it</button><span class="spell small hidden" id="my-spell"></span></p>
-      <p><button id="logout">Leave this device</button></p>
-      <p class="muted small">Leaving only forgets you on this device. Your wizard and plot stay put.</p>
+      <p><button id="logout">Log out of this device</button></p>
+      <p class="muted small">Logging out only forgets you on this device. Your wizard and plot stay put, and your Spell of Return brings you back.</p>
+      <h2>Start over</h2>
+      <p class="muted small">Your wizard leaves the Reaches for good: the tower comes down, the plot is freed, and your spell stops working. Your notices stay on the board. This cannot be undone.</p>
+      <form id="f-forget">
+        <label for="forget-in">Type your wizard's name to confirm</label>
+        <input id="forget-in" autocomplete="off">
+        <p><button class="danger" id="forget">Send my wizard away forever</button></p>
+        <p class="err" id="e-forget" role="status"></p>
+      </form>
     </div>
   </section>
 </main>

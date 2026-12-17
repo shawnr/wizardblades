@@ -72,3 +72,5 @@ details summary{cursor:pointer;color:var(--gold);margin-top:18px}
 #sheet-below .sheet{position:static;width:auto;margin:0 auto;max-width:1280px;border-radius:0;font-size:15px;padding:16px max(16px,1.5vw);overflow:visible}
 @media(max-width:560px){#sheet-below .tq{grid-template-columns:1fr}}
 .grp button:not(.sw){padding:0 14px}
+button.danger{border-color:var(--bad);color:var(--bad)}
+button.danger:hover{background:rgba(255,154,138,.12)}

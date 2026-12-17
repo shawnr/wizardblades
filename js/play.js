@@ -188,7 +188,7 @@ $('go-place').onclick = () => { me && me.tower ? show('plot') : startPlacing(); 
 
 // ---------------------------------------------------------------- returning
 $('f-return').onsubmit = async e => {
-  e.preventDefault(); $('e-return').textContent = '';
+  e.preventDefault(); $('e-return').className = 'err'; $('e-return').textContent = '';
   store.spell = $('spell-in').value;
   try { await loadMe(); enter(); } catch (err){ store.spell = null; $('e-return').textContent = err.message; }
 };
@@ -277,7 +277,14 @@ $('f-mail').onsubmit = async ev => {
 };
 $('gnome').onchange = async () => { try { const r = await rpc('wb_prefs', {spell:store.spell, no_pranks:$('gnome').checked}); me.no_pranks = r.no_pranks; } catch { $('gnome').checked = !$('gnome').checked; } };
 $('show-spell').onclick = () => { const s = $('my-spell'); s.textContent = store.spell; s.classList.toggle('hidden'); $('show-spell').textContent = s.classList.contains('hidden') ? 'Show it' : 'Hide it'; };
-$('logout').onclick = () => { store.spell = null; me = null; world = null; show(store.cfg ? 'welcome' : 'door'); };
+function logout(){ store.spell = null; me = null; world = null; show(store.cfg ? 'welcome' : 'door'); }
+$('logout').onclick = logout;
+$('nav-logout').onclick = logout;
+$('f-forget').onsubmit = async ev => {
+  ev.preventDefault(); $('e-forget').textContent = '';
+  try { await rpc('wb_forget', {spell:store.spell, name:$('forget-in').value}); $('forget-in').value = ''; logout(); $('e-return').className = 'ok'; $('e-return').textContent = 'Your wizard has wandered off. Make a new one whenever you like.'; }
+  catch (err){ $('e-forget').textContent = err.message; }
+};
 
 // ---------------------------------------------------------------- data
 async function loadMe(){ me = await rpc('wb_me', {spell:store.spell}); }
