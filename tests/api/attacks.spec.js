@@ -210,3 +210,23 @@ test('a band whose towers have gone wanders off', async ({request}) => {
   await tower(request, other);
   expect((await sql('select * from wb.invasions where id = $1', [v.id]))).toHaveLength(0);
 });
+
+test('the last attack carries what its replay needs', async ({request}) => {
+  const w = await towerFor(request, {x: 400, y: 400});
+  const n = await towerFor(request, {x: 530, y: 400});
+  const far = await towerFor(request, {x: 1240, y: 590});
+  const v = await band([w.id, n.id], 'knights');
+  await sql(`update wb.towers set mana = 500 where wizard_id = $1`, [far.id]);
+  await help(request, far, {attack: v.id, mana: 300});
+  await arrive(v.id);
+  const t = await tower(request, w);
+  const r = t.last_raid;
+  expect(r.id).toBe(Number(v.id));
+  expect(r.foe).toBe('knights');
+  expect(r.size).toBeGreaterThan(0);
+  expect(r.power).toBeGreaterThan(0);
+  expect(r.with).toEqual([n.name]);
+  expect(r.helpers).toEqual([far.name]);
+  expect(r.story.length).toBeGreaterThan(20);
+  expect(r.story).not.toContain('%s');
+});

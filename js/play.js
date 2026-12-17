@@ -2,7 +2,7 @@
 import { stage, coverCamera, c, VW, VH, reduce, SCH, OPT, glow, lin, hexA, wizard, scaffold, miniScaffold, miniTower, mapBase, plotOk, dusk, fireflies, foreground, stepParts, spawn, parts, goose } from './art.js';
 import { store, rpc } from './api.js';
 import { TRAITS, STATS, describe } from './traits.js';
-import { KINDS, drawTower, drawFloor, hits, cam, inset, view as towerView, foeFigure } from './towerart.js';
+import { KINDS, drawTower, drawFloor, hits, cam, inset, view as towerView, foeFigure, replay, REPLAY_SECONDS } from './towerart.js';
 
 const $ = id => document.getElementById(id);
 const SK = Object.keys(SCH);
@@ -543,6 +543,7 @@ function renderTower(){
     for (const e of log){ const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = day(e.at) + ' '; li.append(b, e.text); $('tlog').appendChild(li); }
   }
   $('log-sum').textContent = `${mine ? 'Your' : 'Their'} tower's log`;
+  if (view === 'tower') maybeReplay();
   chips();
 }
 // ---------------------------------------------------------------- research
@@ -588,7 +589,7 @@ function defenses(L){
   const list = tw.attacks || [], bb = tw.bigbad, mine = tw.you;
   const purse = mine ? L : {mana: Infinity, blades: Infinity};   // a visitor's own purse isn't on this page; the server checks it
   const alarm = towerAlarm(tw);
-  $('tw-alert').classList.toggle('hidden', !alarm);
+  $('tw-alert').classList.toggle('hidden', !alarm || !!replay.r);
   $('tw-alert').textContent = alarm;
   $('ln-def').textContent = list.length ? `${list.length} band${list.length > 1 ? 's' : ''} in sight` : '';
   $('def-note').textContent = list.length ? '' : 'No bands in sight. Small bands of marauders go after a tower or two every hour or so; the lookouts shout half an hour ahead.'
@@ -650,6 +651,8 @@ function defenses(L){
     for (const b of $('pledges').querySelectorAll('button')) b.disabled = L.mana < Math.max(1, Number(b.dataset.pledge));
   }
   const last = tw.last_raid, lb = tw.last_bigbad;
+  $('again-raid').classList.toggle('hidden', !(mine && last && last.active && last.id));
+  $('again-bb').classList.toggle('hidden', !(mine && lb && lb.active && lb.id));
   $('def-last').textContent = (last ? `Last attack: ${OUTCOME[last.outcome]} against ${last.name.replace(/^The /, 'the ')}. `
     + [last.odd > 0 && `+${Math.round(last.odd)} Odd Things`, last.lore > 0 && `+${Math.round(last.lore)} Lore`,
        last.mana < 0 && `${Math.round(-last.mana)} Mana went missing`, last.blades < 0 && `${Math.round(-last.blades)} Blades blunted`,
@@ -658,6 +661,44 @@ function defenses(L){
        + (!lb.active ? 'This wizard was away.' : [`+${Math.round(lb.mana)} Mana`, lb.odd > 0 && `+${Math.round(lb.odd)} Odd Things`,
           lb.mess_floors && `${lb.mess_floors.length} floors left in a mess`].filter(Boolean).join(', ') + '.') : '');
 }
+// ---------------------------------------------------------------- replays: the last attack acted out, then what it did
+const seen = () => { try { return JSON.parse(localStorage.getItem('wb.seen')) || {}; } catch { return {}; } };
+function playReplay(kind, r){
+  if (!replay.r && $('replay-card').classList.contains('hidden')) replay.drawer = !$('s-tower').classList.contains('closed');
+  setDrawer(false);   // the panel steps aside so the show can be seen; it comes back after
+  replay.r = r; replay.kind = kind; replay.start = nowT; floorIdx = null;
+  const s = seen(); s[kind] = r.id; localStorage.setItem('wb.seen', JSON.stringify(s));
+  $('replay-card').classList.add('hidden'); $('tw-skip').classList.remove('hidden'); $('tw-alert').classList.add('hidden');
+}
+// a fresh result this wizard hasn't watched yet plays once, on their own tower
+function maybeReplay(){
+  if (!tw || !tw.you || replay.r || !$('replay-card').classList.contains('hidden')) return;
+  const s = seen(), fresh = x => x && x.active && x.id && x.outcome && Date.now() - new Date(x.at) < 3*864e5;
+  if (fresh(tw.last_raid) && s.attack !== tw.last_raid.id) playReplay('attack', tw.last_raid);
+  else if (fresh(tw.last_bigbad) && s.bigbad !== tw.last_bigbad.id) playReplay('bigbad', tw.last_bigbad);
+}
+function endReplay(){
+  const r = replay.r, kind = replay.kind; if (!r) return;
+  replay.r = null; $('tw-skip').classList.add('hidden');
+  $('rc-title').textContent = kind === 'bigbad' ? `The Big Bad: ${OUTCOME[r.outcome]}` : `${OUTCOME[r.outcome][0].toUpperCase()}${OUTCOME[r.outcome].slice(1)} against ${r.name.replace(/^The /, 'the ')}`;
+  $('rc-story').textContent = r.story || '';
+  const lines = kind === 'bigbad'
+    ? [`+${Math.round(r.mana)} Mana`, r.odd > 0 && `+${Math.round(r.odd)} Odd Things`, r.mess_floors && `${r.mess_floors.length} floors left in a funny mess (it tidies itself)`]
+    : [r.scared > 0 && `${r.scared} of the ${r.size} lost their nerve and ran off`, r.odd > 0 && `+${Math.round(r.odd)} Odd Things`, r.lore > 0 && `+${Math.round(r.lore)} Lore`,
+       r.mana < 0 && `${Math.round(-r.mana)} Mana went missing`, r.blades < 0 && `${Math.round(-r.blades)} Blades blunted`,
+       r.mess_floor != null && `the ${(KINDS[(tw.floors[r.mess_floor] || {}).kind] || {name:'floor'}).name} was left in a mess (it tidies itself)`];
+  $('rc-tower').innerHTML = ''; for (const l of lines.filter(Boolean)){ const li = document.createElement('li'); li.textContent = l; $('rc-tower').appendChild(li); }
+  $('rc-world').textContent = kind === 'bigbad'
+    ? `Every tower stood ${r.power} against ${r.size}.${r.hero ? ` ${r.hero} did the most.` : ''} Everyone who was around got Mana and Odd Things.`
+    : [r.with && r.with.length && `${names(r.with)} stood with you.`, r.helpers && r.helpers.length ? `${names(r.helpers)} sent help from afar, and the chronicle remembers it.` : 'Nobody else sent help this time.',
+       r.outcome === 'rout' ? 'Word gets around: the next bands will be a little bigger.' : r.outcome === 'shenanigans' ? 'The next bands will be a little smaller.' : ''].filter(Boolean).join(' ');
+  $('replay-card').classList.remove('hidden');
+}
+$('tw-skip').onclick = endReplay;
+$('rc-ok').onclick = () => { $('replay-card').classList.add('hidden'); if (replay.drawer) setDrawer(true); renderTower(); };
+$('again-raid').onclick = () => { if (tw && tw.last_raid) playReplay('attack', tw.last_raid); };
+$('again-bb').onclick = () => { if (tw && tw.last_bigbad) playReplay('bigbad', tw.last_bigbad); };
+window.wbReplayEnd = endReplay;   // tests skip ahead
 async function help(attack, args){
   $('e-tower').textContent = '';
   try { await flush(); await rpc('wb_help', {spell:store.spell, attack, ...args}); await loadTower(); }
@@ -693,6 +734,7 @@ function measureInset(){
 function drawTowerScreen(t, dt){
   measureInset();
   if (!tw){ c.fillStyle = '#0b0920'; c.fillRect(0, 0, VW, VH*3); return; }
+  if (replay.r && (t - replay.start >= REPLAY_SECONDS || floorIdx !== null || !tw.you)) endReplay();
   if (floorIdx === null) drawTower(t, dt, {...tw, building:tw.building ? {...tw.building, done:live().done} : null});
   else drawFloor(t, dt, tw, floorIdx);
 }

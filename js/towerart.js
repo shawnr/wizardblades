@@ -200,7 +200,7 @@ export function drawTower(t, dt, tw, opts = {}){
   hits = [];
   const cx = W/2;
   // a band in sight gathers at the foot of the tower, closer as it nears; the nervous ones hang back
-  const inv = (tw.attacks || []).find(a => a.targets && a.targets.some(x => x.id === tw.id));
+  const inv = !replay.r && (tw.attacks || []).find(a => a.targets && a.targets.some(x => x.id === tw.id));
   if (inv){
     const left = (new Date(inv.arrives_at).getTime() - Date.now()) / 6e4;
     const p = Math.max(0, Math.min(1, 1 - left/45));
@@ -283,9 +283,79 @@ export function drawTower(t, dt, tw, opts = {}){
   c.save(); c.globalCompositeOperation = 'lighter'; glow(ox, oy, 60, P.light, .5); c.restore();
   c.fillStyle = '#fff'; c.beginPath(); c.moveTo(ox, oy - 14); c.lineTo(ox + 8, oy); c.lineTo(ox, oy + 14); c.lineTo(ox - 8, oy); c.fill();
   c.restore();
+  if (replay.r) drawReplay(t, cx, ground, W, Math.min(300, W*.42)/2, floors);
   stepParts(dt);
   c.restore();
   return {scrollable: maxUp > 0};
+}
+
+// ---------------------------------------------------------------- replays
+// The last attack (or Big Bad) acted out at the foot of the tower: the band marches
+// in, blades flash, the nervous ones bolt, and the end shows how it went.
+export const REPLAY_SECONDS = 15;
+export const replay = {r:null, kind:'attack', start:0};
+const ease = x => x < 0 ? 0 : x > 1 ? 1 : x*x*(3 - 2*x);
+function drawReplay(t, cx, ground, W, half, floors){
+  const r = replay.r, p = Math.min(1, (t - replay.start) / REPLAY_SECONDS);
+  if (replay.kind === 'bigbad') return drawBigBad(t, p, cx, ground, W, floors);
+  const n = Math.max(4, Math.min(12, Math.round((r.size || 20)/6)));
+  const shy = Math.min(n - 1, Math.round(n * (r.scared || 0) / Math.max(1, r.size || 1)));
+  const march = ease(p/.3), fight = p > .3 && p < .7, end = ease((p - .7)/.3);
+  for (let i = 0; i < n; i++){
+    const side = i % 2 ? 1 : -1, rank = Math.floor(i/2), nervous = i >= n - shy;
+    const far = side < 0 ? -60 : W + 60, near = cx + side*(half + 30 + rank*26);
+    let x = far + (near - far)*march, y = ground + 34 + (rank % 2)*14, dir = -side, alpha = 1;
+    if (nervous && p > .4){ const k = ease((p - .4)/.25); x += (far - near)*k; dir = side; }   // these ones lose their nerve
+    if (p > .7 && !nervous){
+      if (r.outcome === 'rout'){ x += (far - near)*end; dir = side; }
+      else if (r.outcome === 'standoff'){ x += side*end*20; y += Math.sin(t*2 + i)*2; }
+      else { x += (cx - x)*end; alpha = 1 - end*.9; }   // they barge in through the door
+    }
+    if (fight) x += Math.sin(t*14 + i*1.7)*5;
+    c.save(); c.globalAlpha = alpha; foeFigure(r.foe, x, y, 1.5, t, i, dir); c.restore();
+    if (nervous && p > .4 && p < .8){ c.font = '700 20px Nunito, sans-serif'; c.textAlign = 'center'; c.fillStyle = '#ffd36e'; c.fillText('?', x, y - 70 - Math.abs(Math.sin(t*6 + i))*8); }
+  }
+  // blades flash where the two sides meet
+  if (fight && !reduce) for (let k = 0; k < 3; k++){
+    const side = k % 2 ? 1 : -1, bx = cx + side*(half + 10 + Math.random()*30), by = ground + 10 - Math.random()*40;
+    c.save(); c.globalCompositeOperation = 'lighter'; glow(bx, by, 26, '#cfe8ff', .5*Math.random()); c.restore();
+    if (Math.random() < .3) spawn({x:bx, y:by, vx:(Math.random() - .5)*160, vy:-60 - Math.random()*80, life:.6, r:2, col:'#e8f4ff'});
+  }
+  if (p > .75){
+    const word = {rout:'Routed!', standoff:'A Standoff', shenanigans:'Shenanigans!'}[r.outcome] || '';
+    c.save(); c.globalAlpha = ease((p - .75)/.1); c.font = '700 40px Cinzel, serif'; c.textAlign = 'center';
+    c.lineWidth = 6; c.strokeStyle = 'rgba(10,8,30,.8)'; c.strokeText(word, cx, ground - 40 - floors.length*0); c.fillStyle = r.outcome === 'shenanigans' ? '#ff9a7a' : '#ffd36e'; c.fillText(word, cx, ground - 40);
+    c.restore();
+    if (r.outcome === 'shenanigans' && r.mess_floor != null && !reduce && Math.random() < .4){
+      const fy = ground - (r.mess_floor + .5)*FH;
+      spawn({x:cx + (Math.random() - .5)*200, y:fy, vx:(Math.random() - .5)*80, vy:-30, life:1, r:3, col:'#ffb0a0'});
+    }
+  }
+}
+// the Big Bad, by kind: a sky full of trouble over the tower
+const BB_FX = {deluge:'#7ab8ff', tempest:'#cfe0ff', curse:'#c58aff', sky:'#ffe08a', horde:'#ff9a6a', wild:'#7affc8'};
+function drawBigBad(t, p, cx, ground, W, floors){
+  const r = replay.r, col = BB_FX[r.kind] || '#ffd36e', top = ground - floors.length*FH - 300;
+  const storm = ease(p/.25) * (1 - ease((p - .8)/.2) * (r.outcome === 'shenanigans' ? .3 : 1));
+  c.save(); c.globalAlpha = .35*storm; c.fillStyle = r.kind === 'sky' ? '#120c30' : '#0a0a1a'; c.fillRect(-20, top - 400, W + 40, ground - top + 400); c.restore();
+  if (!reduce){
+    const R = rng(3), k = Math.round(60*storm);
+    for (let i = 0; i < k; i++){
+      const sx = R()*W, sp = 200 + R()*300, ph = (t*sp/600 + R()) % 1, sy = top - 200 + ph*(ground - top + 200);
+      c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = col; c.globalAlpha = .6; c.lineWidth = r.kind === 'deluge' ? 2 : 3; c.beginPath();
+      if (r.kind === 'tempest') { c.moveTo(sx + Math.sin(t + i)*40, sy); c.lineTo(sx + 60 + Math.sin(t + i)*40, sy + 6); }
+      else if (r.kind === 'curse' || r.kind === 'wild') { c.arc(sx + Math.sin(t*2 + i)*20, sy, 6 + (i % 4)*2, 0, 5); }
+      else if (r.kind === 'sky') { c.moveTo(sx, sy); c.lineTo(sx - 30, sy - 30); }
+      else { c.moveTo(sx, sy); c.lineTo(sx - 3, sy + 14); }
+      c.stroke(); c.restore();
+    }
+    if (r.kind === 'horde') for (let i = 0; i < 10; i++){ const side = i % 2 ? 1 : -1; foeFigure('knights', cx + side*(220 + i*14) * (1 - .4*storm) , ground + 34 + (i % 3)*8, 1.2, t, i, -side); }
+  }
+  if (p > .75){
+    const word = {rout:'Held off!', standoff:'Weathered it', shenanigans:'What a mess!'}[r.outcome] || '';
+    c.save(); c.globalAlpha = ease((p - .75)/.1); c.font = '700 40px Cinzel, serif'; c.textAlign = 'center';
+    c.lineWidth = 6; c.strokeStyle = 'rgba(10,8,30,.8)'; c.strokeText(word, cx, ground - 40); c.fillStyle = '#ffd36e'; c.fillText(word, cx, ground - 40); c.restore();
+  }
 }
 
 // ---------------------------------------------------------------- one floor, up close

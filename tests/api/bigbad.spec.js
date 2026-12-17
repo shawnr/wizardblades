@@ -140,3 +140,15 @@ test('Shenanigans: two funny messes upstairs, Tea spilled, but Mana and Odd Thin
   const until = Math.max(...messy.map(f => new Date(f.mess_until)));
   expect(until - Date.now()).toBeLessThan(24 * 36e5);
 });
+
+test('the last Big Bad carries its story for the replay', async ({request}) => {
+  const w = await towerFor(request);
+  await tower(request, w);
+  await setVariant('gale');
+  await arrive();
+  const t = await tower(request, w);
+  expect(t.last_bigbad.id).toBeTruthy();
+  expect(t.last_bigbad.kind).toBe('tempest');
+  expect(t.last_bigbad.story).not.toContain('%s');
+  expect(t.last_bigbad.size).toBeGreaterThan(0);
+});
