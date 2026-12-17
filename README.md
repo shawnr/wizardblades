@@ -13,7 +13,7 @@ Website for Wizard Blades Secret Society of Magickal Nerds.
 ## Try it locally
 
 ```
-python3 -m http.server 8000
+python3 tools/serve.py 8000   # like http.server, but tells the browser not to cache
 ```
 
 Then open http://localhost:8000/. Off wizardblades.com the site uses the staging database (`?db=prod` for prod).

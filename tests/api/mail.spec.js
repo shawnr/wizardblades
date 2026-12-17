@@ -108,6 +108,7 @@ test('the mail is carried by crows, not owls', async ({request}) => {
   const [m] = await outbox('corvid@example.com', 'confirm');
   expect(m.subject + m.body).not.toMatch(/owl/i);
   expect(m.body).toContain('A crow was asked');
-  const chron = await sql(`select text from wb.chronicle where text ilike '%owls%'`);
+  // titles like "of the Midnight Owls" are fine; only the courier lines must not mention owls
+  const chron = await sql(`select text from wb.chronicle where text ilike '%owls%' and kind <> 'join'`);
   expect(chron).toEqual([]);
 });

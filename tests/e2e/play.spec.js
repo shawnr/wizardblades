@@ -10,10 +10,20 @@ test('make a wizard, keep the spell, and raise scaffolding', async ({page}) => {
   await visible(page, 'welcome');
   await page.locator('#go-make').click();
   await visible(page, 'maker');
-  await page.locator('#g-hat button', {hasText: 'wide'}).click();
+  await page.locator('#g-hat button', {hasText: 'Wide brim'}).click();
   await page.locator('#g-school button[aria-label="Weather"]').click();
-  await expect(page.locator('#school-blurb')).toContainText('Weather');
+  await expect(page.locator('#sh-school')).toContainText('Weather school');
+  await expect(page.locator('#sh-good')).toContainText('Wide brim: The tower shrugs off bad weather');
+  // a title is rolled for you, and can be rerolled but not typed
+  await expect(page.locator('#title-out')).toHaveText(/^(the|of) /);
+  const first = await page.locator('#title-out').textContent();
+  await page.locator('#roll').click();
+  await expect(page.locator('#title-out')).not.toHaveText(first);
+  const title = await page.locator('#title-out').textContent();
   await page.locator('#name-in').fill('Gwendolyn the Moderately Damp');
+  await expect(page.locator('#sh-title')).toHaveText(`Gwendolyn the Moderately Damp ${title}`);
+  await expect(page.locator('#sh-title')).toContainText('Gwendolyn the Moderately Damp');
+  await expect(page.locator('#sh-prose')).toContainText('Under a wide brim');
   await page.locator('#f-make button.primary').click();
 
   await visible(page, 'spell');
@@ -33,7 +43,7 @@ test('make a wizard, keep the spell, and raise scaffolding', async ({page}) => {
 
   await visible(page, 'plot');
   await expect(page.locator('#plot-chron')).toContainText('The Chronicle');
-  await expect(page.locator('#chipL')).toContainText('Gwendolyn');
+  await expect(page.locator('#chipL')).toContainText(`Gwendolyn the Moderately Damp ${title}`);
   await expect(page.locator('#chipR')).toContainText(/Towers rise in|towers are rising/);
   const [row] = await sql(`select w.look, t.x, t.y from wb.wizards w join wb.towers t on t.wizard_id = w.id where w.name = 'Gwendolyn the Moderately Damp'`);
   expect(row.look).toMatchObject({hat: 'wide', school: 'weather'});
