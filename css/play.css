@@ -151,7 +151,11 @@ button.big .small{display:block;font-weight:600;font-size:12px;opacity:.75;line-
 .picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin:0 0 10px}
 .picks button{display:grid;text-align:left;padding:8px 12px;border-radius:12px;min-height:56px;line-height:1.2}
 .picks button b{font-size:15px}.picks button span{font-size:12px;color:var(--soft)}
-#hire{width:100%}
+.queue{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px;padding:0;list-style:none;counter-reset:q}
+.queue li{counter-increment:q;display:flex;align-items:center;gap:6px;padding:4px 4px 4px 10px;border-radius:999px;background:rgba(255,224,138,.12);border:1px solid rgba(255,224,138,.35);font-size:14px}
+.queue li::before{content:counter(q) ".";color:var(--soft)}
+.queue .x{min-height:0;width:28px;height:28px;padding:0;border-radius:50%;line-height:1}
+#hire,#clipboard{width:100%;margin-top:6px}
 .named{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:6px}
 .named b{color:var(--gold)}
 #named-wrap{margin:12px 0}

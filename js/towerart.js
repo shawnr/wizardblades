@@ -37,35 +37,39 @@ function sprite(robe, hat, named){
   sprites.set(key, s); return s;
 }
 
-// a minion: a little conjured soot beastie. A smoky round body, pointy ears, a
-// curly wisp of a tail and two bright eyes. Faces right; flip it to face left.
-// Tints: soot, moss, ember, frost, dusk.
-export const MINION_TINTS = [['#2b2540', '#5a4f86'], ['#223a30', '#4f8a6a'], ['#3a2420', '#9a5a3a'], ['#22303f', '#6a8aa8'], ['#33223a', '#86558a']];
+// a minion: a conjured soot sprite. A ball of dark fuzz with no fixed outline, two big
+// round eyes, and thin little legs. Faces right; flip it to face left.
+// Tints colour the glow and the tips of the fuzz: soot, moss, ember, frost, dusk.
+export const MINION_TINTS = [['#17131f', '#7a6fb0'], ['#141c18', '#6fb08a'], ['#1e1512', '#c07a4a'], ['#131820', '#7fa8d0'], ['#1a1320', '#b07ab0']];
 const minions = new Map();
-export function minionSprite(tint, eye = '#fff3b0'){
+export function minionSprite(tint, eye = '#fff8e6'){
   const key = tint + eye;
   if (minions.has(key)) return minions.get(key);
   const [dark, light] = MINION_TINTS[tint % MINION_TINTS.length];
   const s = document.createElement('canvas'); s.width = 64; s.height = 56;
-  const x = s.getContext('2d');
-  x.fillStyle = 'rgba(0,0,0,.3)'; x.beginPath(); x.ellipse(30, 52, 14, 3, 0, 0, 7); x.fill();
-  // tail: a soft curl of smoke behind
-  x.strokeStyle = light; x.globalAlpha = .55; x.lineWidth = 9; x.lineCap = 'round';
-  x.beginPath(); x.moveTo(20, 40); x.quadraticCurveTo(2, 36, 6, 20); x.quadraticCurveTo(10, 8, 18, 14); x.stroke();
-  x.globalAlpha = 1;
-  // body: a fuzzy ball, lighter at the top
-  const g = x.createRadialGradient(28, 26, 2, 30, 34, 20); g.addColorStop(0, light); g.addColorStop(1, dark);
-  x.fillStyle = g; x.beginPath(); x.ellipse(31, 36, 17, 15, 0, 0, 7); x.fill();
-  // fuzz around the edge
-  x.fillStyle = dark; for (let i = 0; i < 7; i++){ const a = Math.PI*.15 + i/6*Math.PI*.7; x.beginPath(); x.arc(31 + Math.cos(a)*15, 36 + Math.sin(a)*13, 2.5, 0, 7); x.fill(); }   // a wispy hem, not fur
-  // ears
-  x.fillStyle = dark; x.beginPath(); x.moveTo(24, 24); x.lineTo(27, 12); x.lineTo(32, 23); x.fill();
-  x.beginPath(); x.moveTo(34, 23); x.lineTo(40, 11); x.lineTo(42, 25); x.fill();
-  // feet
-  x.fillStyle = dark; x.beginPath(); x.ellipse(25, 50, 4, 2.5, 0, 0, 7); x.ellipse(37, 50, 4, 2.5, 0, 0, 7); x.fill();
-  // eyes, looking the way it runs
-  x.fillStyle = eye; x.shadowColor = eye; x.shadowBlur = 6;
-  x.beginPath(); x.arc(34, 33, 2.8, 0, 7); x.arc(42, 33, 2.8, 0, 7); x.fill();
+  const x = s.getContext('2d'), R = rng(11 + tint*7);
+  const cx = 31, cy = 34;
+  x.fillStyle = 'rgba(0,0,0,.3)'; x.beginPath(); x.ellipse(30, 52, 12, 2.5, 0, 0, 7); x.fill();
+  // thin legs
+  x.strokeStyle = dark; x.lineWidth = 1.6; x.lineCap = 'round';
+  x.beginPath(); x.moveTo(26, 44); x.lineTo(24, 51); x.lineTo(21, 51); x.moveTo(36, 44); x.lineTo(38, 51); x.lineTo(41, 51); x.stroke();
+  // a faint glow of whatever conjured it
+  const h = x.createRadialGradient(cx, cy, 6, cx, cy, 24); h.addColorStop(0, hexA(light, .35)); h.addColorStop(1, hexA(light, 0));
+  x.fillStyle = h; x.beginPath(); x.arc(cx, cy, 24, 0, 7); x.fill();
+  // fuzz: lots of short strokes out from the middle, tips catching the tint
+  for (let i = 0; i < 140; i++){
+    const a = R()*Math.PI*2, r0 = 6 + R()*4, r1 = 13 + R()*7, bend = (R() - .5)*.35;
+    const g = x.createLinearGradient(cx + Math.cos(a)*r0, cy + Math.sin(a)*r0, cx + Math.cos(a + bend)*r1, cy + Math.sin(a + bend)*r1);
+    g.addColorStop(0, dark); g.addColorStop(.75, dark); g.addColorStop(1, hexA(light, .7));
+    x.strokeStyle = g; x.lineWidth = .9 + R()*1.3;
+    x.beginPath(); x.moveTo(cx + Math.cos(a)*r0, cy + Math.sin(a)*r0); x.lineTo(cx + Math.cos(a + bend)*r1, cy + Math.sin(a + bend)*r1); x.stroke();
+  }
+  x.fillStyle = dark; x.beginPath(); x.arc(cx, cy, 12, 0, 7); x.fill();
+  // big round eyes, pupils looking the way it goes
+  x.fillStyle = eye; x.shadowColor = hexA(light, .9); x.shadowBlur = 4;
+  x.beginPath(); x.arc(33, 33, 4.2, 0, 7); x.arc(42, 33, 4.2, 0, 7); x.fill();
+  x.shadowBlur = 0; x.fillStyle = '#0b0910';
+  x.beginPath(); x.arc(34.6, 33.4, 1.9, 0, 7); x.arc(43.6, 33.4, 1.9, 0, 7); x.fill();
   minions.set(key, s); return s;
 }
 
@@ -84,6 +88,27 @@ export function view(floor = false){
 }
 
 // ---------------------------------------------------------------- the whole tower
+// Window figures wander: walk to a spot, stop for a bit, turn about, go somewhere else.
+// Each keeps its own pace, so a floor looks busy instead of marching in step.
+export const crews = new Map();   // floor index -> its window figures
+function mill(floor, n){
+  let crew = crews.get(floor);
+  if (!crew){ crew = []; crews.set(floor, crew); }
+  while (crew.length < n){
+    const R = rng(floor*31 + crew.length*7 + 3), k = crew.length;
+    crew.push({x:.08 + R()*.84, tx:R(), wait:R()*2, sp:.06 + R()*.12, face:R() < .5 ? -1 : 1,
+      app:k % 3 === 0, look:floor + k, ph:R()*6, gait:8 + R()*6, fidget:2 + R()*3});
+  }
+  crew.length = n;
+  return crew;
+}
+function stepMill(m, dt){
+  if (m.wait > 0){ m.wait -= dt; if (m.wait <= 0){ m.tx = .06 + Math.random()*.88; if (Math.random() < .3) m.tx = Math.min(.94, Math.max(.06, m.x + (Math.random() - .5)*.2)); } return; }
+  const d = m.tx - m.x;
+  if (Math.abs(d) < .01){ m.wait = .4 + Math.random()*(m.app ? 3.5 : 2); if (Math.random() < .35) m.face = -m.face; return; }
+  m.face = d > 0 ? 1 : -1;
+  m.x += Math.sign(d)*Math.min(Math.abs(d), m.sp*dt);
+}
 const FH = 120;  // floor height in scene units
 export const cam = {y:0, vy:0};
 export let hits = [];   // floor hit boxes in screen (1600-wide) units, for taps
@@ -121,13 +146,16 @@ export function drawTower(t, dt, tw, opts = {}){
     c.save(); c.beginPath(); c.rect(wx, wy, ww, wh); c.clip();
     c.globalCompositeOperation = 'lighter'; glow(wx + ww/2, wy + wh*.6, ww*.6, K.warm, .18 + .3*busy + .04*Math.sin(t*3 + i));
     c.globalCompositeOperation = 'source-over';
-    // a few figures pass the window
+    // a few figures mill about behind the window, each on its own errand
     const shown = Math.min(7, Math.ceil(f.staff || 0));
-    for (let k = 0; k < shown; k++){
-      const sp = 18 + (k*7 + i*3) % 14, ph = k*1.7 + i;
-      const fx = wx + ((t*sp + ph*90) % (ww + 40)) - 20;
-      if (k % 3 === 0){ const img = sprite(ROBES[(k + i) % ROBES.length], hexA(K.warm, .9), false); c.drawImage(img, fx - 10, wy + wh - 46, 30, 45); }
-      else { const hop = Math.abs(Math.sin(t*10 + k))*4; c.drawImage(minionSprite(k + i), fx - 8, wy + wh - 24 - hop, 26, 23); }
+    const crew = mill(i, shown);
+    for (const m of crew){
+      stepMill(m, dt);
+      const fx = wx + m.x*ww, bob = m.wait > 0 ? Math.abs(Math.sin(t*m.fidget + m.ph))*1.5 : Math.abs(Math.sin(t*m.gait + m.ph))*(m.app ? 1.5 : 5);
+      c.save(); c.translate(fx, wy + wh - 2 - bob); c.scale(m.face, 1);
+      if (m.app) c.drawImage(sprite(ROBES[m.look % ROBES.length], hexA(K.warm, .9), false), -15, -45, 30, 45);
+      else c.drawImage(minionSprite(m.look), -13, -23, 26, 23);
+      c.restore();
     }
     c.restore();
     c.strokeStyle = '#120e2c'; c.lineWidth = 4; c.strokeRect(wx, wy, ww, wh);

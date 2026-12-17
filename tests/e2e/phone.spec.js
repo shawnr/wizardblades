@@ -147,3 +147,25 @@ test.describe('the card gate on a phone', () => {
     await expect(page.locator('#slabB .placed')).toHaveCount(1);
   });
 });
+
+test('figures in the tower windows mill about on their own instead of marching in step', async ({page, request}) => {
+  const w = await towerOf(request, page, 'Milling Mo');
+  for (let i = 1; i <= 3; i++) await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, $2, 'library')`, [w.id, i]);
+  await sql(`update wb.towers set minions = 120 where wizard_id = $1`, [w.id]);
+  await enter(page, w);
+  const snap = () => page.evaluate(async () => { const m = await import('/js/towerart.js');
+    return [...m.crews.values()].flat().map(f => ({x: f.x, face: f.face, wait: f.wait > 0})); });
+  await page.waitForFunction(async () => (await import('/js/towerart.js')).crews.size >= 4);
+  const seen = [];
+  for (let k = 0; k < 12; k++){ seen.push(await snap()); await page.waitForTimeout(400); }
+  const n = seen[0].length;
+  expect(n).toBeGreaterThanOrEqual(20);
+  // at some moment some stand still while others walk, and they face both ways
+  expect(seen.some(s => s.some(f => f.wait) && s.some(f => !f.wait))).toBe(true);
+  expect(seen.some(s => s.some(f => f.face > 0) && s.some(f => f.face < 0))).toBe(true);
+  // a figure turns around at least once (they don't all cross in one direction)
+  const turned = [...Array(n).keys()].filter(i => new Set(seen.map(s => s[i] && s[i].face)).size > 1);
+  expect(turned.length).toBeGreaterThan(0);
+  // they stay inside their window
+  expect(seen.flat().every(f => f.x >= 0 && f.x <= 1)).toBe(true);
+});
