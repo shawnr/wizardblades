@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Wizard Blades</title>
+<meta name="description" content="The Wizard Blades. Members only. Membership is not available. Please do not ask.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/wb.css">
+<link rel="stylesheet" href="../css/gate.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0b0920">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Wizard Blades">
+<link rel="apple-touch-icon" href="../icons/icon-180.png">
+<link rel="icon" href="../icons/icon-192.png">
+</head>
+<body>
+<!--
+  Dear person reading the source,
+  The committee thanks you for your interest. It also notes that a member would simply
+  rebuild their card. Membership cards are not available from this page.
+  Minutes of the last meeting: the meeting did not occur. Motion to adjourn: carried.
+-->
+<div class="bg" id="bg"><canvas id="bgc" aria-hidden="true"></canvas></div>
+<header class="wrap top">
+  <h1>The Wizard Blades</h1>
+  <p class="muted">Membership Card Replacement Form, Rev. 7. Rebuild your card exactly as it appears. The committee will know.</p>
+  <p id="back" class="hidden"><a href="../play/">Already admitted on this device? Enter the world.</a></p>
+</header>
+<main class="wrap gate">
+  <section class="cards" aria-label="Your card" id="cards" data-show="A">
+    <div class="flip" role="tablist" aria-label="Which side of the card">
+      <button id="flip-A" role="tab" aria-selected="true" aria-pressed="true">Side A <span class="muted">front</span></button>
+      <button id="flip-B" role="tab" aria-selected="false" aria-pressed="false">Side B <span class="muted">back</span></button>
+    </div>
+    <div class="side" data-side="A">
+      <h2>Side A <span class="muted">(front)</span></h2>
+      <div class="slab" id="slabA" data-side="A" aria-label="Side A of the card. Drop pieces here."><div class="halfline"></div></div>
+    </div>
+    <div class="side" data-side="B">
+      <h2>Side B <span class="muted">(back)</span></h2>
+      <div class="slab" id="slabB" data-side="B" aria-label="Side B of the card. Drop pieces here."><div class="halfline"></div></div>
+    </div>
+  </section>
+  <section class="tray card" aria-label="Pieces">
+    <div class="drawers row" role="tablist" id="drawers"></div>
+    <div class="pieces" id="pieces"></div>
+    <p class="muted small" id="hint">Tap a piece, then tap the card where it goes. Or drag it on. Drag a placed piece off the card to remove it.</p>
+  </section>
+  <aside class="form card" aria-label="Application checklist">
+    <h3>Required fields</h3>
+    <ul class="check" id="check"></ul>
+    <button class="primary" id="file">File the application</button>
+    <p class="err" id="err" role="status"></p>
+  </aside>
+  <section class="letter card hidden" id="letter" role="alert"></section>
+</main>
+<footer class="wrap foot muted"><a href="../">Back to the threshold</a> · The Wizard Blades is a society. Probably. Est. some time ago.</footer>
+<script type="module" src="../js/gate.js"></script>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js', {scope:'../'}).catch(() => {});</script>
+</body>
+</html>

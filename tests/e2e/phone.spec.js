@@ -125,7 +125,7 @@ test.describe('the card gate on a phone', () => {
   test.beforeEach(async ({page}) => {
     const body = await testSealedJs();
     await page.route('**/js/sealed.js', r => r.fulfill({contentType: 'text/javascript', body}));
-    await page.goto('/?db=local');
+    await page.goto('/card/?db=local');
   });
   test('one side at a time, a swipeable strip of pieces, and the page still scrolls', async ({page, isMobile}) => {
     test.skip(!isMobile, 'phone layout');
