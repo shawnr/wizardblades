@@ -107,3 +107,20 @@ test('with a Foreman you queue floors, take one off, and he builds from the top'
   await expect(page.locator('#ln-floor')).toContainText('Raising a Library');
   await expect(page.locator('#queue li')).toHaveText([/Hall of Mirrors/, /Garden/]);
 });
+
+test('locked floors show when they unlock, and open up as the tower grows', async ({page, request}) => {
+  const w = await wizardWithTower(request, 'Ursula Unlock');
+  await sql(`update wb.towers set mana = 5000 where wizard_id = $1`, [w.id]);
+  await asWizard(page, w.spell);
+  await page.goto('/play/?db=local');
+  await visible(page, 'tower');
+  const workshop = page.locator('#build-pick button[data-kind=workshop]');
+  await expect(workshop).toBeDisabled();
+  await expect(workshop).toContainText('Unlocks at 3 floors');
+  for (const [i, k] of ['kitchen', 'library'].entries()) await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, $2, $3)`, [w.id, i + 1, k]);
+  await page.reload();
+  await expect(workshop).toBeEnabled();
+  await expect(workshop).toContainText('floors go up faster');
+  await workshop.click();
+  await expect(page.locator('#ln-floor')).toContainText("Raising a Tinker's Workshop");
+});
