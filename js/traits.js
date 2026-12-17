@@ -43,11 +43,10 @@ export const TRAITS = {
   },
 };
 
-const EPITHET = {might: 'the Formidable', wits: 'the Far-Seeing', mending: 'the Kindly', mischief: 'the Unpredictable'};
 const PARTS = ['school', 'hat', 'beard', 'robe', 'staff'];
 
 // The character sheet for a look and a name (name may be empty).
-export function describe(look, name, schoolName){
+export function describe(look, name, schoolName, title = ''){
   const t = Object.fromEntries(PARTS.map(p => [p, TRAITS[p][look[p]]]));
   const stats = {might: 0, wits: 0, mending: 0, mischief: 0};
   for (const p of PARTS) for (const [k, v] of Object.entries(t[p].stats)) stats[k] += v;
@@ -57,7 +56,8 @@ export function describe(look, name, schoolName){
   const prose = `${who} ${name ? `is a ${schoolName} wizard who ` : ''}${t.school.does}. `
     + `Under ${t.hat.wear}, with ${t.beard.wear}, ${name || 'they'} ${name ? 'wears' : 'wear'} ${t.robe.wear} and ${name ? 'carries' : 'carry'} ${t.staff.wear}.`;
   return {
-    title: name ? `${name} ${best.length === 1 ? EPITHET[best[0]] : 'the Well-Rounded'}` : `A ${schoolName} wizard`,
+    title: `${name || 'Your wizard'} ${title}`.trim(),
+    best: best.length === 1 ? STATS.find(s => s[0] === best[0])[1] : null,
     prose,
     stats,
     strengths: PARTS.map(p => ({part: p, from: p === 'school' ? `${schoolName} school` : t[p].name, text: t[p].good})),

@@ -74,3 +74,6 @@ details summary{cursor:pointer;color:var(--gold);margin-top:18px}
 .grp button:not(.sw){padding:0 14px}
 button.danger{border-color:var(--bad);color:var(--bad)}
 button.danger:hover{background:rgba(255,154,138,.12)}
+.titlebox{display:inline-flex;gap:.5em;align-items:baseline;font:700 18px Cinzel,serif;color:var(--gold)}
+.titlebox .muted{font:600 14px Nunito,sans-serif}
+#f-make input{flex:1 1 220px;width:auto}

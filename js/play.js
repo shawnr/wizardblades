@@ -5,7 +5,7 @@ import { TRAITS, STATS, describe } from './traits.js';
 
 const $ = id => document.getElementById(id);
 const SK = Object.keys(SCH);
-let me = null, world = null, look = randomLook(), view = 'none', clockSkew = 0;
+let preview = false, me = null, world = null, look = randomLook(), view = 'none', clockSkew = 0;
 let placing = false, hoverPt = null, chosen = null;
 const heroHit = {box:null, until:0}; let nowT = 0;
 
@@ -85,7 +85,7 @@ frame.addEventListener('pointermove', e => {
   const tip = $('tip');
   if (!best){ tip.classList.add('hidden'); return; }
   tip.classList.remove('hidden'); tip.style.left = (best.x/VW*100) + '%'; tip.style.top = ((best.y - 60)/VH*100) + '%';
-  tip.textContent = `${best.name} · ${SCH[best.look.school].name} school`;
+  tip.textContent = `${best.name}${best.title ? ' ' + best.title : ''} · ${SCH[best.look.school].name} school`;
 });
 frame.addEventListener('pointerleave', () => { hoverPt = null; $('tip').classList.add('hidden'); });
 frame.addEventListener('pointerdown', e => {
@@ -114,7 +114,7 @@ function chips(){
   const L = $('chipL'), R = $('chipR');
   if (view === 'maker'){ L.textContent = 'The wizard maker · click your wizard'; R.textContent = ''; return; }
   if (!me || !world){ L.textContent = ''; R.textContent = ''; return; }
-  L.innerHTML = view === 'map' ? `<i>${world.wizards}</i> wizards in the Reaches` : `${esc(me.name)} · <i>${SCH[me.look.school].name}</i>`;
+  L.innerHTML = view === 'map' ? `<i>${world.wizards}</i> wizards in the Reaches` : `${esc(me.name + (me.title ? ' ' + me.title : ''))} · <i>${SCH[me.look.school].name}</i>`;
   R.innerHTML = countdown();
 }
 setInterval(chips, 20000);
@@ -141,12 +141,26 @@ function buildMaker(){
   renderSheet();
 }
 
+// ---------------------------------------------------------------- titles: rolled, never typed
+let rolled = {title:'', hold:null};
+const PREVIEW_TITLES = ['the Damp', 'the Mildly Alarming', 'of the Third Teapot', 'the Kettle-Watcher', 'the Unhurried', 'of the Leaky Roof', 'the Moth-Charmer', 'the Occasionally Correct'];
+async function rollTitle(){
+  const btn = $('roll'); btn.disabled = true; $('e-make').textContent = '';
+  try {
+    if (preview){ const pool = PREVIEW_TITLES.filter(t => t !== rolled.title); rolled = {title:pool[Math.floor(Math.random()*pool.length)], hold:null}; }
+    else rolled = await rpc('wb_roll_title', {hold:rolled.hold});
+    $('title-out').textContent = rolled.title; renderSheet();
+  } catch (err){ $('e-make').textContent = err.message; }
+  btn.disabled = false;
+}
+$('roll').onclick = rollTitle;
+
 // ---------------------------------------------------------------- the character sheet
 let lastLook = null;
 function renderSheet(){
-  const P = SCH[look.school], d = describe(look, $('name-in').value.trim(), P.name);
+  const P = SCH[look.school], d = describe(look, $('name-in').value.trim(), P.name, rolled.title);
   const sh = $('sheet'); sh.style.setProperty('--hue', P.light);
-  $('sh-school').textContent = `${P.name} school`;
+  $('sh-school').textContent = `${P.name} school · ${d.best ? 'strongest in ' + d.best : 'a bit of everything'}`;
   $('sh-title').textContent = d.title;
   $('sh-prose').textContent = d.prose;
   const dl = $('sh-stats'); dl.innerHTML = '';
@@ -170,11 +184,11 @@ function placeSheet(){ sheetOver = wide.matches; (sheetOver ? $('frame') : $('sh
 wide.addEventListener('change', placeSheet); placeSheet();
 $('name-in').addEventListener('input', () => { if (view === 'maker') renderSheet(); });
 $('rnd').onclick = () => { look = randomLook(); buildMaker(); };
-$('go-make').onclick = () => { buildMaker(); show('maker'); $('name-in').focus(); };
+$('go-make').onclick = () => { buildMaker(); show('maker'); if (!rolled.title) rollTitle(); $('name-in').focus(); };
 $('f-make').onsubmit = async e => {
   e.preventDefault(); const btn = e.submitter; btn.disabled = true; $('e-make').textContent = '';
   try {
-    const r = await rpc('wb_join', {card:store.card, name:$('name-in').value, look});
+    const r = await rpc('wb_join', {card:store.card, name:$('name-in').value, look, hold:rolled.hold}); rolled = {title:'', hold:null};
     store.spell = r.spell; await loadMe(); await refresh(); showSpell(r.spell);
   } catch (err){ $('e-make').textContent = err.message; }
   btn.disabled = false;
@@ -307,7 +321,7 @@ async function enter(){ await refresh(); if (me.tower) show('plot'); else startP
   const q = new URLSearchParams(location.search);
   if (q.get('db')) store.env = q.get('db');
   // ?preview=maker shows the wizard maker without a database, for design reviews
-  if (q.get('preview') === 'maker' || window.WB_PREVIEW === 'maker'){ buildMaker(); show('maker'); $('f-make').onsubmit = e => { e.preventDefault(); $('e-make').textContent = 'Preview only. The real maker is behind the card gate.'; }; return; }
+  if (q.get('preview') === 'maker' || window.WB_PREVIEW === 'maker'){ preview = true; buildMaker(); show('maker'); rollTitle(); $('f-make').onsubmit = e => { e.preventDefault(); $('e-make').textContent = 'Preview only. The real maker is behind the card gate.'; }; return; }
   if (q.get('rekey')){
     try { const r = await rpc('wb_rekey', {token:q.get('rekey')}); store.spell = r.spell; await loadMe(); await refresh(); history.replaceState(null, '', location.pathname); showSpell(r.spell); return; }
     catch (err){ alertMsg(err.message); }

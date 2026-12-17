@@ -76,6 +76,8 @@
       <form id="f-make" class="row">
         <label for="name-in" class="sr">Your wizard's name</label>
         <input id="name-in" maxlength="40" placeholder="Your wizard's name" autocomplete="off" required>
+        <span class="titlebox"><span class="muted small">Title</span> <b id="title-out" aria-live="polite">…</b></span>
+        <button type="button" id="roll">Roll a new title</button>
         <button class="primary">Become this wizard</button>
       </form>
       <p class="err" id="e-make" role="status"></p>
