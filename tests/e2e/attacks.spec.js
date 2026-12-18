@@ -109,8 +109,8 @@ test('every invader, nervous or not, and every mess draws cleanly', async ({page
     const m = await import('/js/towerart.js'), out = [];
     const foes = ['damp', 'auditors', 'knights', 'dragon', 'weeds', 'choir', 'rivals', 'geese'];
     const now = Date.now();
-    for (const [i, foe] of foes.entries()){
-      const mess = m.MESS[i % m.MESS.length];
+    for (let i = 0; i < Math.max(foes.length, m.MESS.length); i++){
+      const foe = foes[i % foes.length], mess = m.MESS[i];
       const tw = {id: 'x', look: {school: 'fire'}, affinity: 'forge', rates: {}, apprentices: [],
         floors: [{idx: 0, kind: 'hearth', staff: 6}, {idx: 1, kind: 'kitchen', staff: 6, mess}],
         attacks: [{id: 1, foe, size: 50, scared: 10 * i, targets: [{id: 'x'}], arrives_at: new Date(now + 6e5).toISOString()}]};
@@ -119,7 +119,7 @@ test('every invader, nervous or not, and every mess draws cleanly', async ({page
     return {out, n: m.MESS.length};
   });
   expect(bad.out).toEqual([]);
-  expect(bad.n).toBe(8);
+  expect(bad.n).toBe(9);   // the Tea's teacups too
 });
 
 test('tower defenses: found through floors, built with Lore, and visitors see them', async ({page, request}) => {

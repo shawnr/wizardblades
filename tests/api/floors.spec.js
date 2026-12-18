@@ -11,7 +11,7 @@ async function towerFor(request){
 }
 const addFloors = async (id, kinds) => { for (const [i, k] of kinds.entries()) await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, $2, $3)`, [id, i + 1, k]); };
 const tower = (request, w) => call(request, 'wb_tower', {spell: w.spell});
-const NEW = ['workshop', 'bathhouse', 'armory', 'scriptorium', 'belfry', 'alchemy', 'dormitory', 'menagerie', 'music'];
+const NEW = ['workshop', 'bathhouse', 'armory', 'scriptorium', 'belfry', 'alchemy', 'tearoom', 'dormitory', 'menagerie', 'music'];
 
 test('new floors unlock as the tower grows', async ({request}) => {
   const w = await towerFor(request);
@@ -47,7 +47,8 @@ test('each new floor does its own work', async ({request}) => {
   expect(r.lore).toBeGreaterThan(before.lore * 1.5);   // Scriptorium
   expect(r.blades).toBeGreaterThan(0);                  // Armory
   expect(r.odd).toBeGreaterThan(0);                     // Alchemy Lab, Menagerie
-  expect(r.tea).toBeGreaterThan(before.tea);            // Bathhouse, Bell Tower
+  expect(r.brew).toBeGreaterThan(before.brew);          // Bell Tower, Tea Room
+  expect(r.drink).toBeLessThan(before.drink);           // the Bathhouse calms everyone's thirst
   expect(r.minions).toBeGreaterThan(before.minions);    // Dormitory
   expect(r.mood).toBeGreaterThan(before.mood);          // Music Room
   expect(r.tinker).toBeGreaterThan(1.3);                // Workshop

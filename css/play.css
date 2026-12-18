@@ -200,7 +200,11 @@ button.big .small{display:block;font-weight:600;font-size:12px;opacity:.75;line-
 .bigbad h4{margin:0 0 4px;font-size:15px;color:#ffd36e}
 .bigbad p{margin:2px 0}
 .tidy p{margin:6px 0 0}
-.lanes.visiting > .lane:not(#lane-def){display:none}
+.lanes.visiting > .lane:not(#lane-def):not(#lane-tea){display:none}
+.teabtns{display:grid;gap:6px;margin:8px 0 0}
+.teabtns button{min-height:44px}
+.tower .stat.tea[data-mood=jittery] b{color:#ffb070}
+.tower .stat.tea[data-mood=frazzled] b{color:#ff7a6a}
 /* replays and their results card */
 #tw-skip{right:calc(12px + var(--ir,0px))}
 .replay-card{position:absolute;left:calc((100% - var(--ir,0px))/2);top:96px;max-height:calc(100% - 108px - var(--ib,0px));overflow:auto;transform:translateX(-50%);width:min(380px,calc(100% - 24px - var(--ir,0px)));background:rgba(23,18,58,.94);border:1px solid rgba(255,211,110,.45);border-radius:14px;padding:14px 16px;backdrop-filter:blur(8px);pointer-events:auto;z-index:5}

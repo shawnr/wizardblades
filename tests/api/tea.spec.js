@@ -1,0 +1,234 @@
+// Tea: brewed by a few floors, drunk by everyone. The bar heads for brewed / drunk,
+// four moods change apprentice lives, a Frazzled tower has small accidents, and an
+// apprentice left Frazzled goes to stay with a neighbour until the kettle is on again.
+import { test, expect } from '@playwright/test';
+import { rpc, call, makeWizard, sql, resetLimits, clearTowers } from '../helpers.js';
+
+let econ;
+test.beforeAll(async () => { econ = (await sql(`select value from wb.config where key = 'econ'`))[0].value; });
+test.beforeEach(async () => { await resetLimits(); await clearTowers(); await sql(`update wb.config set value = 'true' where key = 'towers_open'`); });
+test.afterEach(async () => { await sql(`update wb.config set value = $1 where key = 'econ'`, [econ]); });
+const setTea = o => sql(`update wb.config set value = jsonb_set(value, '{teacups}', (value->'teacups') || $1::jsonb) where key = 'econ'`, [JSON.stringify(o)]);
+
+async function towerAt(request, x, y){
+  const w = await makeWizard(request);
+  await call(request, 'wb_place', {spell: w.spell, x, y});
+  // nobody special on the kettle today, so the numbers are plain
+  await sql(`update wb.towers set duty_day = wb.pacific_day(now()), duty_mult = 1 where wizard_id = $1`, [w.id]);
+  return w;
+}
+const tower = (request, w, id) => call(request, 'wb_tower', {spell: w.spell, ...(id ? {id} : {})});
+const tea = (request, w, args) => rpc(request, 'wb_tea', {spell: w.spell, ...args});
+const addFloors = async (id, kinds) => { for (const [i, k] of kinds.entries()) await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, $2, $3)`, [id, i + 1, k]); };
+const addApprentices = async (id, n) => { for (let i = 0; i < n; i++) await sql(`insert into wb.apprentices (wizard_id, name, quirk) values ($1, $2, 'hums')`, [id, `Sip${i} ${id.slice(0, 4)}`]); };
+const log = async id => (await sql(`select text from wb.chronicle where wizard_id = $1 order by at`, [id])).map(r => r.text);
+
+test('Tea heads for brewed over drunk: a Hearth alone is not enough, a Kitchen is', async ({request}) => {
+  const w = await towerAt(request, 330, 330);
+  await sql(`update wb.towers set minions = 10 where wizard_id = $1`, [w.id]);
+  let t = await tower(request, w);
+  // a second apprentice turns up at 5 minions: 12 workers in the Hearth brew 6 cups an hour; 10 minions and 2 apprentices drink 16
+  expect(t.apprentices).toHaveLength(2);
+  expect(t.rates.brew).toBeCloseTo(6 * (1 + 0.08 * t.stats.mending), 3);
+  expect(t.rates.drink).toBeCloseTo(16, 3);
+  expect(t.teacup.target).toBeLessThan(0.6);
+  expect(t.teacup.target).toBeGreaterThan(0.3);
+  await sql(`update wb.towers set minions = 30 where wizard_id = $1`, [w.id]);
+  await addFloors(w.id, ['kitchen']);
+  t = await tower(request, w);
+  expect(t.teacup.target).toBe(1);
+  // the old bug: a full Hearth no longer keeps a big tower full on its own
+  await sql(`delete from wb.floors where wizard_id = $1 and idx > 0`, [w.id]);
+  await addFloors(w.id, ['library', 'forge', 'mirrors', 'observatory']);
+  await sql(`update wb.towers set minions = 100 where wizard_id = $1`, [w.id]);
+  t = await tower(request, w);
+  expect(t.teacup.target).toBeLessThan(0.15);
+  expect(t.teacup.mood).toBeDefined();
+});
+
+test('the bar drifts ten points an hour, and never below 40% while the wizard is away', async ({request}) => {
+  const w = await towerAt(request, 330, 330);
+  await addFloors(w.id, ['library', 'forge', 'mirrors', 'observatory']);
+  await sql(`update wb.towers set minions = 100, tea = 1, settled_at = now() - interval '1 hour' where wizard_id = $1`, [w.id]);
+  let t = await tower(request, w);
+  expect(t.tea).toBeCloseTo(0.9, 2);
+  // away for four days: the apprentices brew their own, so it stops at 40%
+  await sql(`delete from wb.visits where wizard_id = $1`, [w.id]);
+  await sql(`update wb.towers set tea = 0.6, settled_at = now() - interval '5 hours' where wizard_id = $1`, [w.id]);
+  const other = await towerAt(request, 1240, 590);
+  t = await tower(request, other, w.id);   // someone else looks in
+  expect(t.tea).toBeCloseTo(0.4, 3);
+  expect(t.teacup.target).toBe(0.4);
+  await sql(`update wb.towers set tea = 0.1, settled_at = now() - interval '2 hours' where wizard_id = $1`, [w.id]);
+  t = await tower(request, other, w.id);
+  expect(t.tea).toBeCloseTo(0.3, 2);
+});
+
+test('four moods, and visitors can see them', async ({request}) => {
+  const w = await towerAt(request, 330, 330);
+  const v = await towerAt(request, 460, 330);
+  for (const [x, mood] of [[0.8, 'calm'], [0.5, 'fine'], [0.3, 'jittery'], [0.1, 'frazzled']]){
+    await sql(`update wb.towers set tea = $2, settled_at = now() where wizard_id = $1`, [w.id, x]);
+    expect((await tower(request, v, w.id)).teacup.mood).toBe(mood);
+  }
+});
+
+test('the wizard puts the kettle on: a little Tea now, then a wait while it boils', async ({request}) => {
+  const w = await towerAt(request, 330, 330);
+  await sql(`update wb.towers set tea = 0.5, settled_at = now() where wizard_id = $1`, [w.id]);
+  let r = await tea(request, w, {act: 'kettle'});
+  expect(r.ok).toBe(true);
+  expect(r.body.tea).toBeCloseTo(0.55, 2);
+  r = await tea(request, w, {act: 'kettle'});
+  expect(r.error).toContain('still boiling');
+  await sql(`update wb.towers set kettle_at = now() - interval '1 minute', tea = 1 where wizard_id = $1`, [w.id]);
+  r = await tea(request, w, {act: 'kettle'});
+  expect(r.error).toContain('full cup');
+  expect((await tea(request, w, {act: 'dance'})).error).toContain('do not understand');
+});
+
+test('kettle duty: whoever makes excellent tea brews more, and writes about it', async ({request}) => {
+  const w = await towerAt(request, 330, 330);
+  await sql(`update wb.apprentices set strength = 'makes excellent tea' where wizard_id = $1`, [w.id]);
+  await sql(`update wb.towers set minions = 10, duty_day = null where wizard_id = $1`, [w.id]);
+  const t = await tower(request, w);
+  expect((await sql(`select duty_mult from wb.towers where wizard_id = $1`, [w.id]))[0].duty_mult).toBeCloseTo(1.2, 5);
+  expect(t.teacup.duty).toBe(t.apprentices[0].name);
+  const page = await call(request, 'wb_apprentice', {spell: w.spell, id: t.apprentices[0].id});
+  expect(page.diary[0].text).toContain('My turn on the kettle');
+  // and the clumsy break a cup or two
+  await sql(`update wb.apprentices set strength = 'brave in small ways', weakness = 'clumsy with teacups' where wizard_id = $1`, [w.id]);
+  await sql(`update wb.towers set duty_day = null where wizard_id = $1`, [w.id]);
+  await tower(request, w);
+  expect((await sql(`select duty_mult from wb.towers where wizard_id = $1`, [w.id]))[0].duty_mult).toBeCloseTo(0.9, 5);
+});
+
+test('a Frazzled tower has small accidents: a mess, a line in the log and in a diary', async ({request}) => {
+  await setTea({chaos: 1});   // every hour, for the test
+  const w = await towerAt(request, 330, 330);
+  await addFloors(w.id, ['library', 'kitchen']);
+  await sql(`update wb.towers set minions = 300, tea = 0.1, settled_at = now() - interval '1 minute' where wizard_id = $1`, [w.id]);
+  const t = await tower(request, w);
+  expect(t.teacup.mood).toBe('frazzled');
+  expect((await log(w.id)).some(x => x.startsWith('In this year the Tea ran low in the tower of'))).toBe(true);
+  expect(t.floors.filter(f => f.mess).length).toBe(1);
+  expect(t.floors.find(f => f.mess).idx).toBeGreaterThan(0);
+  const notes = await sql(`select n.text from wb.tea_notes n join wb.apprentices a on a.id = n.apprentice_id where a.wizard_id = $1`, [w.id]);
+  expect(notes.some(n => n.text.startsWith('No Tea again.'))).toBe(true);
+  // once an hour at most
+  await sql(`update wb.towers set settled_at = now() - interval '1 minute' where wizard_id = $1`, [w.id]);
+  await tower(request, w);
+  expect((await log(w.id)).filter(x => x.includes('Tea ran low')).length).toBe(1);
+});
+
+test('gone for tea: Frazzled for 12 hours, one apprentice stays with a neighbour, then comes home', async ({request}) => {
+  const w = await towerAt(request, 330, 330);
+  const host = await towerAt(request, 460, 330);
+  await addApprentices(w.id, 3);   // four in all, so one may go
+  await addFloors(w.id, ['library']);
+  await sql(`update wb.towers set tea = 0.9 where wizard_id = $1`, [host.id]);
+  await sql(`update wb.towers set minions = 200, tea = 0.1, tea_low_since = now() - interval '13 hours', settled_at = now() - interval '1 minute' where wizard_id = $1`, [w.id]);
+  let t = await tower(request, w);
+  expect(t.teacup.away).toHaveLength(1);
+  expect(t.teacup.away[0].at).toBe(`${host.name}'s tower`);
+  expect(t.apprentices.filter(a => a.away)).toHaveLength(1);
+  const gone = t.teacup.away[0];
+  expect((await log(w.id)).some(x => x.includes('packed a small bag'))).toBe(true);
+  expect((await log(host.id)).some(x => x.includes('came from the tower of'))).toBe(true);
+  // they work at the host's tower meanwhile
+  const h = await tower(request, host);
+  expect(h.teacup.guests).toEqual([{name: gone.name, from: w.name}]);
+  const page = await call(request, 'wb_apprentice', {spell: w.spell, id: gone.id});
+  expect(page.away.at).toBe(`${host.name}'s tower`);
+  expect(page.diary[0].text).toContain('Packed a small bag');
+  // never more than a quarter away at once
+  await sql(`update wb.towers set tea_low_since = now() - interval '13 hours', settled_at = now() - interval '1 minute' where wizard_id = $1`, [w.id]);
+  t = await tower(request, w);
+  expect(t.teacup.away).toHaveLength(1);
+  // they are not at work at home
+  expect((await sql(`select count(*)::int as n from wb.crew($1, wb.pacific_day(now())) where aid = $2`, [w.id, gone.id]))[0].n).toBe(0);
+  // the kettle is on again for six hours: home with a souvenir
+  await sql(`update wb.towers set tea = 0.9, tea_ok_since = now() - interval '7 hours', settled_at = now() - interval '1 minute' where wizard_id = $1`, [w.id]);
+  const before = (await sql(`select odd, lore from wb.towers where wizard_id = $1`, [w.id]))[0];
+  t = await tower(request, w);
+  expect(t.teacup.away).toHaveLength(0);
+  expect(t.odd > before.odd + 1 || t.lore > before.lore + 20).toBe(true);
+  expect((await log(w.id)).some(x => x.includes('came home to the tower of'))).toBe(true);
+});
+
+test('with no good Tea nearby they go to the Crossroads Teahouse, and nobody leaves while the wizard is away', async ({request}) => {
+  const w = await towerAt(request, 330, 330);
+  await addApprentices(w.id, 3);
+  await sql(`update wb.towers set minions = 200, tea = 0.1, tea_low_since = now() - interval '13 hours', settled_at = now() - interval '1 minute' where wizard_id = $1`, [w.id]);
+  // away for days: the bar heads for 40% and nobody packs
+  await sql(`delete from wb.visits where wizard_id = $1`, [w.id]);
+  const other = await towerAt(request, 1240, 590);
+  await sql(`update wb.towers set tea = 0.3 where wizard_id = $1`, [other.id]);
+  let t = await tower(request, other, w.id);
+  expect(t.teacup.away).toHaveLength(0);
+  // back again (looking at your own tower counts as a visit)
+  await sql(`update wb.towers set tea = 0.1, tea_low_since = now() - interval '13 hours', settled_at = now() - interval '1 minute' where wizard_id = $1`, [w.id]);
+  t = await tower(request, w);
+  expect(t.teacup.away).toHaveLength(1);
+  expect(t.teacup.away[0].at).toBe('the Crossroads Teahouse');
+});
+
+test('send a neighbour a pot of Tea: in reach, for a little Mana, once an hour', async ({request}) => {
+  const a = await towerAt(request, 330, 330);
+  const b = await towerAt(request, 460, 330);
+  const far = await towerAt(request, 1240, 590);
+  await sql(`update wb.towers set tea = 0.3, settled_at = now() where wizard_id in ($1, $2)`, [b.id, far.id]);
+  await sql(`update wb.towers set mana = 100 where wizard_id = $1`, [a.id]);
+  const r = await tea(request, a, {act: 'pot', tower: b.id});
+  expect(r.ok).toBe(true);
+  expect(r.body.id).toBe(b.id);
+  expect(r.body.tea).toBeCloseTo(0.45, 2);
+  expect((await sql(`select mana from wb.towers where wizard_id = $1`, [a.id]))[0].mana).toBeLessThan(91);
+  expect((await log(b.id)).some(x => x.includes('sent a pot of Tea over'))).toBe(true);
+  expect((await tea(request, a, {act: 'pot', tower: b.id})).error).toContain('within the hour');
+  expect((await tea(request, a, {act: 'pot', tower: far.id})).error).toContain('out of your reach');
+  expect((await tea(request, a, {act: 'pot', tower: a.id})).error).toContain('neighbour');
+  await sql(`update wb.towers set mana = 2 where wizard_id = $1`, [a.id]);
+  await sql(`delete from wb.tea_pots`);
+  expect((await tea(request, a, {act: 'pot', tower: b.id})).error).toContain('takes 10 Mana');
+});
+
+test('a Tea Room throws a party once a day for every tower in reach', async ({request}) => {
+  const a = await towerAt(request, 330, 330);
+  const b = await towerAt(request, 460, 330);
+  const far = await towerAt(request, 1240, 590);
+  expect((await tea(request, a, {act: 'party'})).error).toContain('needs a Tea Room');
+  await addFloors(a.id, ['tearoom']);
+  await sql(`update wb.towers set tea = 0.3, settled_at = now() where wizard_id in ($1, $2, $3)`, [a.id, b.id, far.id]);
+  const r = await tea(request, a, {act: 'party'});
+  expect(r.ok).toBe(true);
+  expect(r.body.teacup.tearoom).toBe(true);
+  expect(r.body.teacup.party_ready).toBe(false);
+  const lvl = async id => (await sql(`select tea from wb.towers where wizard_id = $1`, [id]))[0].tea;
+  expect(await lvl(b.id)).toBeCloseTo(0.4, 3);
+  expect(await lvl(far.id)).toBeCloseTo(0.3, 3);
+  expect((await log(b.id)).some(x => x.includes('threw a tea party'))).toBe(true);
+  expect((await log(a.id)).some(x => x.includes('a neighbouring tower came along'))).toBe(true);
+  expect((await tea(request, a, {act: 'party'})).error).toContain('One tea party a day');
+});
+
+test('the Tea Room unlocks at six floors and brews the most', async ({request}) => {
+  const w = await towerAt(request, 330, 330);
+  await sql(`update wb.towers set mana = 100000 where wizard_id = $1`, [w.id]);
+  expect((await rpc(request, 'wb_act', {spell: w.spell, act: 'build', kind: 'tearoom'})).error).toContain('need 6 floors');
+  await addFloors(w.id, ['tearoom']);
+  await sql(`update wb.towers set minions = 40 where wizard_id = $1`, [w.id]);
+  const t = await tower(request, w);
+  const staff = t.floors[1].staff;
+  expect(t.rates.brew).toBeCloseTo((20 * 0.5 + staff * 8) * (1 + 0.08 * t.stats.mending), 2);
+});
+
+test('moods change apprentice lives: Jittery towers squabble more, Calm ones make friends', async ({request}) => {
+  const w = await towerAt(request, 330, 330);
+  const life = (await sql(`select value from wb.config where key = 'life'`))[0].value;
+  const odds = async x => { await sql(`update wb.towers set tea = $2 where wizard_id = $1`, [w.id, x]); return (await sql(`select wb.life_odds($1) as o`, [w.id]))[0].o; };
+  expect((await odds(0.3)).feud).toBe(life.feud * 2);
+  expect((await odds(0.9)).friend).toBe(Math.floor(life.friend * 3 / 2));
+  expect((await odds(0.5)).feud).toBe(life.feud);
+  expect((await odds(0.05)).friend).toBe(Math.floor(life.friend / 2));
+});

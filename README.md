@@ -50,6 +50,8 @@ The tests use their own made-up card (`tests/stack/testcard.mjs`), never the rea
 select wb.block_word('someword');
 -- un-hide a flagged post
 update wb.posts set hidden = false, flags = 0 where id = 123;
+-- tune Tea: cups per worker and per floor, the mood edges, accidents, apprentices going off for tea
+update wb.config set value = jsonb_set(value, '{teacups,chaos}', '8') where key = 'econ';
 -- change the launch time
 update wb.config set value = '"2027-01-01T08:00:00Z"' where key = 'launch_at';
 ```
