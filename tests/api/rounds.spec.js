@@ -83,7 +83,7 @@ test('an attack keeps each round for the replay: Wisdom, Mischief, Might, then M
   expect(r.rounds.might.odds).toBeLessThan(0.8);
   // Mending: how long the mess lasts, never whether it happens
   expect(r.mess_hours).toBeGreaterThan(0); expect(r.mess_hours).toBeLessThan(24);
-  expect(r.mess_floors).toHaveLength(1);
+  expect(r.mess_floors).toHaveLength(2);
   expect(r.mess_floor).toBe(r.mess_floors[0]);
   expect(Number(r.id)).toBe(Number(v.id));
 });
@@ -107,13 +107,13 @@ test('everyone shares the outcome, but a big tower wins more and loses more', as
   await addFloors(small.id, ['kitchen', 'library']);
   await addFloors(big.id, Array.from({length: 21}, (_, i) => ['kitchen', 'library', 'garden'][i % 3]));
   await tower(request, small); await tower(request, big);
-  // Shenanigans for both: one mess for the small tower, three for the big one
+  // Shenanigans for both: two messy floors for the small tower, three for the big one
   await sql(`update wb.config set value = '10' where key = 'threat'`);
   const v = await band([small.id, big.id], 1);
   await tower(request, small);
   expect(await outcome(v.id)).toBe('shenanigans');
   const rs = Object.fromEntries((await sql('select wizard_id, mess_floors from wb.raids where invasion_id = $1', [v.id])).map(r => [r.wizard_id, r.mess_floors]));
-  expect(rs[small.id]).toHaveLength(1);
+  expect(rs[small.id]).toHaveLength(2);
   expect(rs[big.id]).toHaveLength(3);
   // a Rout: an extra Odd Thing for every 10 floors
   await sql(`update wb.floors set mess = null, mess_until = null`);
@@ -162,7 +162,7 @@ test('the wise read more of the forecast: 5 Wisdom knows what it fears, 10 how b
   expect((await tower(request, wise)).bigbad.omen).toBe('as foretold');
 });
 
-test('the Big Bad: luck counts when it lands, and big towers get more messes and more Odd Things', async ({request}) => {
+test('the Big Bad: luck counts when it lands, and big towers get more messes, and nobody gets Odd Things for losing', async ({request}) => {
   const small = await towerFor(request);
   const big = await towerFor(request);
   await addFloors(small.id, ['kitchen', 'library', 'forge']);
@@ -181,7 +181,8 @@ test('the Big Bad: luck counts when it lands, and big towers get more messes and
   const ts = await tower(request, small), tb = await tower(request, big);
   expect(ts.last_bigbad.mess_floors).toHaveLength(2);
   expect(tb.last_bigbad.mess_floors).toHaveLength(4);
-  expect(tb.last_bigbad.odd).toBe(ts.last_bigbad.odd + 2);
+  expect(tb.last_bigbad.odd).toBe(0); expect(ts.last_bigbad.odd).toBe(0);
+  expect(tb.last_bigbad.mana).toBeGreaterThan(ts.last_bigbad.mana);
   expect(ts.last_bigbad.mess_hours).toBeGreaterThan(0);
   expect(ts.last_bigbad.rounds.luck).toBeCloseTo(1.1, 3);
 });

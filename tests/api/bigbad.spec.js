@@ -89,7 +89,7 @@ test('pledging Mana strengthens the Ward, more so with Wisdom', async ({request}
   expect(r.error).toContain('Not enough Mana');
 });
 
-test('a Rout: everyone around gets Mana and Odd Things, the hero is named, and the next one is set', async ({request}) => {
+test('a Rout: everyone around gets triple Mana, Lore, Odd Things and a feast, the hero is named, and the next one is set', async ({request}) => {
   const a = await towerFor(request);
   const b = await towerFor(request);
   const gone = await towerFor(request);
@@ -105,7 +105,11 @@ test('a Rout: everyone around gets Mana and Odd Things, the hero is named, and t
   const [done] = await sql('select * from wb.bigbads where id = $1', [first.id]);
   expect(done.outcome).toBe('rout');
   expect(done.hero).toBe(a.id);
-  expect(tb.odd).toBeCloseTo(odd0 + 3, 3);
+  expect(tb.odd).toBeCloseTo(odd0 + 5, 3);
+  expect(tb.last_bigbad.mana).toBeGreaterThanOrEqual(3 * 40);
+  expect(tb.last_bigbad.feast).toBe(true);
+  expect(new Date(tb.feast_until) - Date.now()).toBeGreaterThan(23 * 36e5);
+  expect(tb.rates.feast).toBe(true);
   expect(tb.last_bigbad.outcome).toBe('rout');
   expect(tb.last_bigbad.mana).toBeGreaterThanOrEqual(40);
   const [r] = await sql('select * from wb.bigbad_raids where bigbad_id = $1 and wizard_id = $2', [first.id, gone.id]);
@@ -121,7 +125,7 @@ test('a Rout: everyone around gets Mana and Odd Things, the hero is named, and t
   expect(new Date(next.arrives_at) - Date.now()).toBeGreaterThan(12 * 36e5);
 });
 
-test('Shenanigans: two funny messes upstairs, Tea spilled, but Mana and Odd Things anyway', async ({request}) => {
+test('Shenanigans: two levels of mess upstairs, Tea spilled, a quarter of the Mana and no Odd Things', async ({request}) => {
   const w = await towerFor(request);
   await addFloors(w.id, ['kitchen', 'library', 'forge']);
   await tower(request, w);
@@ -133,9 +137,11 @@ test('Shenanigans: two funny messes upstairs, Tea spilled, but Mana and Odd Thin
   expect(t.last_bigbad.outcome).toBe('shenanigans');
   const messy = t.floors.filter(f => f.mess);
   expect(messy).toHaveLength(2);
-  expect(messy.every(f => f.idx > 0 && f.mess === 'scrolls')).toBe(true);
-  expect(t.odd).toBeCloseTo(t0.odd + 1, 3);
-  expect(t.mana).toBeGreaterThan(t0.mana + 39);
+  expect(messy.every(f => f.idx > 0 && f.mess === 'scrolls' && f.mess_level === 1)).toBe(true);
+  expect(t.odd).toBeCloseTo(t0.odd, 3);
+  expect(t.last_bigbad.mana).toBeCloseTo((40 + 10 * 4) * 0.25, 3);
+  expect(t.last_bigbad.mess_levels).toBe(2);
+  expect(t.feast_until).toBeFalsy();
   expect(t.tea).toBeLessThan(t0.tea);
   // Mending tidies up: messes do not last a whole day for a mender
   const until = Math.max(...messy.map(f => new Date(f.mess_until)));

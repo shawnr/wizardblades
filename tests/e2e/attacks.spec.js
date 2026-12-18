@@ -77,7 +77,7 @@ test('the map shows bands on the move and the Big Bad', async ({page, request}) 
 test('tidying a neighbour\'s mess, and the reach of Mending', async ({page, request}) => {
   const next = await placed(request, 'Messy Mags', 930, 470);
   await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, 1, 'kitchen')`, [next.id]);
-  await sql(`update wb.floors set mess = 'goose', mess_until = now() + interval '1 day' where wizard_id = $1 and idx = 1`, [next.id]);
+  await sql(`update wb.floors set mess = 'goose', mess_until = now() + interval '1 hour' where wizard_id = $1 and idx = 1`, [next.id]);
   const w = await enter(page, request, 'Mopping Mel', 800, 470);
   await sql(`update wb.towers set mana = 100 where wizard_id = $1`, [w.id]);
   await page.goto(`/play/?db=local`);
@@ -88,6 +88,20 @@ test('tidying a neighbour\'s mess, and the reach of Mending', async ({page, requ
   await btn.click();
   await expect(page.locator('#tidy')).toBeHidden();
   expect((await sql(`select mess from wb.floors where wizard_id = $1 and idx = 1`, [next.id]))[0].mess).toBeNull();
+});
+
+test('a Disaster says so, and each mop takes it down one level', async ({page, request}) => {
+  const w = await enter(page, request, 'Sloppy Sal');
+  await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, 1, 'library')`, [w.id]);
+  await sql(`update wb.floors set mess = 'scrolls', mess_until = now() + make_interval(secs => 2.5 * wb.mess_fade(wb.tower_stats($1))) where wizard_id = $1 and idx = 1`, [w.id]);
+  await sql(`update wb.towers set mana = 100 where wizard_id = $1`, [w.id]);
+  await page.goto('/play/?db=local');
+  await visible(page, 'tower');
+  await page.evaluate(() => window.wbDebugFloor(1));
+  await expect(page.locator('#tw-hint')).toContainText('Disaster: stopped until somebody tidies.');
+  await page.locator('#tidy button', {hasText: 'Tidy Library: Disaster'}).click();
+  await expect(page.locator('#tidy button', {hasText: 'Tidy Library: Messy'})).toBeVisible();
+  await expect(page.locator('#tw-hint')).toContainText('Messy: working at 40%.');
 });
 
 test('pledging to the Big Bad\'s Ward', async ({page, request}) => {

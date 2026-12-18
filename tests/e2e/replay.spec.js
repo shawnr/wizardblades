@@ -82,7 +82,7 @@ test('the results card tells the fight round by round, with luck and Mending', a
   expect(beats[1]).toMatch(/^Mischief/);
   expect(beats[2]).toBe('Luck · they brought cousins');
   expect(beats[3]).toMatch(/^Might · odds 0\.\d+ to 1/);
-  expect(beats.at(-1)).toMatch(/^Mending · tidy again in \d+ h/);
+  expect(beats.at(-1)).toMatch(/^Mending · a level of mess fades every \d+ h/);
   await page.evaluate(() => window.wbReplayEnd());
   const rounds = page.locator('#rc-rounds li');
   await expect(rounds).toHaveCount(5);
@@ -90,7 +90,7 @@ test('the results card tells the fight round by round, with luck and Mending', a
   await expect(rounds.nth(1)).toContainText('Mischief:');
   await expect(rounds.nth(2)).toContainText('They brought their cousins');
   await expect(rounds.nth(3)).toContainText('Might: your side stood');
-  await expect(rounds.nth(4)).toContainText('Mending: the mess tidies itself');
+  await expect(rounds.nth(4)).toContainText('Mending: each level of mess fades in');
   await expect(page.locator('#rc-tower')).toContainText('left in a mess');
 });
 

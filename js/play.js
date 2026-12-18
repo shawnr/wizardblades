@@ -507,8 +507,9 @@ function renderTower(){
   $('tw-up').classList.toggle('hidden', !f); $('tw-prev').classList.toggle('hidden', !f); $('tw-next').classList.toggle('hidden', !f);
   if (f){ const ids = tw.floors.map(q => q.idx), i = ids.indexOf(f.idx); $('tw-prev').disabled = i <= 0; $('tw-next').disabled = i >= ids.length - 1; }
   $('tw-mine').classList.toggle('hidden', mine);
-  $('tw-hint').textContent = f ? `${(KINDS[f.kind] || KINDS.hearth).does}${f.kind === tw.affinity ? ' Your school runs this floor half again as well.' : ''} Swipe sideways for the next floor, or tap “Whole tower” to zoom out.`
-    : 'Tap a floor to look inside. Drag to scroll up and down the tower.' + (mine ? '' : ' You are visiting.');
+  const feast = tw.feast_until ? ` Victory feast: every floor works 15% better until ${new Date(tw.feast_until).toLocaleTimeString(undefined, {weekday: 'short', hour: 'numeric', minute: '2-digit'})}.` : '';
+  $('tw-hint').textContent = f ? `${messLine(f)}${(KINDS[f.kind] || KINDS.hearth).does}${f.kind === tw.affinity ? ' Your school runs this floor half again as well.' : ''} Swipe sideways for the next floor, or tap “Whole tower” to zoom out.`
+    : 'Tap a floor to look inside. Drag to scroll up and down the tower.' + (mine ? '' : ' You are visiting.') + feast;
   $('lanes').classList.toggle('hidden', !mine && !(me && me.tower));
   $('lanes').classList.toggle('visiting', !mine);   // visitors only see the Defenses lane, to help or tidy
   // minions lane
@@ -661,17 +662,17 @@ function defenses(L){
     }
   }
   // messes here that you can reach to tidy
-  const messy = tw.floors.filter(f => f.mess);
+  const messy = tw.floors.filter(f => f.mess_level > 0);
   const tidy = $('tidy'); tidy.classList.toggle('hidden', !messy.length || !me || !me.tower);
   if (messy.length && me && me.tower){
     const far = Math.hypot((tw.x ?? me.tower.x) - me.tower.x, (tw.y ?? me.tower.y) - me.tower.y) > (tw.reach || 200);
-    const sig2 = messy.map(f => f.idx).join() + far + (purse.mana >= 20);
+    const sig2 = messy.map(f => f.idx + ':' + f.mess_level).join() + far + (purse.mana >= 20);
     if (tidy.dataset.sig !== sig2){
-      tidy.dataset.sig = sig2; tidy.innerHTML = `<p class="small">${far ? 'This tower is out of your reach. Mending reaches farther.' : 'A mop and a little Mana sets a floor right.'}</p>`;
+      tidy.dataset.sig = sig2; tidy.innerHTML = `<p class="small">${far ? 'This tower is out of your reach. Mending reaches farther.' : 'Each mop takes a mess down one level: Disaster, Messy, Untidy, tidy.'}</p>`;
       const row = document.createElement('div'); row.className = 'pledges';
       for (const f of messy){
         const b = document.createElement('button'); b.type = 'button'; b.dataset.tidy = f.idx;
-        b.textContent = `Tidy ${(KINDS[f.kind] || KINDS.hearth).name} (20 Mana)`; b.disabled = far || purse.mana < 20;
+        b.textContent = `Tidy ${(KINDS[f.kind] || KINDS.hearth).name}: ${MESS[f.mess_level]} (20 Mana)`; b.disabled = far || purse.mana < 20;
         b.onclick = () => tidyUp(f.idx); row.appendChild(b);
       }
       tidy.appendChild(row);
@@ -869,6 +870,13 @@ function maybeReplay(){
   if (fresh(tw.last_raid) && s.attack !== tw.last_raid.id) playReplay('attack', tw.last_raid);
   else if (fresh(tw.last_bigbad) && s.bigbad !== tw.last_bigbad.id) playReplay('bigbad', tw.last_bigbad);
 }
+// a floor's mess, in words: "Messy: working at 40%. The cauldron is full of goose feathers."
+const MESS = ['', 'Untidy', 'Messy', 'Disaster'];
+function messLine(f){
+  if (!f || !f.mess_level) return '';
+  const work = f.mess_level >= 3 ? 'stopped until somebody tidies' : `working at ${Math.round((f.works ?? 1) * 100)}%`;
+  return `${MESS[f.mess_level]}: ${work}. ${f.mess_text || ''} `;
+}
 function endReplay(){
   const r = replay.r, kind = replay.kind; if (!r) return;
   replay.r = null; $('tw-skip').classList.add('hidden');
@@ -877,7 +885,9 @@ function endReplay(){
   const messes = r.mess_floors || (r.mess_floor != null ? [r.mess_floor] : []);
   const roomName = i => (KINDS[(tw.floors[i] || {}).kind] || {name:'floor'}).name;
   const lines = kind === 'bigbad'
-    ? [`+${Math.round(r.mana)} Mana`, r.odd > 0 && `+${Math.round(r.odd)} Odd Things`, messes.length && `${messes.length} floor${messes.length > 1 ? 's' : ''} left in a funny mess`]
+    ? [`+${Math.round(r.mana)} Mana`, r.lore > 0 && `+${Math.round(r.lore)} Lore`, r.odd > 0 && `+${Math.round(r.odd)} Odd Things`,
+       r.feast && `A victory feast: every floor works ${r.feast_pct || 15}% better for a day`,
+       messes.length && `${r.mess_levels || messes.length} level${(r.mess_levels || messes.length) > 1 ? 's' : ''} of mess on ${names(messes.map(roomName))}`]
     : [r.odd > 0 && `+${Math.round(r.odd)} Odd Things`, r.lore > 0 && `+${Math.round(r.lore)} Lore`,
        r.mana < 0 && `${Math.round(-r.mana)} Mana went missing`, r.blades < 0 && `${Math.round(-r.blades)} Blades blunted`,
        messes.length && `${names(messes.map(roomName))} left in a mess`];
@@ -900,7 +910,7 @@ function endReplay(){
   }
   const stood = (R.defenses || []).map(d => d.name);
   if (stood.length) rounds.push(`Defenses: ${names([...new Set(stood)])} did their bit.`);
-  if (r.mess_hours) rounds.push(`Mending: the mess tidies itself in ${Math.round(r.mess_hours)} hours, or sooner with a mop.`);
+  if (r.mess_hours) rounds.push(`Mending: each level of mess fades in ${Math.round(r.mess_hours)} hours, or sooner with a mop.`);
   $('rc-rounds').innerHTML = ''; for (const l of rounds.filter(Boolean)){ const li = document.createElement('li'); li.textContent = l; $('rc-rounds').appendChild(li); }
   $('rc-rounds').classList.toggle('hidden', !rounds.some(Boolean));
   $('rc-tower').innerHTML = ''; for (const l of lines.filter(Boolean)){ const li = document.createElement('li'); li.textContent = l; $('rc-tower').appendChild(li); }

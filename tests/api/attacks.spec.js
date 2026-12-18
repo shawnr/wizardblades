@@ -132,7 +132,7 @@ test('a Rout: helpers get half their Mana back and a thank-you, and the chronicl
   expect(mine.last_raid.outcome).toBe('rout');
 });
 
-test('Shenanigans leave a mess on an upper floor; nobody writes it in the chronicle', async ({request}) => {
+test('Shenanigans leave two upper floors Untidy; nobody writes it in the chronicle', async ({request}) => {
   const w = await towerFor(request);
   await addFloors(w.id, ['kitchen', 'library']);
   await sql(`update wb.config set value = '5' where key = 'threat'`);
@@ -144,8 +144,8 @@ test('Shenanigans leave a mess on an upper floor; nobody writes it in the chroni
   const [done] = await sql('select * from wb.invasions where id = $1', [v.id]);
   expect(done.outcome).toBe('shenanigans');
   const messy = t.floors.filter(f => f.mess);
-  expect(messy).toHaveLength(1);
-  expect(messy[0].idx).toBeGreaterThan(0);
+  expect(messy).toHaveLength(2);
+  expect(messy.every(f => f.idx > 0 && f.mess_level === 1 && f.works === 0.8 && f.mess_text)).toBe(true);
   expect(await helpLines()).toBe(before);
 });
 
@@ -180,7 +180,7 @@ test('tidying a mess: your own or a neighbour within reach, for a little Mana', 
   const next = await towerFor(request, {x: 530, y: 400});
   const far = await towerFor(request, {x: 1240, y: 590});
   await addFloors(next.id, ['kitchen']);
-  await sql(`update wb.floors set mess = 'feathers', mess_until = now() + interval '1 day' where wizard_id = $1 and idx = 1`, [next.id]);
+  await sql(`update wb.floors set mess = 'feathers', mess_until = now() + interval '1 hour' where wizard_id = $1 and idx = 1`, [next.id]);
   await sql(`update wb.towers set mana = 100 where wizard_id in ($1, $2)`, [me.id, far.id]);
   let r = await rpc(request, 'wb_tidy', {spell: far.spell, tower: next.id, idx: 1});
   expect(r.error).toContain('out of your reach');
@@ -193,7 +193,7 @@ test('tidying a mess: your own or a neighbour within reach, for a little Mana', 
   r = await rpc(request, 'wb_tidy', {spell: me.spell, tower: next.id, idx: 1});
   expect(r.error).toContain('tidy');
   // broke wizards cannot tidy
-  await sql(`update wb.floors set mess = 'feathers', mess_until = now() + interval '1 day' where wizard_id = $1 and idx = 1`, [next.id]);
+  await sql(`update wb.floors set mess = 'feathers', mess_until = now() + interval '1 hour' where wizard_id = $1 and idx = 1`, [next.id]);
   await sql(`update wb.towers set mana = 5 where wizard_id = $1`, [me.id]);
   r = await rpc(request, 'wb_tidy', {spell: me.spell, tower: next.id, idx: 1});
   expect(r.error).toContain('20 Mana');
