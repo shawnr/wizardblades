@@ -2,7 +2,7 @@
 
 Generated from `tools/life/content.mjs` by `tools/life/build.mjs`. Edit the content file, then rebuild.
 
-176 personal events, 36 tower-wide happenings, 19 crazes, 14 things to catch, 20 things to squabble about.
+320 personal events, 60 tower-wide happenings, 30 crazes, 22 things to catch, 34 things to squabble about.
 
 Words in {braces} are filled in for each apprentice: {other} is another apprentice, {friend} and {sweetheart} are theirs, {like} {fear} {goal} are their own, {wizard} is the tower's wizard.
 
@@ -176,6 +176,143 @@ One a day at most (on about 60% of days), never the same one twice in 60 days fo
   - Woke up happy for no reason at all. Skipped down the stairs.
 - **proud_moment**
   - Did something brave today: spoke up at the meeting. My voice wobbled, but I said it.
+- **duckling_parade**
+  - Seven ducklings followed me across the courtyard. I have never felt so important.
+- **worm_rescue**
+  - Moved eleven worms off the path after the rain. They did not say thank you, but I could tell.
+- **dog_visitor**
+  - A big shaggy dog wandered up the stairs, sat on my feet and left. Best visit ever.
+- **firefly_jar**
+  - Caught a firefly in a jar, looked at it for an hour, then let it go. Felt wise and slightly sad.
+- **wand_polish**
+  - Polished my wand until it gleamed. It sparked twice out of gratitude.
+- **new_quill**
+  - Got a new quill. A real heron feather. My handwriting has improved out of respect.
+- **lucky_pebble**
+  - Found a pebble with a perfect stripe round it. That is a lucky pebble. Everyone knows that.
+  - _then, 2-4 days later (lucky_pebble_works):_ The lucky pebble is working. I found a biscuit, a button and a nice view, all before lunch.
+- **spectacles_new**
+  - New spectacles! Everything has edges now. Walls have texture. Who knew.
+- **satchel_gift** _(adds "Got a proper satchel" to their life story)_
+  - Got a proper satchel with lots of pockets. I have put one thing in each pocket and forgotten which.
+- **help_hiccup**
+  - Cured {other}'s hiccups by jumping out of a cupboard. They screamed. Then they thanked me. Then they screamed again.
+- **help_lost**
+  - {other} got lost looking for the Bathhouse. I drew them a map. They got lost with the map. We went together.
+- **help_fear**
+  - Walked {other} past the thing they are scared of. Held their hand. Nobody needs to know.
+- **help_spell**
+  - Helped {other} get a spell right. Took eleven tries. On the twelfth the candle lit and we both cheered.
+- **borrowed_back**
+  - {other} gave back the book they borrowed in the summer. It smells of jam now. I like it better.
+- **cheered_up**
+  - Felt low this morning. {other} did a silly dance in the corridor until I laughed. It worked.
+- **inside_joke**
+  - {other} and I have an inside joke now. It is about a spoon. You had to be there.
+- **story_night**
+  - Story night by the fire. {other} told one about a haunted sock. Everyone checked their socks after.
+- **swap_chores**
+  - Swapped chores with {other} for a day. Their job is worse. I will not be swapping again.
+- **surprise_party_other**
+  - Helped throw a surprise party for {other}. They were very surprised. They were also in the bath.
+- **sweetheart_song** _(needs a sweetheart)_
+  - {sweetheart} sang me a song they wrote. It rhymed "heart" with "tart". I have never been happier.
+- **sweetheart_walk_rain** _(needs a sweetheart)_
+  - Got caught in the rain with {sweetheart}. We did not run. We are both very wet and very pleased.
+- **friend_secret** _(needs a friend)_
+  - {friend} told me their biggest secret. I promised to take it to my grave. (Wizards live a long time, so that is fine.)
+- **friend_gift** _(needs a friend)_
+  - {friend} gave me a tiny painted stone for no reason. It is on my windowsill, looking at me fondly.
+- **pancake_flip**
+  - Flipped a pancake and caught it! The second one is still on the ceiling.
+- **cheese_tasting**
+  - Cheese tasting in the Kitchen. Tried nine cheeses. Have opinions about all of them.
+- **bread_shape**
+  - My bread came out of the oven shaped like a duck. Nobody would eat it. It is too charming.
+- **spell_light**
+  - Made a little light float over my bed. It hums. I have named it Bertram.
+- **spell_bird**
+  - Turned a paper bird real for a whole minute. It flew to the window and back. I will never forget it.
+- **charm_success** _(adds "Learned their first charm" to their life story)_
+  - Learned my first real charm: it makes a teacup stay warm. I have never been more useful.
+- **folded_well**
+  - Folded every towel perfectly. Stacked them into a tower. Nobody noticed. I noticed.
+- **window_clean**
+  - Cleaned the big window. You can see the whole island now. Spotted a tower I had never seen before.
+- **record_chores**
+  - Finished all my chores before lunch. A record. Spent the afternoon being smug.
+- **stairs_race**
+  - Ran up all the stairs without stopping. Lay down at the top for a while. Still counts.
+- **perfect_nap**
+  - Had the perfect nap. Sunbeam, blanket, no dreams. Woke up a new apprentice.
+- **good_hair**
+  - Good hair day. Everyone noticed. Well, one person. Well, I noticed.
+- **sunbeam**
+  - Found a warm sunbeam on the landing and sat in it like a cat. Highly recommend.
+- **new_word**
+  - Learned the word "susurrus". It means whispery rustling. Whispered it all day.
+- **rainbow_seen**
+  - Saw a double rainbow from the window. Made two wishes. Greedy, but worth it.
+- **won_bet**
+  - Bet {other} a biscuit that it would rain. It rained. Delicious, delicious victory.
+- **fair_day**
+  - Went to the fair in the village. Won a fish in a bag. The fish is called Doubt.
+- **picnic**
+  - Picnic on the hill with {other}. Ants came. We shared. Everyone had a nice time.
+- **berry_picking**
+  - Went berry picking. Came back with half a basket and a very purple face.
+- **hill_roll**
+  - Rolled down the big hill. Did not mean to. Loved it. Rolled down again on purpose.
+- **forge_praise** _(needs a Forge)_
+  - The Forge master said my blade had "a nice ring to it". I have been ringing it ever since.
+- **kitchen_taste** _(needs a Kitchen)_
+  - Got to be official taster in the Kitchen. A demanding job. I took it very seriously. Four helpings.
+- **library_find** _(needs a Library)_
+  - Found a book in the Library about my home town. It got everything wrong. I loved it.
+- **garden_bloom** _(needs a Garden)_
+  - The flower I planted in the Garden bloomed! It is orange and very proud of itself.
+- **obs_planet** _(needs a Observatory)_
+  - Saw the rings of a planet through the big telescope in the Observatory. Said "oh" out loud for a full minute.
+- **mirror_compliment** _(needs a Hall of Mirrors)_
+  - A mirror in the Hall of Mirrors told me I looked nice today. Mirrors do not lie. (Do they?)
+- **roof_view** _(needs a Rooftop)_
+  - Watched the sunrise from the Rooftop. The whole island turned gold. Forgot to do my job for a bit.
+- **hall_big** _(needs a Conjuring Hall)_
+  - Helped conjure a minion the size of a dog in the Conjuring Hall! It is very fluffy and very confused.
+- **bath_song** _(needs a Bathhouse)_
+  - Sang in the Bathhouse. The echo made me sound amazing. I may have a gift. (I have a Bathhouse.)
+- **armory_shield** _(needs a Armory)_
+  - Polished a shield in the Armory until I could see myself in it. Waved at myself. I waved back.
+- **scriptorium_finish** _(needs a Scriptorium; adds "Finished copying a whole book" to their life story)_
+  - Finished copying a whole book in the Scriptorium! My hand is a claw. A proud claw.
+- **belfry_view** _(needs a Bell Tower)_
+  - Sat up in the Bell Tower between rings and watched the world go by. Saw a cart full of geese.
+- **alchemy_colour** _(needs a Alchemy Lab)_
+  - Made a potion in the Alchemy Lab that changes colour when you sing to it. Sang to it all afternoon.
+- **dorm_whisper** _(needs a Dormitory)_
+  - Whispered stories after lights out in the Dormitory. Somebody laughed so hard they fell out of bed.
+- **menagerie_name** _(needs a Menagerie)_
+  - Got to name the new creature in the Menagerie. Called it Duchess. It approves.
+- **music_duet** _(needs a Music Room)_
+  - Played a duet with {other} in the Music Room. We finished at the same time! Nearly.
+- **minion_hat**
+  - A minion made me a hat out of a leaf. It is too small and I am wearing it anyway.
+- **minion_dance**
+  - Taught three minions a dance. They do it every time someone says "turnip". Chaos at supper.
+- **wizard_story**
+  - {wizard} told us a story about their first spell. It involved a goose. There is always a goose.
+- **wizard_gift** _(adds "Got a present from the wizard" to their life story)_
+  - {wizard} gave me a little brass compass. It points to the nearest biscuit. Best gift ever.
+- **brave_dark**
+  - Went down to the cellar in the dark on my own. Came back up very fast, but I went.
+- **laughed_tea**
+  - Laughed so hard at supper that tea came out of my nose. Worth it.
+- **proud_of_other**
+  - {other} did something brave today and I clapped the loudest. They pretended not to notice. They noticed.
+- **first_snowman**
+  - Built a snowman that looks a bit like {wizard}. We are calling it a coincidence.
+- **birthday_mine** _(adds "Had a birthday in the tower" to their life story; can come back after 365 days)_
+  - My birthday! The Kitchen made me a cake with my name spelled almost right.
 
 ### In between
 
@@ -297,6 +434,100 @@ One a day at most (on about 60% of days), never the same one twice in 60 days fo
   - A bit homesick today. {other} made me tea and let me talk about home for an hour. Better now.
 - **bored** _(can come back after 20 days)_
   - Bored. Counted the cracks in the ceiling. There are 41. Possibly 42.
+- **toad_boot**
+  - A toad was living in my boot. I wore the other boot. We are both making do.
+- **magpie_spoon**
+  - A magpie stole my spoon at breakfast. I ate porridge with a fork. It was a long breakfast.
+- **fox_stare**
+  - A fox watched me hang the washing. It seemed to have notes.
+- **crow_council**
+  - The crows held some kind of meeting on the roof. I was not invited. I listened anyway.
+- **squirrel_war**
+  - The squirrel is back. It took a whole bread roll this time. We are no longer friends.
+- **wand_jealous**
+  - Saw {other}'s new wand. It has a crystal on the end. Mine has a knot. I love my knot. Mostly.
+- **hat_swap**
+  - Picked up {other}'s hat by mistake and wore it all morning. It suited me better, honestly.
+- **blanket_stolen**
+  - Woke up with no blanket. A minion had it. It looked so cosy I let it keep it.
+- **umbrella_inside**
+  - Opened my umbrella indoors to dry it. Everyone gasped. Nothing happened. Or did it?
+- **help_cooking**
+  - Helped {other} make soup. It is technically soup.
+- **study_group**
+  - Study group in the Library. We studied for ten minutes and talked about ghosts for two hours.
+- **nicknamed**
+  - Everyone calls me "Biscuits" now. I do not know how this started. I have to accept it.
+- **got_letter_other**
+  - {other} got a love letter. It was not meant for them. The whole tower is trying to find out who it was for.
+- **sweetheart_jealous** _(needs a sweetheart)_
+  - Saw {sweetheart} laughing with someone else. Felt silly for minding. Got a biscuit later, so it is fine.
+- **friend_fallout_small** _(needs a friend)_
+  - {friend} forgot to save me a seat at supper. Did not mind. Minded a bit. Fine now.
+- **honey_hands**
+  - Got honey on everything. Doors. Books. A minion. We are all sticky together now.
+- **pie_mystery**
+  - Someone left a pie on my bed with a note saying "sorry". I do not know who or why. I ate it.
+- **too_much_cake**
+  - Ate too much cake. Lay on the floor of the corridor for a while. People stepped over me kindly.
+- **porridge_lumps**
+  - Porridge had lumps. Named the lumps. Ate them in order.
+- **spell_bubbles**
+  - A washing spell went wrong and now everything I touch blows bubbles. Very festive.
+- **spell_shrink**
+  - Shrank my own shoes by mistake. Walked on tiptoe all day. Got a lot taller in spirit.
+- **spell_echo**
+  - Tried a quiet spell. Made the room louder. Everything echoes. Everything. Echoes.
+- **potion_float**
+  - Drank a potion that was meant to help me sleep. Floated six inches above my bed all night. Slept fine.
+- **conjured_wrong**
+  - Tried to conjure a minion. Got a very surprised hedgehog. Put it back where it came from.
+- **glow_freckles**
+  - A glow charm got on my face. My freckles are shining. People keep using me as a night-light.
+- **cupboard_stuck**
+  - Got stuck in a cupboard for an hour. Found three lost spoons in there. Net positive.
+- **ladder_wobble**
+  - Had to fix a lamp on a very wobbly ladder. Held my breath for twenty minutes.
+- **mopped_twice**
+  - Mopped the corridor. Someone walked through it. Mopped it again. Someone walked through it. Gave up.
+- **dust_sneeze**
+  - Dusted the attic. Sneezed forty times. Found a portrait of a very stern goose.
+- **chimney_bird**
+  - A bird was in the chimney. Coaxed it out with a crumb trail. It took the crumbs and went back in.
+- **found_note_old**
+  - Found a note in an old book: "If you are reading this, have a nice day." I did, thanks.
+- **tired**
+  - Very tired. Yawned through supper. Fell asleep in my boots.
+- **nostalgic**
+  - Smelled bread that reminded me of home. Stood in the corridor for a while just breathing.
+- **wrong_room**
+  - Walked into the wrong room and said "good morning" to a broom cupboard. The broom did not reply.
+- **well_wish**
+  - Dropped a coin in the wishing well. Heard a tiny voice say "thanks". Not sure what to make of that.
+- **forge_hot** _(needs a Forge)_
+  - So hot in the Forge my eyebrows felt toasted. Drank a whole jug of water standing up.
+- **library_whisper** _(needs a Library)_
+  - Heard whispering from the Library's back shelves. Nobody was there. The books like to chat, I think.
+- **garden_mole** _(needs a Garden)_
+  - A mole dug up the Garden path. Had a polite word with the hill it left.
+- **obs_cold** _(needs a Observatory)_
+  - Freezing up in the Observatory tonight. Stargazed in three blankets and a tea cosy.
+- **workshop_spring** _(needs a Workshop)_
+  - A spring shot out of a gadget in the Workshop and is still missing. We hear it sometimes. Boing.
+- **menagerie_bite** _(needs a Menagerie)_
+  - Something in the Menagerie nibbled my sleeve. Affectionately, I think. My sleeve is shorter now.
+- **music_lost_note** _(needs a Music Room)_
+  - Lost a note in the Music Room. Literally. It floated off the page. Still looking.
+- **minion_steal**
+  - A minion has been taking one sock a day from everyone. We found the nest. It is very cosy.
+- **minion_sulk**
+  - A minion is sulking in a corner. I do not know what I did. Left it a crumb, just in case.
+- **wizard_snore**
+  - Heard {wizard} snoring through two floors. Like a gentle bear. Comforting, actually.
+- **missed_home**
+  - Missed home today. Wrote a long letter. Felt better halfway through.
+- **worried**
+  - Worried about nothing in particular all day. Made a list of worries. They looked smaller on paper.
 
 ### Mildly bad
 
@@ -390,6 +621,61 @@ One a day at most (on about 60% of days), never the same one twice in 60 days fo
   - Grumpy all day for no reason. Apologised to the bricks.
 - **embarrassed**
   - Hiccupped during {wizard}'s supper speech. Very loudly. Twice.
+- **beetle_army**
+  - Beetles got into the flour. Spent the afternoon sieving beetles out, one by one, very politely.
+- **swan_hiss**
+  - A swan hissed at me on the river path. I apologised to it. I do not know what for.
+- **slug_slipper**
+  - Put my foot in my slipper. There was a slug in it. The rest of the day is a blur.
+- **cloak_shrunk**
+  - Washed my cloak too hot. It is a short cloak now. A cape, really. I am a caped apprentice.
+- **boot_hole**
+  - Hole in my boot. Found every puddle in the tower. There are more puddles indoors than you would think.
+- **lost_diary**
+  - Could not find my diary all day. Writing this on a napkin. If you are reading this, I found it.
+  - _then, 1-2 days later (found_diary):_ Found my diary under the Dormitory stairs. I hope nobody read it. Someone underlined a bit.
+- **teased**
+  - {other} teased me about my hat all through lunch. It is a good hat. I am keeping the hat.
+- **blamed**
+  - Got blamed for a broken teapot. It was not me. I know who it was. I am saying nothing. Yet.
+- **soup_hat**
+  - Dropped my hat in the soup. Wore it anyway. Smell like leeks now. Strong look.
+- **tea_ruined**
+  - Someone made my tea with salt instead of sugar. I drank half before I noticed. Long day.
+- **spell_sneeze**
+  - Sneezed mid-spell. Turned my eyebrows green. It is a strong look. It is not my look.
+- **wand_backfire**
+  - Wand went off in my pocket. Hole in my robe, smell of burnt toffee, no other harm done.
+- **spellbook_bite**
+  - My spellbook bit me. Only a little. I think I was holding it wrong.
+- **bucket_stairs**
+  - Dropped a bucket of water at the top of the stairs. Watched it go all the way down. Every step. Every floor.
+- **locked_out**
+  - Locked myself out of my nook. Slept in the linen cupboard. It was actually very nice.
+- **forgot_chore**
+  - Forgot my chores completely. Remembered at supper. Did them by candlelight, in disgrace.
+- **bad_sleep**
+  - Could not sleep. Counted sheep, then goats, then minions. Still awake at dawn.
+- **stubbed_toe**
+  - Stubbed my toe on the same stair three times. That stair has it in for me.
+- **stage_fright**
+  - Had to read aloud at supper. Voice went squeaky on the second line. Finished anyway. Brave, I think.
+- **lost_bet**
+  - Bet {other} a biscuit it would not rain. It rained. I am out a biscuit and very wet.
+- **mud_fall**
+  - Fell in the mud on the way back from the village. All of me. Even the hat.
+- **kitchen_burn** _(needs a Kitchen)_
+  - Burnt the pudding in the Kitchen. The smoke spelled out a rude word. Coincidence, probably.
+- **roof_wind** _(needs a Rooftop)_
+  - Wind on the Rooftop took my lunch. Watched my sandwich fly over three towers.
+- **armory_clatter** _(needs a Armory)_
+  - Knocked over a whole rack in the Armory. The clatter went on for a full minute. Everyone came to look.
+- **belfry_late** _(needs a Bell Tower)_
+  - Rang the supper bell an hour late in the Bell Tower. Everyone was very hungry and very polite about it.
+- **alchemy_smell** _(needs a Alchemy Lab)_
+  - Something in the Alchemy Lab smells like old socks and will not stop. We opened every window.
+- **wizard_cross**
+  - {wizard} was cross with all of us today. Nobody knows why. We tiptoed. The minions tiptoed.
 
 ## Tower-wide happenings
 
@@ -504,6 +790,58 @@ About one day in three, something happens to the whole tower and every apprentic
 - **comet** _(needs a Observatory)_
   - A comet! The Observatory let everyone have a look.
   - Stayed up to see the comet from the Observatory. It winked.
+- **wrong_season**
+  - It snowed inside the Library for an hour. Nobody can explain it. The books looked lovely.
+  - Summer weather in the middle of winter for one afternoon. Everyone went outside in their nightclothes.
+- **lost_dog**
+  - A lost dog wandered in. It followed everyone around all day until its owner came. We miss it already.
+  - A big friendly dog visited the whole tower floor by floor. Every floor agreed it was the best day.
+- **door_moved**
+  - The front door was on the other side of the tower this morning. It moved back by lunch.
+  - Someone's bedroom door opened onto the Garden today. Very confusing for the cabbages.
+- **travelling_circus**
+  - A travelling circus camped by the tower. A juggler taught us three tricks. We broke nine cups.
+  - The circus came to town. Saw a man balance a goose on his head. The goose was very calm.
+- **tax_goblin**
+  - A tax goblin came to count the windows. Then the doors. Then the spoons again. He left with a biscuit.
+- **bell_lost**
+  - The dinner bell went missing. Nobody knew when supper was. We ate whenever we felt like it. Chaos and joy.
+- **paint_day**
+  - Painting day! We repainted the corridor. It is now three different blues because nobody agreed.
+- **everyone_late**
+  - The whole tower overslept. Even the minions. Even {wizard}. Breakfast was at lunchtime.
+- **giant_pumpkin**
+  - A pumpkin the size of a cart rolled down the hill and stopped at our door. We have been eating soup for days.
+- **smoke_signals**
+  - Another tower sent smoke signals all afternoon. We sent some back. Nobody knows what either side said.
+- **tower_lean**
+  - The tower leaned a little to the left overnight. Everything rolled to one side. It straightened up by supper.
+- **carnival_night**
+  - Carnival night! Masks, music and a lot of pie. I danced with a minion. It led.
+- **hiccup_spell**
+  - A spell went wrong and the whole tower hiccupped at once, every hour, on the hour.
+- **ghost_rumour**
+  - Everyone swears there is a ghost on the stairs. I think it is a curtain. A very convincing curtain.
+- **auction**
+  - {wizard} auctioned off old junk from the attic. I bought a lamp shaped like a fish. No regrets.
+- **puppet_show**
+  - A puppet show came to the courtyard. The dragon puppet fell apart halfway. Best part.
+- **first_snow**
+  - First snow of the year! Everyone ran outside, even the ones who said they would not.
+- **clean_water**
+  - The well water tasted of lemonade all day. Nobody complained. Nobody asked questions.
+- **mail_mixup**
+  - The post got mixed up with another tower's. I read a letter about someone's aunt's knees. Very gripping.
+- **kitchen_strike** _(needs a Kitchen)_
+  - The Kitchen went on strike for one afternoon. We ate bread and jam and complained. Then said sorry.
+- **forge_sing** _(needs a Forge)_
+  - An anvil in the Forge started singing when struck. Everyone came to hear it. It knows four songs.
+- **garden_turnip** _(needs a Garden)_
+  - A turnip in the Garden grew to the size of a minion overnight. It has been given a name and a hat.
+- **dorm_flood** _(needs a Dormitory)_
+  - Every pillow in the Dormitory burst at once. Feathers everywhere. We look like geese.
+- **workshop_bang** _(needs a Workshop)_
+  - A gadget in the Workshop started walking around on its own. It got as far as the Kitchen and sat down.
 
 ## Things that go round (catching)
 
@@ -561,6 +899,32 @@ Someone catches something now and then. Each day, floor-mates, friends and sweet
   - First day: Caught the echoes. Everything I say comes out twice. Twice.
   - Middle: Echoes still going. Going.
   - Last day: Echoes gone. Gone. (Sorry, habit.)
+- **the squeaks** _(1-2 days, 20% a day to catch)_
+  - First day: Caught the squeaks. My voice comes out like a mouse. Everyone leans in to listen.
+  - Middle: Still squeaky. A mouse answered me.
+  - Last day: Voice back to normal. The mouse seems disappointed.
+- **blue tongue** _(1-2 days, 10% a day to catch)_
+  - First day: Woke up with a blue tongue. Harmless, apparently. Very alarming in the mirror.
+  - Last day: Tongue back to pink. I almost miss the blue.
+- **the floaties** _(1-1 days, 15% a day to catch)_
+  - First day: Had the floaties. Kept drifting a few inches off the floor. Someone tied a string to my boot.
+- **a bad case of the snoozes** _(1-2 days, 18% a day to catch)_
+  - First day: Caught the snoozes. Fell asleep in my soup. And on the stairs. And mid-sentence.
+  - Middle: Still snoozy. Napped in a cupboard.
+  - Last day: Fully awake again. Almost too awake.
+- **itchy ears** _(1-2 days, 12% a day to catch)_
+  - First day: Itchy ears all day. Scratched them with a feather. It helped and also tickled.
+  - Last day: Ears are calm again. Peace.
+- **the rhymes** _(1-2 days, 28% a day to catch)_
+  - First day: Caught the rhymes. Everything I say comes out in verse. It is worse than it sounds, of course.
+  - Middle: Still rhyming. I tried to stop. It did not work. Back to the soup and back to work.
+  - Last day: The rhymes have gone. I can talk normally. Thank goodness.
+- **the sparks** _(1-2 days, 14% a day to catch)_
+  - First day: Caught the sparks. Every doorknob zaps me. My hair is standing straight up.
+  - Last day: No more sparks. Touched a doorknob with confidence.
+- **bubble hiccups** _(1-2 days, 22% a day to catch)_
+  - First day: Bubble hiccups! Every hiccup comes out as a soap bubble. Very pretty. Very embarrassing.
+  - Last day: Bubble hiccups gone. Popped the last one with ceremony.
 
 When caught from someone:
 - Caught {ailment} from {other}. Thanks, {other}.
@@ -652,6 +1016,50 @@ A craze starts with one apprentice, spreads to friends (likely) and floor-mates 
   - Starts: Rang a jig on the bells instead of the hour. Now everyone wants a turn.
   - Keeps at it: Played a sea shanty on the bells. The town hummed along.
   - Bored: Back to plain bell ringing. The pigeons are relieved.
+- **cloud spotting**
+  - Starts: Joined the cloud spotting club. We lie on the roof and argue about shapes.
+  - Keeps at it: Spotted a cloud shaped like the Foreman. Nobody else could see it.
+  - Bored: Done with cloud spotting. They are just clouds, in the end.
+- **the knitting circle**
+  - Starts: Joined the knitting circle. Started a scarf. It is already longer than me.
+  - Keeps at it: Knitted until my fingers went numb. The scarf has reached the stairs.
+  - Bored: Left the knitting circle. The scarf will never be finished. It is art.
+- **talking backwards**
+  - Starts: Everyone is talking backwards. "Gninrom doog." It takes ages.
+  - Keeps at it: Asked for "daerb" at breakfast. Got bread. Progress.
+  - Bored: Talking forwards again. Relief.
+- **conkers**
+  - Starts: Got into conkers. My conker is called The Destroyer. It has never won.
+  - Keeps at it: The Destroyer finally won a match! A small one.
+  - Bored: Retired The Destroyer. A legend in its own mind.
+- **hat decorating**
+  - Starts: Started decorating my hat. Added a feather, two buttons and a small bell.
+  - Keeps at it: Added a tiny flag to my hat. It is getting heavy.
+  - Bored: Took all the decorations off my hat. It sighed with relief.
+- **telling ghost stories**
+  - Starts: Everyone is telling ghost stories at bedtime. Slept with the candle on.
+  - Keeps at it: Told my best ghost story. Scared myself the most.
+  - Bored: No more ghost stories. I need my sleep back.
+- **leaf collecting**
+  - Starts: Started collecting leaves. Pressed six in a book. Already competitive about it.
+  - Keeps at it: Found a red leaf with a hole shaped like a heart. Top of my collection.
+  - Bored: Gave my leaf collection to the Garden. Back where they belong.
+- **silly walks**
+  - Starts: Started doing silly walks in the corridor. Everyone is doing it. Even the minions.
+  - Keeps at it: Invented a new silly walk. It involves a hop and a sigh.
+  - Bored: Walking normally again. My knees are grateful.
+- **fancy tea tasting**
+  - Starts: Became a tea snob overnight. Can taste "notes of rain" now.
+  - Keeps at it: Rated nine teas out of ten. Most got a seven.
+  - Bored: Back to ordinary tea. It tastes of tea. Fine.
+- **minion racing** _(starts in the Conjuring Hall)_
+  - Starts: The Conjuring Hall has started minion racing. Mine runs in circles. I love it.
+  - Keeps at it: My minion came second. The one that won was going the wrong way.
+  - Bored: Stopped minion racing. The minions seemed relieved.
+- **naming stars** _(starts in the Observatory)_
+  - Starts: The Observatory crew is naming stars after each other. I have a star now. It is quite small.
+  - Keeps at it: Named another star after the Kitchen cat.
+  - Bored: We have run out of names and stars. Mostly names.
 
 Picked it up from someone:
 - {other} got me into {fad}.
@@ -661,6 +1069,290 @@ Holdouts:
 - Everyone is into {fad}. I refuse.
 - Half the tower is obsessed with {fad}. I do not see the appeal.
 - More {fad} in the corridors. I walked the long way round.
+
+### What a craze leads to
+
+When a quarter of the tower (at least 3) is into a craze, something happens to the whole tower. Everyone writes about it, and the world Chronicle hears of it. Once per craze per tower every 20 days.
+
+- **knucklebones**
+  - Chronicle: The apprentices of {wizard}'s tower took up knucklebones and forgot the recycling. The tower is now knee-deep in used potion bottles.
+    - Diaries: Everyone was too busy with knucklebones to take out the recycling. We are knee-deep in potion bottles.
+  - Chronicle: A knucklebones tournament in {wizard}'s tower ran three days and two nights. The winner was a minion.
+    - Diaries: The knucklebones tournament went on for three days. A minion won. Nobody knows how.
+  - Chronicle: So much knucklebones was played in {wizard}'s tower that the floor tiles are now worn into little bowls.
+    - Diaries: The floor tiles are worn into little bowls from all the knucklebones. Very handy, actually.
+  - Chronicle: The apprentices of {wizard}'s tower used every soup bone in the Kitchen for knucklebones. Supper was hot water with ideas.
+    - Diaries: All the soup bones went to knucklebones. Supper was hot water. Nobody complained, we were mid-game.
+- **Goblin's Teeth**
+  - Chronicle: Every apprentice in {wizard}'s tower stayed up playing Goblin's Teeth. Nobody rang the morning bell, and the whole tower slept until noon.
+    - Diaries: Nobody rang the morning bell because of Goblin's Teeth. The whole tower slept till noon.
+  - Chronicle: A game of Goblin's Teeth in {wizard}'s tower got so heated the dice were confiscated and locked in the cellar. They have been heard rattling.
+    - Diaries: The Goblin's Teeth dice were locked in the cellar. You can hear them rattling at night.
+  - Chronicle: The apprentices of {wizard}'s tower bet their supper on Goblin's Teeth. The Kitchen made one enormous stew and gave it to whoever won.
+    - Diaries: We bet our suppers on Goblin's Teeth. One person won all the stew. They shared, eventually.
+  - Chronicle: In {wizard}'s tower, a lost game of Goblin's Teeth means sweeping the stairs. The stairs have never been cleaner, and nobody has won twice.
+    - Diaries: Whoever loses at Goblin's Teeth sweeps the stairs. I lost. The stairs are spotless. I am tired.
+- **competitive whistling**
+  - Chronicle: Competitive whistling in {wizard}'s tower got so loud that every dog for three miles came to the door.
+    - Diaries: Every dog on the island turned up at the door because of all the whistling. Lovely afternoon, actually.
+  - Chronicle: A whistling contest in {wizard}'s tower shattered a window. The winner has been asked to whistle more quietly in future.
+    - Diaries: Someone whistled so high a window cracked. The contest has new rules.
+  - Chronicle: The apprentices of {wizard}'s tower whistled so much the kettle stopped knowing when it had boiled.
+    - Diaries: The kettle is confused by all the whistling. Tea is late every time.
+  - Chronicle: The geese near {wizard}'s tower have learned the apprentices' whistling tunes and now whistle them back at dawn.
+    - Diaries: The geese whistle our tunes back at us at dawn now. Slightly out of key. Very smug about it.
+- **writing very bad poetry**
+  - Chronicle: The apprentices of {wizard}'s tower wrote so much bad poetry that the Library has opened a new shelf for it, labelled "Sorry".
+    - Diaries: The Library opened a new shelf for our poems. It is labelled "Sorry".
+  - Chronicle: A poetry reading in {wizard}'s tower ran until dawn. Every poem was about turnips.
+    - Diaries: Poetry night went until dawn. Every single poem was about turnips. Some were very moving.
+  - Chronicle: Bad poems were pinned to every wall in {wizard}'s tower. Visitors report that the stairs now rhyme.
+    - Diaries: There are poems on every wall now. The stairs rhyme. Going up is "slow", going down is "go".
+  - Chronicle: A shopping list from {wizard}'s tower arrived at the market written as a sonnet. The grocer sent back a limerick and the wrong cheese.
+    - Diaries: Our shopping list went out as a sonnet. We got a limerick back and the wrong cheese.
+- **wearing hats backwards**
+  - Chronicle: Every apprentice in {wizard}'s tower wears their hat backwards. Three walked into the moat.
+    - Diaries: Three people walked into the moat because of the backwards hats. We fished them out.
+  - Chronicle: {wizard} was seen wearing a hat backwards. The craze is now official in that tower.
+    - Diaries: Even {wizard} wore their hat backwards today. It is official now.
+  - Chronicle: The hat pegs of {wizard}'s tower have been turned around to match the backwards hats. Now nobody can find their coat.
+    - Diaries: Someone turned all the hat pegs around to match. Now the coats hang facing the wall and nobody can find theirs.
+  - Chronicle: A visiting wizard to {wizard}'s tower thought everyone was walking away from them and left in a huff.
+    - Diaries: A visitor thought we were all walking away from them, because of the hats. They left in a huff. We waved. Backwards.
+- **extremely small sandwiches**
+  - Chronicle: The apprentices of {wizard}'s tower made a thousand extremely small sandwiches. The pigeons ate well.
+    - Diaries: We made a thousand tiny sandwiches. The pigeons had a feast. We are still hungry.
+  - Chronicle: The Kitchen of {wizard}'s tower ran out of bread, crumb by crumb, making extremely small sandwiches.
+    - Diaries: The Kitchen ran out of bread one crumb at a time. Tiny sandwiches are over now, sort of.
+  - Chronicle: A sandwich in {wizard}'s tower was made so small it was lost forever. A search is ongoing.
+    - Diaries: Someone made a sandwich so small it is lost. We are all looking for it.
+  - Chronicle: A mouse in {wizard}'s tower has been eating the tiny sandwiches and is now, by all accounts, enormous.
+    - Diaries: The mouse in the pantry has eaten so many tiny sandwiches that it is now a large mouse. Very polite, though.
+- **a dance called the Wobble**
+  - Chronicle: So many apprentices in {wizard}'s tower did the Wobble at once that the tower itself began to wobble. It has since settled.
+    - Diaries: So many of us did the Wobble at once that the whole tower wobbled. Then it stopped. Mostly.
+  - Chronicle: A Wobble contest in {wizard}'s tower went on until the floorboards gave up. The new boards are sturdier.
+    - Diaries: The floorboards gave up during the Wobble contest. We are getting new ones.
+  - Chronicle: The Wobble has spread from {wizard}'s tower to the cart that carries its post. Letters arrive shaken but cheerful.
+    - Diaries: The post cart does the Wobble now too. Our letters arrive all shook up.
+  - Chronicle: Every jar of jam in {wizard}'s tower has set at an angle from all the Wobbling.
+    - Diaries: All the jam set sideways from the Wobble. You have to tilt the jar to spread it. Fine by me.
+- **pebble trading**
+  - Chronicle: Pebble trading in {wizard}'s tower got out of hand. The courtyard has been dug up in the search for rare stones.
+    - Diaries: Someone dug up the courtyard looking for rare pebbles. It looks like the moon out there.
+  - Chronicle: A single striped pebble sold in {wizard}'s tower for eleven biscuits and a hat. Economists are baffled.
+    - Diaries: A striped pebble sold for eleven biscuits and a hat. The market has gone mad.
+  - Chronicle: The apprentices of {wizard}'s tower traded pebbles until every pocket in the tower sagged. Several robes have torn.
+    - Diaries: Every pocket in the tower is full of pebbles. Robes are tearing. We clink when we walk.
+  - Chronicle: The pebble market of {wizard}'s tower crashed overnight when someone found a whole beach of striped pebbles.
+    - Diaries: Someone found a beach full of striped pebbles. My collection is worth nothing now. Gutted.
+- **naming the minions**
+  - Chronicle: Every minion in {wizard}'s tower now has a name, and most of them are Gerald. Roll call takes all morning.
+    - Diaries: Roll call took all morning because nearly every minion is called Gerald.
+  - Chronicle: The minions of {wizard}'s tower, having been named, now refuse to work without being called by name.
+    - Diaries: The minions will not work unless you use their names. Nobody remembers the names.
+  - Chronicle: One minion in {wizard}'s tower has been given eleven names by eleven apprentices and now answers to none of them.
+    - Diaries: The minion by the stairs has eleven names now and answers to none. We call it "Oi". It answers to that.
+  - Chronicle: The apprentices of {wizard}'s tower held a naming ceremony for the minions that went on so long the minions fell asleep.
+    - Diaries: The minion naming ceremony went so long that the minions fell asleep in a heap. Cutest thing I have ever seen.
+- **folding paper birds**
+  - Chronicle: The apprentices of {wizard}'s tower folded so many paper birds that a flock of them escaped out of the window and was seen over the marsh.
+    - Diaries: A flock of our paper birds blew out of the window. Someone saw them over the marsh.
+  - Chronicle: {wizard}'s tower ran out of paper making birds. The Scriptorium is furious.
+    - Diaries: We used up all the paper on birds. The Scriptorium is not speaking to us.
+  - Chronicle: A paper bird from {wizard}'s tower flew into the next valley carrying a shopping list. The goods arrived the next day.
+    - Diaries: One of our paper birds flew off with the shopping list. The shopping turned up the next day. We are trying it again.
+  - Chronicle: So many paper birds hang from the ceilings of {wizard}'s tower that the tall apprentices now walk bent over.
+    - Diaries: There are so many paper birds on the ceiling that the tall ones walk bent double. I am short. I am thriving.
+- **staring contests**
+  - Chronicle: A staring contest in {wizard}'s tower lasted so long that both apprentices fell asleep with their eyes open.
+    - Diaries: The big staring contest ended with both of them asleep with their eyes open. Draw.
+  - Chronicle: The apprentices of {wizard}'s tower stared at each other so much that nobody noticed the soup boil over.
+    - Diaries: Everyone was staring at each other and the soup boiled over. Supper was crusty.
+  - Chronicle: A staring contest in {wizard}'s tower was won by a portrait on the wall. The portrait has been very smug since.
+    - Diaries: The staring champion of the tower is now a painting. It did not blink once. It will not stop gloating.
+  - Chronicle: Nobody in {wizard}'s tower blinked for a whole lunch. The cook thought the bread was bad and threw it out.
+    - Diaries: Nobody blinked all through lunch. The cook thought we hated the bread and threw it out. We loved the bread.
+- **the corridor humming choir**
+  - Chronicle: The corridor humming choir of {wizard}'s tower hummed so low that the windows buzzed for a day.
+    - Diaries: The humming choir made every window buzz. My teeth buzzed too.
+  - Chronicle: A humming choir in {wizard}'s tower was mistaken for a swarm of bees. The beekeepers came round.
+    - Diaries: The beekeepers came round because they thought our humming was bees. We gave them tea.
+  - Chronicle: The pots and pans of {wizard}'s tower have started humming along with the apprentices and will not stop.
+    - Diaries: The pans in the Kitchen hum along with us now. Even after we stop. Spooky but in tune.
+  - Chronicle: The humming in {wizard}'s tower has gone on so long that the walls now hum on their own when it rains.
+    - Diaries: The walls hum by themselves when it rains now. We hum back. It seems polite.
+- **drawing on moustaches**
+  - Chronicle: Every face in {wizard}'s tower now wears a drawn-on moustache. The tower portrait has been redone.
+    - Diaries: We all had moustaches for the tower portrait. It will hang forever.
+  - Chronicle: The apprentices of {wizard}'s tower used up every stick of charcoal on moustaches. The Forge had to borrow from a neighbour.
+    - Diaries: We used up all the charcoal on moustaches. The Forge had to borrow some.
+  - Chronicle: The portraits of {wizard}'s tower all have drawn-on moustaches now. Several of them suit it.
+    - Diaries: Someone drew moustaches on every portrait in the tower. Great-Aunt Wizard Pell looks fantastic.
+  - Chronicle: A moustache contest in {wizard}'s tower was won by a minion wearing a borrowed broom head.
+    - Diaries: A minion won the moustache contest with a broom head. Nobody could argue. It was magnificent.
+- **snail racing**
+  - Chronicle: A snail race in {wizard}'s tower took nine hours. The crowd stayed for all of it.
+    - Diaries: The big snail race took nine hours. Everyone stayed. It was gripping.
+  - Chronicle: The snails of {wizard}'s tower escaped their track and are now in the Garden, being cheered on by the cabbages.
+    - Diaries: The racing snails escaped into the Garden. We can still hear the cabbages cheering.
+  - Chronicle: The champion racing snail of {wizard}'s tower has retired to a velvet cushion and receives visitors.
+    - Diaries: The champion snail has retired to a cushion. You have to bow when you visit. I bowed.
+  - Chronicle: The snail racers of {wizard}'s tower have built a tiny grandstand. The snails seem to prefer it to racing.
+    - Diaries: We built the snails a grandstand. Now they just sit in it and watch us. The tables have turned.
+- **riddle swapping**
+  - Chronicle: The apprentices of {wizard}'s tower got stuck on one riddle and nobody did any work for a day.
+    - Diaries: One riddle stopped the whole tower for a day. Nobody solved it. We are still thinking.
+  - Chronicle: A riddle from {wizard}'s tower has spread to the village. Nobody there can solve it either.
+    - Diaries: Our best riddle has reached the village. They cannot solve it either. We are very proud.
+  - Chronicle: The front door of {wizard}'s tower now asks a riddle before it opens. The postman has stopped coming.
+    - Diaries: Someone taught the front door to ask a riddle. The postman gave up. We get no letters now.
+  - Chronicle: The cook of {wizard}'s tower now answers every question with a riddle. Nobody has had pudding in a week.
+    - Diaries: The cook only answers in riddles now. "What has a crust but no bread?" I still don't know. No pudding again.
+- **naming the anvils**
+  - Chronicle: The anvils of {wizard}'s Forge, now all named, are said to sulk when struck too hard.
+    - Diaries: The named anvils in the Forge are sulking. You have to say please now.
+  - Chronicle: A naming ceremony for an anvil in {wizard}'s tower drew a crowd. There was cake.
+    - Diaries: There was a naming ceremony for the new anvil. Cake was served. The anvil is called Gwen.
+  - Chronicle: The anvil music from {wizard}'s tower can be heard three valleys away. The cows there now walk in time.
+    - Diaries: The anvil music is so loud the cows three valleys over walk in time to it, apparently.
+  - Chronicle: Every horseshoe made in {wizard}'s tower this week is slightly musical. The horses are delighted.
+    - Diaries: All the horseshoes we made ring a little note when they land. The horses keep tap dancing.
+- **the potato peeling song**
+  - Chronicle: The potato peeling song of {wizard}'s tower has reached the village. The miller cannot stop singing it.
+    - Diaries: The potato song has reached the village. The miller sings it now. All nine verses.
+  - Chronicle: Peeling so many potatoes to a song, the Kitchen of {wizard}'s tower has potatoes for a year.
+    - Diaries: We peeled so many potatoes to the song that we have potatoes for a year.
+  - Chronicle: The Kitchen choir of {wizard}'s tower sang the porridge too long, and it set like cement. It is now a step.
+    - Diaries: We sang over the porridge so long it set solid. It is a step by the back door now. Good step.
+  - Chronicle: Every meal in {wizard}'s tower now comes with a song, and dinner takes three hours.
+    - Diaries: Every course comes with its own song now. Dinner took three hours. I fell asleep by pudding.
+- **whispering in rhyme**
+  - Chronicle: Rhyming whispers in {wizard}'s Library got so complicated that nobody has found a book in a week.
+    - Diaries: Nobody can find a book because asking takes too long in rhyme. The Library is very quiet.
+  - Chronicle: The apprentices of {wizard}'s tower whisper so much in the Library that the books have started whispering back.
+    - Diaries: The books in the Library whisper back now. Mostly gossip about other books.
+  - Chronicle: Nobody in {wizard}'s tower speaks above a whisper any more. A delivery of forty pies was ordered by mistake.
+    - Diaries: Everyone whispers now, and an order for "four pies" came out as forty. We are eating pie for a week.
+  - Chronicle: The tower of {wizard} has gone so quiet with whispering that a family of owls has moved in to enjoy it.
+    - Diaries: It is so quiet with all the whispering that owls moved in. They glare if you sneeze.
+- **ringing pop tunes on the bells**
+  - Chronicle: The bells of {wizard}'s tower played a jig at midnight. Three towers danced in their nightclothes.
+    - Diaries: The bells played a jig at midnight. Everyone danced in their nightclothes.
+  - Chronicle: Nobody in {wizard}'s tower knows the real time any more, because the bells only play tunes now.
+    - Diaries: The bells only play tunes now, so nobody knows what time it is. We eat when the jig plays.
+  - Chronicle: The bell of {wizard}'s tower has been rung in so many tunes that it now plays one by itself at midnight.
+    - Diaries: The bell played a tune all by itself at midnight. We all pretended to be asleep.
+  - Chronicle: The villagers near {wizard}'s tower can no longer tell the time, because the bell only plays jigs now.
+    - Diaries: The village can't tell the time any more because the bell only does jigs. They are dancing a lot, though.
+- **cloud spotting**
+  - Chronicle: Cloud spotters lay on the roof of {wizard}'s tower so long that one of them got a sunburn in winter.
+    - Diaries: Someone got sunburned in winter from cloud spotting. Impressive, really.
+  - Chronicle: The cloud spotters of {wizard}'s tower named a cloud. It has since been seen over three other towers, and they claim it too.
+    - Diaries: The cloud we named has floated over to other towers. They say it is theirs now. It is not.
+  - Chronicle: The apprentices of {wizard}'s tower have named every cloud for a mile. The clouds have not been told.
+    - Diaries: We have named every cloud for a mile around. The big one over the marsh is Bernard.
+  - Chronicle: The apprentices of {wizard}'s tower spent a day spotting clouds and forgot the washing on the line. It rained. The clouds looked pleased.
+    - Diaries: We were too busy cloud spotting to take in the washing. It rained. I swear one cloud smirked.
+- **the knitting circle**
+  - Chronicle: The knitting circle of {wizard}'s tower knitted a scarf long enough to wrap the whole tower twice.
+    - Diaries: The knitting circle wrapped the whole tower in one scarf. It is very cosy in here now.
+  - Chronicle: All the wool for three villages around was bought by {wizard}'s knitting circle. The sheep are nervous.
+    - Diaries: We have bought all the wool in three villages. The sheep look worried.
+  - Chronicle: There is no wool left in {wizard}'s tower. Two apprentices have been caught unravelling the curtains.
+    - Diaries: We ran out of wool. Someone started on the curtains. The Common Room is very bright now.
+  - Chronicle: The knitting circle of {wizard}'s tower has knitted cosies for every teapot, chair leg and minion. The minions are thrilled.
+    - Diaries: Everything has a knitted cosy now. Teapots, chair legs, minions. The minions wear theirs proudly.
+- **talking backwards**
+  - Chronicle: A delivery to {wizard}'s tower went wrong because the order was written backwards. They received forty "selkcip".
+    - Diaries: Our order was written backwards. We got forty pickles. Or "selkcip". Either way, pickles.
+  - Chronicle: {wizard} spent a day unable to understand a word their apprentices said, owing to a craze for talking backwards.
+    - Diaries: {wizard} could not understand any of us today. We were talking backwards. They talked backwards back.
+  - Chronicle: The talking raven of {wizard}'s tower now only speaks backwards and refuses to change back.
+    - Diaries: The raven picked up backwards talk. It says "olleh" to everyone and looks very pleased.
+  - Chronicle: The apprentices of {wizard}'s tower sang the evening song backwards. Several pigeons flew in reverse.
+    - Diaries: We sang the evening song backwards and some pigeons flew backwards. Or it looked like it.
+- **conkers**
+  - Chronicle: A conker from {wizard}'s tower has won forty matches. It is kept on a velvet cushion.
+    - Diaries: The champion conker is kept on a velvet cushion now. We take turns guarding it.
+  - Chronicle: Every horse chestnut tree near {wizard}'s tower has been stripped bare by conker hunters.
+    - Diaries: We have picked every conker off every tree for a mile. The squirrels are furious.
+  - Chronicle: A conker from {wizard}'s tower, soaked in a secret potion, is now harder than the anvil. The Forge would like it back.
+    - Diaries: Someone soaked a conker in a potion and now it's harder than the anvil. It broke the anvil. The Forge is upset.
+  - Chronicle: A conker match in {wizard}'s tower went so long the strings wore through, and two conkers rolled down every stair in the tower.
+    - Diaries: Two conkers rolled down every single stair after the strings broke. We all chased them. Best match ever.
+- **hat decorating**
+  - Chronicle: Hats in {wizard}'s tower are now so decorated that several will not fit through doors.
+    - Diaries: Some hats are so decorated they will not go through doors. Their owners stay in one room now.
+  - Chronicle: A hat parade was held in {wizard}'s tower. The winning hat had a small working fountain.
+    - Diaries: Hat parade! The winning hat had a little fountain on it. I came fourth with my bell.
+  - Chronicle: A pigeon has nested in the most decorated hat in {wizard}'s tower. The owner has decided this is an honour.
+    - Diaries: A pigeon built a nest in the fanciest hat. The owner says it is a decoration now.
+  - Chronicle: Every feather in {wizard}'s tower, and some from the Menagerie, has gone onto a hat.
+    - Diaries: All the feathers went on hats. Even a few from the Menagerie. The chickens are cross.
+- **telling ghost stories**
+  - Chronicle: The apprentices of {wizard}'s tower told so many ghost stories that nobody will go to the cellar. The jam is running low.
+    - Diaries: Nobody will go to the cellar after all the ghost stories. We are running out of jam.
+  - Chronicle: A ghost story from {wizard}'s tower got so good that the actual ghost came to listen. It asked for more.
+    - Diaries: A real ghost came to listen to our ghost stories. It asked for an encore. We think.
+  - Chronicle: The ghost of {wizard}'s tower, if there is one, has complained that the stories about it are inaccurate.
+    - Diaries: A note appeared on the stairs: "That is NOT what I sound like. - the ghost". Everyone screamed, then fact-checked.
+  - Chronicle: After a night of ghost stories, the apprentices of {wizard}'s tower all slept in one room. The snoring was the scariest part.
+    - Diaries: After the ghost stories we all slept in one room. The snoring was much scarier than any ghost.
+- **leaf collecting**
+  - Chronicle: The leaf collectors of {wizard}'s tower stripped the Garden bare. The trees are said to feel exposed.
+    - Diaries: We collected so many leaves the trees look embarrassed. Sorry, trees.
+  - Chronicle: The leaf collection of {wizard}'s tower is now so large it has its own room, and its own smell.
+    - Diaries: The leaf collection has its own room now. It smells like autumn and a bit like socks.
+  - Chronicle: The apprentices of {wizard}'s tower pressed so many leaves in the Library books that the books will no longer close.
+    - Diaries: Every book in the Library has a leaf in it now. None of them shut. The Librarian is beside themselves.
+  - Chronicle: The leaf collectors of {wizard}'s tower have started gluing leaves back on the trees, out of guilt.
+    - Diaries: We are gluing the leaves back on the trees. It is slow. The trees seem grateful.
+- **silly walks**
+  - Chronicle: Visitors to {wizard}'s tower report that nobody there walks normally any more. Deliveries take twice as long.
+    - Diaries: Nobody walks normally in the tower any more. The post took an hour to get upstairs.
+  - Chronicle: The Goblin Auditors visited {wizard}'s tower during the silly walk craze and left with notes we will never see.
+    - Diaries: The Goblin Auditors came while we were doing silly walks. They wrote a lot down.
+  - Chronicle: The minions of {wizard}'s tower have copied the silly walks, and now the whole tower goes about like a parade.
+    - Diaries: The minions copy our silly walks now. The whole tower looks like a parade.
+  - Chronicle: A silly walk from {wizard}'s tower has been adopted by the whole village for going to market.
+    - Diaries: The village does our silly walk to market now. We are trendsetters.
+- **fancy tea tasting**
+  - Chronicle: The apprentices of {wizard}'s tower have become so particular about tea that the Kitchen now offers forty kinds.
+    - Diaries: The Kitchen offers forty kinds of tea now. Choosing takes all of breakfast.
+  - Chronicle: A tea tasting in {wizard}'s tower ended with everyone wide awake until dawn, discussing notes of rain.
+    - Diaries: Too much tea tasting. Nobody slept. We discussed the notes of rain until sunrise.
+  - Chronicle: The apprentices of {wizard}'s tower tasted so many teas that they are now awake at all hours, and very polite about it.
+    - Diaries: Too much tea tasting. Nobody slept. Everyone kept saying "after you" at three in the morning.
+  - Chronicle: Every cup in {wizard}'s tower now has a tasting note pinned to it. Some of the notes are longer than the tea.
+    - Diaries: All the cups have tasting notes on them now. Mine says "hints of hay and regret".
+- **minion racing**
+  - Chronicle: A minion race in {wizard}'s tower went out of the front door and down the hill. Most minions have come back.
+    - Diaries: The minion race went out of the door and down the hill. Most of them came back.
+  - Chronicle: A minion race round {wizard}'s tower ended with three minions stuck in the chimney. They have been coaxed out with crumbs.
+    - Diaries: Three minions raced up the chimney and got stuck. We coaxed them out with crumbs. Sooty but proud.
+  - Chronicle: The minions of {wizard}'s tower have got so fast from racing that they finish their chores before anyone asks.
+    - Diaries: The minions are so fast from all the racing that the chores were done before breakfast. Strange day.
+  - Chronicle: Bets on the minion races in {wizard}'s tower have used up every button in the place. Robes are held on with string.
+    - Diaries: Everyone bet their buttons on minion races. Robes are held on with string now. Mind the draughts.
+- **naming stars**
+  - Chronicle: The Observatory of {wizard}'s tower has named so many stars that the star charts are now mostly apprentices' names.
+    - Diaries: The star charts are mostly our names now. Mine is near a nice bright one.
+  - Chronicle: The apprentices of {wizard}'s tower have named every star they can see, and are now arguing over the faint ones.
+    - Diaries: All the bright stars have names now. Huge argument over a faint one. I called it Pudding.
+  - Chronicle: A map of the stars made in {wizard}'s tower has so many names on it that it is mostly ink.
+    - Diaries: Our star map is mostly ink now. You can't see the stars for the names.
+  - Chronicle: So many apprentices of {wizard}'s tower stayed on the roof naming stars that the roof sagged. It has been propped up.
+    - Diaries: Too many of us on the roof naming stars. It sagged. It has a pole under it now.
+
+### Visitors from other towers
+
+Now and then (about 1 tower-day in 25) a craze or a cold hops over from another tower, usually one that helped or was helped lately, else the nearest.
+
+- Caught {ailment} from {other}, an apprentice visiting from {tower}'s tower. Lovely person. Terrible germs.
+- An apprentice from {tower}'s tower came by with {ailment}. Now I have {ailment}. Hospitality.
+- {other} from {tower}'s tower showed us {fad}. Now we are all at it.
+- Picked up {fad} from {other}, who was visiting from {tower}'s tower.
 
 ## Squabbles
 
@@ -687,6 +1379,20 @@ What it's about:
 - cheating at cards (allegedly)
 - a hammer that was "borrowed" _(Workshop)_
 - who the mirror likes best _(Hall of Mirrors)_
+- who stole the good blanket
+- singing in the corridor at dawn
+- a candle left burning all night
+- whose minion it really was
+- a diary that was "only glanced at"
+- muddy boots on a clean floor
+- a joke about someone's eyebrows
+- the last slice of pie
+- a red sock in the white wash
+- whistling the same four notes
+- a smudged scroll _(Scriptorium)_
+- who rang the bell wrong _(Bell Tower)_
+- the bed by the window _(Dormitory)_
+- hogging the telescope _(Observatory)_
 
 First day:
 - Had words with {other} about {cause}. We are not speaking.
@@ -711,6 +1417,66 @@ A friend watching:
 - {friend} and {other} are not speaking. I am staying out of it.
 - {friend} told me all about the feud with {other}. Took an hour.
 - Got asked to pick a side between {friend} and {other}. I picked lunch.
+
+## Rivalries
+
+About one squabble in eight never quite ends and becomes a rivalry (only a few per tower). Every week or so the rivals have another round, told from both sides. After three weeks or more they may call a truce and become friends.
+
+Starting:
+- Did not make up with {other}. Fine. This is a rivalry now.
+- {other} and I have decided not to forgive each other. It is a rivalry. We shook on it.
+
+- **r_salt**
+  - One side: Swapped {other}'s sugar for salt. Revenge is sweet. Well, salty.
+  - The other: Someone swapped my sugar for salt. I know it was {other}. I KNOW.
+- **r_cake**
+  - One side: Beat {other} in the cake contest. They said my cake was "dense". It was dense with victory.
+  - The other: Lost the cake contest to {other}. Their cake was dense. Everyone could see that.
+- **r_race**
+  - One side: Raced {other} up the stairs and won by a step. A single, glorious step.
+  - The other: {other} beat me up the stairs by one step. They pushed off the banister. Cheating.
+- **r_seat**
+  - One side: Took {other}'s favourite seat by the fire. Sat there all evening, very comfortable.
+  - The other: {other} sat in my seat by the fire all evening. On purpose. I sat on the floor, with dignity.
+- **r_hat**
+  - One side: Hid {other}'s hat on top of the weathervane. Very hard to get up there. Worth it.
+  - The other: My hat was on the weathervane this morning. {other} pretended to be surprised. Badly.
+- **r_compliment**
+  - One side: Complimented {other} so politely that they could not tell if I meant it. I did not.
+  - The other: {other} said my hair looked "brave". I have been thinking about it all day.
+- **r_spell**
+  - One side: Out-spelled {other} in front of {wizard}. My candle lit first. Theirs fizzled.
+  - The other: {other} lit their candle before mine in front of {wizard}. My wand was damp. Obviously.
+- **r_frog**
+  - One side: Put a frog in {other}'s slipper. The scream was heard on every floor.
+  - The other: A frog in my slipper. A FROG. {other} will pay for this, slowly.
+- **r_singing**
+  - One side: Sang louder than {other} at supper. They tried to keep up. They could not.
+  - The other: {other} sang over me at supper again. I was clearly on key. They were clearly loud.
+- **r_chores**
+  - One side: Finished my chores before {other}. Made sure they saw me relaxing.
+  - The other: {other} finished first and then lay about looking smug. Smug is not a chore.
+- **r_gossip**
+  - One side: Told everyone {other} snores like a goose. It is true. It is also funny.
+  - The other: {other} told everyone I snore. I do not. I breathe enthusiastically.
+- **r_cards**
+  - One side: Beat {other} at cards five times in a row. They demanded to check the deck. The deck was fine.
+  - The other: Lost to {other} at cards five times. I am sure the deck was marked. I could not prove it.
+- **r_truce_fail**
+  - One side: Offered {other} half a biscuit as a peace offering. Ate the half myself when they hesitated.
+  - The other: {other} offered me half a biscuit, then ate it. Peace is not possible.
+- **r_mud**
+  - One side: Accidentally splashed {other} with a puddle. Mostly accidentally.
+  - The other: {other} splashed me with a puddle. "Accidentally." My robe disagrees.
+- **r_wizard**
+  - One side: {wizard} praised my work in front of {other}. I did not gloat. Much.
+  - The other: {wizard} praised {other} in front of me. I clapped politely through my teeth.
+- **r_help**
+  - One side: Helped {other} when they dropped their books. Do not read anything into it.
+  - The other: {other} helped me pick up my books. Very suspicious. What are they planning?
+- **truce**
+  - One side: After all this time, {other} and I called a truce. Shook hands. Then had cake. I think we might be friends.
+  - The other: {other} came to make peace today. I said yes before I could think about it. Strange to not be cross.
 
 ## Dreams (goals)
 

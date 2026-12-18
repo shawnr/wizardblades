@@ -521,3 +521,540 @@ export const events = [
   {key: 'proud_moment', tone: 'good', say: ['Did something brave today: spoke up at the meeting. My voice wobbled, but I said it.']},
   {key: 'embarrassed', tone: 'bad', memo: 'the hiccup at supper', say: ['Hiccupped during {wizard}\'s supper speech. Very loudly. Twice.']},
 ];
+
+// ======================================================================= round two
+// Shawn, Dec 18: twice as much of everything, crazes with fallout the whole island
+// hears about, crazes and colds that now and then hop between towers, and a few
+// long rivalries readers can follow for weeks.
+
+events.push(
+  // ---- creatures
+  {key: 'toad_boot', tone: 'meh', say: ['A toad was living in my boot. I wore the other boot. We are both making do.']},
+  {key: 'magpie_spoon', tone: 'meh', memo: 'the magpie', say: ['A magpie stole my spoon at breakfast. I ate porridge with a fork. It was a long breakfast.']},
+  {key: 'duckling_parade', tone: 'good', say: ['Seven ducklings followed me across the courtyard. I have never felt so important.']},
+  {key: 'worm_rescue', tone: 'good', say: ['Moved eleven worms off the path after the rain. They did not say thank you, but I could tell.']},
+  {key: 'fox_stare', tone: 'meh', say: ['A fox watched me hang the washing. It seemed to have notes.']},
+  {key: 'dog_visitor', tone: 'good', say: ['A big shaggy dog wandered up the stairs, sat on my feet and left. Best visit ever.']},
+  {key: 'crow_council', tone: 'meh', say: ['The crows held some kind of meeting on the roof. I was not invited. I listened anyway.']},
+  {key: 'beetle_army', tone: 'bad', say: ['Beetles got into the flour. Spent the afternoon sieving beetles out, one by one, very politely.']},
+  {key: 'squirrel_war', tone: 'meh', say: ['The squirrel is back. It took a whole bread roll this time. We are no longer friends.']},
+  {key: 'firefly_jar', tone: 'good', say: ['Caught a firefly in a jar, looked at it for an hour, then let it go. Felt wise and slightly sad.']},
+  {key: 'swan_hiss', tone: 'bad', say: ['A swan hissed at me on the river path. I apologised to it. I do not know what for.']},
+  {key: 'slug_slipper', tone: 'bad', say: ['Put my foot in my slipper. There was a slug in it. The rest of the day is a blur.']},
+  // ---- belongings and kit
+  {key: 'wand_polish', tone: 'good', say: ['Polished my wand until it gleamed. It sparked twice out of gratitude.']},
+  {key: 'wand_jealous', tone: 'meh', say: ['Saw {other}\'s new wand. It has a crystal on the end. Mine has a knot. I love my knot. Mostly.']},
+  {key: 'cloak_shrunk', tone: 'bad', memo: 'my shrunken cloak', say: ['Washed my cloak too hot. It is a short cloak now. A cape, really. I am a caped apprentice.']},
+  {key: 'hat_swap', tone: 'meh', say: ['Picked up {other}\'s hat by mistake and wore it all morning. It suited me better, honestly.']},
+  {key: 'new_quill', tone: 'good', say: ['Got a new quill. A real heron feather. My handwriting has improved out of respect.']},
+  {key: 'boot_hole', tone: 'bad', say: ['Hole in my boot. Found every puddle in the tower. There are more puddles indoors than you would think.']},
+  {key: 'lucky_pebble', tone: 'good', memo: 'the lucky pebble', say: ['Found a pebble with a perfect stripe round it. That is a lucky pebble. Everyone knows that.'], next: ['lucky_pebble_works'], gap: [2, 4]},
+  {key: 'lucky_pebble_works', tone: 'good', step: true, say: ['The lucky pebble is working. I found a biscuit, a button and a nice view, all before lunch.']},
+  {key: 'lost_diary', tone: 'bad', memo: 'my lost diary', say: ['Could not find my diary all day. Writing this on a napkin. If you are reading this, I found it.'], next: ['found_diary'], gap: [1, 2]},
+  {key: 'found_diary', tone: 'good', step: true, say: ['Found my diary under the Dormitory stairs. I hope nobody read it. Someone underlined a bit.']},
+  {key: 'spectacles_new', tone: 'good', say: ['New spectacles! Everything has edges now. Walls have texture. Who knew.']},
+  {key: 'satchel_gift', tone: 'good', milestone: 'Got a proper satchel', say: ['Got a proper satchel with lots of pockets. I have put one thing in each pocket and forgotten which.']},
+  {key: 'blanket_stolen', tone: 'meh', say: ['Woke up with no blanket. A minion had it. It looked so cosy I let it keep it.']},
+  {key: 'umbrella_inside', tone: 'meh', say: ['Opened my umbrella indoors to dry it. Everyone gasped. Nothing happened. Or did it?']},
+  // ---- other apprentices
+  {key: 'help_hiccup', tone: 'good', say: ['Cured {other}\'s hiccups by jumping out of a cupboard. They screamed. Then they thanked me. Then they screamed again.']},
+  {key: 'help_lost', tone: 'good', say: ['{other} got lost looking for the Bathhouse. I drew them a map. They got lost with the map. We went together.']},
+  {key: 'help_fear', tone: 'good', say: ['Walked {other} past the thing they are scared of. Held their hand. Nobody needs to know.']},
+  {key: 'help_spell', tone: 'good', say: ['Helped {other} get a spell right. Took eleven tries. On the twelfth the candle lit and we both cheered.']},
+  {key: 'help_cooking', tone: 'meh', say: ['Helped {other} make soup. It is technically soup.']},
+  {key: 'borrowed_back', tone: 'good', say: ['{other} gave back the book they borrowed in the summer. It smells of jam now. I like it better.']},
+  {key: 'teased', tone: 'bad', say: ['{other} teased me about my hat all through lunch. It is a good hat. I am keeping the hat.']},
+  {key: 'blamed', tone: 'bad', say: ['Got blamed for a broken teapot. It was not me. I know who it was. I am saying nothing. Yet.']},
+  {key: 'cheered_up', tone: 'good', say: ['Felt low this morning. {other} did a silly dance in the corridor until I laughed. It worked.']},
+  {key: 'inside_joke', tone: 'good', memo: 'the joke about the spoon', say: ['{other} and I have an inside joke now. It is about a spoon. You had to be there.']},
+  {key: 'study_group', tone: 'meh', say: ['Study group in the Library. We studied for ten minutes and talked about ghosts for two hours.']},
+  {key: 'story_night', tone: 'good', say: ['Story night by the fire. {other} told one about a haunted sock. Everyone checked their socks after.']},
+  {key: 'nicknamed', tone: 'meh', say: ['Everyone calls me "Biscuits" now. I do not know how this started. I have to accept it.']},
+  {key: 'got_letter_other', tone: 'meh', say: ['{other} got a love letter. It was not meant for them. The whole tower is trying to find out who it was for.']},
+  {key: 'swap_chores', tone: 'good', say: ['Swapped chores with {other} for a day. Their job is worse. I will not be swapping again.']},
+  {key: 'surprise_party_other', tone: 'good', say: ['Helped throw a surprise party for {other}. They were very surprised. They were also in the bath.']},
+  {key: 'sweetheart_song', tone: 'good', needs: 'sweetheart', say: ['{sweetheart} sang me a song they wrote. It rhymed "heart" with "tart". I have never been happier.']},
+  {key: 'sweetheart_jealous', tone: 'meh', needs: 'sweetheart', say: ['Saw {sweetheart} laughing with someone else. Felt silly for minding. Got a biscuit later, so it is fine.']},
+  {key: 'sweetheart_walk_rain', tone: 'good', needs: 'sweetheart', say: ['Got caught in the rain with {sweetheart}. We did not run. We are both very wet and very pleased.']},
+  {key: 'friend_fallout_small', tone: 'meh', needs: 'friend', say: ['{friend} forgot to save me a seat at supper. Did not mind. Minded a bit. Fine now.']},
+  {key: 'friend_secret', tone: 'good', needs: 'friend', say: ['{friend} told me their biggest secret. I promised to take it to my grave. (Wizards live a long time, so that is fine.)']},
+  {key: 'friend_gift', tone: 'good', needs: 'friend', say: ['{friend} gave me a tiny painted stone for no reason. It is on my windowsill, looking at me fondly.']},
+  // ---- food
+  {key: 'soup_hat', tone: 'bad', say: ['Dropped my hat in the soup. Wore it anyway. Smell like leeks now. Strong look.']},
+  {key: 'pancake_flip', tone: 'good', say: ['Flipped a pancake and caught it! The second one is still on the ceiling.']},
+  {key: 'honey_hands', tone: 'meh', say: ['Got honey on everything. Doors. Books. A minion. We are all sticky together now.']},
+  {key: 'pie_mystery', tone: 'meh', say: ['Someone left a pie on my bed with a note saying "sorry". I do not know who or why. I ate it.']},
+  {key: 'cheese_tasting', tone: 'good', say: ['Cheese tasting in the Kitchen. Tried nine cheeses. Have opinions about all of them.']},
+  {key: 'too_much_cake', tone: 'meh', say: ['Ate too much cake. Lay on the floor of the corridor for a while. People stepped over me kindly.']},
+  {key: 'tea_ruined', tone: 'bad', say: ['Someone made my tea with salt instead of sugar. I drank half before I noticed. Long day.']},
+  {key: 'bread_shape', tone: 'good', say: ['My bread came out of the oven shaped like a duck. Nobody would eat it. It is too charming.']},
+  {key: 'porridge_lumps', tone: 'meh', say: ['Porridge had lumps. Named the lumps. Ate them in order.']},
+  // ---- magic
+  {key: 'spell_sneeze', tone: 'bad', say: ['Sneezed mid-spell. Turned my eyebrows green. It is a strong look. It is not my look.']},
+  {key: 'spell_bubbles', tone: 'meh', say: ['A washing spell went wrong and now everything I touch blows bubbles. Very festive.']},
+  {key: 'spell_shrink', tone: 'meh', say: ['Shrank my own shoes by mistake. Walked on tiptoe all day. Got a lot taller in spirit.']},
+  {key: 'spell_light', tone: 'good', say: ['Made a little light float over my bed. It hums. I have named it Bertram.']},
+  {key: 'spell_echo', tone: 'meh', say: ['Tried a quiet spell. Made the room louder. Everything echoes. Everything. Echoes.']},
+  {key: 'spell_bird', tone: 'good', say: ['Turned a paper bird real for a whole minute. It flew to the window and back. I will never forget it.']},
+  {key: 'wand_backfire', tone: 'bad', say: ['Wand went off in my pocket. Hole in my robe, smell of burnt toffee, no other harm done.']},
+  {key: 'potion_float', tone: 'meh', say: ['Drank a potion that was meant to help me sleep. Floated six inches above my bed all night. Slept fine.']},
+  {key: 'charm_success', tone: 'good', milestone: 'Learned their first charm', say: ['Learned my first real charm: it makes a teacup stay warm. I have never been more useful.']},
+  {key: 'spellbook_bite', tone: 'bad', say: ['My spellbook bit me. Only a little. I think I was holding it wrong.']},
+  {key: 'conjured_wrong', tone: 'meh', say: ['Tried to conjure a minion. Got a very surprised hedgehog. Put it back where it came from.']},
+  {key: 'glow_freckles', tone: 'meh', say: ['A glow charm got on my face. My freckles are shining. People keep using me as a night-light.']},
+  // ---- chores and mishaps
+  {key: 'bucket_stairs', tone: 'bad', say: ['Dropped a bucket of water at the top of the stairs. Watched it go all the way down. Every step. Every floor.']},
+  {key: 'locked_out', tone: 'bad', say: ['Locked myself out of my nook. Slept in the linen cupboard. It was actually very nice.']},
+  {key: 'cupboard_stuck', tone: 'meh', say: ['Got stuck in a cupboard for an hour. Found three lost spoons in there. Net positive.']},
+  {key: 'ladder_wobble', tone: 'meh', say: ['Had to fix a lamp on a very wobbly ladder. Held my breath for twenty minutes.']},
+  {key: 'mopped_twice', tone: 'meh', say: ['Mopped the corridor. Someone walked through it. Mopped it again. Someone walked through it. Gave up.']},
+  {key: 'folded_well', tone: 'good', say: ['Folded every towel perfectly. Stacked them into a tower. Nobody noticed. I noticed.']},
+  {key: 'window_clean', tone: 'good', say: ['Cleaned the big window. You can see the whole island now. Spotted a tower I had never seen before.']},
+  {key: 'dust_sneeze', tone: 'meh', say: ['Dusted the attic. Sneezed forty times. Found a portrait of a very stern goose.']},
+  {key: 'chimney_bird', tone: 'meh', say: ['A bird was in the chimney. Coaxed it out with a crumb trail. It took the crumbs and went back in.']},
+  {key: 'record_chores', tone: 'good', say: ['Finished all my chores before lunch. A record. Spent the afternoon being smug.']},
+  {key: 'forgot_chore', tone: 'bad', say: ['Forgot my chores completely. Remembered at supper. Did them by candlelight, in disgrace.']},
+  {key: 'stairs_race', tone: 'good', say: ['Ran up all the stairs without stopping. Lay down at the top for a while. Still counts.']},
+  // ---- small joys and troubles
+  {key: 'perfect_nap', tone: 'good', say: ['Had the perfect nap. Sunbeam, blanket, no dreams. Woke up a new apprentice.']},
+  {key: 'bad_sleep', tone: 'bad', say: ['Could not sleep. Counted sheep, then goats, then minions. Still awake at dawn.']},
+  {key: 'stubbed_toe', tone: 'bad', say: ['Stubbed my toe on the same stair three times. That stair has it in for me.']},
+  {key: 'good_hair', tone: 'good', say: ['Good hair day. Everyone noticed. Well, one person. Well, I noticed.']},
+  {key: 'found_note_old', tone: 'meh', say: ['Found a note in an old book: "If you are reading this, have a nice day." I did, thanks.']},
+  {key: 'sunbeam', tone: 'good', say: ['Found a warm sunbeam on the landing and sat in it like a cat. Highly recommend.']},
+  {key: 'tired', tone: 'meh', say: ['Very tired. Yawned through supper. Fell asleep in my boots.']},
+  {key: 'nostalgic', tone: 'meh', say: ['Smelled bread that reminded me of home. Stood in the corridor for a while just breathing.']},
+  {key: 'new_word', tone: 'good', say: ['Learned the word "susurrus". It means whispery rustling. Whispered it all day.']},
+  {key: 'rainbow_seen', tone: 'good', say: ['Saw a double rainbow from the window. Made two wishes. Greedy, but worth it.']},
+  {key: 'wrong_room', tone: 'meh', say: ['Walked into the wrong room and said "good morning" to a broom cupboard. The broom did not reply.']},
+  {key: 'stage_fright', tone: 'bad', say: ['Had to read aloud at supper. Voice went squeaky on the second line. Finished anyway. Brave, I think.']},
+  {key: 'won_bet', tone: 'good', say: ['Bet {other} a biscuit that it would rain. It rained. Delicious, delicious victory.']},
+  {key: 'lost_bet', tone: 'bad', say: ['Bet {other} a biscuit it would not rain. It rained. I am out a biscuit and very wet.']},
+  // ---- outings
+  {key: 'fair_day', tone: 'good', memo: 'the fair', say: ['Went to the fair in the village. Won a fish in a bag. The fish is called Doubt.']},
+  {key: 'picnic', tone: 'good', say: ['Picnic on the hill with {other}. Ants came. We shared. Everyone had a nice time.']},
+  {key: 'well_wish', tone: 'meh', say: ['Dropped a coin in the wishing well. Heard a tiny voice say "thanks". Not sure what to make of that.']},
+  {key: 'mud_fall', tone: 'bad', say: ['Fell in the mud on the way back from the village. All of me. Even the hat.']},
+  {key: 'berry_picking', tone: 'good', say: ['Went berry picking. Came back with half a basket and a very purple face.']},
+  {key: 'hill_roll', tone: 'good', say: ['Rolled down the big hill. Did not mean to. Loved it. Rolled down again on purpose.']},
+  // ---- floors
+  {key: 'forge_hot', tone: 'meh', floor: 'forge', say: ['So hot in the Forge my eyebrows felt toasted. Drank a whole jug of water standing up.']},
+  {key: 'forge_praise', tone: 'good', floor: 'forge', say: ['The Forge master said my blade had "a nice ring to it". I have been ringing it ever since.']},
+  {key: 'kitchen_burn', tone: 'bad', floor: 'kitchen', say: ['Burnt the pudding in the Kitchen. The smoke spelled out a rude word. Coincidence, probably.']},
+  {key: 'kitchen_taste', tone: 'good', floor: 'kitchen', say: ['Got to be official taster in the Kitchen. A demanding job. I took it very seriously. Four helpings.']},
+  {key: 'library_whisper', tone: 'meh', floor: 'library', say: ['Heard whispering from the Library\'s back shelves. Nobody was there. The books like to chat, I think.']},
+  {key: 'library_find', tone: 'good', floor: 'library', say: ['Found a book in the Library about my home town. It got everything wrong. I loved it.']},
+  {key: 'garden_bloom', tone: 'good', floor: 'garden', say: ['The flower I planted in the Garden bloomed! It is orange and very proud of itself.']},
+  {key: 'garden_mole', tone: 'meh', floor: 'garden', say: ['A mole dug up the Garden path. Had a polite word with the hill it left.']},
+  {key: 'obs_planet', tone: 'good', floor: 'observatory', say: ['Saw the rings of a planet through the big telescope in the Observatory. Said "oh" out loud for a full minute.']},
+  {key: 'obs_cold', tone: 'meh', floor: 'observatory', say: ['Freezing up in the Observatory tonight. Stargazed in three blankets and a tea cosy.']},
+  {key: 'mirror_compliment', tone: 'good', floor: 'mirrors', say: ['A mirror in the Hall of Mirrors told me I looked nice today. Mirrors do not lie. (Do they?)']},
+  {key: 'roof_view', tone: 'good', floor: 'rooftop', say: ['Watched the sunrise from the Rooftop. The whole island turned gold. Forgot to do my job for a bit.']},
+  {key: 'roof_wind', tone: 'bad', floor: 'rooftop', say: ['Wind on the Rooftop took my lunch. Watched my sandwich fly over three towers.']},
+  {key: 'hall_big', tone: 'good', floor: 'hall', say: ['Helped conjure a minion the size of a dog in the Conjuring Hall! It is very fluffy and very confused.']},
+  {key: 'workshop_spring', tone: 'meh', floor: 'workshop', say: ['A spring shot out of a gadget in the Workshop and is still missing. We hear it sometimes. Boing.']},
+  {key: 'bath_song', tone: 'good', floor: 'bathhouse', say: ['Sang in the Bathhouse. The echo made me sound amazing. I may have a gift. (I have a Bathhouse.)']},
+  {key: 'armory_shield', tone: 'good', floor: 'armory', say: ['Polished a shield in the Armory until I could see myself in it. Waved at myself. I waved back.']},
+  {key: 'armory_clatter', tone: 'bad', floor: 'armory', say: ['Knocked over a whole rack in the Armory. The clatter went on for a full minute. Everyone came to look.']},
+  {key: 'scriptorium_finish', tone: 'good', floor: 'scriptorium', milestone: 'Finished copying a whole book', say: ['Finished copying a whole book in the Scriptorium! My hand is a claw. A proud claw.']},
+  {key: 'belfry_view', tone: 'good', floor: 'belfry', say: ['Sat up in the Bell Tower between rings and watched the world go by. Saw a cart full of geese.']},
+  {key: 'belfry_late', tone: 'bad', floor: 'belfry', say: ['Rang the supper bell an hour late in the Bell Tower. Everyone was very hungry and very polite about it.']},
+  {key: 'alchemy_colour', tone: 'good', floor: 'alchemy', say: ['Made a potion in the Alchemy Lab that changes colour when you sing to it. Sang to it all afternoon.']},
+  {key: 'alchemy_smell', tone: 'bad', floor: 'alchemy', say: ['Something in the Alchemy Lab smells like old socks and will not stop. We opened every window.']},
+  {key: 'dorm_whisper', tone: 'good', floor: 'dormitory', say: ['Whispered stories after lights out in the Dormitory. Somebody laughed so hard they fell out of bed.']},
+  {key: 'menagerie_name', tone: 'good', floor: 'menagerie', say: ['Got to name the new creature in the Menagerie. Called it Duchess. It approves.']},
+  {key: 'menagerie_bite', tone: 'meh', floor: 'menagerie', say: ['Something in the Menagerie nibbled my sleeve. Affectionately, I think. My sleeve is shorter now.']},
+  {key: 'music_duet', tone: 'good', floor: 'music', say: ['Played a duet with {other} in the Music Room. We finished at the same time! Nearly.']},
+  {key: 'music_lost_note', tone: 'meh', floor: 'music', say: ['Lost a note in the Music Room. Literally. It floated off the page. Still looking.']},
+  // ---- minions and the wizard
+  {key: 'minion_hat', tone: 'good', say: ['A minion made me a hat out of a leaf. It is too small and I am wearing it anyway.']},
+  {key: 'minion_steal', tone: 'meh', say: ['A minion has been taking one sock a day from everyone. We found the nest. It is very cosy.']},
+  {key: 'minion_dance', tone: 'good', say: ['Taught three minions a dance. They do it every time someone says "turnip". Chaos at supper.']},
+  {key: 'minion_sulk', tone: 'meh', say: ['A minion is sulking in a corner. I do not know what I did. Left it a crumb, just in case.']},
+  {key: 'wizard_snore', tone: 'meh', say: ['Heard {wizard} snoring through two floors. Like a gentle bear. Comforting, actually.']},
+  {key: 'wizard_cross', tone: 'bad', say: ['{wizard} was cross with all of us today. Nobody knows why. We tiptoed. The minions tiptoed.']},
+  {key: 'wizard_story', tone: 'good', say: ['{wizard} told us a story about their first spell. It involved a goose. There is always a goose.']},
+  {key: 'wizard_gift', tone: 'good', milestone: 'Got a present from the wizard', say: ['{wizard} gave me a little brass compass. It points to the nearest biscuit. Best gift ever.']},
+  // ---- feelings and bigger moments
+  {key: 'brave_dark', tone: 'good', say: ['Went down to the cellar in the dark on my own. Came back up very fast, but I went.']},
+  {key: 'missed_home', tone: 'meh', say: ['Missed home today. Wrote a long letter. Felt better halfway through.']},
+  {key: 'laughed_tea', tone: 'good', say: ['Laughed so hard at supper that tea came out of my nose. Worth it.']},
+  {key: 'worried', tone: 'meh', say: ['Worried about nothing in particular all day. Made a list of worries. They looked smaller on paper.']},
+  {key: 'proud_of_other', tone: 'good', say: ['{other} did something brave today and I clapped the loudest. They pretended not to notice. They noticed.']},
+  {key: 'first_snowman', tone: 'good', say: ['Built a snowman that looks a bit like {wizard}. We are calling it a coincidence.']},
+  {key: 'birthday_mine', tone: 'good', cool: 365, milestone: 'Had a birthday in the tower', say: ['My birthday! The Kitchen made me a cake with my name spelled almost right.']},
+);
+
+happenings.push(
+  {key: 'wrong_season', memo: 'the strange weather', say: ['It snowed inside the Library for an hour. Nobody can explain it. The books looked lovely.', 'Summer weather in the middle of winter for one afternoon. Everyone went outside in their nightclothes.']},
+  {key: 'lost_dog', memo: 'the dog', say: ['A lost dog wandered in. It followed everyone around all day until its owner came. We miss it already.', 'A big friendly dog visited the whole tower floor by floor. Every floor agreed it was the best day.']},
+  {key: 'door_moved', memo: 'the moving door', say: ['The front door was on the other side of the tower this morning. It moved back by lunch.', 'Someone\'s bedroom door opened onto the Garden today. Very confusing for the cabbages.']},
+  {key: 'travelling_circus', memo: 'the circus', say: ['A travelling circus camped by the tower. A juggler taught us three tricks. We broke nine cups.', 'The circus came to town. Saw a man balance a goose on his head. The goose was very calm.']},
+  {key: 'tax_goblin', memo: 'the tax goblin', say: ['A tax goblin came to count the windows. Then the doors. Then the spoons again. He left with a biscuit.']},
+  {key: 'bell_lost', memo: 'the bell', say: ['The dinner bell went missing. Nobody knew when supper was. We ate whenever we felt like it. Chaos and joy.']},
+  {key: 'paint_day', memo: 'painting day', say: ['Painting day! We repainted the corridor. It is now three different blues because nobody agreed.']},
+  {key: 'everyone_late', memo: 'the late morning', say: ['The whole tower overslept. Even the minions. Even {wizard}. Breakfast was at lunchtime.']},
+  {key: 'giant_pumpkin', memo: 'the giant pumpkin', say: ['A pumpkin the size of a cart rolled down the hill and stopped at our door. We have been eating soup for days.']},
+  {key: 'smoke_signals', memo: 'the smoke signals', say: ['Another tower sent smoke signals all afternoon. We sent some back. Nobody knows what either side said.']},
+  {key: 'tower_lean', memo: 'the lean', say: ['The tower leaned a little to the left overnight. Everything rolled to one side. It straightened up by supper.']},
+  {key: 'carnival_night', memo: 'carnival night', say: ['Carnival night! Masks, music and a lot of pie. I danced with a minion. It led.']},
+  {key: 'hiccup_spell', memo: 'the hiccup spell', say: ['A spell went wrong and the whole tower hiccupped at once, every hour, on the hour.']},
+  {key: 'ghost_rumour', memo: 'the ghost', say: ['Everyone swears there is a ghost on the stairs. I think it is a curtain. A very convincing curtain.']},
+  {key: 'auction', memo: 'the auction', say: ['{wizard} auctioned off old junk from the attic. I bought a lamp shaped like a fish. No regrets.']},
+  {key: 'puppet_show', memo: 'the puppet show', say: ['A puppet show came to the courtyard. The dragon puppet fell apart halfway. Best part.']},
+  {key: 'first_snow', memo: 'the first snow', say: ['First snow of the year! Everyone ran outside, even the ones who said they would not.']},
+  {key: 'clean_water', memo: 'the well', say: ['The well water tasted of lemonade all day. Nobody complained. Nobody asked questions.']},
+  {key: 'mail_mixup', memo: 'the mixed-up post', say: ['The post got mixed up with another tower\'s. I read a letter about someone\'s aunt\'s knees. Very gripping.']},
+  {key: 'kitchen_strike', memo: 'the Kitchen strike', floor: 'kitchen', say: ['The Kitchen went on strike for one afternoon. We ate bread and jam and complained. Then said sorry.']},
+  {key: 'forge_sing', memo: 'the singing anvil', floor: 'forge', say: ['An anvil in the Forge started singing when struck. Everyone came to hear it. It knows four songs.']},
+  {key: 'garden_turnip', memo: 'the giant turnip', floor: 'garden', say: ['A turnip in the Garden grew to the size of a minion overnight. It has been given a name and a hat.']},
+  {key: 'dorm_flood', memo: 'the pillow flood', floor: 'dormitory', say: ['Every pillow in the Dormitory burst at once. Feathers everywhere. We look like geese.']},
+  {key: 'workshop_bang', memo: 'the Workshop gadget', floor: 'workshop', say: ['A gadget in the Workshop started walking around on its own. It got as far as the Kitchen and sat down.']},
+);
+
+ailments.push(
+  {key: 'squeaks', name: 'the squeaks', days: [1, 2], catch: 20,
+    start: ['Caught the squeaks. My voice comes out like a mouse. Everyone leans in to listen.'], mid: ['Still squeaky. A mouse answered me.'], end: ['Voice back to normal. The mouse seems disappointed.']},
+  {key: 'blue_tongue', name: 'blue tongue', days: [1, 2], catch: 10,
+    start: ['Woke up with a blue tongue. Harmless, apparently. Very alarming in the mirror.'], end: ['Tongue back to pink. I almost miss the blue.']},
+  {key: 'floaty', name: 'the floaties', days: [1, 1], catch: 15,
+    start: ['Had the floaties. Kept drifting a few inches off the floor. Someone tied a string to my boot.']},
+  {key: 'sleepy_sickness', name: 'a bad case of the snoozes', days: [1, 2], catch: 18,
+    start: ['Caught the snoozes. Fell asleep in my soup. And on the stairs. And mid-sentence.'], mid: ['Still snoozy. Napped in a cupboard.'], end: ['Fully awake again. Almost too awake.']},
+  {key: 'itchy_ears', name: 'itchy ears', days: [1, 2], catch: 12,
+    start: ['Itchy ears all day. Scratched them with a feather. It helped and also tickled.'], end: ['Ears are calm again. Peace.']},
+  {key: 'rhymes', name: 'the rhymes', days: [1, 2], catch: 28,
+    start: ['Caught the rhymes. Everything I say comes out in verse. It is worse than it sounds, of course.'], mid: ['Still rhyming. I tried to stop. It did not work. Back to the soup and back to work.'], end: ['The rhymes have gone. I can talk normally. Thank goodness.']},
+  {key: 'static', name: 'the sparks', days: [1, 2], catch: 14,
+    start: ['Caught the sparks. Every doorknob zaps me. My hair is standing straight up.'], end: ['No more sparks. Touched a doorknob with confidence.']},
+  {key: 'hiccup_bubbles', name: 'bubble hiccups', days: [1, 2], catch: 22,
+    start: ['Bubble hiccups! Every hiccup comes out as a soap bubble. Very pretty. Very embarrassing.'], end: ['Bubble hiccups gone. Popped the last one with ceremony.']},
+);
+
+fads.push(
+  {key: 'cloud_spotting', name: 'cloud spotting', start: ['Joined the cloud spotting club. We lie on the roof and argue about shapes.'], doing: ['Spotted a cloud shaped like the Foreman. Nobody else could see it.'], over: ['Done with cloud spotting. They are just clouds, in the end.']},
+  {key: 'knitting_circle', name: 'the knitting circle', start: ['Joined the knitting circle. Started a scarf. It is already longer than me.'], doing: ['Knitted until my fingers went numb. The scarf has reached the stairs.'], over: ['Left the knitting circle. The scarf will never be finished. It is art.']},
+  {key: 'backwards_talk', name: 'talking backwards', start: ['Everyone is talking backwards. "Gninrom doog." It takes ages.'], doing: ['Asked for "daerb" at breakfast. Got bread. Progress.'], over: ['Talking forwards again. Relief.']},
+  {key: 'conkers', name: 'conkers', start: ['Got into conkers. My conker is called The Destroyer. It has never won.'], doing: ['The Destroyer finally won a match! A small one.'], over: ['Retired The Destroyer. A legend in its own mind.']},
+  {key: 'hat_decorating', name: 'hat decorating', start: ['Started decorating my hat. Added a feather, two buttons and a small bell.'], doing: ['Added a tiny flag to my hat. It is getting heavy.'], over: ['Took all the decorations off my hat. It sighed with relief.']},
+  {key: 'ghost_stories', name: 'telling ghost stories', start: ['Everyone is telling ghost stories at bedtime. Slept with the candle on.'], doing: ['Told my best ghost story. Scared myself the most.'], over: ['No more ghost stories. I need my sleep back.']},
+  {key: 'leaf_collecting', name: 'leaf collecting', start: ['Started collecting leaves. Pressed six in a book. Already competitive about it.'], doing: ['Found a red leaf with a hole shaped like a heart. Top of my collection.'], over: ['Gave my leaf collection to the Garden. Back where they belong.']},
+  {key: 'silly_walks', name: 'silly walks', start: ['Started doing silly walks in the corridor. Everyone is doing it. Even the minions.'], doing: ['Invented a new silly walk. It involves a hop and a sigh.'], over: ['Walking normally again. My knees are grateful.']},
+  {key: 'tea_tasting', name: 'fancy tea tasting', start: ['Became a tea snob overnight. Can taste "notes of rain" now.'], doing: ['Rated nine teas out of ten. Most got a seven.'], over: ['Back to ordinary tea. It tastes of tea. Fine.']},
+  {key: 'minion_racing', name: 'minion racing', floor: 'hall', start: ['The Conjuring Hall has started minion racing. Mine runs in circles. I love it.'], doing: ['My minion came second. The one that won was going the wrong way.'], over: ['Stopped minion racing. The minions seemed relieved.']},
+  {key: 'star_naming', name: 'naming stars', floor: 'observatory', start: ['The Observatory crew is naming stars after each other. I have a star now. It is quite small.'], doing: ['Named another star after the Kitchen cat.'], over: ['We have run out of names and stars. Mostly names.']},
+);
+
+// what a craze leads to, when a quarter of the tower is caught up in it: everyone in the
+// tower writes about it (d), and the world Chronicle hears of it (c). {wizard} = the tower's wizard.
+export const fallout = {
+  knucklebones: [
+    {c: 'The apprentices of {wizard}\'s tower took up knucklebones and forgot the recycling. The tower is now knee-deep in used potion bottles.', d: 'Everyone was too busy with knucklebones to take out the recycling. We are knee-deep in potion bottles.'},
+    {c: 'A knucklebones tournament in {wizard}\'s tower ran three days and two nights. The winner was a minion.', d: 'The knucklebones tournament went on for three days. A minion won. Nobody knows how.'},
+    {c: 'So much knucklebones was played in {wizard}\'s tower that the floor tiles are now worn into little bowls.', d: 'The floor tiles are worn into little bowls from all the knucklebones. Very handy, actually.'},
+  ],
+  goblins_teeth: [
+    {c: 'Every apprentice in {wizard}\'s tower stayed up playing Goblin\'s Teeth. Nobody rang the morning bell, and the whole tower slept until noon.', d: 'Nobody rang the morning bell because of Goblin\'s Teeth. The whole tower slept till noon.'},
+    {c: 'A game of Goblin\'s Teeth in {wizard}\'s tower got so heated the dice were confiscated and locked in the cellar. They have been heard rattling.', d: 'The Goblin\'s Teeth dice were locked in the cellar. You can hear them rattling at night.'},
+    {c: 'The apprentices of {wizard}\'s tower bet their supper on Goblin\'s Teeth. The Kitchen made one enormous stew and gave it to whoever won.', d: 'We bet our suppers on Goblin\'s Teeth. One person won all the stew. They shared, eventually.'},
+  ],
+  whistling: [
+    {c: 'Competitive whistling in {wizard}\'s tower got so loud that every dog for three miles came to the door.', d: 'Every dog on the island turned up at the door because of all the whistling. Lovely afternoon, actually.'},
+    {c: 'A whistling contest in {wizard}\'s tower shattered a window. The winner has been asked to whistle more quietly in future.', d: 'Someone whistled so high a window cracked. The contest has new rules.'},
+    {c: 'The apprentices of {wizard}\'s tower whistled so much the kettle stopped knowing when it had boiled.', d: 'The kettle is confused by all the whistling. Tea is late every time.'},
+  ],
+  poetry: [
+    {c: 'The apprentices of {wizard}\'s tower wrote so much bad poetry that the Library has opened a new shelf for it, labelled "Sorry".', d: 'The Library opened a new shelf for our poems. It is labelled "Sorry".'},
+    {c: 'A poetry reading in {wizard}\'s tower ran until dawn. Every poem was about turnips.', d: 'Poetry night went until dawn. Every single poem was about turnips. Some were very moving.'},
+    {c: 'Bad poems were pinned to every wall in {wizard}\'s tower. Visitors report that the stairs now rhyme.', d: 'There are poems on every wall now. The stairs rhyme. Going up is "slow", going down is "go".'},
+  ],
+  backwards_hats: [
+    {c: 'Every apprentice in {wizard}\'s tower wears their hat backwards. Three walked into the moat.', d: 'Three people walked into the moat because of the backwards hats. We fished them out.'},
+    {c: '{wizard} was seen wearing a hat backwards. The craze is now official in that tower.', d: 'Even {wizard} wore their hat backwards today. It is official now.'},
+  ],
+  tiny_sandwiches: [
+    {c: 'The apprentices of {wizard}\'s tower made a thousand extremely small sandwiches. The pigeons ate well.', d: 'We made a thousand tiny sandwiches. The pigeons had a feast. We are still hungry.'},
+    {c: 'The Kitchen of {wizard}\'s tower ran out of bread, crumb by crumb, making extremely small sandwiches.', d: 'The Kitchen ran out of bread one crumb at a time. Tiny sandwiches are over now, sort of.'},
+    {c: 'A sandwich in {wizard}\'s tower was made so small it was lost forever. A search is ongoing.', d: 'Someone made a sandwich so small it is lost. We are all looking for it.'},
+  ],
+  the_wobble: [
+    {c: 'So many apprentices in {wizard}\'s tower did the Wobble at once that the tower itself began to wobble. It has since settled.', d: 'So many of us did the Wobble at once that the whole tower wobbled. Then it stopped. Mostly.'},
+    {c: 'A Wobble contest in {wizard}\'s tower went on until the floorboards gave up. The new boards are sturdier.', d: 'The floorboards gave up during the Wobble contest. We are getting new ones.'},
+  ],
+  pebble_trading: [
+    {c: 'Pebble trading in {wizard}\'s tower got out of hand. The courtyard has been dug up in the search for rare stones.', d: 'Someone dug up the courtyard looking for rare pebbles. It looks like the moon out there.'},
+    {c: 'A single striped pebble sold in {wizard}\'s tower for eleven biscuits and a hat. Economists are baffled.', d: 'A striped pebble sold for eleven biscuits and a hat. The market has gone mad.'},
+    {c: 'The apprentices of {wizard}\'s tower traded pebbles until every pocket in the tower sagged. Several robes have torn.', d: 'Every pocket in the tower is full of pebbles. Robes are tearing. We clink when we walk.'},
+  ],
+  naming_minions: [
+    {c: 'Every minion in {wizard}\'s tower now has a name, and most of them are Gerald. Roll call takes all morning.', d: 'Roll call took all morning because nearly every minion is called Gerald.'},
+    {c: 'The minions of {wizard}\'s tower, having been named, now refuse to work without being called by name.', d: 'The minions will not work unless you use their names. Nobody remembers the names.'},
+  ],
+  paper_birds: [
+    {c: 'The apprentices of {wizard}\'s tower folded so many paper birds that a flock of them escaped out of the window and was seen over the marsh.', d: 'A flock of our paper birds blew out of the window. Someone saw them over the marsh.'},
+    {c: '{wizard}\'s tower ran out of paper making birds. The Scriptorium is furious.', d: 'We used up all the paper on birds. The Scriptorium is not speaking to us.'},
+  ],
+  staring_contests: [
+    {c: 'A staring contest in {wizard}\'s tower lasted so long that both apprentices fell asleep with their eyes open.', d: 'The big staring contest ended with both of them asleep with their eyes open. Draw.'},
+    {c: 'The apprentices of {wizard}\'s tower stared at each other so much that nobody noticed the soup boil over.', d: 'Everyone was staring at each other and the soup boiled over. Supper was crusty.'},
+  ],
+  humming_choir: [
+    {c: 'The corridor humming choir of {wizard}\'s tower hummed so low that the windows buzzed for a day.', d: 'The humming choir made every window buzz. My teeth buzzed too.'},
+    {c: 'A humming choir in {wizard}\'s tower was mistaken for a swarm of bees. The beekeepers came round.', d: 'The beekeepers came round because they thought our humming was bees. We gave them tea.'},
+  ],
+  moustaches: [
+    {c: 'Every face in {wizard}\'s tower now wears a drawn-on moustache. The tower portrait has been redone.', d: 'We all had moustaches for the tower portrait. It will hang forever.'},
+    {c: 'The apprentices of {wizard}\'s tower used up every stick of charcoal on moustaches. The Forge had to borrow from a neighbour.', d: 'We used up all the charcoal on moustaches. The Forge had to borrow some.'},
+  ],
+  snail_racing: [
+    {c: 'A snail race in {wizard}\'s tower took nine hours. The crowd stayed for all of it.', d: 'The big snail race took nine hours. Everyone stayed. It was gripping.'},
+    {c: 'The snails of {wizard}\'s tower escaped their track and are now in the Garden, being cheered on by the cabbages.', d: 'The racing snails escaped into the Garden. We can still hear the cabbages cheering.'},
+  ],
+  riddles: [
+    {c: 'The apprentices of {wizard}\'s tower got stuck on one riddle and nobody did any work for a day.', d: 'One riddle stopped the whole tower for a day. Nobody solved it. We are still thinking.'},
+    {c: 'A riddle from {wizard}\'s tower has spread to the village. Nobody there can solve it either.', d: 'Our best riddle has reached the village. They cannot solve it either. We are very proud.'},
+  ],
+  forge_anvils: [
+    {c: 'The anvils of {wizard}\'s Forge, now all named, are said to sulk when struck too hard.', d: 'The named anvils in the Forge are sulking. You have to say please now.'},
+    {c: 'A naming ceremony for an anvil in {wizard}\'s tower drew a crowd. There was cake.', d: 'There was a naming ceremony for the new anvil. Cake was served. The anvil is called Gwen.'},
+  ],
+  kitchen_choir: [
+    {c: 'The potato peeling song of {wizard}\'s tower has reached the village. The miller cannot stop singing it.', d: 'The potato song has reached the village. The miller sings it now. All nine verses.'},
+    {c: 'Peeling so many potatoes to a song, the Kitchen of {wizard}\'s tower has potatoes for a year.', d: 'We peeled so many potatoes to the song that we have potatoes for a year.'},
+  ],
+  library_whispers: [
+    {c: 'Rhyming whispers in {wizard}\'s Library got so complicated that nobody has found a book in a week.', d: 'Nobody can find a book because asking takes too long in rhyme. The Library is very quiet.'},
+  ],
+  bell_tunes: [
+    {c: 'The bells of {wizard}\'s tower played a jig at midnight. Three towers danced in their nightclothes.', d: 'The bells played a jig at midnight. Everyone danced in their nightclothes.'},
+    {c: 'Nobody in {wizard}\'s tower knows the real time any more, because the bells only play tunes now.', d: 'The bells only play tunes now, so nobody knows what time it is. We eat when the jig plays.'},
+  ],
+  cloud_spotting: [
+    {c: 'Cloud spotters lay on the roof of {wizard}\'s tower so long that one of them got a sunburn in winter.', d: 'Someone got sunburned in winter from cloud spotting. Impressive, really.'},
+    {c: 'The cloud spotters of {wizard}\'s tower named a cloud. It has since been seen over three other towers, and they claim it too.', d: 'The cloud we named has floated over to other towers. They say it is theirs now. It is not.'},
+  ],
+  knitting_circle: [
+    {c: 'The knitting circle of {wizard}\'s tower knitted a scarf long enough to wrap the whole tower twice.', d: 'The knitting circle wrapped the whole tower in one scarf. It is very cosy in here now.'},
+    {c: 'All the wool for three villages around was bought by {wizard}\'s knitting circle. The sheep are nervous.', d: 'We have bought all the wool in three villages. The sheep look worried.'},
+  ],
+  backwards_talk: [
+    {c: 'A delivery to {wizard}\'s tower went wrong because the order was written backwards. They received forty "selkcip".', d: 'Our order was written backwards. We got forty pickles. Or "selkcip". Either way, pickles.'},
+    {c: '{wizard} spent a day unable to understand a word their apprentices said, owing to a craze for talking backwards.', d: '{wizard} could not understand any of us today. We were talking backwards. They talked backwards back.'},
+  ],
+  conkers: [
+    {c: 'A conker from {wizard}\'s tower has won forty matches. It is kept on a velvet cushion.', d: 'The champion conker is kept on a velvet cushion now. We take turns guarding it.'},
+    {c: 'Every horse chestnut tree near {wizard}\'s tower has been stripped bare by conker hunters.', d: 'We have picked every conker off every tree for a mile. The squirrels are furious.'},
+  ],
+  hat_decorating: [
+    {c: 'Hats in {wizard}\'s tower are now so decorated that several will not fit through doors.', d: 'Some hats are so decorated they will not go through doors. Their owners stay in one room now.'},
+    {c: 'A hat parade was held in {wizard}\'s tower. The winning hat had a small working fountain.', d: 'Hat parade! The winning hat had a little fountain on it. I came fourth with my bell.'},
+  ],
+  ghost_stories: [
+    {c: 'The apprentices of {wizard}\'s tower told so many ghost stories that nobody will go to the cellar. The jam is running low.', d: 'Nobody will go to the cellar after all the ghost stories. We are running out of jam.'},
+    {c: 'A ghost story from {wizard}\'s tower got so good that the actual ghost came to listen. It asked for more.', d: 'A real ghost came to listen to our ghost stories. It asked for an encore. We think.'},
+  ],
+  leaf_collecting: [
+    {c: 'The leaf collectors of {wizard}\'s tower stripped the Garden bare. The trees are said to feel exposed.', d: 'We collected so many leaves the trees look embarrassed. Sorry, trees.'},
+  ],
+  silly_walks: [
+    {c: 'Visitors to {wizard}\'s tower report that nobody there walks normally any more. Deliveries take twice as long.', d: 'Nobody walks normally in the tower any more. The post took an hour to get upstairs.'},
+    {c: 'The Goblin Auditors visited {wizard}\'s tower during the silly walk craze and left with notes we will never see.', d: 'The Goblin Auditors came while we were doing silly walks. They wrote a lot down.'},
+  ],
+  tea_tasting: [
+    {c: 'The apprentices of {wizard}\'s tower have become so particular about tea that the Kitchen now offers forty kinds.', d: 'The Kitchen offers forty kinds of tea now. Choosing takes all of breakfast.'},
+    {c: 'A tea tasting in {wizard}\'s tower ended with everyone wide awake until dawn, discussing notes of rain.', d: 'Too much tea tasting. Nobody slept. We discussed the notes of rain until sunrise.'},
+  ],
+  minion_racing: [
+    {c: 'A minion race in {wizard}\'s tower went out of the front door and down the hill. Most minions have come back.', d: 'The minion race went out of the door and down the hill. Most of them came back.'},
+  ],
+  star_naming: [
+    {c: 'The Observatory of {wizard}\'s tower has named so many stars that the star charts are now mostly apprentices\' names.', d: 'The star charts are mostly our names now. Mine is near a nice bright one.'},
+  ],
+};
+
+feuds.causes.push(
+  {key: 'blanket', cause: 'who stole the good blanket'}, {key: 'singing', cause: 'singing in the corridor at dawn'},
+  {key: 'candle', cause: 'a candle left burning all night'}, {key: 'minion', cause: 'whose minion it really was'},
+  {key: 'diary', cause: 'a diary that was "only glanced at"'}, {key: 'boots', cause: 'muddy boots on a clean floor'},
+  {key: 'joke2', cause: 'a joke about someone\'s eyebrows'}, {key: 'pie', cause: 'the last slice of pie'},
+  {key: 'laundry', cause: 'a red sock in the white wash'}, {key: 'whistle', cause: 'whistling the same four notes'},
+  {key: 'scroll', cause: 'a smudged scroll', floor: 'scriptorium'}, {key: 'bell', cause: 'who rang the bell wrong', floor: 'belfry'},
+  {key: 'bed', cause: 'the bed by the window', floor: 'dormitory'}, {key: 'telescope', cause: 'hogging the telescope', floor: 'observatory'},
+);
+
+// a craze or a cold that came from another tower
+export const visitor = {
+  caught: ['Caught {ailment} from {other}, an apprentice visiting from {tower}\'s tower. Lovely person. Terrible germs.',
+    'An apprentice from {tower}\'s tower came by with {ailment}. Now I have {ailment}. Hospitality.'],
+  fad: ['{other} from {tower}\'s tower showed us {fad}. Now we are all at it.',
+    'Picked up {fad} from {other}, who was visiting from {tower}\'s tower.'],
+};
+
+// long rivalries: a few squabbles never quite end, and come back for weeks.
+// Each episode has the instigator's side (a) and the other side (b); {other} is the rival.
+export const rivalry = {
+  start: ['Did not make up with {other}. Fine. This is a rivalry now.', '{other} and I have decided not to forgive each other. It is a rivalry. We shook on it.'],
+  episodes: [
+    {key: 'r_salt', a: ['Swapped {other}\'s sugar for salt. Revenge is sweet. Well, salty.'], b: ['Someone swapped my sugar for salt. I know it was {other}. I KNOW.']},
+    {key: 'r_cake', a: ['Beat {other} in the cake contest. They said my cake was "dense". It was dense with victory.'], b: ['Lost the cake contest to {other}. Their cake was dense. Everyone could see that.']},
+    {key: 'r_race', a: ['Raced {other} up the stairs and won by a step. A single, glorious step.'], b: ['{other} beat me up the stairs by one step. They pushed off the banister. Cheating.']},
+    {key: 'r_seat', a: ['Took {other}\'s favourite seat by the fire. Sat there all evening, very comfortable.'], b: ['{other} sat in my seat by the fire all evening. On purpose. I sat on the floor, with dignity.']},
+    {key: 'r_hat', a: ['Hid {other}\'s hat on top of the weathervane. Very hard to get up there. Worth it.'], b: ['My hat was on the weathervane this morning. {other} pretended to be surprised. Badly.']},
+    {key: 'r_compliment', a: ['Complimented {other} so politely that they could not tell if I meant it. I did not.'], b: ['{other} said my hair looked "brave". I have been thinking about it all day.']},
+    {key: 'r_spell', a: ['Out-spelled {other} in front of {wizard}. My candle lit first. Theirs fizzled.'], b: ['{other} lit their candle before mine in front of {wizard}. My wand was damp. Obviously.']},
+    {key: 'r_frog', a: ['Put a frog in {other}\'s slipper. The scream was heard on every floor.'], b: ['A frog in my slipper. A FROG. {other} will pay for this, slowly.']},
+    {key: 'r_singing', a: ['Sang louder than {other} at supper. They tried to keep up. They could not.'], b: ['{other} sang over me at supper again. I was clearly on key. They were clearly loud.']},
+    {key: 'r_chores', a: ['Finished my chores before {other}. Made sure they saw me relaxing.'], b: ['{other} finished first and then lay about looking smug. Smug is not a chore.']},
+    {key: 'r_gossip', a: ['Told everyone {other} snores like a goose. It is true. It is also funny.'], b: ['{other} told everyone I snore. I do not. I breathe enthusiastically.']},
+    {key: 'r_cards', a: ['Beat {other} at cards five times in a row. They demanded to check the deck. The deck was fine.'], b: ['Lost to {other} at cards five times. I am sure the deck was marked. I could not prove it.']},
+    {key: 'r_truce_fail', a: ['Offered {other} half a biscuit as a peace offering. Ate the half myself when they hesitated.'], b: ['{other} offered me half a biscuit, then ate it. Peace is not possible.']},
+    {key: 'r_mud', a: ['Accidentally splashed {other} with a puddle. Mostly accidentally.'], b: ['{other} splashed me with a puddle. "Accidentally." My robe disagrees.']},
+    {key: 'r_wizard', a: ['{wizard} praised my work in front of {other}. I did not gloat. Much.'], b: ['{wizard} praised {other} in front of me. I clapped politely through my teeth.']},
+    {key: 'r_help', a: ['Helped {other} when they dropped their books. Do not read anything into it.'], b: ['{other} helped me pick up my books. Very suspicious. What are they planning?']},
+  ],
+  truce: {a: ['After all this time, {other} and I called a truce. Shook hands. Then had cake. I think we might be friends.'],
+    b: ['{other} came to make peace today. I said yes before I could think about it. Strange to not be cross.']},
+};
+
+// Shawn wants "quite a few" kinds of fallout per craze: every craze gets at least four
+const moreFallout = {
+  knucklebones: [
+    {c: 'The apprentices of {wizard}\'s tower used every soup bone in the Kitchen for knucklebones. Supper was hot water with ideas.', d: 'All the soup bones went to knucklebones. Supper was hot water. Nobody complained, we were mid-game.'},
+  ],
+  goblins_teeth: [
+    {c: 'In {wizard}\'s tower, a lost game of Goblin\'s Teeth means sweeping the stairs. The stairs have never been cleaner, and nobody has won twice.', d: 'Whoever loses at Goblin\'s Teeth sweeps the stairs. I lost. The stairs are spotless. I am tired.'},
+  ],
+  whistling: [
+    {c: 'The geese near {wizard}\'s tower have learned the apprentices\' whistling tunes and now whistle them back at dawn.', d: 'The geese whistle our tunes back at us at dawn now. Slightly out of key. Very smug about it.'},
+  ],
+  poetry: [
+    {c: 'A shopping list from {wizard}\'s tower arrived at the market written as a sonnet. The grocer sent back a limerick and the wrong cheese.', d: 'Our shopping list went out as a sonnet. We got a limerick back and the wrong cheese.'},
+  ],
+  backwards_hats: [
+    {c: 'The hat pegs of {wizard}\'s tower have been turned around to match the backwards hats. Now nobody can find their coat.', d: 'Someone turned all the hat pegs around to match. Now the coats hang facing the wall and nobody can find theirs.'},
+    {c: 'A visiting wizard to {wizard}\'s tower thought everyone was walking away from them and left in a huff.', d: 'A visitor thought we were all walking away from them, because of the hats. They left in a huff. We waved. Backwards.'},
+  ],
+  tiny_sandwiches: [
+    {c: 'A mouse in {wizard}\'s tower has been eating the tiny sandwiches and is now, by all accounts, enormous.', d: 'The mouse in the pantry has eaten so many tiny sandwiches that it is now a large mouse. Very polite, though.'},
+  ],
+  the_wobble: [
+    {c: 'The Wobble has spread from {wizard}\'s tower to the cart that carries its post. Letters arrive shaken but cheerful.', d: 'The post cart does the Wobble now too. Our letters arrive all shook up.'},
+    {c: 'Every jar of jam in {wizard}\'s tower has set at an angle from all the Wobbling.', d: 'All the jam set sideways from the Wobble. You have to tilt the jar to spread it. Fine by me.'},
+  ],
+  pebble_trading: [
+    {c: 'The pebble market of {wizard}\'s tower crashed overnight when someone found a whole beach of striped pebbles.', d: 'Someone found a beach full of striped pebbles. My collection is worth nothing now. Gutted.'},
+  ],
+  naming_minions: [
+    {c: 'One minion in {wizard}\'s tower has been given eleven names by eleven apprentices and now answers to none of them.', d: 'The minion by the stairs has eleven names now and answers to none. We call it "Oi". It answers to that.'},
+    {c: 'The apprentices of {wizard}\'s tower held a naming ceremony for the minions that went on so long the minions fell asleep.', d: 'The minion naming ceremony went so long that the minions fell asleep in a heap. Cutest thing I have ever seen.'},
+  ],
+  paper_birds: [
+    {c: 'A paper bird from {wizard}\'s tower flew into the next valley carrying a shopping list. The goods arrived the next day.', d: 'One of our paper birds flew off with the shopping list. The shopping turned up the next day. We are trying it again.'},
+    {c: 'So many paper birds hang from the ceilings of {wizard}\'s tower that the tall apprentices now walk bent over.', d: 'There are so many paper birds on the ceiling that the tall ones walk bent double. I am short. I am thriving.'},
+  ],
+  staring_contests: [
+    {c: 'A staring contest in {wizard}\'s tower was won by a portrait on the wall. The portrait has been very smug since.', d: 'The staring champion of the tower is now a painting. It did not blink once. It will not stop gloating.'},
+    {c: 'Nobody in {wizard}\'s tower blinked for a whole lunch. The cook thought the bread was bad and threw it out.', d: 'Nobody blinked all through lunch. The cook thought we hated the bread and threw it out. We loved the bread.'},
+  ],
+  humming_choir: [
+    {c: 'A humming choir in {wizard}\'s tower was mistaken for a swarm of bees. The beekeepers came round.', d: 'The beekeepers came round because of our humming. They stayed for tea and joined in.'},
+    {c: 'The pots and pans of {wizard}\'s tower have started humming along with the apprentices and will not stop.', d: 'The pans in the Kitchen hum along with us now. Even after we stop. Spooky but in tune.'},
+  ],
+  moustaches: [
+    {c: 'The apprentices of {wizard}\'s tower used up every stick of charcoal on moustaches. The Forge had to borrow from a neighbour.', d: 'We used up all the charcoal drawing moustaches. The Forge had to borrow some. Worth it.'},
+    {c: 'The portraits of {wizard}\'s tower all have drawn-on moustaches now. Several of them suit it.', d: 'Someone drew moustaches on every portrait in the tower. Great-Aunt Wizard Pell looks fantastic.'},
+  ],
+  snail_racing: [
+    {c: 'A snail race in {wizard}\'s tower took nine hours. The crowd stayed for all of it.', d: 'The snail race took nine hours. We stayed for the whole thing. The finish was very tense.'},
+    {c: 'The champion racing snail of {wizard}\'s tower has retired to a velvet cushion and receives visitors.', d: 'The champion snail has retired to a cushion. You have to bow when you visit. I bowed.'},
+  ],
+  riddles: [
+    {c: 'The apprentices of {wizard}\'s tower got stuck on one riddle and nobody did any work for a day.', d: 'One riddle stopped the whole tower for a day. Nobody got it. The answer was "a chair".'},
+    {c: 'The front door of {wizard}\'s tower now asks a riddle before it opens. The postman has stopped coming.', d: 'Someone taught the front door to ask a riddle. The postman gave up. We get no letters now.'},
+  ],
+  forge_anvils: [
+    {c: 'The anvil music from {wizard}\'s tower can be heard three valleys away. The cows there now walk in time.', d: 'The anvil music is so loud the cows three valleys over walk in time to it, apparently.'},
+    {c: 'Every horseshoe made in {wizard}\'s tower this week is slightly musical. The horses are delighted.', d: 'All the horseshoes we made ring a little note when they land. The horses keep tap dancing.'},
+  ],
+  kitchen_choir: [
+    {c: 'The Kitchen choir of {wizard}\'s tower sang the porridge too long, and it set like cement. It is now a step.', d: 'We sang over the porridge so long it set solid. It is a step by the back door now. Good step.'},
+    {c: 'Every meal in {wizard}\'s tower now comes with a song, and dinner takes three hours.', d: 'Every course comes with its own song now. Dinner took three hours. I fell asleep by pudding.'},
+  ],
+  library_whispers: [
+    {c: 'The apprentices of {wizard}\'s tower whisper so much in the Library that the books have started whispering back.', d: 'The books in the Library whisper back now. Mostly gossip about other books.'},
+    {c: 'Nobody in {wizard}\'s tower speaks above a whisper any more. A delivery of forty pies was ordered by mistake.', d: 'Everyone whispers now, and an order for "four pies" came out as forty. We are eating pie for a week.'},
+    {c: 'The tower of {wizard} has gone so quiet with whispering that a family of owls has moved in to enjoy it.', d: 'It is so quiet with all the whispering that owls moved in. They glare if you sneeze.'},
+  ],
+  bell_tunes: [
+    {c: 'The bell of {wizard}\'s tower has been rung in so many tunes that it now plays one by itself at midnight.', d: 'The bell played a tune all by itself at midnight. We all pretended to be asleep.'},
+    {c: 'The villagers near {wizard}\'s tower can no longer tell the time, because the bell only plays jigs now.', d: 'The village can\'t tell the time any more because the bell only does jigs. They are dancing a lot, though.'},
+  ],
+  cloud_spotting: [
+    {c: 'Cloud spotters lay on the roof of {wizard}\'s tower so long that one of them got a sunburn in winter.', d: 'Someone got a sunburn from cloud spotting on the roof. In winter. Impressive, really.'},
+    {c: 'The apprentices of {wizard}\'s tower have named every cloud for a mile. The clouds have not been told.', d: 'We have named every cloud for a mile around. The big one over the marsh is Bernard.'},
+  ],
+  knitting_circle: [
+    {c: 'The knitting circle of {wizard}\'s tower knitted a scarf long enough to wrap the whole tower twice.', d: 'The scarf goes round the whole tower twice now. It is surprisingly cosy inside.'},
+    {c: 'There is no wool left in {wizard}\'s tower. Two apprentices have been caught unravelling the curtains.', d: 'We ran out of wool. Someone started on the curtains. The Common Room is very bright now.'},
+  ],
+  backwards_talk: [
+    {c: 'A delivery to {wizard}\'s tower went wrong because the order was written backwards. They received forty "selkcip".', d: 'Our order went out backwards. We got forty jars of something called "selkcip". They are pickles.'},
+    {c: 'The talking raven of {wizard}\'s tower now only speaks backwards and refuses to change back.', d: 'The raven picked up backwards talk. It says "olleh" to everyone and looks very pleased.'},
+  ],
+  conkers: [
+    {c: 'Every horse chestnut tree near {wizard}\'s tower has been stripped bare by conker hunters.', d: 'There is not a conker left on any tree for miles. We got every one.'},
+    {c: 'A conker from {wizard}\'s tower, soaked in a secret potion, is now harder than the anvil. The Forge would like it back.', d: 'Someone soaked a conker in a potion and now it\'s harder than the anvil. It broke the anvil. The Forge is upset.'},
+  ],
+  hat_decorating: [
+    {c: 'Hats in {wizard}\'s tower are now so decorated that several will not fit through doors.', d: 'Several hats in the tower no longer fit through doors. We are building a hat door.'},
+    {c: 'A hat parade was held in {wizard}\'s tower. The winning hat had a small working fountain.', d: 'The hat parade winner had a fountain on top. It worked! Mine had a spoon on it.'},
+  ],
+  ghost_stories: [
+    {c: 'The apprentices of {wizard}\'s tower told so many ghost stories that nobody will go to the cellar. The jam is running low.', d: 'Nobody will go to the cellar after the ghost stories. We are running out of jam.'},
+    {c: 'The ghost of {wizard}\'s tower, if there is one, has complained that the stories about it are inaccurate.', d: 'A note appeared on the stairs: "That is NOT what I sound like. - the ghost". Everyone screamed, then fact-checked.'},
+  ],
+  leaf_collecting: [
+    {c: 'The leaf collectors of {wizard}\'s tower stripped the Garden bare. The trees are said to feel exposed.', d: 'We collected every leaf in the Garden. The trees look embarrassed.'},
+    {c: 'The leaf collection of {wizard}\'s tower is now so large it has its own room, and its own smell.', d: 'The leaf collection has its own room now. It smells like autumn and a bit like socks.'},
+    {c: 'The apprentices of {wizard}\'s tower pressed so many leaves in the Library books that the books will no longer close.', d: 'Every book in the Library has a leaf in it now. None of them shut. The Librarian is beside themselves.'},
+  ],
+  silly_walks: [
+    {c: 'Visitors to {wizard}\'s tower report that nobody there walks normally any more. Deliveries take twice as long.', d: 'Nobody walks normally any more. Getting lunch takes twice as long. Worth it.'},
+    {c: 'The minions of {wizard}\'s tower have copied the silly walks, and now the whole tower goes about like a parade.', d: 'The minions copy our silly walks now. The whole tower looks like a parade.'},
+  ],
+  tea_tasting: [
+    {c: 'The apprentices of {wizard}\'s tower tasted so many teas that they are now awake at all hours, and very polite about it.', d: 'Too much tea tasting. Nobody slept. Everyone kept saying "after you" at three in the morning.'},
+    {c: 'Every cup in {wizard}\'s tower now has a tasting note pinned to it. Some of the notes are longer than the tea.', d: 'All the cups have tasting notes on them now. Mine says "hints of hay and regret".'},
+  ],
+  minion_racing: [
+    {c: 'A minion race round {wizard}\'s tower ended with three minions stuck in the chimney. They have been coaxed out with crumbs.', d: 'Three minions raced up the chimney and got stuck. We coaxed them out with crumbs. Sooty but proud.'},
+    {c: 'The minions of {wizard}\'s tower have got so fast from racing that they finish their chores before anyone asks.', d: 'The minions are so fast from all the racing that the chores were done before breakfast. Strange day.'},
+    {c: 'Bets on the minion races in {wizard}\'s tower have used up every button in the place. Robes are held on with string.', d: 'Everyone bet their buttons on minion races. Robes are held on with string now. Mind the draughts.'},
+  ],
+  star_naming: [
+    {c: 'The apprentices of {wizard}\'s tower have named every star they can see, and are now arguing over the faint ones.', d: 'All the bright stars have names now. Huge argument over a faint one. I called it Pudding.'},
+    {c: 'A map of the stars made in {wizard}\'s tower has so many names on it that it is mostly ink.', d: 'Our star map is mostly ink now. You can\'t see the stars for the names.'},
+    {c: 'So many apprentices of {wizard}\'s tower stayed on the roof naming stars that the roof sagged. It has been propped up.', d: 'Too many of us on the roof naming stars. It sagged. It has a pole under it now.'},
+  ],
+};
+for (const [k, v] of Object.entries(moreFallout)){
+  for (const f of v) if (!fallout[k].some(x => x.c === f.c)) fallout[k].push(f);
+}
+const evenMoreFallout = {
+  humming_choir: [{c: 'The humming in {wizard}\'s tower has gone on so long that the walls now hum on their own when it rains.', d: 'The walls hum by themselves when it rains now. We hum back. It seems polite.'}],
+  moustaches: [{c: 'A moustache contest in {wizard}\'s tower was won by a minion wearing a borrowed broom head.', d: 'A minion won the moustache contest with a broom head. Nobody could argue. It was magnificent.'}],
+  snail_racing: [{c: 'The snail racers of {wizard}\'s tower have built a tiny grandstand. The snails seem to prefer it to racing.', d: 'We built the snails a grandstand. Now they just sit in it and watch us. The tables have turned.'}],
+  riddles: [{c: 'The cook of {wizard}\'s tower now answers every question with a riddle. Nobody has had pudding in a week.', d: 'The cook only answers in riddles now. "What has a crust but no bread?" I still don\'t know. No pudding again.'}],
+  cloud_spotting: [{c: 'The apprentices of {wizard}\'s tower spent a day spotting clouds and forgot the washing on the line. It rained. The clouds looked pleased.', d: 'We were too busy cloud spotting to take in the washing. It rained. I swear one cloud smirked.'}],
+  knitting_circle: [{c: 'The knitting circle of {wizard}\'s tower has knitted cosies for every teapot, chair leg and minion. The minions are thrilled.', d: 'Everything has a knitted cosy now. Teapots, chair legs, minions. The minions wear theirs proudly.'}],
+  backwards_talk: [{c: 'The apprentices of {wizard}\'s tower sang the evening song backwards. Several pigeons flew in reverse.', d: 'We sang the evening song backwards and some pigeons flew backwards. Or it looked like it.'}],
+  conkers: [{c: 'A conker match in {wizard}\'s tower went so long the strings wore through, and two conkers rolled down every stair in the tower.', d: 'Two conkers rolled down every single stair after the strings broke. We all chased them. Best match ever.'}],
+  hat_decorating: [
+    {c: 'A pigeon has nested in the most decorated hat in {wizard}\'s tower. The owner has decided this is an honour.', d: 'A pigeon built a nest in the fanciest hat. The owner says it is a decoration now.'},
+    {c: 'Every feather in {wizard}\'s tower, and some from the Menagerie, has gone onto a hat.', d: 'All the feathers went on hats. Even a few from the Menagerie. The chickens are cross.'},
+  ],
+  ghost_stories: [{c: 'After a night of ghost stories, the apprentices of {wizard}\'s tower all slept in one room. The snoring was the scariest part.', d: 'After the ghost stories we all slept in one room. The snoring was much scarier than any ghost.'}],
+  leaf_collecting: [{c: 'The leaf collectors of {wizard}\'s tower have started gluing leaves back on the trees, out of guilt.', d: 'We are gluing the leaves back on the trees. It is slow. The trees seem grateful.'}],
+  silly_walks: [{c: 'A silly walk from {wizard}\'s tower has been adopted by the whole village for going to market.', d: 'The village does our silly walk to market now. We are trendsetters.'}],
+};
+for (const [k, v] of Object.entries(evenMoreFallout)) fallout[k].push(...v);

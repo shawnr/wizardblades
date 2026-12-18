@@ -737,8 +737,8 @@ async function openApprentice(id){
   const sl = $('ap-story'); sl.innerHTML = '';
   for (const m of app.story || []){ const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = day(m.day + 'T12:00:00') + ': '; li.append(b, m.text); sl.appendChild(li); }
   $('ap-story-wrap').classList.toggle('hidden', !sl.children.length);
-  const hearts = app.people.filter(p => p.kind === 'sweetheart'), friends = app.people.filter(p => p.kind === 'friend');
-  $('ap-people').textContent = [hearts.length && `Sweetheart: ${names(hearts.map(p => p.name))}.`, friends.length && `Friends: ${names(friends.map(p => p.name))}.`].filter(Boolean).join(' ')
+  const hearts = app.people.filter(p => p.kind === 'sweetheart'), friends = app.people.filter(p => p.kind === 'friend'), rivals = app.people.filter(p => p.kind === 'rival');
+  $('ap-people').textContent = [hearts.length && `Sweetheart: ${names(hearts.map(p => p.name))}.`, friends.length && `Friends: ${names(friends.map(p => p.name))}.`, rivals.length && `Rival: ${names(rivals.map(p => p.name))}.`].filter(Boolean).join(' ')
     || 'Still getting to know everyone.';
   const dl = $('ap-diary'); dl.innerHTML = '';
   for (const d of app.diary){ const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = day(d.day + 'T12:00:00'); li.append(b, d.text); dl.appendChild(li); }
