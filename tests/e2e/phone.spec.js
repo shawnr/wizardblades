@@ -64,10 +64,15 @@ test('zoom into a floor and back out without leaving the tower', async ({page, r
   await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, 1, 'kitchen'), ($1, 2, 'forge')`, [w.id]);
   await enter(page, w);
   const tap = async idx => {
-    await frames(page, 2);   // hit boxes are redrawn each frame: use the ones for what is on screen now
-    await page.waitForFunction(i => (window.wbTowerHits() || []).some(h => h.idx === i), idx);
+    // hit boxes are redrawn each frame and move while the panel slides: wait until the floor holds still
+    let last = '';
+    await expect.poll(async () => { await frames(page, 3); const h = JSON.stringify(await page.evaluate(i => (window.wbTowerHits() || []).find(h => h.idx === i) || null, idx)); const still = h !== 'null' && h === last; last = h; return still; }).toBe(true);
     const box = await page.locator('#frame').boundingBox(), h = await page.evaluate(i => window.wbTowerHits().find(h => h.idx === i), idx), k = box.width / 1600;
-    await page.mouse.click(box.x + (h.x + h.w/2)*k, box.y + (h.y + h.h/2)*k);
+    // tap a part of the floor that no on-scene label (the name chip, a Big Bad alarm) is covering
+    const spots = [[.5, .5], [.25, .6], [.75, .6], [.5, .8], [.15, .4], [.85, .4]].map(([fx, fy]) => [box.x + (h.x + h.w*fx)*k, box.y + (h.y + h.h*fy)*k]);
+    const spot = await page.evaluate(ps => ps.find(([x, y]) => document.elementFromPoint(x, y)?.id === 'cv'), spots);
+    expect(spot, `a clear spot on floor ${idx}`).toBeTruthy();
+    await page.mouse.click(spot[0], spot[1]);
   };
   await tap(2);
   await expect(page.locator('#tw-where')).toContainText('Forge · level 1 · floor 3 of 3');
