@@ -14,10 +14,16 @@ test('email, gnome, show spell, and leaving the device', async ({page, request})
 
   await page.locator('#mail-in').fill('sorrel@example.com');
   await page.locator('#f-mail input[value=letters]').check();
+  await page.locator('#f-mail input[value=forecast]').uncheck();   // only the one-hour warning and the result
   await page.locator('#f-mail button.primary').click();
   await expect(page.locator('#e-mail')).toContainText('confirmation link');
-  const [e] = await sql('select email, level, confirmed from wb.emails where wizard_id = $1', [w.id]);
-  expect(e).toEqual({email: 'sorrel@example.com', level: 'letters', confirmed: false});
+  const [e] = await sql('select email, level, confirmed, alerts from wb.emails where wizard_id = $1', [w.id]);
+  expect(e).toEqual({email: 'sorrel@example.com', level: 'letters', confirmed: false, alerts: ['hour', 'result']});
+  // no alerts to pick when the crows are silenced
+  await page.locator('#f-mail input[value=none]').check();
+  await expect(page.locator('#alerts')).toBeHidden();
+  await page.locator('#f-mail input[value=bigbad]').check();
+  await expect(page.locator('#alerts')).toBeVisible();
 
   await page.locator('#gnome').check();
   await expect.poll(async () => (await sql('select no_pranks from wb.wizards where id = $1', [w.id]))[0].no_pranks).toBe(true);
