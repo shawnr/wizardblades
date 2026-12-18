@@ -318,3 +318,137 @@ def foe(key, frame):
 
 
 FOES = ['auditors', 'choir', 'damp', 'dragon', 'geese', 'knights', 'rivals', 'weeds']
+
+
+# ---------------------------------------------------------------- room furniture (floor view)
+# One piece per kind of work, so minions have a station to work at, plus what they carry.
+def station(kind):
+    """Furniture by the work done at it. Feet anchor at the bottom middle."""
+    m = {'W': 'wood', 'M': 'metal', 'S': 'stone', 'G': 'gold', 'R': 'red', 'B': 'blue', 'N': 'green', 'P': 'paper',
+         'C': 'cream', 'T': 'teal', 'U': 'purple', 'L': 'leath', 'O': 'orange', 'K2': 'grey'}
+    if kind == 'cauldron':
+        p = OffPen(28, 26); p.ell([2, 6, 25, 24], 'K'); p.rect([1, 6, 26, 8], 'M'); p.ell([5, 4, 22, 9], 'N')
+        p.line([(5, 24), (3, 25)], 'K'); p.line([(22, 24), (24, 25)], 'K'); p.pt([(9, 5), (15, 4), (18, 6)], 'e')
+        return shade(p, {**m, 'K': 'grey'})
+    if kind == 'table':
+        p = OffPen(38, 18); p.rect([0, 4, 36, 6], 'W'); p.rect([2, 7, 4, 17], 'W'); p.rect([32, 7, 34, 17], 'W')
+        p.rect([6, 1, 12, 3], 'C'); p.ell([20, 0, 28, 4], 'P'); return shade(p, m)
+    if kind == 'anvil':
+        p = OffPen(24, 18); p.poly([(0, 3), (22, 3), (18, 7), (4, 7)], 'M'); p.rect([8, 7, 14, 13], 'M'); p.rect([5, 13, 17, 16], 'S')
+        return shade(p, m)
+    if kind == 'bellows':
+        p = OffPen(30, 26); p.rect([2, 8, 20, 24], 'S'); p.rect([4, 10, 18, 18], 'O'); p.pt([(8, 12), (12, 14), (15, 11)], 'G')
+        p.poly([(21, 12), (29, 8), (29, 18), (21, 16)], 'L'); p.line([(20, 14), (22, 14)], 'M'); return shade(p, m)
+    if kind == 'bookshelf':
+        p = OffPen(28, 40); p.rect([0, 0, 26, 38], 'W')
+        for row, y in enumerate((3, 12, 21, 30)):
+            for i, x in enumerate(range(2, 24, 3)): p.rect([x, y, x + 1, y + 6], 'RBNGU'[(row*3 + i) % 5])
+        return shade(p, m)
+    if kind == 'lectern':
+        p = OffPen(18, 26); p.poly([(1, 4), (16, 0), (16, 4), (1, 8)], 'W'); p.rect([7, 6, 10, 22], 'W'); p.rect([3, 22, 14, 24], 'W')
+        p.poly([(3, 2), (14, -1), (14, 2), (3, 5)], 'P'); return shade(p, m)
+    if kind == 'planter':
+        p = OffPen(26, 24); p.rect([2, 14, 23, 22], 'O')
+        for i, x in enumerate(range(4, 22, 3)): p.line([(x, 14), (x + (i % 3) - 1, 6 - (i % 4))], 'N'); p.pt([(x, 5 - (i % 4))], 'RN'[i % 2])
+        return shade(p, m)
+    if kind == 'telescope':
+        p = OffPen(30, 32); p.line([(4, 24), (26, 4)], 'G', 3); p.line([(15, 14), (8, 30)], 'W'); p.line([(15, 14), (22, 30)], 'W'); p.line([(15, 14), (15, 30)], 'W')
+        p.pt([(27, 3)], 'e'); return shade(p, m)
+    if kind == 'mirror':
+        p = OffPen(20, 36); p.ell([1, 0, 18, 30], 'G'); p.ell([3, 2, 16, 28], 'T'); p.line([(6, 8), (9, 5)], 'X'); p.rect([6, 30, 13, 34], 'W')
+        return shade(p, {**m, 'X': 'white'})
+    if kind == 'barrel':
+        p = OffPen(18, 22); p.ell([1, 0, 16, 20], 'W'); p.rect([1, 4, 16, 5], 'M'); p.rect([1, 15, 16, 16], 'M'); p.ell([3, 0, 14, 3], 'B')
+        return shade(p, m)
+    if kind == 'bathtub':
+        p = OffPen(42, 20); p.poly([(0, 4), (40, 4), (36, 16), (4, 16)], 'X'); p.rect([2, 4, 38, 6], 'T'); p.rect([4, 16, 7, 18], 'G'); p.rect([33, 16, 36, 18], 'G')
+        for x in (8, 16, 26): p.ell([x, 0, x + 5, 4], 'X')
+        return shade(p, {**m, 'X': 'white'})
+    if kind == 'desk':
+        p = OffPen(32, 20); p.poly([(0, 6), (30, 2), (30, 6), (0, 10)], 'W'); p.rect([3, 9, 5, 19], 'W'); p.rect([26, 6, 28, 19], 'W')
+        p.poly([(6, 5), (20, 3), (20, 5), (6, 7)], 'P'); p.line([(22, 0), (24, 4)], 'C'); return shade(p, m)
+    if kind == 'bell':
+        p = OffPen(30, 40); p.rect([0, 0, 28, 3], 'W'); p.rect([1, 3, 3, 38], 'W'); p.rect([25, 3, 27, 38], 'W')
+        p.ell([7, 6, 21, 26], 'G'); p.rect([6, 22, 22, 25], 'G'); p.ell([12, 25, 16, 29], 'G'); p.line([(14, 29), (14, 36)], 'L')
+        return shade(p, m)
+    if kind == 'teapot_table':
+        p = OffPen(30, 24); p.rect([0, 10, 28, 12], 'W'); p.rect([12, 13, 16, 23], 'W'); p.rect([6, 22, 22, 23], 'W')
+        p.ell([8, 2, 18, 10], 'T'); p.line([(18, 5), (22, 3)], 'T'); p.ell([21, 6, 25, 9], 'X'); return shade(p, {**m, 'X': 'white'})
+    if kind == 'bed':
+        p = OffPen(42, 22); p.rect([0, 2, 3, 21], 'W'); p.rect([38, 8, 41, 21], 'W'); p.rect([3, 10, 38, 15], 'U'); p.rect([4, 7, 12, 10], 'X')
+        p.rect([3, 15, 38, 17], 'W'); return shade(p, {**m, 'X': 'white'})
+    if kind == 'cage':
+        p = OffPen(26, 32); p.ell([2, 0, 23, 10], 'G'); p.rect([2, 5, 23, 28], 'G'); p.rect([0, 28, 25, 30], 'W')
+        for x in range(5, 22, 3): p.line([(x, 5), (x, 27)], 'K')
+        p.ell([8, 15, 17, 26], 'O'); p.pt([(11, 18), (14, 18)], 'K')
+        im = shade(p, m)
+        return im
+    if kind == 'drum':
+        p = OffPen(22, 20); p.ell([1, 0, 20, 6], 'C'); p.rect([1, 3, 20, 16], 'R'); p.ell([1, 13, 20, 19], 'R')
+        for x in (3, 8, 13, 18): p.line([(x, 4), (x + 2, 16)], 'G')
+        return shade(p, m)
+    if kind == 'stand':      # a music stand with a horn hung on it
+        p = OffPen(22, 32); p.poly([(2, 2), (18, 0), (18, 10), (2, 12)], 'P'); p.line([(10, 10), (10, 30)], 'M'); p.line([(4, 30), (16, 30)], 'M')
+        p.line([(12, 18), (20, 14)], 'G', 2); p.ell([17, 10, 21, 17], 'G'); return shade(p, m)
+    if kind == 'crystal':    # a glowing conjuring circle with a crystal
+        p = OffPen(36, 26); p.ell([0, 18, 34, 24], 'U'); p.ell([4, 19, 30, 23], 'K'); p.poly([(17, 0), (22, 8), (17, 18), (12, 8)], 'e')
+        return shade(p, m)
+    if kind == 'fireplace':
+        p = OffPen(36, 32); p.rect([0, 0, 34, 30], 'S'); p.rect([6, 10, 28, 30], 'K'); p.rect([-1, 0, 35, 3], 'S')
+        p.poly([(10, 30), (14, 18), (17, 24), (20, 15), (24, 30)], 'O'); p.poly([(13, 30), (17, 22), (21, 30)], 'G')
+        return shade(p, m)
+    if kind == 'vane':       # a weathervane on a little mast, kites tied to it
+        p = OffPen(24, 40); p.line([(11, 6), (11, 38)], 'M'); p.poly([(4, 4), (18, 4), (20, 6), (18, 8), (4, 8)], 'G'); p.rect([6, 36, 16, 38], 'W')
+        p.poly([(15, 14), (22, 18), (15, 22), (12, 18)], 'R'); p.line([(15, 22), (11, 30)], 'C'); return shade(p, m)
+    if kind == 'crate':
+        p = OffPen(18, 18); p.rect([0, 0, 16, 16], 'W'); p.line([(0, 0), (16, 16)], 'L'); p.line([(16, 0), (0, 16)], 'L'); p.rect([0, 7, 16, 8], 'L')
+        return shade(p, m)
+    if kind == 'rack':       # a rack of blades or towels
+        p = OffPen(28, 30); p.rect([0, 2, 26, 4], 'W'); p.rect([1, 4, 3, 28], 'W'); p.rect([23, 4, 25, 28], 'W'); p.rect([0, 26, 26, 28], 'W')
+        for x in (6, 11, 16, 21): p.line([(x, 5), (x, 22)], 'M'); p.pt([(x, 23)], 'G')
+        return shade(p, m)
+    if kind == 'shelf':      # jars and flasks
+        p = OffPen(30, 30); p.rect([0, 0, 28, 28], 'W'); p.rect([2, 2, 26, 26], 'K')
+        for i, (x, y) in enumerate(((4, 6), (10, 6), (17, 5), (22, 6), (5, 17), (12, 16), (19, 17))):
+            p.ell([x, y, x + 4, y + 7], 'NTUOB'[i % 5]); p.rect([x + 1, y - 1, x + 3, y], 'C')
+        p.rect([2, 13, 26, 14], 'W'); return shade(p, m)
+    if kind == 'logs':
+        p = OffPen(26, 16)
+        for x, y in ((0, 8), (8, 8), (16, 8), (4, 2), (12, 2)): p.ell([x, y, x + 8, y + 6], 'W'); p.ell([x + 6, y + 1, x + 8, y + 5], 'C')
+        return shade(p, m)
+    if kind == 'orrery':
+        p = OffPen(26, 30); p.ell([9, 6, 15, 12], 'G'); p.ell([1, 3, 23, 15], 'G', ); p.ell([3, 5, 21, 13], 'K'); p.ell([9, 6, 15, 12], 'O')
+        p.pt([(2, 9)], 'B'); p.pt([(20, 6)], 'R'); p.line([(12, 15), (12, 26)], 'G'); p.rect([6, 26, 18, 28], 'W')
+        im = shade(p, m)
+        return im
+    raise ValueError(kind)
+
+
+STATIONS = ['anvil', 'barrel', 'bathtub', 'bed', 'bell', 'bellows', 'bookshelf', 'cage', 'cauldron', 'crate', 'crystal', 'desk', 'drum',
+            'fireplace', 'lectern', 'logs', 'mirror', 'orrery', 'planter', 'rack', 'shelf', 'stand', 'table', 'teapot_table', 'telescope', 'vane']
+
+
+def carry(item):
+    """What a minion carries over its head (about 8 px)."""
+    p = OffPen(12, 9)
+    if item == 'log': p.ell([0, 2, 9, 6], 'W'); p.ell([7, 2, 9, 6], 'C')
+    elif item == 'plate': p.ell([0, 4, 9, 6], 'X'); p.ell([2, 1, 7, 5], 'O')
+    elif item == 'book': p.rect([1, 1, 8, 6], 'R'); p.line([(1, 5), (8, 5)], 'P')
+    elif item == 'pot': p.rect([2, 3, 7, 7], 'O'); p.line([(3, 3), (2, 0)], 'N'); p.line([(6, 3), (7, 0)], 'N')
+    elif item == 'chart': p.rect([0, 1, 9, 6], 'P'); p.pt([(2, 3), (5, 2), (7, 4)], 'B')
+    elif item == 'ingot': p.poly([(1, 6), (8, 6), (7, 3), (2, 3)], 'G')
+    elif item == 'blade': p.line([(0, 6), (9, 1)], 'M'); p.line([(1, 4), (3, 7)], 'G')
+    elif item == 'bucket': p.poly([(1, 2), (8, 2), (7, 7), (2, 7)], 'M'); p.line([(1, 2), (4, 0), (8, 2)], 'M'); p.line([(2, 3), (7, 3)], 'B')
+    elif item == 'jar': p.ell([2, 1, 7, 7], 'T'); p.rect([3, 0, 6, 1], 'C')
+    elif item == 'candle': p.rect([4, 2, 5, 7], 'C'); p.pt([(4, 1)], 'E'); p.rect([2, 7, 7, 7], 'G')
+    elif item == 'chalk': p.rect([2, 4, 7, 6], 'X')
+    elif item == 'gear': p.ell([1, 1, 8, 8], 'M'); p.pt([(4, 4)], 'K'); p.pt([(4, 0), (0, 4), (8, 4), (4, 8)], 'M')
+    elif item == 'towel': p.rect([0, 2, 9, 6], 'X'); p.line([(0, 4), (9, 4)], 'T')
+    elif item == 'flask': p.ell([1, 3, 8, 8], 'N'); p.rect([3, 0, 5, 3], 'X')
+    elif item == 'pillow': p.ell([0, 2, 9, 7], 'U'); p.pt([(1, 2), (8, 2)], 'U')
+    else: raise ValueError(item)
+    return shade(p, {'W': 'wood', 'C': 'cream', 'X': 'white', 'O': 'orange', 'R': 'red', 'P': 'paper', 'N': 'green', 'B': 'blue',
+                     'G': 'gold', 'M': 'metal', 'T': 'teal', 'U': 'purple'})
+
+
+CARRIED = ['log', 'plate', 'book', 'pot', 'chart', 'ingot', 'blade', 'bucket', 'jar', 'candle', 'chalk', 'gear', 'towel', 'flask', 'pillow']

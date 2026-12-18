@@ -469,15 +469,31 @@ function stepMinion(a, dt, W){
   a.x += Math.sign(d)*step; a.dir = Math.sign(d);
   return j.work === 'sweep';
 }
-export function drawFloor(t, dt, tw, idx){
-  const {z, W:Wf, H:Hf, B, R:Ri} = view(true);
-  const W = Wf - Ri, H = Hf - B;
+// Who is in a room and what they are doing, stepped on by dt: apprentices stroll, minions work their
+// jobs (a.atWork, a.moving). Shared by the old drawing and the pixel art floor (js/play/pixelfloor.js).
+export function floorScene(tw, idx, W, dt){
   const f = (tw.floors || []).find(q => q.idx === idx) || tw.floors[0];
-  const K = KINDS[f.kind] || KINDS.hearth;
-  const floorY = H*.8;
   const key = `${tw.id}:${f.idx}:${Math.round(f.staff)}:${(tw.apprentices || []).filter(a => !a.away).length}:${Math.round(W)}`;
   if (key !== agentKey){ agents.extra = 0; agents.extra = setupAgents(tw, f, W); agentKey = key; }
-  const extra = agents.extra || 0;
+  // the Tea sets the pace: calm towers stroll, jittery ones scurry, frazzled ones dart about
+  const mood = (tw.teacup && tw.teacup.mood) || 'fine', pace = PACE[mood] || 1;
+  dt *= pace;
+  for (const a of agents){
+    if (a.minion){ a.atWork = reduce ? false : stepMinion(a, dt, W); a.moving = a.wait <= 0 && !a.atWork && !reduce; continue; }
+    a.moving = a.wait <= 0 && !reduce;
+    if (a.wait > 0){ a.wait -= dt; continue; }
+    if (!a.tx) a.tx = 60 + Math.random()*(W - 120);
+    const d = a.tx - a.x, step = a.sp*dt;
+    if (Math.abs(d) <= step){ a.x = a.tx; a.tx = 0; a.wait = 1.5 + Math.random()*4; } else { a.x += Math.sign(d)*step; a.dir = Math.sign(d); }
+  }
+  return {f, agents, extra:agents.extra || 0, mood, dt};
+}
+export function drawFloor(t, dt0, tw, idx){
+  const {z, W:Wf, H:Hf, B, R:Ri} = view(true);
+  const W = Wf - Ri, H = Hf - B;
+  const {f, extra, mood, dt} = floorScene(tw, idx, W, dt0);
+  const K = KINDS[f.kind] || KINDS.hearth;
+  const floorY = H*.8;
   c.save(); c.scale(z, z);
   // the room
   c.fillStyle = lin(0, 0, 0, floorY, ['#0d0a22', K.wall]); c.fillRect(0, 0, Wf, floorY);
@@ -496,26 +512,11 @@ export function drawFloor(t, dt, tw, idx){
     for (const [k, x] of spots.entries()) drawMess(f.mess, x, floorY + 10 - (k >= 4 ? 30 : 0), 1.6, t, k);
     if (lv >= 3){ c.fillStyle = 'rgba(20,10,30,.3)'; c.fillRect(0, 0, Wf, Hf); }
   }
-  // the Tea sets the pace: calm towers stroll, jittery ones scurry, frazzled ones dart about
-  const mood = (tw.teacup && tw.teacup.mood) || 'fine', pace = PACE[mood] || 1;
-  dt *= pace;
-  // apprentices stroll and supervise
-  for (const a of agents) if (!a.minion){
-    if (a.wait > 0){ a.wait -= dt; continue; }
-    if (!a.tx) a.tx = 60 + Math.random()*(W - 120);
-    const d = a.tx - a.x, step = a.sp*dt;
-    if (Math.abs(d) <= step){ a.x = a.tx; a.tx = 0; a.wait = 1.5 + Math.random()*4; } else { a.x += Math.sign(d)*step; a.dir = Math.sign(d); }
-  }
   const sorted = [...agents].sort((p, q) => (p.back ? 0 : 1) - (q.back ? 0 : 1));
   for (const a of sorted){
     const sc = a.s*(a.back ? .82 : 1), y = floorY + (a.back ? -8 : 22);
-    if (a.minion){
-      const atWork = reduce ? false : stepMinion(a, dt, W);
-      const moving = a.wait <= 0 && !atWork && !reduce;
-      drawMinion(a, t, y, sc, moving, atWork, W, floorY);
-      continue;
-    }
-    const moving = a.wait <= 0 && !reduce;
+    if (a.minion){ drawMinion(a, t, y, sc, a.moving, a.atWork, W, floorY); continue; }
+    const moving = a.moving;
     const hop = moving ? Math.abs(Math.sin(t*9 + a.bob))*5 : Math.abs(Math.sin(t*3 + a.bob))*2;
     const followed = follow.name && a.named === follow.name;
     if (followed){ c.save(); c.globalCompositeOperation = 'lighter'; glow(a.x, y - 50*sc, 70, '#ffd36e', .35 + .1*Math.sin(t*4)); c.restore();

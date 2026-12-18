@@ -91,6 +91,11 @@ def folk():
     for fr in range(2): add('folk', f'goose_{fr}', F.goose(fr))
 
 
+def rooms():
+    for k in F.STATIONS: add('rooms', f'st_{k}', F.station(k))
+    for k in F.CARRIED: add('rooms', f'carry_{k}', F.carry(k))
+
+
 def foes():
     for key in F.FOES:
         for fr in range(2): add('foes', f'foe_{key}_{fr}', F.foe(key, fr))
@@ -125,6 +130,7 @@ def build():
     wizards()
     folk()
     foes()
+    rooms()
     ui()
     os.makedirs(OUT, exist_ok=True)
     atlas = {'sheets': {}, 'sprites': {}}
