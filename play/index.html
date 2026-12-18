@@ -20,7 +20,31 @@
 <body>
 <header class="appbar">
   <h1><a href="../" class="home">Wizard Blades</a></h1>
+  <!-- the founder's bench: a debug menu, only for a device holding the founder's key -->
+  <button id="bench-btn" class="bench-btn hidden" aria-expanded="false" aria-controls="bench" title="Founder's bench (`)">⚗ Bench</button>
 </header>
+<aside id="bench" class="bench hidden" role="dialog" aria-labelledby="bench-h">
+  <div class="bench-top"><h2 id="bench-h">Founder's bench</h2><button type="button" id="bench-x" aria-label="Close the bench">✕</button></div>
+  <p class="muted small">Drills for testing. A drill attack only hits your tower. A drill Big Bad hits every tower on the map. Drills don't change the threat.</p>
+  <ul class="small bench-now" id="bench-now"></ul>
+  <h3>Attack my tower</h3>
+  <div class="bench-row">
+    <button type="button" data-bench="attack" data-min="0">Now</button>
+    <button type="button" data-bench="attack" data-min="2">In 2 min</button>
+    <button type="button" data-bench="attack" data-min="10">In 10 min</button>
+    <button type="button" data-bench="attacks_now">Land drill bands now</button>
+  </div>
+  <h3>Big Bad drill</h3>
+  <div class="bench-row">
+    <button type="button" data-bench="bigbad" data-min="0">Now</button>
+    <button type="button" data-bench="bigbad" data-min="2">In 2 min</button>
+    <button type="button" data-bench="bigbad" data-min="10">In 10 min</button>
+    <button type="button" data-bench="wave">Next wave</button>
+    <button type="button" data-bench="finish">Finish the siege</button>
+  </div>
+  <div class="bench-row"><button type="button" class="danger" data-bench="calloff">Call off every drill</button></div>
+  <p class="small" id="bench-msg" role="status"></p>
+</aside>
 <!-- the tab bar along the bottom (along the top on wide screens is fine too) -->
 <nav class="tabbar hidden" id="nav" aria-label="Screens">
   <button data-go="plot" aria-pressed="true" id="nav-home"><span class="ico" aria-hidden="true">♜</span><span class="lbl">Tower</span></button>
