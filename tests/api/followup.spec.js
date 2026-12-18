@@ -84,6 +84,6 @@ test('no two migrations share a version number', () => {
     const v = f.split('_')[0];
     seen.set(v, [...(seen.get(v) || []), f]);
   }
-  const dupes = [...seen].filter(([v, fs]) => fs.length > 1 && v !== '20261217000014');   // that pair is already applied in production
+  const dupes = [...seen].filter(([v, fs]) => fs.length > 1);
   expect(dupes).toEqual([]);
 });
