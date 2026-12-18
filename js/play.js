@@ -8,7 +8,7 @@ import { cam } from './towerart.js';
 import { S, $, frame, esc, day, until } from './play/state.js';
 import { loadAtlas, ready as atlasReady } from './pixel.js';
 import { mapPicture, isLand, worldSprite, U as MAP_U } from './pixelmap.js';
-import { FOES, LIGHT } from './figures.js';
+import { FOES, LIGHT, foeFlip } from './figures.js';
 import { drawPixelMaker, hatThumb, SKIN_SWATCH, HAIR_SWATCH, SKIN_NAMES, HAIR_NAMES } from './play/pixelmaker.js';
 import { loadTower, renderTower, closeCard, drawTowerScreen, visit, pixelTower } from './play/tower.js';
 import { renderBoard, badge } from './play/board.js';
@@ -158,7 +158,7 @@ function pixelMapDraw(P, t){
   for (const a of foes) light(a.x - 80, a.y + 20, 60, a.you ? [255, 122, 106] : [255, 176, 112], .16 + .06*Math.sin(t*3));
   P.post.push(cv => {
     for (const a of foes) for (let i = 0; i < 3; i++)
-      worldSprite(cv, `foe_${FOES.includes(a.foe) ? a.foe : 'geese'}_${Math.floor(t*3 + i) & 1}`, a.x - 100 + i*20, a.y + 34 + (i % 2)*6, k, {scale:.7, flip:i === 1});
+      worldSprite(cv, `foe_${FOES.includes(a.foe) ? a.foe : 'geese'}_${Math.floor(t*3 + i) & 1}`, a.x - 100 + i*20, a.y + 34 + (i % 2)*6, k, {scale:.7, flip:foeFlip(a.foe, i === 1)});
     cv.setTransform(k.s, 0, 0, k.s, k.ox, k.oy);
     mapMarks(t);
     cv.setTransform(1, 0, 0, 1, 0, 0);
