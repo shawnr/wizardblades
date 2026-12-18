@@ -84,8 +84,10 @@ test('drills leave the threat alone and are marked in the chronicle', async ({re
   await lever(request, w, 'attacks_now');
   const [th] = await sql(`select (value #>> '{}')::float as v from wb.config where key = 'threat'`);
   expect(th.v).toBeCloseTo(1.5, 5);
-  const help = await sql(`select text from wb.chronicle where kind = 'help' order by id desc limit 1`);
-  expect(help[0].text).toMatch(/^\(A drill\) /);
+  // the line goes to the founder's tower log, not the world chronicle
+  const help = await sql(`select text, kind, wizard_id from wb.chronicle where text like '(A drill)%' order by id desc limit 1`);
+  expect(help[0].kind).toBe('tower');
+  expect(help[0].wizard_id).toBe(w.id);
 });
 
 test('a drill Big Bad: forecast, waves on demand, finished, and the real one untouched', async ({request}) => {
@@ -117,8 +119,10 @@ test('a drill Big Bad: forecast, waves on demand, finished, and the real one unt
   expect(row.done).toBe(5);
   const [bb] = await sql(`select (value #>> '{}')::float as v from wb.config where key = 'bb_threat'`);
   expect(bb.v).toBeCloseTo(2.0, 5);
-  const [line] = await sql(`select text from wb.chronicle where kind = 'bigbad' and at = (select arrives_at from wb.bigbads where id = $1)`, [drill.id]);
+  const [line] = await sql(`select text, kind, wizard_id from wb.chronicle where at = (select arrives_at from wb.bigbads where id = $1)`, [drill.id]);
   expect(line.text).toMatch(/^\(A drill\) /);
+  expect(line.kind).toBe('tower');
+  expect(line.wizard_id).toBe(w.id);
   // the real forecast is still where it was
   const [still] = await sql('select * from wb.bigbads where id = $1', [real.id]);
   expect(still.outcome).toBeNull();
@@ -126,6 +130,47 @@ test('a drill Big Bad: forecast, waves on demand, finished, and the real one unt
   t = await call(request, 'wb_tower', {spell: w.spell});
   expect(t.last_bigbad).toBeTruthy();
   expect(String(t.bigbad.id)).toBe(String(real.id));
+});
+
+test('drills only touch the founder: other wizards never see, fight, or feel them', async ({request}) => {
+  const w = await founder(request);
+  const other = await founder(request);
+  await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, 1, 'kitchen'), ($1, 2, 'library')`, [other.id]);
+  const before = (await sql('select mana, odd, tea from wb.towers where wizard_id = $1', [other.id]))[0];
+  // a drill band: the other wizard can't see it or send help
+  await lever(request, w, 'attack', 30);
+  const [band] = await sql('select id from wb.invasions where drill');
+  let t = await call(request, 'wb_tower', {spell: other.spell});
+  expect(t.attacks.some(a => String(a.id) === String(band.id))).toBe(false);
+  const help = await rpc(request, 'wb_help', {spell: other.spell, attack: band.id, mana: 10});
+  expect(help.ok).toBe(false);
+  // a drill Big Bad, live now: the other wizard sees only the real forecast and can't cast into it
+  await lever(request, w, 'bigbad', 0);
+  const [drill] = await sql('select * from wb.bigbads where drill and outcome is null');
+  expect(drill.drill_by).toBe(w.id);
+  t = await call(request, 'wb_tower', {spell: other.spell});
+  expect(String(t.bigbad.id)).not.toBe(String(drill.id));
+  const cast = await rpc(request, 'wb_cast', {spell: other.spell, key: 'spark'});
+  expect(cast.error).toMatch(/isn't here/);
+  const chat = await call(request, 'wb_chat', {spell: other.spell});
+  expect(chat.open).toBe(false);
+  // the founder sees it and can cast
+  t = await call(request, 'wb_tower', {spell: w.spell});
+  expect(String(t.bigbad.id)).toBe(String(drill.id));
+  // the siege settles only the founder's tower
+  await lever(request, w, 'finish');
+  const raids = await sql('select wizard_id from wb.bigbad_raids where bigbad_id = $1', [drill.id]);
+  expect(raids.map(r => r.wizard_id)).toEqual([w.id]);
+  const casts = await sql('select distinct wizard_id from wb.siege_casts where bigbad_id = $1', [drill.id]);
+  expect(casts.map(r => r.wizard_id)).toEqual([w.id]);
+  const after = (await sql('select mana, odd, tea from wb.towers where wizard_id = $1', [other.id]))[0];
+  expect(after.odd).toBe(before.odd);
+  expect(await sql(`select 1 from wb.floors where wizard_id = $1 and mess is not null`, [other.id])).toHaveLength(0);
+  t = await call(request, 'wb_tower', {spell: other.spell});
+  expect(t.last_bigbad).toBeNull();
+  // and the world chronicle never mentions it
+  const world = await call(request, 'wb_world', {spell: other.spell});
+  expect(JSON.stringify(world)).not.toContain('(A drill)');
 });
 
 test('nothing to hurry, calling drills off, and a wizard with no tower', async ({request}) => {
