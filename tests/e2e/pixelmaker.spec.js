@@ -34,11 +34,20 @@ test('make a pixel wizard with a skin tone and hair colour from one swatch row',
   expect(await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.id, [p.x, p.y])).toBe('cv');
   await page.mouse.click(p.x, p.y);
   await expect.poll(() => page.evaluate(() => window.wbMaker.hop)).toBe(true);
+  // faces start plain; the shadowed face is one tap away
+  await expect(page.locator('#g-face button[data-face="lit"]')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#g-face button[data-face="shadow"]').click();
+  await expect(page.locator('#g-face button[data-face="shadow"]')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#rnd').click();
+  await expect.poll(() => page.evaluate(() => window.wbMaker.look.face)).toBe('shadow');
+  await page.locator('#g-colours button[data-skin="3"]').click();
+  await page.locator('#g-colours button[data-hair="4"]').click();
+  await page.locator('#g-school button[aria-label="Weather"]').click();
   await page.locator('#name-in').fill('Swatchy Swithin');
   await page.locator('#f-make button.primary').click();
   await visible(page, 'spell');
   const [row] = await sql(`select look from wb.wizards where name = 'Swatchy Swithin'`);
-  expect(row.look).toMatchObject({school: 'weather', skin: 3, hair: 4});
+  expect(row.look).toMatchObject({school: 'weather', skin: 3, hair: 4, face: 'shadow'});
   expect(errors).toEqual([]);
 });
 
@@ -65,4 +74,11 @@ test('the Wardrobe changes skin and hair, and leaves them out for a wizard who n
   await expect(page.locator('#e-wardrobe')).toHaveText('The tailor bows. Done.');
   [row] = await sql('select look from wb.wizards where id = $1', [w.id]);
   expect(row.look.hair).toBe(hair);
+  // the face starts plain and can be shadowed
+  await expect(page.locator('#wd-face')).toHaveValue('lit');
+  await page.locator('#wd-face').selectOption('shadow');
+  await page.locator('#f-wardrobe button.primary').click();
+  await expect(page.locator('#e-wardrobe')).toHaveText('The tailor bows. Done.');
+  [row] = await sql('select look from wb.wizards where id = $1', [w.id]);
+  expect(row.look.face).toBe('shadow');
 });

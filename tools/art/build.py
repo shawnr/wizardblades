@@ -73,6 +73,7 @@ def wizards():
         for i, h in enumerate(F.HAIRS): add('wizards', f'wiz_beard_{b}_{i}', F.wiz_beard(b, h), A)
     add('wizards', 'wiz_shade', F.wiz_faceshade(), A)
     add('wizards', 'wiz_eyes', F.wiz_eyes(), A)
+    add('wizards', 'wiz_face', F.wiz_face(), A)
     for hat in F.HATS:
         for sc in F.SCHOOLS: add('wizards', f'wiz_hat_{hat}_{sc}', F.wiz_hat(hat, sc), A)
 

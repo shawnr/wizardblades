@@ -4,6 +4,7 @@
 import { sprite } from './pixel.js';
 
 export const SCHOOLS = ['fire', 'hedge', 'seeing', 'trickery', 'weather'];
+export const FACES = ['lit', 'shadow'];   // lit is the default; a shadowed face hides under the hat with glowing eyes
 export const LOOK = {hat:['cone', 'bent', 'wide', 'hood', 'crown'], beard:['long', 'forked', 'short', 'none'], robe:['bell', 'slim', 'cloak'], staff:['orb', 'crook', 'crystal']};
 export const SKIN_TONES = 5, HAIR_COLOURS = 5, TUNICS = 6, MINION_TINTS = 5;
 export const HAIR_STYLES = ['short', 'long', 'bun', 'curly'];
@@ -17,25 +18,28 @@ export function hash(s){ let h = 2166136261; for (const ch of String(s)) h = Mat
 const pick = (list, v, seed) => list.includes(v) ? v : list[seed % list.length];
 const idx = (v, n, seed) => Number.isInteger(v) && v >= 0 && v < n ? v : seed % n;
 
-// a look as stored ({school, hat, beard, robe, staff}, maybe skin and hair) made complete
+// a look as stored ({school, hat, beard, robe, staff}, maybe skin, hair and face) made complete
 export function wizardLook(look = {}){
   const seed = hash(`${look.school}${look.hat}${look.beard}${look.robe}${look.staff}`);
   return {school:pick(SCHOOLS, look.school, seed), hat:pick(LOOK.hat, look.hat, seed >>> 3), beard:pick(LOOK.beard, look.beard, seed >>> 6),
     robe:pick(LOOK.robe, look.robe, seed >>> 9), staff:pick(LOOK.staff, look.staff, seed >>> 12),
-    skin:idx(look.skin, SKIN_TONES, seed >>> 15), hair:idx(look.hair, HAIR_COLOURS, seed >>> 18)};
+    skin:idx(look.skin, SKIN_TONES, seed >>> 15), hair:idx(look.hair, HAIR_COLOURS, seed >>> 18), face:look.face === 'shadow' ? 'shadow' : 'lit'};
 }
 // the layer names, bottom to top. frame 0-1 idle, 2-3 walking
 export function wizardLayers(look, frame = 0){
   const L = wizardLook(look);
   return [`wiz_staff_${L.staff}`, `wiz_robe_${L.robe}_${L.school}_${frame & 3}`, `wiz_skin_${L.skin}`,
-    `wiz_beard_${L.beard}_${L.hair}`, 'wiz_shade', `wiz_hat_${L.hat}_${L.school}`, 'wiz_eyes'];
+    `wiz_beard_${L.beard}_${L.hair}`, ...(L.face === 'shadow' ? ['wiz_shade', `wiz_hat_${L.hat}_${L.school}`, 'wiz_eyes'] : ['wiz_face', `wiz_hat_${L.hat}_${L.school}`])];
 }
 // draw a wizard; returns its lights (staff head and the glow of the eyes under the hat)
 export function drawWizard(layer, look, x, y, o = {}){
   const L = wizardLook(look), flip = !!o.flip;
   for (const n of wizardLayers(L, o.frame || 0)) layer.spr(n, x, y, {flip});
   const s = flip ? -1 : 1, col = LIGHT[L.school];
-  return [{x:x + s*9, y:y - 42, r:10, col, a:.5}, {x:x - s*2, y:y - 32, r:5, col:[255, 236, 150], a:.35}];
+  // the staff's glow, and with a shadowed face the eyes glowing under the hat
+  const out = [{x:x + s*9, y:y - 42, r:10, col, a:.5}];
+  if (L.face === 'shadow') out.push({x:x - s*2, y:y - 32, r:5, col:[255, 236, 150], a:.35});
+  return out;
 }
 
 // apprentices have no stored look: it comes from their id
@@ -75,6 +79,7 @@ export function allCharacterSprites(){
       wizardLayers({school, hat, beard, robe, staff, skin, hair}, f).forEach(n => out.add(n));
   for (let tunic = 0; tunic < TUNICS; tunic++) for (let skin = 0; skin < SKIN_TONES; skin++) for (let hair = 0; hair < HAIR_COLOURS; hair++) for (const style of HAIR_STYLES) for (let f = 0; f < 4; f++)
     apprenticeLayers({tunic, skin, hair, style}, f).forEach(n => out.add(n));
+  out.add('wiz_face'); out.add('wiz_shade'); out.add('wiz_eyes');
   for (const p of PROPS) out.add(`app_prop_${p}`);
   for (let t = 0; t < MINION_TINTS; t++) for (let f = 0; f < 3; f++) out.add(`minion_${t}_${f}`);
   for (const k of FOES) for (let f = 0; f < 2; f++) out.add(`foe_${k}_${f}`);

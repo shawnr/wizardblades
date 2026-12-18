@@ -29,6 +29,7 @@ test('looks are complete and stable, and a stacked wizard is one whole figure', 
     const odd = F.wizardLook({school:'nonsense', hat:7});
     const L = new Layer(64, 64);
     const lights = F.drawWizard(L, {...stored, skin:3, hair:1}, 32, 60);
+    const shadowLights = F.drawWizard(new Layer(64, 64), {...stored, face:'shadow'}, 32, 60);
     // how tall the drawn figure is, and is it one column of pixels from hat to boots?
     const d = L.x.getImageData(0, 0, 64, 64).data, rows = [];
     for (let y = 0; y < 64; y++){ let any = false; for (let x = 0; x < 64; x++) if (d[(y*64 + x)*4 + 3]){ any = true; break; } rows.push(any); }
@@ -36,7 +37,8 @@ test('looks are complete and stable, and a stacked wizard is one whole figure', 
     const gaps = rows.slice(top, bottom + 1).filter(r => !r).length;
     const ap = F.apprenticeLook('abc'), ap2 = F.apprenticeLook('abc');
     return {a, b, odd, h: bottom - top + 1, gaps, lights: lights.length, ap, ap2,
-      layers: F.wizardLayers(stored, 2)};
+      shadowLights: shadowLights.length, face: a.face, shadowFace: F.wizardLook({...stored, face:'shadow'}).face,
+      layers: F.wizardLayers(stored, 2), shadowLayers: F.wizardLayers({...stored, face:'shadow'}, 2)};
   });
   expect(r.a).toEqual(r.b);
   expect(r.a).toMatchObject({school:'seeing', hat:'wide', beard:'forked', robe:'cloak', staff:'crystal'});
@@ -46,9 +48,12 @@ test('looks are complete and stable, and a stacked wizard is one whole figure', 
   expect(['cone', 'bent', 'wide', 'hood', 'crown']).toContain(r.odd.hat);
   expect(r.h).toBeGreaterThan(44);
   expect(r.gaps).toBe(0);
-  expect(r.lights).toBe(2);
+  // faces are lit unless the wizard picked a shadowed one, whose eyes glow
+  expect(r.face).toBe('lit'); expect(r.shadowFace).toBe('shadow');
+  expect(r.shadowLights).toBe(r.lights + 1);
   expect(r.ap).toEqual(r.ap2);
-  expect(r.layers).toEqual(['wiz_staff_crystal', 'wiz_robe_cloak_seeing_2', expect.stringMatching(/^wiz_skin_\d$/), expect.stringMatching(/^wiz_beard_forked_\d$/), 'wiz_shade', 'wiz_hat_wide_seeing', 'wiz_eyes']);
+  expect(r.layers).toEqual(['wiz_staff_crystal', 'wiz_robe_cloak_seeing_2', expect.stringMatching(/^wiz_skin_\d$/), expect.stringMatching(/^wiz_beard_forked_\d$/), 'wiz_face', 'wiz_hat_wide_seeing']);
+  expect(r.shadowLayers).toEqual(['wiz_staff_crystal', 'wiz_robe_cloak_seeing_2', expect.stringMatching(/^wiz_skin_\d$/), expect.stringMatching(/^wiz_beard_forked_\d$/), 'wiz_shade', 'wiz_hat_wide_seeing', 'wiz_eyes']);
 });
 
 test('every foe faces right unless flipped, the geese too (they were drawn facing left)', async ({page}) => {
