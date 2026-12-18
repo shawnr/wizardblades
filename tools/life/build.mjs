@@ -14,7 +14,7 @@ const arr = a => a == null ? 'null' : `array[${a.map(q).join(', ')}]::text[]`;
 const ints = a => a == null ? 'null' : `array[${a.join(', ')}]::int[]`;
 const js = o => `${q(JSON.stringify(o))}::jsonb`;
 // every placeholder used must be one the database fills in
-const KNOWN = new Set(['other', 'friend', 'sweetheart', 'like', 'otherlike', 'fear', 'goal', 'floor', 'wizard', 'cause', 'fad', 'ailment']);
+const KNOWN = new Set(['other', 'friend', 'sweetheart', 'like', 'otherlike', 'fear', 'goal', 'floor', 'wizard', 'cause', 'fad', 'ailment', 'tower']);
 const check = (where, t) => { for (const m of t.matchAll(/\{(\w+)\}/g)) if (!KNOWN.has(m[1])) throw new Error(`${where}: unknown {${m[1]}} in "${t}"`);
   if (/\b(died|dead|death|baby|babies|pregnant|funeral|killed|blood)\b/i.test(t)) throw new Error(`${where}: too grim: "${t}"`); };
 
@@ -40,6 +40,7 @@ pool('goal_done', C.goalDone); pool('goal_new', C.goalNew);
 pool('new_friend', C.bonds.newFriend); pool('friend_time', C.bonds.friendTime); pool('in_love', C.bonds.inLove); pool('sweetheart', C.bonds.sweetheart);
 pool('caught', C.caught); pool('going_round', C.goingRound); pool('fad_refuse', C.fadRefuse); pool('fad_caught', C.fadCaught);
 for (const k of ['start', 'mid', 'end', 'friends', 'sides']) pool('feud_' + k, C.feuds[k]);
+pool('rival_start', C.rivalry.start); pool('caught_visitor', C.visitor.caught); pool('fad_visitor', C.visitor.fad);
 sql.push(`insert into wb.life_lines (kind, n, text) values\n  ${lines.join(',\n  ')};`);
 
 // events
@@ -55,7 +56,15 @@ for (const e of C.events) { uniq(e.key); add('day', e, {t: e.say}); }
 for (const e of C.events) for (const n of e.next || []) if (!C.events.some(x => x.key === n && x.step)) throw new Error(`${e.key}: follow-up ${n} is not a step`);
 for (const h of C.happenings) { uniq(h.key); add('happening', {...h, tone: 'meh'}, {t: h.say}); }
 for (const a of C.ailments) { uniq(a.key); add('ailment', {key: a.key, tone: 'bad'}, {start: a.start, mid: a.mid || [], end: a.end || []}, {name: a.name, days: a.days, catch: a.catch}); }
-for (const f of C.fads) { uniq(f.key); add('fad', {key: f.key, floor: f.floor, tone: 'good'}, {start: f.start, doing: f.doing, over: f.over}, {name: f.name}); }
+for (const f of C.fads) {
+  uniq(f.key);
+  const fall = C.fallout[f.key] || [];
+  if (!fall.length) throw new Error('no fallout for craze ' + f.key);
+  for (const x of fall) { check('fallout:' + f.key, x.c); check('fallout:' + f.key, x.d); }
+  add('fad', {key: f.key, floor: f.floor, tone: 'good'}, {start: f.start, doing: f.doing, over: f.over}, {name: f.name, fallout: fall});
+}
+for (const r of C.rivalry.episodes) { uniq(r.key); add('rivalry', {key: r.key, tone: 'bad'}, {a: r.a, b: r.b}); }
+uniq('r_truce'); add('rivalry', {key: 'r_truce', tone: 'good'}, {a: C.rivalry.truce.a, b: C.rivalry.truce.b});
 for (const f of C.feuds.causes) { uniq('feud_' + f.key); add('feud', {key: 'feud_' + f.key, floor: f.floor, tone: 'bad'}, {}, {cause: f.cause}); }
 sql.push(`insert into wb.life_events (key, grp, tone, floor, needs, fear, memo, say, next, gap, milestone, step, cool, extra) values\n  ${ev.join(',\n  ')};`);
 writeFileSync(out, sql.join('\n\n') + '\n');
@@ -99,8 +108,13 @@ md.push(`When caught from someone:\n${li(C.caught)}\n\nWhen it's going round and
 md.push(`## Crazes\n\nA craze starts with one apprentice, spreads to friends (likely) and floor-mates (less likely), lasts 3-7 days for each person, then they get bored. Nobody takes up the same craze twice. When a third of the tower is into it, some holdouts grumble.`);
 md.push(C.fads.map(f => `- **${f.name}**${f.floor ? ` _(starts in the ${FLOORS[f.floor]})_` : ''}\n  - Starts: ${f.start.join(' / ')}\n  - Keeps at it: ${f.doing.join(' / ')}\n  - Bored: ${f.over.join(' / ')}`).join('\n'));
 md.push(`Picked it up from someone:\n${li(C.fadCaught)}\n\nHoldouts:\n${li(C.fadRefuse)}`);
+md.push(`### What a craze leads to\n\nWhen a quarter of the tower (at least 3) is into a craze, something happens to the whole tower. Everyone writes about it, and the world Chronicle hears of it. Once per craze per tower every 20 days.`);
+md.push(C.fads.map(f => `- **${f.name}**\n${C.fallout[f.key].map(x => `  - Chronicle: ${x.c}\n    - Diaries: ${x.d}`).join('\n')}`).join('\n'));
+md.push(`### Visitors from other towers\n\nNow and then (about 1 tower-day in 25) a craze or a cold hops over from another tower, usually one that helped or was helped lately, else the nearest.\n\n${li([...C.visitor.caught, ...C.visitor.fad])}`);
 md.push(`## Squabbles\n\nNow and then two apprentices on the same floor fall out. It lasts 2-4 days, both write about it, their friends gossip about it, and they always make up. About a third of the time they end up friends.\n\nWhat it's about:\n${li(C.feuds.causes.map(c => c.cause + (c.floor ? ` _(${FLOORS[c.floor]})_` : '')))}`);
 md.push(`First day:\n${li(C.feuds.start)}\n\nMiddle:\n${li(C.feuds.mid)}\n\nMaking up:\n${li(C.feuds.end)}\n\nMaking up and becoming friends:\n${li(C.feuds.friends)}\n\nA friend watching:\n${li(C.feuds.sides)}`);
+md.push(`## Rivalries\n\nAbout one squabble in eight never quite ends and becomes a rivalry (only a few per tower). Every week or so the rivals have another round, told from both sides. After three weeks or more they may call a truce and become friends.\n\nStarting:\n${li(C.rivalry.start)}`);
+md.push(C.rivalry.episodes.map(r => `- **${r.key}**\n  - One side: ${r.a.join(' / ')}\n  - The other: ${r.b.join(' / ')}`).join('\n') + `\n- **truce**\n  - One side: ${C.rivalry.truce.a.join(' / ')}\n  - The other: ${C.rivalry.truce.b.join(' / ')}`);
 md.push(`## Dreams (goals)\n\nEach apprentice works toward their dream in four steps over a few weeks, then achieves it (it goes in their life story) and picks a new one.`);
 md.push(C.goalSteps.map((l, i) => `Step ${i + 1}:\n${li(l)}`).join('\n\n') + `\n\nDone:\n${li(C.goalDone)}\n\nNew dream:\n${li(C.goalNew)}`);
 md.push(`## Friends and sweethearts\n\nNew friend:\n${li(C.bonds.newFriend)}\n\nTime with a friend:\n${li(C.bonds.friendTime)}\n\nFalling in love:\n${li(C.bonds.inLove)}\n\nWith their sweetheart ("{sweetheart} and I ..."):\n${li(C.bonds.sweetheart)}`);

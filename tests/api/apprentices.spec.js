@@ -142,7 +142,7 @@ test('colds and crazes spread to floor-mates and friends, and wear off', async (
 });
 
 test('squabbles: both write about it, and they always make up', async ({request}) => {
-  await setLife({feud: 100});
+  await setLife({feud: 100, rival: 0});   // (the rivalry path has its own test below)
   const {w, ids} = await crowd(request, 5, ['forge']);
   for (const id of ids) await life(request, w, id);
   const all = await pages(w);
@@ -221,4 +221,88 @@ test('an attack turns up in the diary that day', async ({request}) => {
   const p = await life(request, w, t.apprentices[0].id);
   expect(p.diary[0].text).toContain('Gaggle of Geese came to the tower');
   await sql('delete from wb.invasions');
+});
+
+test('a big craze spills over: the whole tower writes about it and the Chronicle hears of it', async ({request}) => {
+  await setLife({fad: 100, fad_floor: 100, fad_friend: 100, fallout: 1, happening: 0});
+  const {w, ids} = await crowd(request, 8, ['kitchen']);
+  for (const id of ids) await life(request, w, id);
+  const days = await sql(`select t.day::text as day, t.fallout, t.fallout_n, e.extra->'fallout'->t.fallout_n as f from wb.tower_days t
+    join wb.life_events e on e.key = t.fallout where t.wizard_id = $1 order by t.day`, [w.id]);
+  expect(days.length).toBeGreaterThan(0);
+  // the same craze doesn't spill over twice within twenty days
+  expect(new Set(days.map(d => d.fallout)).size).toBe(days.length);
+  const news = await sql(`select text from wb.chronicle where kind = 'craze' and wizard_id = $1`, [w.id]);
+  expect(news).toHaveLength(days.length);
+  const name = (await sql(`select name from wb.wizards where id = $1`, [w.id]))[0].name;
+  for (const n of news) expect(n.text).not.toMatch(/[{}]/);
+  expect(news.some(n => n.text.includes(name))).toBe(true);
+  // everyone in the tower that day mentions it in their own diary
+  const all = await pages(w);
+  for (const d of days){
+    const start = d.f.d.split('{')[0].slice(0, 16);
+    for (const p of all.filter(p => p.day === d.day)) expect(p.text).toContain(start);
+  }
+  // and it reaches the world Chronicle that everyone reads
+  await sql(`update wb.chronicle set at = now() where kind = 'craze' and wizard_id = $1`, [w.id]);   // newest, so on the first page
+  const world = await call(request, 'wb_world', {spell: w.spell});
+  expect(world.chronicle.map(c => c.text)).toEqual(expect.arrayContaining(news.map(n => n.text)));
+});
+
+test('now and then a cold or a craze hops over from another tower', async ({request}) => {
+  await setLife({sick: 100, catch: 0, fad: 100, fad_floor: 0, fad_friend: 0, visit: 100});
+  const a = await crowd(request, 3);
+  for (const id of a.ids) await life(request, a.w, id);
+  await setLife({sick: 0, fad: 0});
+  const b = await crowd(request, 3);
+  for (const id of b.ids) await life(request, b.w, id);
+  const hops = await sql(`select m.kind, m.key, o.wizard_id as from_tower, m.apprentice_id, m.day::text as day from wb.life_marks m
+    join wb.apprentices x on x.id = m.apprentice_id join wb.apprentices o on o.id = m.other
+    where x.wizard_id = $1 and m.step = 1 and m.kind in ('sick', 'fad')`, [b.w.id]);
+  expect(hops.length).toBeGreaterThan(0);
+  for (const h of hops) expect(h.from_tower).toBe(a.w.id);
+  // the diary says who brought it, and from whose tower
+  const aname = (await sql(`select name from wb.wizards where id = $1`, [a.w.id]))[0].name;
+  const all = await pages(b.w);
+  const told = hops.map(h => all.find(p => p.id === h.apprentice_id && p.day === h.day)).filter(Boolean);
+  expect(told.length).toBeGreaterThan(0);
+  expect(told.some(p => p.text.includes(aname))).toBe(true);
+});
+
+test('a few squabbles become long rivalries, told from both sides, until a truce', async ({request}) => {
+  await setLife({feud: 100, rival: 100, rival_ep: 100, truce: 100, happening: 0, love: 0});
+  const {w, ids} = await crowd(request, 8, ['forge']);
+  await sql(`update wb.apprentices set joined_at = now() - interval '40 days' where wizard_id = $1`, [w.id]);
+  // a rivalry from a month ago, so a truce is due
+  await sql(`insert into wb.bonds (a, b, kind, since) values ($1, $2, 'rival', current_date - 30)`, [ids[0], ids[1]]);
+  await sql(`select wb.sim_all()`);
+  for (const id of ids) await life(request, w, id);
+  const rivals = await sql(`select b.a, b.b, b.since::text as day from wb.bonds b join wb.apprentices x on x.id = b.a where x.wizard_id = $1 and b.kind = 'rival'`, [w.id]);
+  // only a few at once: one per eight apprentices
+  expect(rivals.length).toBeLessThanOrEqual(1);
+  const rounds = await sql(`select m.apprentice_id, m.other, m.key, m.role, m.day::text as day from wb.life_marks m join wb.apprentices a on a.id = m.apprentice_id
+    where a.wizard_id = $1 and m.kind = 'rival' order by m.day`, [w.id]);
+  expect(rounds.length).toBeGreaterThan(0);
+  const all = await pages(w);
+  const names = Object.fromEntries((await sql(`select id, name from wb.apprentices where wizard_id = $1`, [w.id])).map(r => [r.id, r.name]));
+  for (const r of rounds){
+    // each round is told by both of them, one from each side
+    const twin = rounds.find(q => q.apprentice_id === r.other && q.other === r.apprentice_id && q.day === r.day && q.key === r.key);
+    expect(twin).toBeTruthy();
+    expect([r.role, twin.role].sort()).toEqual(['a', 'b']);
+    const page = all.find(p => p.id === r.apprentice_id && p.day === r.day);
+    if (page) expect(page.text).toContain(names[r.other]);
+  }
+  // the old rivalry ended in a truce: friends now, and it's in the life story
+  const truce = rounds.find(r => r.key === 'r_truce');
+  expect(truce).toBeTruthy();
+  const bond = await sql(`select kind from wb.bonds where (a = $1 and b = $2) or (a = $2 and b = $1)`, [ids[0], ids[1]]);
+  expect(bond[0].kind).toBe('friend');
+  expect((await life(request, w, ids[0])).story.map(s => s.text).join()).toMatch(/Made peace with/);
+  // a rival shows on the card, but a rivalry round is not "right now"
+  if (rivals.length){
+    const p = await life(request, w, rivals[0].a);
+    expect(p.people.find(q => String(q.id) === String(rivals[0].b)).kind).toBe('rival');
+    expect(p.story.map(s => s.text).join()).toMatch(/Started a rivalry with/);
+  }
 });
