@@ -298,23 +298,24 @@ export const replay = {r:null, kind:'attack', start:0};
 const ease = x => x < 0 ? 0 : x > 1 ? 1 : x*x*(3 - 2*x);
 function drawReplay(t, cx, ground, W, half, floors){
   const r = replay.r, p = Math.min(1, (t - replay.start) / REPLAY_SECONDS);
+  drawBeats(p, cx, ground - 96, W);
   if (replay.kind === 'bigbad') return drawBigBad(t, p, cx, ground, W, floors);
   const n = Math.max(4, Math.min(12, Math.round((r.size || 20)/6)));
   const shy = Math.min(n - 1, Math.round(n * (r.scared || 0) / Math.max(1, r.size || 1)));
-  const march = ease(p/.3), fight = p > .3 && p < .7, end = ease((p - .7)/.3);
+  const march = ease(p/.2), fight = p > .5 && p < .72, end = ease((p - .72)/.28);   // seen coming, some run home, the clash, the end
   for (let i = 0; i < n; i++){
     const side = i % 2 ? 1 : -1, rank = Math.floor(i/2), nervous = i >= n - shy;
     const far = side < 0 ? -60 : W + 60, near = cx + side*(half + 30 + rank*26);
     let x = far + (near - far)*march, y = ground + 34 + (rank % 2)*14, dir = -side, alpha = 1;
-    if (nervous && p > .4){ const k = ease((p - .4)/.25); x += (far - near)*k; dir = side; }   // these ones lose their nerve
-    if (p > .7 && !nervous){
+    if (nervous && p > .22){ const k = ease((p - .22)/.2); x += (far - near)*k; dir = side; }   // these ones lose their nerve
+    if (p > .72 && !nervous){
       if (r.outcome === 'rout'){ x += (far - near)*end; dir = side; }
       else if (r.outcome === 'standoff'){ x += side*end*20; y += Math.sin(t*2 + i)*2; }
       else { x += (cx - x)*end; alpha = 1 - end*.9; }   // they barge in through the door
     }
     if (fight) x += Math.sin(t*14 + i*1.7)*5;
     c.save(); c.globalAlpha = alpha; foeFigure(r.foe, x, y, 1.5, t, i, dir); c.restore();
-    if (nervous && p > .4 && p < .8){ c.font = '700 20px Nunito, sans-serif'; c.textAlign = 'center'; c.fillStyle = '#ffd36e'; c.fillText('?', x, y - 70 - Math.abs(Math.sin(t*6 + i))*8); }
+    if (nervous && p > .22 && p < .5){ c.font = '700 20px Nunito, sans-serif'; c.textAlign = 'center'; c.fillStyle = '#ffd36e'; c.fillText('?', x, y - 70 - Math.abs(Math.sin(t*6 + i))*8); }
   }
   // blades flash where the two sides meet
   if (fight && !reduce) for (let k = 0; k < 3; k++){
@@ -327,10 +328,38 @@ function drawReplay(t, cx, ground, W, half, floors){
     c.save(); c.globalAlpha = ease((p - .75)/.1); c.font = '700 40px Cinzel, serif'; c.textAlign = 'center';
     c.lineWidth = 6; c.strokeStyle = 'rgba(10,8,30,.8)'; c.strokeText(word, cx, ground - 40 - floors.length*0); c.fillStyle = r.outcome === 'shenanigans' ? '#ff9a7a' : '#ffd36e'; c.fillText(word, cx, ground - 40);
     c.restore();
-    if (r.outcome === 'shenanigans' && r.mess_floor != null && !reduce && Math.random() < .4){
-      const fy = ground - (r.mess_floor + .5)*FH;
+    const mf = (r.mess_floors || [r.mess_floor]).filter(x => x != null);
+    if (r.outcome === 'shenanigans' && mf.length && !reduce && Math.random() < .4){
+      const fy = ground - (mf[Math.floor(Math.random()*mf.length)] + .5)*FH;
       spawn({x:cx + (Math.random() - .5)*200, y:fy, vx:(Math.random() - .5)*80, vy:-30, life:1, r:3, col:'#ffb0a0'});
     }
+  }
+}
+// one beat per round of the fight, in words above the ground: Wisdom, Mischief, Might, then Mending
+const STAT = {might:'Might', wisdom:'Wisdom', mending:'Mending', mischief:'Mischief'};
+export function replayBeats(kind, r){
+  const R = r.rounds || {}, out = [];
+  if (kind === 'bigbad'){
+    if (R.ward) out.push([0.04, .3, `Wisdom · the Ward held ${R.ward}`]);
+    if (R.stat) out.push([.3, .55, `It feared ${STAT[R.stat] || R.stat}`]);
+    const pct = Math.round(Math.abs((R.luck || 1) - 1)*100);
+    if (R.luck > 1.03 || R.luck < .97) out.push([.55, .75, `Luck · it came ${pct}% ${R.luck > 1 ? 'bigger' : 'smaller'} than foretold`]);
+  } else {
+    if (R.wisdom) out.push([0.03, .2, `Wisdom · seen ${R.wisdom.warned} min ahead${R.wisdom.ward ? `, Ward ${Math.round(R.wisdom.ward)}` : ''}`]);
+    if (R.mischief) out.push([.2, .38, R.mischief.scared ? `Mischief · ${R.mischief.scared} of ${R.mischief.size} ran home` : 'Mischief · nobody ran home']);
+    if (R.luck > 1.03) out.push([.38, .5, 'Luck · they brought cousins']);
+    else if (R.luck < .97) out.push([.38, .5, 'Luck · some of them overslept']);
+    if (R.might) out.push([.5, .72, `Might · odds ${R.might.odds} to 1`]);
+  }
+  if (r.mess_hours) out.push([.86, 1.01, `Mending · tidy again in ${Math.round(r.mess_hours)} h`]);
+  return out;
+}
+function drawBeats(p, cx, y, W){
+  for (const [a, b, words] of replayBeats(replay.kind, replay.r)){
+    if (p < a || p >= b) continue;
+    const k = Math.min(1, (p - a)/.04, (b - p)/.04);
+    c.save(); c.globalAlpha = Math.max(0, k); c.font = `700 ${Math.round(Math.min(22, W/17))}px Nunito, sans-serif`; c.textAlign = 'center';
+    c.lineWidth = 5; c.strokeStyle = 'rgba(10,8,30,.8)'; c.strokeText(words, cx, y); c.fillStyle = '#e8f4ff'; c.fillText(words, cx, y); c.restore();
   }
 }
 // the Big Bad, by kind: a sky full of trouble over the tower

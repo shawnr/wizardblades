@@ -640,6 +640,11 @@ function defenses(L){
     $('bb-name').textContent = `The Big Bad: ${bb.name}`;
     $('bb-when').textContent = `${at.toLocaleString(undefined, {weekday: 'long', hour: 'numeric', minute: '2-digit'})}, in ${until(bb.arrives_at)}. It comes against every tower.`;
     $('bb-hint').textContent = bb.hint;
+    // the wise read more of the forecast
+    const STATN = {might:'Might', wisdom:'Wisdom', mending:'Mending', mischief:'Mischief'};
+    const wise = [bb.fears && `Your seers say it fears ${STATN[bb.fears]} above all.`,
+      bb.omen && (bb.omen === 'as foretold' ? 'They say it will come exactly as foretold.' : `They say it will come ${bb.omen} than it looks.`)].filter(Boolean).join(' ');
+    $('bb-wise').textContent = wise; $('bb-wise').classList.toggle('hidden', !wise);
     const r = Math.max(0, Math.min(2, Number(bb.ratio)));
     $('bb-bar').style.width = `${Math.round(r/2*100)}%`;
     $('bb-vs').textContent = `Every tower together: ${bb.power} against ${bb.size}. ${oddsWord(r)}`
@@ -683,11 +688,26 @@ function endReplay(){
   replay.r = null; $('tw-skip').classList.add('hidden');
   $('rc-title').textContent = kind === 'bigbad' ? `The Big Bad: ${OUTCOME[r.outcome]}` : `${OUTCOME[r.outcome][0].toUpperCase()}${OUTCOME[r.outcome].slice(1)} against ${r.name.replace(/^The /, 'the ')}`;
   $('rc-story').textContent = r.story || '';
+  const messes = r.mess_floors || (r.mess_floor != null ? [r.mess_floor] : []);
+  const roomName = i => (KINDS[(tw.floors[i] || {}).kind] || {name:'floor'}).name;
   const lines = kind === 'bigbad'
-    ? [`+${Math.round(r.mana)} Mana`, r.odd > 0 && `+${Math.round(r.odd)} Odd Things`, r.mess_floors && `${r.mess_floors.length} floors left in a funny mess (it tidies itself)`]
-    : [r.scared > 0 && `${r.scared} of the ${r.size} lost their nerve and ran off`, r.odd > 0 && `+${Math.round(r.odd)} Odd Things`, r.lore > 0 && `+${Math.round(r.lore)} Lore`,
+    ? [`+${Math.round(r.mana)} Mana`, r.odd > 0 && `+${Math.round(r.odd)} Odd Things`, messes.length && `${messes.length} floor${messes.length > 1 ? 's' : ''} left in a funny mess`]
+    : [r.odd > 0 && `+${Math.round(r.odd)} Odd Things`, r.lore > 0 && `+${Math.round(r.lore)} Lore`,
        r.mana < 0 && `${Math.round(-r.mana)} Mana went missing`, r.blades < 0 && `${Math.round(-r.blades)} Blades blunted`,
-       r.mess_floor != null && `the ${(KINDS[(tw.floors[r.mess_floor] || {}).kind] || {name:'floor'}).name} was left in a mess (it tidies itself)`];
+       messes.length && `${names(messes.map(roomName))} left in a mess`];
+  // one line per round of the fight
+  const R = r.rounds || {}, STATN = {might:'Might', wisdom:'Wisdom', mending:'Mending', mischief:'Mischief'};
+  const luck = R.luck > 1.03 ? (kind === 'bigbad' ? `It came ${Math.round((R.luck - 1)*100)}% bigger than foretold.` : 'They brought their cousins.')
+             : R.luck < .97 ? (kind === 'bigbad' ? `It came ${Math.round((1 - R.luck)*100)}% smaller than foretold.` : 'Some of them overslept.') : '';
+  const rounds = kind === 'bigbad'
+    ? [R.ward > 0 && `Wisdom: the Ward held ${R.ward}.`, R.stat && `It feared ${STATN[R.stat]}, and every other stat helped a little.`, luck && `Luck: ${luck}`]
+    : [R.wisdom && `Wisdom: seen ${R.wisdom.warned} minutes out${R.wisdom.ward > 0 ? `, and the Ward held ${Math.round(R.wisdom.ward)}` : ''}.`,
+       R.mischief && (R.mischief.scared > 0 ? `Mischief: ${R.mischief.scared} of the ${R.mischief.size} lost their nerve and ran home.` : 'Mischief: nobody ran home this time.'),
+       luck && `Luck: ${luck}`,
+       R.might && `Might: your side stood ${R.might.odds} to 1.`];
+  if (r.mess_hours) rounds.push(`Mending: the mess tidies itself in ${Math.round(r.mess_hours)} hours, or sooner with a mop.`);
+  $('rc-rounds').innerHTML = ''; for (const l of rounds.filter(Boolean)){ const li = document.createElement('li'); li.textContent = l; $('rc-rounds').appendChild(li); }
+  $('rc-rounds').classList.toggle('hidden', !rounds.some(Boolean));
   $('rc-tower').innerHTML = ''; for (const l of lines.filter(Boolean)){ const li = document.createElement('li'); li.textContent = l; $('rc-tower').appendChild(li); }
   $('rc-world').textContent = kind === 'bigbad'
     ? `Every tower stood ${r.power} against ${r.size}.${r.hero ? ` ${r.hero} did the most.` : ''} Everyone who was around got Mana and Odd Things.`
