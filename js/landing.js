@@ -157,7 +157,8 @@ function build(){
   // three ranges, far to near, each darker and more broken
   ridge(c, r, H * .66, H * .16, 26, '#1b1416');
   ridge(c, r, H * .74, H * .14, 34, '#120e10');
-  spire(c, W * .78, H * .70, H * .3);
+  // on a tall phone screen the text runs down the middle, so the spire stands lower and further out
+  if (H > W) spire(c, W * .88, H * .9, H * .3); else spire(c, W * .78, H * .70, H * .3);
   ridge(c, r, H * .86, H * .08, 22, '#0b090a');
   // the field of blades along the near ground
   const n = Math.round(9 + W / (140 * S));

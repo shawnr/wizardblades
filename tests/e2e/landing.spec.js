@@ -1,6 +1,6 @@
 // The threshold: the front page. A grim title, and two ways in.
 import { test, expect } from './fixtures.js';
-import { makeWizard, call, resetLimits, visible, sql, towersOpen } from './util.js';
+import { makeWizard, call, resetLimits, visible, sql, towersOpen, closeDoors, openDoors } from './util.js';
 
 test.beforeEach(async () => { await resetLimits(); });
 
@@ -82,4 +82,20 @@ test('a wrong spell is refused; the right one opens the tower', async ({page, re
   // back at the threshold, it offers the way straight in
   await page.goto('/?db=local');
   await expect(page.locator('#known')).toBeVisible();
+});
+
+test.describe('on a narrow phone (375 wide)', () => {
+  test.use({viewport: {width: 375, height: 667}});
+  test.afterEach(() => openDoors());
+  test('the tagline, the vigil and the buttons each stay on one line', async ({page}) => {
+    await closeDoors();
+    await page.goto('/?db=local');
+    await expect(page.locator('body')).toHaveAttribute('data-gate', 'sealed');
+    const oneLine = sel => page.locator(sel).evaluate(e => { const s = getComputedStyle(e); return e.getBoundingClientRect().height < parseFloat(s.fontSize) * 1.9; });
+    for (const sel of ['.oath', '.vigil-cap', '#present .name', '#speak .name']) expect(await oneLine(sel), sel).toBe(true);
+    // the dashes either side of the tagline sit level with it
+    const ws = await page.locator('.oath').evaluate(e => ['::before', '::after'].map(p => getComputedStyle(e, p).width));
+    expect(ws.every(w => parseFloat(w) >= 10)).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
+  });
 });
