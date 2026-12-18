@@ -1081,6 +1081,8 @@ When a quarter of the tower (at least 3) is into a craze, something happens to t
     - Diaries: The knucklebones tournament went on for three days. A minion won. Nobody knows how.
   - Chronicle: So much knucklebones was played in {wizard}'s tower that the floor tiles are now worn into little bowls.
     - Diaries: The floor tiles are worn into little bowls from all the knucklebones. Very handy, actually.
+  - Chronicle: The apprentices of {wizard}'s tower used every soup bone in the Kitchen for knucklebones. Supper was hot water with ideas.
+    - Diaries: All the soup bones went to knucklebones. Supper was hot water. Nobody complained, we were mid-game.
 - **Goblin's Teeth**
   - Chronicle: Every apprentice in {wizard}'s tower stayed up playing Goblin's Teeth. Nobody rang the morning bell, and the whole tower slept until noon.
     - Diaries: Nobody rang the morning bell because of Goblin's Teeth. The whole tower slept till noon.
@@ -1088,6 +1090,8 @@ When a quarter of the tower (at least 3) is into a craze, something happens to t
     - Diaries: The Goblin's Teeth dice were locked in the cellar. You can hear them rattling at night.
   - Chronicle: The apprentices of {wizard}'s tower bet their supper on Goblin's Teeth. The Kitchen made one enormous stew and gave it to whoever won.
     - Diaries: We bet our suppers on Goblin's Teeth. One person won all the stew. They shared, eventually.
+  - Chronicle: In {wizard}'s tower, a lost game of Goblin's Teeth means sweeping the stairs. The stairs have never been cleaner, and nobody has won twice.
+    - Diaries: Whoever loses at Goblin's Teeth sweeps the stairs. I lost. The stairs are spotless. I am tired.
 - **competitive whistling**
   - Chronicle: Competitive whistling in {wizard}'s tower got so loud that every dog for three miles came to the door.
     - Diaries: Every dog on the island turned up at the door because of all the whistling. Lovely afternoon, actually.
@@ -1095,6 +1099,8 @@ When a quarter of the tower (at least 3) is into a craze, something happens to t
     - Diaries: Someone whistled so high a window cracked. The contest has new rules.
   - Chronicle: The apprentices of {wizard}'s tower whistled so much the kettle stopped knowing when it had boiled.
     - Diaries: The kettle is confused by all the whistling. Tea is late every time.
+  - Chronicle: The geese near {wizard}'s tower have learned the apprentices' whistling tunes and now whistle them back at dawn.
+    - Diaries: The geese whistle our tunes back at us at dawn now. Slightly out of key. Very smug about it.
 - **writing very bad poetry**
   - Chronicle: The apprentices of {wizard}'s tower wrote so much bad poetry that the Library has opened a new shelf for it, labelled "Sorry".
     - Diaries: The Library opened a new shelf for our poems. It is labelled "Sorry".
@@ -1102,11 +1108,17 @@ When a quarter of the tower (at least 3) is into a craze, something happens to t
     - Diaries: Poetry night went until dawn. Every single poem was about turnips. Some were very moving.
   - Chronicle: Bad poems were pinned to every wall in {wizard}'s tower. Visitors report that the stairs now rhyme.
     - Diaries: There are poems on every wall now. The stairs rhyme. Going up is "slow", going down is "go".
+  - Chronicle: A shopping list from {wizard}'s tower arrived at the market written as a sonnet. The grocer sent back a limerick and the wrong cheese.
+    - Diaries: Our shopping list went out as a sonnet. We got a limerick back and the wrong cheese.
 - **wearing hats backwards**
   - Chronicle: Every apprentice in {wizard}'s tower wears their hat backwards. Three walked into the moat.
     - Diaries: Three people walked into the moat because of the backwards hats. We fished them out.
   - Chronicle: {wizard} was seen wearing a hat backwards. The craze is now official in that tower.
     - Diaries: Even {wizard} wore their hat backwards today. It is official now.
+  - Chronicle: The hat pegs of {wizard}'s tower have been turned around to match the backwards hats. Now nobody can find their coat.
+    - Diaries: Someone turned all the hat pegs around to match. Now the coats hang facing the wall and nobody can find theirs.
+  - Chronicle: A visiting wizard to {wizard}'s tower thought everyone was walking away from them and left in a huff.
+    - Diaries: A visitor thought we were all walking away from them, because of the hats. They left in a huff. We waved. Backwards.
 - **extremely small sandwiches**
   - Chronicle: The apprentices of {wizard}'s tower made a thousand extremely small sandwiches. The pigeons ate well.
     - Diaries: We made a thousand tiny sandwiches. The pigeons had a feast. We are still hungry.
@@ -1114,11 +1126,17 @@ When a quarter of the tower (at least 3) is into a craze, something happens to t
     - Diaries: The Kitchen ran out of bread one crumb at a time. Tiny sandwiches are over now, sort of.
   - Chronicle: A sandwich in {wizard}'s tower was made so small it was lost forever. A search is ongoing.
     - Diaries: Someone made a sandwich so small it is lost. We are all looking for it.
+  - Chronicle: A mouse in {wizard}'s tower has been eating the tiny sandwiches and is now, by all accounts, enormous.
+    - Diaries: The mouse in the pantry has eaten so many tiny sandwiches that it is now a large mouse. Very polite, though.
 - **a dance called the Wobble**
   - Chronicle: So many apprentices in {wizard}'s tower did the Wobble at once that the tower itself began to wobble. It has since settled.
     - Diaries: So many of us did the Wobble at once that the whole tower wobbled. Then it stopped. Mostly.
   - Chronicle: A Wobble contest in {wizard}'s tower went on until the floorboards gave up. The new boards are sturdier.
     - Diaries: The floorboards gave up during the Wobble contest. We are getting new ones.
+  - Chronicle: The Wobble has spread from {wizard}'s tower to the cart that carries its post. Letters arrive shaken but cheerful.
+    - Diaries: The post cart does the Wobble now too. Our letters arrive all shook up.
+  - Chronicle: Every jar of jam in {wizard}'s tower has set at an angle from all the Wobbling.
+    - Diaries: All the jam set sideways from the Wobble. You have to tilt the jar to spread it. Fine by me.
 - **pebble trading**
   - Chronicle: Pebble trading in {wizard}'s tower got out of hand. The courtyard has been dug up in the search for rare stones.
     - Diaries: Someone dug up the courtyard looking for rare pebbles. It looks like the moon out there.
@@ -1126,108 +1144,206 @@ When a quarter of the tower (at least 3) is into a craze, something happens to t
     - Diaries: A striped pebble sold for eleven biscuits and a hat. The market has gone mad.
   - Chronicle: The apprentices of {wizard}'s tower traded pebbles until every pocket in the tower sagged. Several robes have torn.
     - Diaries: Every pocket in the tower is full of pebbles. Robes are tearing. We clink when we walk.
+  - Chronicle: The pebble market of {wizard}'s tower crashed overnight when someone found a whole beach of striped pebbles.
+    - Diaries: Someone found a beach full of striped pebbles. My collection is worth nothing now. Gutted.
 - **naming the minions**
   - Chronicle: Every minion in {wizard}'s tower now has a name, and most of them are Gerald. Roll call takes all morning.
     - Diaries: Roll call took all morning because nearly every minion is called Gerald.
   - Chronicle: The minions of {wizard}'s tower, having been named, now refuse to work without being called by name.
     - Diaries: The minions will not work unless you use their names. Nobody remembers the names.
+  - Chronicle: One minion in {wizard}'s tower has been given eleven names by eleven apprentices and now answers to none of them.
+    - Diaries: The minion by the stairs has eleven names now and answers to none. We call it "Oi". It answers to that.
+  - Chronicle: The apprentices of {wizard}'s tower held a naming ceremony for the minions that went on so long the minions fell asleep.
+    - Diaries: The minion naming ceremony went so long that the minions fell asleep in a heap. Cutest thing I have ever seen.
 - **folding paper birds**
   - Chronicle: The apprentices of {wizard}'s tower folded so many paper birds that a flock of them escaped out of the window and was seen over the marsh.
     - Diaries: A flock of our paper birds blew out of the window. Someone saw them over the marsh.
   - Chronicle: {wizard}'s tower ran out of paper making birds. The Scriptorium is furious.
     - Diaries: We used up all the paper on birds. The Scriptorium is not speaking to us.
+  - Chronicle: A paper bird from {wizard}'s tower flew into the next valley carrying a shopping list. The goods arrived the next day.
+    - Diaries: One of our paper birds flew off with the shopping list. The shopping turned up the next day. We are trying it again.
+  - Chronicle: So many paper birds hang from the ceilings of {wizard}'s tower that the tall apprentices now walk bent over.
+    - Diaries: There are so many paper birds on the ceiling that the tall ones walk bent double. I am short. I am thriving.
 - **staring contests**
   - Chronicle: A staring contest in {wizard}'s tower lasted so long that both apprentices fell asleep with their eyes open.
     - Diaries: The big staring contest ended with both of them asleep with their eyes open. Draw.
   - Chronicle: The apprentices of {wizard}'s tower stared at each other so much that nobody noticed the soup boil over.
     - Diaries: Everyone was staring at each other and the soup boiled over. Supper was crusty.
+  - Chronicle: A staring contest in {wizard}'s tower was won by a portrait on the wall. The portrait has been very smug since.
+    - Diaries: The staring champion of the tower is now a painting. It did not blink once. It will not stop gloating.
+  - Chronicle: Nobody in {wizard}'s tower blinked for a whole lunch. The cook thought the bread was bad and threw it out.
+    - Diaries: Nobody blinked all through lunch. The cook thought we hated the bread and threw it out. We loved the bread.
 - **the corridor humming choir**
   - Chronicle: The corridor humming choir of {wizard}'s tower hummed so low that the windows buzzed for a day.
     - Diaries: The humming choir made every window buzz. My teeth buzzed too.
   - Chronicle: A humming choir in {wizard}'s tower was mistaken for a swarm of bees. The beekeepers came round.
     - Diaries: The beekeepers came round because they thought our humming was bees. We gave them tea.
+  - Chronicle: The pots and pans of {wizard}'s tower have started humming along with the apprentices and will not stop.
+    - Diaries: The pans in the Kitchen hum along with us now. Even after we stop. Spooky but in tune.
+  - Chronicle: The humming in {wizard}'s tower has gone on so long that the walls now hum on their own when it rains.
+    - Diaries: The walls hum by themselves when it rains now. We hum back. It seems polite.
 - **drawing on moustaches**
   - Chronicle: Every face in {wizard}'s tower now wears a drawn-on moustache. The tower portrait has been redone.
     - Diaries: We all had moustaches for the tower portrait. It will hang forever.
   - Chronicle: The apprentices of {wizard}'s tower used up every stick of charcoal on moustaches. The Forge had to borrow from a neighbour.
     - Diaries: We used up all the charcoal on moustaches. The Forge had to borrow some.
+  - Chronicle: The portraits of {wizard}'s tower all have drawn-on moustaches now. Several of them suit it.
+    - Diaries: Someone drew moustaches on every portrait in the tower. Great-Aunt Wizard Pell looks fantastic.
+  - Chronicle: A moustache contest in {wizard}'s tower was won by a minion wearing a borrowed broom head.
+    - Diaries: A minion won the moustache contest with a broom head. Nobody could argue. It was magnificent.
 - **snail racing**
   - Chronicle: A snail race in {wizard}'s tower took nine hours. The crowd stayed for all of it.
     - Diaries: The big snail race took nine hours. Everyone stayed. It was gripping.
   - Chronicle: The snails of {wizard}'s tower escaped their track and are now in the Garden, being cheered on by the cabbages.
     - Diaries: The racing snails escaped into the Garden. We can still hear the cabbages cheering.
+  - Chronicle: The champion racing snail of {wizard}'s tower has retired to a velvet cushion and receives visitors.
+    - Diaries: The champion snail has retired to a cushion. You have to bow when you visit. I bowed.
+  - Chronicle: The snail racers of {wizard}'s tower have built a tiny grandstand. The snails seem to prefer it to racing.
+    - Diaries: We built the snails a grandstand. Now they just sit in it and watch us. The tables have turned.
 - **riddle swapping**
   - Chronicle: The apprentices of {wizard}'s tower got stuck on one riddle and nobody did any work for a day.
     - Diaries: One riddle stopped the whole tower for a day. Nobody solved it. We are still thinking.
   - Chronicle: A riddle from {wizard}'s tower has spread to the village. Nobody there can solve it either.
     - Diaries: Our best riddle has reached the village. They cannot solve it either. We are very proud.
+  - Chronicle: The front door of {wizard}'s tower now asks a riddle before it opens. The postman has stopped coming.
+    - Diaries: Someone taught the front door to ask a riddle. The postman gave up. We get no letters now.
+  - Chronicle: The cook of {wizard}'s tower now answers every question with a riddle. Nobody has had pudding in a week.
+    - Diaries: The cook only answers in riddles now. "What has a crust but no bread?" I still don't know. No pudding again.
 - **naming the anvils**
   - Chronicle: The anvils of {wizard}'s Forge, now all named, are said to sulk when struck too hard.
     - Diaries: The named anvils in the Forge are sulking. You have to say please now.
   - Chronicle: A naming ceremony for an anvil in {wizard}'s tower drew a crowd. There was cake.
     - Diaries: There was a naming ceremony for the new anvil. Cake was served. The anvil is called Gwen.
+  - Chronicle: The anvil music from {wizard}'s tower can be heard three valleys away. The cows there now walk in time.
+    - Diaries: The anvil music is so loud the cows three valleys over walk in time to it, apparently.
+  - Chronicle: Every horseshoe made in {wizard}'s tower this week is slightly musical. The horses are delighted.
+    - Diaries: All the horseshoes we made ring a little note when they land. The horses keep tap dancing.
 - **the potato peeling song**
   - Chronicle: The potato peeling song of {wizard}'s tower has reached the village. The miller cannot stop singing it.
     - Diaries: The potato song has reached the village. The miller sings it now. All nine verses.
   - Chronicle: Peeling so many potatoes to a song, the Kitchen of {wizard}'s tower has potatoes for a year.
     - Diaries: We peeled so many potatoes to the song that we have potatoes for a year.
+  - Chronicle: The Kitchen choir of {wizard}'s tower sang the porridge too long, and it set like cement. It is now a step.
+    - Diaries: We sang over the porridge so long it set solid. It is a step by the back door now. Good step.
+  - Chronicle: Every meal in {wizard}'s tower now comes with a song, and dinner takes three hours.
+    - Diaries: Every course comes with its own song now. Dinner took three hours. I fell asleep by pudding.
 - **whispering in rhyme**
   - Chronicle: Rhyming whispers in {wizard}'s Library got so complicated that nobody has found a book in a week.
     - Diaries: Nobody can find a book because asking takes too long in rhyme. The Library is very quiet.
+  - Chronicle: The apprentices of {wizard}'s tower whisper so much in the Library that the books have started whispering back.
+    - Diaries: The books in the Library whisper back now. Mostly gossip about other books.
+  - Chronicle: Nobody in {wizard}'s tower speaks above a whisper any more. A delivery of forty pies was ordered by mistake.
+    - Diaries: Everyone whispers now, and an order for "four pies" came out as forty. We are eating pie for a week.
+  - Chronicle: The tower of {wizard} has gone so quiet with whispering that a family of owls has moved in to enjoy it.
+    - Diaries: It is so quiet with all the whispering that owls moved in. They glare if you sneeze.
 - **ringing pop tunes on the bells**
   - Chronicle: The bells of {wizard}'s tower played a jig at midnight. Three towers danced in their nightclothes.
     - Diaries: The bells played a jig at midnight. Everyone danced in their nightclothes.
   - Chronicle: Nobody in {wizard}'s tower knows the real time any more, because the bells only play tunes now.
     - Diaries: The bells only play tunes now, so nobody knows what time it is. We eat when the jig plays.
+  - Chronicle: The bell of {wizard}'s tower has been rung in so many tunes that it now plays one by itself at midnight.
+    - Diaries: The bell played a tune all by itself at midnight. We all pretended to be asleep.
+  - Chronicle: The villagers near {wizard}'s tower can no longer tell the time, because the bell only plays jigs now.
+    - Diaries: The village can't tell the time any more because the bell only does jigs. They are dancing a lot, though.
 - **cloud spotting**
   - Chronicle: Cloud spotters lay on the roof of {wizard}'s tower so long that one of them got a sunburn in winter.
     - Diaries: Someone got sunburned in winter from cloud spotting. Impressive, really.
   - Chronicle: The cloud spotters of {wizard}'s tower named a cloud. It has since been seen over three other towers, and they claim it too.
     - Diaries: The cloud we named has floated over to other towers. They say it is theirs now. It is not.
+  - Chronicle: The apprentices of {wizard}'s tower have named every cloud for a mile. The clouds have not been told.
+    - Diaries: We have named every cloud for a mile around. The big one over the marsh is Bernard.
+  - Chronicle: The apprentices of {wizard}'s tower spent a day spotting clouds and forgot the washing on the line. It rained. The clouds looked pleased.
+    - Diaries: We were too busy cloud spotting to take in the washing. It rained. I swear one cloud smirked.
 - **the knitting circle**
   - Chronicle: The knitting circle of {wizard}'s tower knitted a scarf long enough to wrap the whole tower twice.
     - Diaries: The knitting circle wrapped the whole tower in one scarf. It is very cosy in here now.
   - Chronicle: All the wool for three villages around was bought by {wizard}'s knitting circle. The sheep are nervous.
     - Diaries: We have bought all the wool in three villages. The sheep look worried.
+  - Chronicle: There is no wool left in {wizard}'s tower. Two apprentices have been caught unravelling the curtains.
+    - Diaries: We ran out of wool. Someone started on the curtains. The Common Room is very bright now.
+  - Chronicle: The knitting circle of {wizard}'s tower has knitted cosies for every teapot, chair leg and minion. The minions are thrilled.
+    - Diaries: Everything has a knitted cosy now. Teapots, chair legs, minions. The minions wear theirs proudly.
 - **talking backwards**
   - Chronicle: A delivery to {wizard}'s tower went wrong because the order was written backwards. They received forty "selkcip".
     - Diaries: Our order was written backwards. We got forty pickles. Or "selkcip". Either way, pickles.
   - Chronicle: {wizard} spent a day unable to understand a word their apprentices said, owing to a craze for talking backwards.
     - Diaries: {wizard} could not understand any of us today. We were talking backwards. They talked backwards back.
+  - Chronicle: The talking raven of {wizard}'s tower now only speaks backwards and refuses to change back.
+    - Diaries: The raven picked up backwards talk. It says "olleh" to everyone and looks very pleased.
+  - Chronicle: The apprentices of {wizard}'s tower sang the evening song backwards. Several pigeons flew in reverse.
+    - Diaries: We sang the evening song backwards and some pigeons flew backwards. Or it looked like it.
 - **conkers**
   - Chronicle: A conker from {wizard}'s tower has won forty matches. It is kept on a velvet cushion.
     - Diaries: The champion conker is kept on a velvet cushion now. We take turns guarding it.
   - Chronicle: Every horse chestnut tree near {wizard}'s tower has been stripped bare by conker hunters.
     - Diaries: We have picked every conker off every tree for a mile. The squirrels are furious.
+  - Chronicle: A conker from {wizard}'s tower, soaked in a secret potion, is now harder than the anvil. The Forge would like it back.
+    - Diaries: Someone soaked a conker in a potion and now it's harder than the anvil. It broke the anvil. The Forge is upset.
+  - Chronicle: A conker match in {wizard}'s tower went so long the strings wore through, and two conkers rolled down every stair in the tower.
+    - Diaries: Two conkers rolled down every single stair after the strings broke. We all chased them. Best match ever.
 - **hat decorating**
   - Chronicle: Hats in {wizard}'s tower are now so decorated that several will not fit through doors.
     - Diaries: Some hats are so decorated they will not go through doors. Their owners stay in one room now.
   - Chronicle: A hat parade was held in {wizard}'s tower. The winning hat had a small working fountain.
     - Diaries: Hat parade! The winning hat had a little fountain on it. I came fourth with my bell.
+  - Chronicle: A pigeon has nested in the most decorated hat in {wizard}'s tower. The owner has decided this is an honour.
+    - Diaries: A pigeon built a nest in the fanciest hat. The owner says it is a decoration now.
+  - Chronicle: Every feather in {wizard}'s tower, and some from the Menagerie, has gone onto a hat.
+    - Diaries: All the feathers went on hats. Even a few from the Menagerie. The chickens are cross.
 - **telling ghost stories**
   - Chronicle: The apprentices of {wizard}'s tower told so many ghost stories that nobody will go to the cellar. The jam is running low.
     - Diaries: Nobody will go to the cellar after all the ghost stories. We are running out of jam.
   - Chronicle: A ghost story from {wizard}'s tower got so good that the actual ghost came to listen. It asked for more.
     - Diaries: A real ghost came to listen to our ghost stories. It asked for an encore. We think.
+  - Chronicle: The ghost of {wizard}'s tower, if there is one, has complained that the stories about it are inaccurate.
+    - Diaries: A note appeared on the stairs: "That is NOT what I sound like. - the ghost". Everyone screamed, then fact-checked.
+  - Chronicle: After a night of ghost stories, the apprentices of {wizard}'s tower all slept in one room. The snoring was the scariest part.
+    - Diaries: After the ghost stories we all slept in one room. The snoring was much scarier than any ghost.
 - **leaf collecting**
   - Chronicle: The leaf collectors of {wizard}'s tower stripped the Garden bare. The trees are said to feel exposed.
     - Diaries: We collected so many leaves the trees look embarrassed. Sorry, trees.
+  - Chronicle: The leaf collection of {wizard}'s tower is now so large it has its own room, and its own smell.
+    - Diaries: The leaf collection has its own room now. It smells like autumn and a bit like socks.
+  - Chronicle: The apprentices of {wizard}'s tower pressed so many leaves in the Library books that the books will no longer close.
+    - Diaries: Every book in the Library has a leaf in it now. None of them shut. The Librarian is beside themselves.
+  - Chronicle: The leaf collectors of {wizard}'s tower have started gluing leaves back on the trees, out of guilt.
+    - Diaries: We are gluing the leaves back on the trees. It is slow. The trees seem grateful.
 - **silly walks**
   - Chronicle: Visitors to {wizard}'s tower report that nobody there walks normally any more. Deliveries take twice as long.
     - Diaries: Nobody walks normally in the tower any more. The post took an hour to get upstairs.
   - Chronicle: The Goblin Auditors visited {wizard}'s tower during the silly walk craze and left with notes we will never see.
     - Diaries: The Goblin Auditors came while we were doing silly walks. They wrote a lot down.
+  - Chronicle: The minions of {wizard}'s tower have copied the silly walks, and now the whole tower goes about like a parade.
+    - Diaries: The minions copy our silly walks now. The whole tower looks like a parade.
+  - Chronicle: A silly walk from {wizard}'s tower has been adopted by the whole village for going to market.
+    - Diaries: The village does our silly walk to market now. We are trendsetters.
 - **fancy tea tasting**
   - Chronicle: The apprentices of {wizard}'s tower have become so particular about tea that the Kitchen now offers forty kinds.
     - Diaries: The Kitchen offers forty kinds of tea now. Choosing takes all of breakfast.
   - Chronicle: A tea tasting in {wizard}'s tower ended with everyone wide awake until dawn, discussing notes of rain.
     - Diaries: Too much tea tasting. Nobody slept. We discussed the notes of rain until sunrise.
+  - Chronicle: The apprentices of {wizard}'s tower tasted so many teas that they are now awake at all hours, and very polite about it.
+    - Diaries: Too much tea tasting. Nobody slept. Everyone kept saying "after you" at three in the morning.
+  - Chronicle: Every cup in {wizard}'s tower now has a tasting note pinned to it. Some of the notes are longer than the tea.
+    - Diaries: All the cups have tasting notes on them now. Mine says "hints of hay and regret".
 - **minion racing**
   - Chronicle: A minion race in {wizard}'s tower went out of the front door and down the hill. Most minions have come back.
     - Diaries: The minion race went out of the door and down the hill. Most of them came back.
+  - Chronicle: A minion race round {wizard}'s tower ended with three minions stuck in the chimney. They have been coaxed out with crumbs.
+    - Diaries: Three minions raced up the chimney and got stuck. We coaxed them out with crumbs. Sooty but proud.
+  - Chronicle: The minions of {wizard}'s tower have got so fast from racing that they finish their chores before anyone asks.
+    - Diaries: The minions are so fast from all the racing that the chores were done before breakfast. Strange day.
+  - Chronicle: Bets on the minion races in {wizard}'s tower have used up every button in the place. Robes are held on with string.
+    - Diaries: Everyone bet their buttons on minion races. Robes are held on with string now. Mind the draughts.
 - **naming stars**
   - Chronicle: The Observatory of {wizard}'s tower has named so many stars that the star charts are now mostly apprentices' names.
     - Diaries: The star charts are mostly our names now. Mine is near a nice bright one.
+  - Chronicle: The apprentices of {wizard}'s tower have named every star they can see, and are now arguing over the faint ones.
+    - Diaries: All the bright stars have names now. Huge argument over a faint one. I called it Pudding.
+  - Chronicle: A map of the stars made in {wizard}'s tower has so many names on it that it is mostly ink.
+    - Diaries: Our star map is mostly ink now. You can't see the stars for the names.
+  - Chronicle: So many apprentices of {wizard}'s tower stayed on the roof naming stars that the roof sagged. It has been propped up.
+    - Diaries: Too many of us on the roof naming stars. It sagged. It has a pole under it now.
 
 ### Visitors from other towers
 
