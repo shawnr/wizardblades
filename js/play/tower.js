@@ -2,7 +2,7 @@
 import { c, VW, VH } from '../art.js';
 import { store, rpc } from '../api.js';
 import { STATS } from '../traits.js';
-import { KINDS, drawTower, drawFloor, hits, cam, inset, view as towerView, replay, REPLAY_SECONDS, follow } from '../towerart.js';
+import { KINDS, hits, cam, inset, view as towerView, replay, REPLAY_SECONDS, follow } from '../towerart.js';
 import { S, $, frame, esc, day, fmt, names, MESS } from './state.js';
 import { show, chips } from '../play.js';
 import { defenses, maybeReplay, endReplay, closeBook } from './battle.js';
@@ -407,12 +407,10 @@ function measureInset(){
 const replayDone = t => { if (replay.r && (t - replay.start >= REPLAY_SECONDS || S.floorIdx !== null || !S.tw.you)) endReplay(); };
 export function drawTowerScreen(t, dt){
   measureInset();
-  if (!S.tw){ c.fillStyle = '#0b0920'; c.fillRect(0, 0, VW, VH*3); return; }
-  replayDone(t);
-  if (S.floorIdx === null) drawTower(t, dt, {...S.tw, building:S.tw.building ? {...S.tw.building, done:live().done} : null});
-  else drawFloor(t, dt, S.tw, S.floorIdx);
+  if (S.tw) replayDone(t);
+  c.fillStyle = '#0b0920'; c.fillRect(0, 0, VW, VH*3);   // only until the tower and the pixel art have loaded
 }
-// the pixel art tower, floor and battle views (?art=pixel)
+// the pixel art tower, floor and battle views
 const pixelTowerDraw = (P, t, dt) => { measureInset(); drawPixelTower(P, t, dt, {...S.tw, building:S.tw.building ? {...S.tw.building, done:live().done} : null}); };
 const pixelFloorDraw = (P, t, dt) => { measureInset(); drawPixelFloor(P, t, dt, S.tw, S.floorIdx); };
 pixelFloorDraw.zoom = floorZoom;

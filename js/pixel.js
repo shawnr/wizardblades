@@ -121,13 +121,3 @@ export function vignette(c, a = .55){
   g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(5,3,20,${a})`);
   c.fillStyle = g; c.fillRect(0, 0, w, h); c.restore();
 }
-
-// Which art the game draws. ?art=pixel turns the pixel art on for this device, ?art=old turns it off.
-export function artMode(search = location.search, store = localStorage){
-  const q = new URLSearchParams(search).get('art');
-  try {
-    if (q === 'pixel') store.setItem('wb.art', 'pixel');
-    else if (q === 'old') store.removeItem('wb.art');
-    return store.getItem('wb.art') === 'pixel' ? 'pixel' : 'old';
-  } catch { return q === 'pixel' ? 'pixel' : 'old'; }
-}

@@ -45,14 +45,3 @@ test('a phone with a slow CPU still draws a frame in under 16 ms', async ({page}
   console.log(`pixel stage median frame on a 4x slower phone: ${ms.toFixed(2)} ms`);
   expect(ms).toBeLessThan(16);
 });
-
-test('?art=pixel is remembered on this device and ?art=old forgets it', async ({page}) => {
-  await page.goto('/play/art.html');
-  const mode = q => page.evaluate(async q => (await import('/js/pixel.js')).artMode(q), q);
-  expect(await mode('')).toBe('old');
-  expect(await mode('?art=pixel')).toBe('pixel');
-  expect(await mode('')).toBe('pixel');
-  expect(await page.evaluate(() => localStorage.getItem('wb.art'))).toBe('pixel');
-  expect(await mode('?art=old')).toBe('old');
-  expect(await mode('')).toBe('old');
-});

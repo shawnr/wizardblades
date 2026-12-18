@@ -1,11 +1,33 @@
 // The whole tower in pixel art (?art=pixel): night sky, the hodge-podge tower from js/hodge.js,
 // figures jostling behind lit windows, the wizard at the door, minions hauling stone up the
 // scaffold, and any band in sight gathering at the foot. Taps and scrolling work as before.
-import { VW } from '../art.js';
+import { VW, cv as mainCanvas, bind, SCH } from '../art.js';
 import { drawTower as hodgeTower, WARM } from '../hodge.js';
 import { drawWizard, drawMinion, drawFoe } from '../figures.js';
 import { KINDS, cam, inset, view, mill, stepMill, setHits } from '../towerart.js';
 import { frame } from './state.js';
+import { drawDecor, drawPranks } from '../decor.js';
+
+// decor.js draws in the old art's units (a floor about 200 wide); here one art pixel is 1/DS of those
+const DS = 4;
+function trimmings(L, T, ox, oy, ground, tw, arts, t, scroll){
+  // pink walls: the floors take on a pink hue but keep their light and shade
+  if (arts.has('pink')){
+    L.x.save(); L.x.globalCompositeOperation = 'color'; L.x.fillStyle = '#ff6ab8';
+    for (const f of T.floors) L.x.fillRect(f.x0 + ox, f.y0 + oy, f.x1 - f.x0, f.y1 - f.y0);
+    L.x.restore();
+  }
+  const geo = T.floors.map(f => ({x0:(f.x0 + ox)*DS, w:(f.x1 - f.x0)*DS, top:(f.y0 + oy)*DS, bot:(f.y1 + oy)*DS}));
+  const g = {geo, cx:(T.cx + ox)*DS, ground:(scroll ? T.ground + oy : ground)*DS, W:L.w*DS, tip:{x:(T.roofTip.x + ox)*DS, y:(T.roofTip.y + oy)*DS}, school:(SCH[tw.look.school] || SCH.fire).light};
+  const back = mainCanvas;
+  bind(L.cv);   // decor.js draws on art.js's context: point it at the layer for a moment
+  try {
+    const x = L.x; x.save(); x.setTransform(1/DS, 0, 0, 1/DS, 0, 0);
+    if ((tw.decor || []).length) drawDecor(tw.decor, t, g);
+    if (arts.size) drawPranks(arts, t, g);
+    x.restore();
+  } finally { bind(back); }
+}
 
 const rgb = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 let built = null, builtKey = '', towerCanvas = null;
@@ -62,6 +84,9 @@ export function drawPixelTower(P, t, dt, tw){
   // the ground moves with the tower when you scroll up
   if (scroll) P.layer.rect(0, ground + 2, W, H, '#0e1610');
   P.layer.x.drawImage(canvas, ox, oy);
+  // decorations bought in the shop and pranks played by visitors (js/decor.js), drawn in art pixels
+  const arts = new Set((tw.pranks || []).map(p => p.art).filter(Boolean));
+  if (arts.size || (tw.decor || []).length) trimmings(P.layer, T, ox, oy, ground + 1, tw, arts, t, scroll);
   if (!scroll) P.layer.rect(0, ground + 1, W, 1, '#2c4a2a');
   const hits = [], unit = toArt*VW/cssW;   // 1600-wide units per art pixel, for taps
   // floors: hit boxes, lit windows, figures inside, labels

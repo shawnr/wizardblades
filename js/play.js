@@ -1,12 +1,12 @@
 // The game: make a wizard, raise a tower, look around the map, use the Notice Board.
 // The tower, its battles, the Board and Settings live in js/play/; shared state is in js/play/state.js.
-import { stage, coverCamera, c, VW, VH, reduce, SCH, OPT, glow, lin, hexA, wizard, scaffold, miniScaffold, miniTower, mapBase, plotOk, dusk, fireflies, foreground, stepParts, spawn, parts, goose } from './art.js';
+import { stage, coverCamera, c, VW, VH, SCH, OPT, glow, lin, wizard, scaffold, miniScaffold, plotOk, dusk, fireflies, foreground, stepParts, spawn, parts, goose } from './art.js';
 import { store, rpc } from './api.js';
 import { TRAITS, STATS, describe } from './traits.js';
 import { bench } from './bench.js';
-import { cam, foeFigure } from './towerart.js';
+import { cam } from './towerart.js';
 import { S, $, frame, esc, day, until } from './play/state.js';
-import { artMode, loadAtlas, ready as atlasReady } from './pixel.js';
+import { loadAtlas, ready as atlasReady } from './pixel.js';
 import { mapPicture, isLand, worldSprite, U as MAP_U } from './pixelmap.js';
 import { FOES, LIGHT } from './figures.js';
 import { drawPixelMaker, hatThumb, SKIN_SWATCH, HAIR_SWATCH, SKIN_NAMES, HAIR_NAMES } from './play/pixelmaker.js';
@@ -82,13 +82,12 @@ function camera(cw, ch){
 // ?art=pixel turns on the new pixel art on this device while it is being built. Screens add their
 // pixel draw functions to PIXEL as they are ported (each returns a draw function, or null to use
 // the old art for now); until then each screen keeps its old art.
-S.art = artMode();
 const pixelMakerDraw = (P, t) => drawPixelMaker(P, t, look, heroHit, sheetOver ? .275 : .5);
 pixelMakerDraw.zoom = () => 3;
 const PIXEL = {tower:pixelTower, map:() => pixelMapDraw, maker:() => pixelMakerDraw};
-if (S.art === 'pixel') loadAtlas().then(() => { if (S.view === 'maker') buildMaker(); }).catch(() => { S.art = 'old'; });
+loadAtlas().then(() => { if (S.view === 'maker') buildMaker(); }).catch(() => {});
 const pixelDraw = () => {
-  const f = S.art === 'pixel' && atlasReady() && PIXEL[S.view] ? PIXEL[S.view]() : null;
+  const f = atlasReady() && PIXEL[S.view] ? PIXEL[S.view]() : null;
   if (f) S.nowT = performance.now()/1000;   // the old draw() keeps this clock; the pixel path skips draw()
   return f;
 };
@@ -96,22 +95,14 @@ const st = stage($('cv'), frame, draw, {pixel:pixelDraw, idle:() => S.view === '
 window.wbStage = st;   // tests use st.toScreen to click on world spots
 function draw(t, dt){
   S.nowT = t;
-  if (S.view === 'maker') drawMaker(t, dt);
+  if (S.view === 'maker') drawMaker();
   else if (S.view === 'plot') drawPlot(t, dt);
-  else if (S.view === 'map') drawMap(t, dt);
+  else if (S.view === 'map') drawMap();
   else if (S.view === 'tower') drawTowerScreen(t, dt);
   else { c.fillStyle = '#0b0920'; c.fillRect(0, 0, VW, VH); }
 }
-function drawMaker(t, dt){
-  c.fillStyle = lin(0, 0, 0, VH, ['#140f34', '#0b0920']); c.fillRect(0, 0, VW, VH);
-  const P = SCH[look.school], X = sheetOver ? 440 : 800;
-  c.save(); c.globalCompositeOperation = 'lighter'; glow(X, 700, 420, P.light, .22); c.restore();
-  c.fillStyle = lin(X - 180, 0, X + 180, 0, ['#2a2156', '#3a2f72', '#2a2156']); c.beginPath(); c.ellipse(X, 760, 200, 40, 0, 0, 7); c.fill();
-  c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = hexA(P.light, .6); c.lineWidth = 3; c.beginPath(); c.ellipse(X, 760, 200, 40, 0, 0, 7); c.stroke(); c.restore();
-  wizard(X, 760, 230, look, t, {hit:heroHit, mood:t < heroHit.until ? 'surprised' : undefined});
-  if (!reduce && Math.random() < .2) spawn({x:X + (Math.random()-.5)*360, y:760, vx:0, vy:-40 - Math.random()*40, life:3, r:2.5, col:P.light});
-  stepParts(dt);
-}
+// until the pixel art has loaded, the maker is just its dusk
+function drawMaker(){ c.fillStyle = lin(0, 0, 0, VH, ['#140f34', '#0b0920']); c.fillRect(0, 0, VW, VH); }
 function drawPlot(t, dt){
   dusk(t);
   const L = S.me.look;
@@ -123,31 +114,26 @@ function drawPlot(t, dt){
 }
 function towers(){ return (S.world && S.world.towers) || []; }
 function plotFree(x, y){ return plotOk(x, y) && !towers().some(p => Math.hypot(p.x - x, p.y - y) < 120); }
-function drawMap(t, dt){
-  mapBase(t, towers());
-  mapMarks(t, false);
-  stepParts(dt);
-}
-// what sits on top of the island, in world units: towers (old art only), names, bands and their
-// dashed lines, and the placement rings. The pixel map paints towers and foes itself (pixel = true).
-function mapMarks(t, pixel){
+// until the pixel art has loaded, the map is just sea
+function drawMap(){ c.fillStyle = '#0a1430'; c.fillRect(0, 0, VW, VH); }
+// what sits on top of the island, in world units: scaffolds before the towers open, names, the
+// bands' dashed lines, and the placement rings. The pixel map paints towers and foes itself.
+function mapMarks(t){
   const T = towers(), open = S.world && S.world.towers_open;
   if (placing){
     for (const p of T){ c.strokeStyle = 'rgba(255,255,255,.12)'; c.lineWidth = 2; c.setLineDash([6, 8]); c.beginPath(); c.ellipse(p.x, p.y, 60, 20, 0, 0, 7); c.stroke(); c.setLineDash([]); }
   }
   [...T].sort((a, b) => a.y - b.y).forEach(p => {
-    if (!pixel || !open){ if (open) miniTower(p.x, p.y, p.look.school, t, p.you, p.floors || 1); else miniScaffold(p.x, p.y, p.look.school, t, p.you); }
+    if (!open) miniScaffold(p.x, p.y, p.look.school, t, p.you);
     c.font = '600 20px "Alegreya Sans", sans-serif'; c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = 'rgba(10,8,30,.7)'; c.strokeText(p.name, p.x, p.y + 32, 220);
     c.fillStyle = p.you ? '#ffd36e' : 'rgba(240,232,255,.92)'; c.fillText(p.name, p.x, p.y + 32, 220);
   });
   // bands on the move: a little knot of trouble beside the towers it is after
   if (!placing && S.world && S.world.attacks) for (const a of S.world.attacks){
     const hx = a.x - 80, hy = a.y + 30;
-    if (!pixel){ c.save(); c.globalCompositeOperation = 'lighter'; glow(hx, hy, 46, a.you ? '#ff7a6a' : '#ffb070', .18 + .08*Math.sin(t*3)); c.restore(); }
     c.save(); c.strokeStyle = 'rgba(255,140,110,.45)'; c.lineWidth = 2; c.setLineDash([5, 7]); c.lineDashOffset = -t*20;
     for (const g of a.targets){ c.beginPath(); c.moveTo(hx, hy - 10); c.lineTo(g.x, g.y - 10); c.stroke(); }
     c.restore();
-    if (!pixel) for (let i = 0; i < 3; i++) foeFigure(a.foe, hx - 16 + i*16, hy + (i % 2)*6, .5, t, i, 1);
   }
   if (placing){
     const ring = (x, y, ok, strong) => { c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = ok ? `rgba(166,242,138,${strong ? .9 : .55})` : 'rgba(255,120,110,.6)'; c.lineWidth = 3; c.beginPath(); c.ellipse(x, y, 60, 20, 0, 0, 7); c.stroke(); glow(x, y, 50, ok ? '#a6f28a' : '#ff7a6a', .15); c.restore(); };
@@ -174,7 +160,7 @@ function pixelMapDraw(P, t){
     for (const a of foes) for (let i = 0; i < 3; i++)
       worldSprite(cv, `foe_${FOES.includes(a.foe) ? a.foe : 'geese'}_${Math.floor(t*3 + i) & 1}`, a.x - 100 + i*20, a.y + 34 + (i % 2)*6, k, {scale:.7, flip:i === 1});
     cv.setTransform(k.s, 0, 0, k.s, k.ox, k.oy);
-    mapMarks(t, true);
+    mapMarks(t);
     cv.setTransform(1, 0, 0, 1, 0, 0);
   });
   window.wbMap = {marks:pic.marks, land:isLand, bands:foes};
@@ -275,7 +261,7 @@ function buildMaker(){
       b.onclick = () => { look[key] = v; buildMaker(); }; g.appendChild(b); }); };
   mk('g-school', 'school', SK, true); mk('g-hat', 'hat', OPT.hat); mk('g-beard', 'beard', OPT.beard); mk('g-robe', 'robe', OPT.robe); mk('g-staff', 'staff', OPT.staff);
   // the hats show themselves, once the pixel art has loaded
-  if (S.art === 'pixel' && atlasReady()) for (const b of $('g-hat').querySelectorAll('button')){ const th = hatThumb(OPT.hat[[...b.parentNode.querySelectorAll('button')].indexOf(b)], look.school); if (th) b.prepend(th); }
+  if (atlasReady()) for (const b of $('g-hat').querySelectorAll('button')){ const th = hatThumb(OPT.hat[[...b.parentNode.querySelectorAll('button')].indexOf(b)], look.school); if (th) b.prepend(th); }
   // skin and hair: one compact row of swatches
   const g = $('g-colours'); g.querySelectorAll('button, i').forEach(b => b.remove());
   const sw = (key, i, col, name) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'sw sm'; b.dataset[key] = i;
