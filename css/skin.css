@@ -1,0 +1,52 @@
+/* RPG window skin (pixel art direction, PR 1 of 8).
+   Loaded after play.css on the play pages. Panels become gold-trimmed navy
+   windows like the mock-ups; headings use Almendra and body text Alegreya Sans
+   (set in wb.css). Pixel icons live in art/ui and are drawn by tools/art/icons.py. */
+:root{
+  --win-top:rgba(40,46,110,.95);--win-bot:rgba(16,18,54,.95);
+  --trim:#c9a24a;--trim-soft:rgba(201,162,74,.45);
+  --win:linear-gradient(180deg,var(--win-top),var(--win-bot));
+  --win-edge:inset 0 1px 0 rgba(255,255,255,.18),inset 0 0 0 1px rgba(0,0,0,.45),0 6px 20px rgba(0,0,0,.45);
+}
+
+/* pixel art stays crisp at any size */
+body{font-variant-numeric:lining-nums}
+.tower .stat b,.tower .stat i{font-variant-numeric:lining-nums tabular-nums}
+img.ico,.px{image-rendering:pixelated;image-rendering:crisp-edges}
+
+/* windows */
+.card,.float,.drawer,.replay-card,.bench,.sheet,.app-card,.book-card{
+  background:var(--win);border:2px solid var(--trim);box-shadow:var(--win-edge)}
+.drawer{border-bottom:none}
+@media(min-width:900px){.drawer{border-bottom:2px solid var(--trim)}}
+.lane{background:rgba(255,255,255,.035);border:1px solid var(--trim-soft);border-radius:10px;margin:0 0 10px}
+.jump{background:var(--win-bot);border-bottom-color:var(--trim-soft)}
+.onscene .where,.onscene .pill,.onscene .side{background:var(--win);border:1px solid var(--trim)}
+
+/* headings in windows read gold, like the mock-ups */
+.lane h3,.screen h2,.screen h3,.bench h3,.replay-card h3,.app-card h4,.towerdef h4,.bigbad h4{color:var(--gold);letter-spacing:.01em}
+.lane h3{font-size:1.15em}
+.appbar h1{font-weight:700;letter-spacing:.02em}
+
+/* buttons: squarer, trimmed */
+button{border-radius:10px}
+button{background:linear-gradient(180deg,#2c3384,#1a1d5a);border-color:rgba(201,162,74,.6)}
+button.primary,button[aria-pressed=true]{background:linear-gradient(180deg,#ffe08a,#e0a83c);border-color:#fff0b8;color:#241a10}
+
+/* tab bar: pixel icons, a gold pointer on the current screen */
+.tabbar{background:linear-gradient(180deg,rgba(30,34,96,.97),rgba(10,10,44,.98));border-top:2px solid var(--trim)}
+.tabbar button{background:none}
+.tabbar img.ico{width:28px;height:28px;display:block;opacity:.8}
+.tabbar button[aria-pressed=true] img.ico{opacity:1;filter:drop-shadow(0 0 6px rgba(255,211,110,.7))}
+.tabbar .lbl{font-family:var(--head);font-size:13px;font-weight:700}
+@media(min-width:900px){
+  .tabbar{background:none;border:none}
+  .tabbar img.ico{width:28px;height:28px}
+  .tabbar .lbl{font-size:16px}
+}
+
+/* resource tiles */
+.tower .stat{background:rgba(10,12,40,.55);border:1px solid var(--trim-soft);border-radius:8px}
+.tower .stat span{display:flex;align-items:center;gap:4px}
+.tower .stat span img.ico{width:14px;height:14px;flex:none}
+.tower .stat b{font-family:var(--body);font-weight:800;font-size:18px}

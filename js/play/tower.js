@@ -106,12 +106,13 @@ export function renderTower(){
   const tea = Math.round(L.tea*100);
   $('res').innerHTML = '';
   const res = [['Mana', fmt(L.mana), S.tw.rates.mana], ['Lore', fmt(L.lore), S.tw.rates.lore], ['Odd', Math.floor(L.odd), 0], ['Blades', fmt(L.blades), S.tw.rates.blades]];
+  const ico = k => `<img class="ico" src="../art/ui/${k}.png" alt="" width="14" height="14">`, ICO = {Mana: 'mana', Lore: 'lore', Odd: 'odd', Blades: 'blade'};
   for (const [label, v, r] of res){ if (label === 'Blades' && !L.blades && !r) continue; if (label === 'Odd' && !L.odd) continue;
-    const d = document.createElement('div'); d.className = 'stat'; d.innerHTML = `<span>${label}</span><b>${v}</b>${r > 0 ? `<i>+${fmt(r)}/min</i>` : ''}`; $('res').appendChild(d); }
+    const d = document.createElement('div'); d.className = 'stat'; d.innerHTML = `<span>${ico(ICO[label])}${label}</span><b>${v}</b>${r > 0 ? `<i>+${fmt(r)}/min</i>` : ''}`; $('res').appendChild(d); }
   const C = S.tw.teacup || {}, mood = MOODS[teaMood(L.tea)];
   const t = document.createElement('div'); t.className = 'stat tea'; t.dataset.mood = teaMood(L.tea);
   t.title = C.drink != null ? `Brewing ${Math.round(C.brew ?? S.tw.rates.brew)} cups an hour, drinking ${Math.round(C.drink ?? S.tw.rates.drink)}. Calm apprentices work faster.` : '';
-  t.innerHTML = `<span>Tea · ${mood}</span><b>${tea}%</b><meter min="0" max="100" low="45" high="75" optimum="90" value="${tea}"></meter>`; $('res').appendChild(t);
+  t.innerHTML = `<span>${ico('tea')}Tea · ${mood}</span><b>${tea}%</b><meter min="0" max="100" low="45" high="75" optimum="90" value="${tea}"></meter>`; $('res').appendChild(t);
   // where we are
   const f = S.floorIdx === null ? null : S.tw.floors.find(q => q.idx === S.floorIdx);
   $('tw-where').textContent = f ? `${kname(f.kind)}${f.level ? ` · level ${f.level}` : ''} · floor ${f.idx + 1} of ${S.tw.floors.length}` : '';

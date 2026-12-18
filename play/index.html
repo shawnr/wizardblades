@@ -5,9 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Wizard Blades</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Almendra:wght@400;700&family=Alegreya+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../css/wb.css">
 <link rel="stylesheet" href="../css/play.css">
+<link rel="stylesheet" href="../css/skin.css">
 <link rel="manifest" href="../manifest.webmanifest">
 <meta name="theme-color" content="#0b0920">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -50,10 +51,10 @@
 </aside>
 <!-- the tab bar along the bottom (along the top on wide screens is fine too) -->
 <nav class="tabbar hidden" id="nav" aria-label="Screens">
-  <button data-go="plot" aria-pressed="true" id="nav-home"><span class="ico" aria-hidden="true">♜</span><span class="lbl">Tower</span></button>
-  <button data-go="map" aria-pressed="false"><span class="ico" aria-hidden="true">✦</span><span class="lbl">Map</span></button>
-  <button data-go="board" aria-pressed="false"><span class="ico" aria-hidden="true">✉</span><span class="lbl">Board</span><span id="nletters" class="badge hidden"></span></button>
-  <button data-go="settings" aria-pressed="false"><span class="ico" aria-hidden="true">⚙</span><span class="lbl">Settings</span></button>
+  <button data-go="plot" aria-pressed="true" id="nav-home"><img class="ico" src="../art/ui/tower.png" alt="" width="28" height="28"><span class="lbl">Tower</span></button>
+  <button data-go="map" aria-pressed="false"><img class="ico" src="../art/ui/map.png" alt="" width="28" height="28"><span class="lbl">Map</span></button>
+  <button data-go="board" aria-pressed="false"><img class="ico" src="../art/ui/board.png" alt="" width="28" height="28"><span class="lbl">Board</span><span id="nletters" class="badge hidden"></span></button>
+  <button data-go="settings" aria-pressed="false"><img class="ico" src="../art/ui/gear.png" alt="" width="28" height="28"><span class="lbl">Settings</span></button>
 </nav>
 
 <!-- the canvas, shared by every screen that draws -->
