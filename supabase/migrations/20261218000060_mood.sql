@@ -343,7 +343,6 @@ CREATE OR REPLACE FUNCTION wb.life_odds(wid uuid)
  RETURNS jsonb
  LANGUAGE sql
  STABLE
- SET "wb.coverage" TO 'on'
 AS $function$
   select case wb.tea_mood(wb.mood_now(wid))
     when 'calm' then r || jsonb_build_object('friend', (r->>'friend')::int * 3 / 2, 'love', (r->>'love')::int * 3 / 2)
