@@ -77,7 +77,7 @@ test('a new wizard places a plot on the pixel map', async ({page, request}) => {
   await page.goto('/play/?db=local&art=pixel');
   await visible(page, 'map');
   await expect.poll(() => page.evaluate(() => !!window.wbMap)).toBe(true);
-  await clickWorld(page, 60, 60);
+  await clickWorld(page, 200, 150);
   await expect(page.locator('#e-place')).toContainText('sea');
   await clickWorld(page, 830, 480);
   await expect(page.locator('#e-place')).toContainText('Too close');
