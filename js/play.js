@@ -26,6 +26,7 @@ function show(name){
     renderTower(); return;
   }
   if (name === 'tower' && $('s-tower').classList.contains('hidden')) { if (!watching) floorIdx = null; cam.y = 0; }
+  if (name !== 'tower') closeCard();
   for (const s of SCREENS) $('s-' + s).classList.toggle('hidden', s !== name);
   view = DRAWN[name] || 'none';
   $('frame').classList.toggle('hidden', !DRAWN[name]);
@@ -342,9 +343,15 @@ function renderBoard(){
   if (world.pending && !$('e-post').textContent) $('e-post').textContent = `${world.pending} of your notices ${world.pending > 1 ? 'are' : 'is'} still on the way by snail.`;
   const cl = $('chron'); cl.innerHTML = '';
   for (const e of world.chronicle){ const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = day(e.at); li.append(b, document.createTextNode(e.text)); cl.appendChild(li); }
-  localStorage.setItem('wb.seenLetters', String(world.letters.length)); badge();
+  if (world.letters.length) localStorage.setItem(seenKey(), world.letters[0].at); badge();
 }
-function badge(){ const n = world ? world.letters.length - Number(localStorage.getItem('wb.seenLetters') || 0) : 0; const b = $('nletters'); b.textContent = n; b.classList.toggle('hidden', n <= 0); }
+// the newest letter this wizard has read, so the badge counts only newer ones (the server sends at most 30)
+const seenKey = () => 'wb.seenLetterAt.' + ((me && me.id) || 'anon');
+function badge(){
+  const seen = localStorage.getItem(seenKey()) || '';
+  const n = world ? world.letters.filter(p => p.at > seen).length : 0;
+  const b = $('nletters'); b.textContent = n; b.classList.toggle('hidden', n <= 0);
+}
 $('f-post').addEventListener('change', () => { const v = $('f-post').courier.value; $('to-wrap').classList.toggle('hidden', v !== 'dragon'); });
 $('f-post').onsubmit = async e => {
   e.preventDefault(); const f = e.target, btn = e.submitter; btn.disabled = true; $('e-post').textContent = '';
@@ -376,7 +383,11 @@ $('f-mail').onsubmit = async ev => {
 };
 $('gnome').onchange = async () => { try { const r = await rpc('wb_prefs', {spell:store.spell, no_pranks:$('gnome').checked}); me.no_pranks = r.no_pranks; } catch { $('gnome').checked = !$('gnome').checked; } };
 $('show-spell').onclick = () => { const s = $('my-spell'); s.textContent = store.spell; s.classList.toggle('hidden'); $('show-spell').textContent = s.classList.contains('hidden') ? 'Show it' : 'Hide it'; };
-function logout(){ store.spell = null; me = null; world = null; show(store.cfg ? 'welcome' : 'door'); }
+function logout(){
+  clearTimeout(flushT); pend.conjure = pend.stone = pend.page = 0;
+  store.spell = null; me = null; world = null; tw = null; watching = null; floorIdx = null; follow.name = null; closeCard();
+  show(store.cfg ? 'welcome' : 'door');
+}
 $('logout').onclick = logout;
 $('f-forget').onsubmit = async ev => {
   ev.preventDefault(); $('e-forget').textContent = '';
@@ -391,12 +402,17 @@ let tw = null, twAt = 0, watching = null, floorIdx = null;
 const pend = {conjure:0, stone:0, page:0}; let flushT = null, busy = false;
 const fmt = n => n >= 1e6 ? (n/1e6).toFixed(1) + 'M' : n >= 1e4 ? (n/1e3).toFixed(1) + 'k' : n >= 100 ? Math.floor(n).toString() : (Math.floor(n*10)/10).toString();
 const k8 = s => 1 + .08*s;
+const kname = k => (KINDS[k] || KINDS.hearth).name;
 const knack = () => 1 + .25*((tw && tw.levels && tw.levels.knack) || 0);
+let twSeq = 0;   // bumps whenever a newer answer about the tower arrives or is asked for
+function took(r){ twSeq++; tw = r; twAt = Date.now(); }
 async function loadTower(){
   if (!store.spell) return;
-  const r = await rpc('wb_tower', {spell:store.spell, id:watching});
+  const w = watching, s = ++twSeq;
+  const r = await rpc('wb_tower', {spell:store.spell, id:w});
+  if (s !== twSeq || w !== watching) return;   // a newer answer, or another tower, got here first
   // keep clicks that haven't been saved yet
-  tw = r; twAt = Date.now(); applyPending(); renderTower();
+  took(r); applyPending(); renderTower();
 }
 // a tower's numbers now, counted up from the last fetch
 function live(){
@@ -425,36 +441,39 @@ function click(act){
   renderTower();
   clearTimeout(flushT); flushT = setTimeout(flush, pend[act] >= 20 ? 0 : 1200);
 }
+let flushing = null;
 async function flush(){
-  if (busy){ flushT = setTimeout(flush, 400); return; }
-  busy = true;
+  while (flushing) await flushing;   // a batch is on its way: wait for it, then send what is left
+  if (!store.spell || !(pend.conjure || pend.stone || pend.page)) return;
+  let done; flushing = new Promise(r => done = r); busy = true;
   for (const act of ['conjure', 'stone', 'page']){
     const n = pend[act]; if (!n) continue; pend[act] = 0;
-    try { tw = await rpc('wb_act', {spell:store.spell, act, n}); twAt = Date.now(); applyPending(); $('e-tower').textContent = ''; }
+    try { took(await rpc('wb_act', {spell:store.spell, act, n})); applyPending(); $('e-tower').textContent = ''; }
     catch (err){ $('e-tower').textContent = err.message; }
   }
-  busy = false; renderTower();
+  busy = false; flushing = null; done(); renderTower();
 }
 // press and hold to keep clicking, about five a second
 function holdable(btn, act){
   let iv = null;
   const stop = () => { clearInterval(iv); iv = null; };
   btn.addEventListener('pointerdown', e => { e.preventDefault(); click(act); stop(); iv = setInterval(() => click(act), 200); });
-  for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) btn.addEventListener(ev, stop);
+  for (const ev of ['pointerup', 'pointerleave', 'pointercancel', 'lostpointercapture']) btn.addEventListener(ev, stop);
+  document.addEventListener('pointerup', stop); document.addEventListener('pointercancel', stop);
   btn.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); click(act); } });
   btn.addEventListener('contextmenu', e => e.preventDefault());
 }
 holdable($('conjure'), 'conjure'); holdable($('stone'), 'stone'); holdable($('page'), 'page');
 async function act(args){
   $('e-tower').textContent = '';
-  try { await flush(); tw = await rpc('wb_act', {spell:store.spell, ...args}); twAt = Date.now(); renderTower(); }
+  try { await flush(); took(await rpc('wb_act', {spell:store.spell, ...args})); renderTower(); }
   catch (err){ $('e-tower').textContent = err.message; }
 }
 $('hire').onclick = () => act({act:'foreman'});
 $('clipboard').onclick = () => act({act:'clipboard'});
 $('archivist').onclick = () => act({act:'archivist'});
 $('tw-up').onclick = () => { floorIdx = null; follow.name = null; renderTower(); };
-$('tw-mine').onclick = () => { watching = null; floorIdx = null; tw = null; loadTower().catch(() => {}); };
+$('tw-mine').onclick = () => { closeCard(); follow.name = null; watching = null; floorIdx = null; tw = null; loadTower().catch(() => {}); };
 const stepFloor = d => { if (!tw || floorIdx === null) return; const ids = tw.floors.map(f => f.idx); const i = ids.indexOf(floorIdx) + d; if (i >= 0 && i < ids.length){ floorIdx = ids[i]; renderTower(); } };
 $('tw-prev').onclick = () => stepFloor(-1); $('tw-next').onclick = () => stepFloor(1);
 setInterval(() => { if (view === 'tower' && !document.hidden) loadTower().catch(() => {}); }, 15000);
@@ -472,11 +491,11 @@ function renderTower(){
   t.innerHTML = `<span>Tea</span><b>${tea}%</b><meter min="0" max="100" low="35" optimum="90" value="${tea}"></meter>`; $('res').appendChild(t);
   // where we are
   const f = floorIdx === null ? null : tw.floors.find(q => q.idx === floorIdx);
-  $('tw-where').textContent = f ? `${KINDS[f.kind].name} · floor ${f.idx + 1} of ${tw.floors.length}` : '';
+  $('tw-where').textContent = f ? `${kname(f.kind)} · floor ${f.idx + 1} of ${tw.floors.length}` : '';
   $('tw-up').classList.toggle('hidden', !f); $('tw-prev').classList.toggle('hidden', !f); $('tw-next').classList.toggle('hidden', !f);
   if (f){ const ids = tw.floors.map(q => q.idx), i = ids.indexOf(f.idx); $('tw-prev').disabled = i <= 0; $('tw-next').disabled = i >= ids.length - 1; }
   $('tw-mine').classList.toggle('hidden', mine);
-  $('tw-hint').textContent = f ? `${KINDS[f.kind].does}${f.kind === tw.affinity ? ' Your school runs this floor half again as well.' : ''} Swipe sideways for the next floor, or tap “Whole tower” to zoom out.`
+  $('tw-hint').textContent = f ? `${(KINDS[f.kind] || KINDS.hearth).does}${f.kind === tw.affinity ? ' Your school runs this floor half again as well.' : ''} Swipe sideways for the next floor, or tap “Whole tower” to zoom out.`
     : 'Tap a floor to look inside. Drag to scroll up and down the tower.' + (mine ? '' : ' You are visiting.');
   $('lanes').classList.toggle('hidden', !mine && !(me && me.tower));
   $('lanes').classList.toggle('visiting', !mine);   // visitors only see the Defenses lane, to help or tidy
@@ -493,7 +512,7 @@ function renderTower(){
   $('building').classList.toggle('hidden', !tw.building);
   if (tw.building){
     $('build-prog').value = L.done / tw.building.need;
-    $('ln-floor').textContent = `Raising a ${KINDS[tw.building.kind].name}: ${Math.floor(L.done)} of ${tw.building.need} stones laid.`
+    $('ln-floor').textContent = `Raising a ${kname(tw.building.kind)}: ${Math.floor(L.done)} of ${tw.building.need} stones laid.`
       + (tw.builders ? ` Builders are laying ${fmt(tw.rates.stones)} a minute.` : ` After ${tw.builders_after} floors, idle minions start building on their own.`);
   } else $('ln-floor').textContent = `The next floor costs ${tw.floor_cost} Mana or more (a kind you already have costs extra).${tw.foreman ? ' Your Foreman starts the next one whenever there is Mana to spare.' : ''}`;
   // with a Foreman you queue floors; he builds the front of the list and picks only when it is empty
@@ -502,19 +521,22 @@ function renderTower(){
   if (tw.foreman){
     $('queue-note').textContent = Q.length
       ? `The Foreman's list (${Q.length} of ${tw.queue_slots}). He builds from the top whenever there is Mana.`
-      : `The Foreman's list is empty, so he will pick (next: ${KINDS[tw.next_floor].name}). Tap a floor below to queue it.`;
-    const ol = $('queue'); ol.innerHTML = '';
-    Q.forEach((k, i) => { const li = document.createElement('li'); li.textContent = KINDS[k].name + (k === tw.affinity ? ' ✦' : '');
-      const x = document.createElement('button'); x.type = 'button'; x.className = 'x'; x.textContent = '×'; x.setAttribute('aria-label', `Take ${KINDS[k].name} off the list`);
-      x.onclick = () => act({act:'unqueue', n:i + 1}); li.appendChild(x); ol.appendChild(li); });
+      : `The Foreman's list is empty, so he will pick (next: ${kname(tw.next_floor)}). Tap a floor below to queue it.`;
+    const ol = $('queue'), qsig = Q.join();
+    if (ol.dataset.sig !== qsig){ ol.dataset.sig = qsig; ol.innerHTML = '';
+    Q.forEach((k, i) => { const li = document.createElement('li'); li.textContent = kname(k) + (k === tw.affinity ? ' ✦' : '');
+      const x = document.createElement('button'); x.type = 'button'; x.className = 'x'; x.textContent = '×'; x.setAttribute('aria-label', `Take ${kname(k)} off the list`);
+      x.onclick = () => act({act:'unqueue', n:i + 1}); li.appendChild(x); ol.appendChild(li); }); }
   }
-  const pick = $('build-pick'); pick.innerHTML = '';
+  const pick = $('build-pick');
   const picking = tw.foreman ? room : !tw.building;
   pick.classList.toggle('hidden', !picking);
   // floors unlock as the tower grows; counting what is already being built or queued
   const height = tw.floors.length + (tw.foreman ? Q.length + (tw.building ? 1 : 0) : 0), U = tw.unlocks || {};
   const kinds = Object.keys(KINDS).filter(k => k !== 'hearth').sort((a, b) => (height >= (U[a] || 0)) === (height >= (U[b] || 0)) ? 0 : height >= (U[a] || 0) ? -1 : 1);
-  if (picking) for (const k of kinds){
+  const bsig = picking ? JSON.stringify([kinds, height, tw.foreman, tw.affinity, tw.floor_cost, tw.floors.map(f => f.kind), kinds.map(k => L.mana >= Math.round(tw.floor_cost * (tw.kind_growth || 1) ** tw.floors.filter(f => f.kind === k).length))]) : '';
+  if (pick.dataset.sig !== bsig){ pick.dataset.sig = bsig; pick.innerHTML = ''; }
+  if (picking && !pick.children.length) for (const k of kinds){
     const b = document.createElement('button'); b.type = 'button'; b.dataset.kind = k;
     const locked = height < (U[k] || 0);
     // every floor of a kind already standing makes the next one of it dearer
@@ -535,10 +557,11 @@ function renderTower(){
   defenses(L);
   // named apprentices
   $('named-sum').textContent = `${mine ? 'Your' : 'Their'} named apprentices (${named})`;
-  const ul = $('named'); ul.innerHTML = '';
+  const ul = $('named'), nsig = JSON.stringify([tw.id, tw.apprentices, tw.floors.map(f => f.kind)]);
+  if (ul.dataset.sig !== nsig){ ul.dataset.sig = nsig; ul.innerHTML = '';
   tw.apprentices.forEach((a, i) => { const li = document.createElement('li'); const b = document.createElement('button'); b.type = 'button'; b.className = 'who'; b.textContent = a.name;
     b.dataset.app = a.id; b.onclick = () => openApprentice(a.id);
-    li.append(b, ` ${a.quirk}. Works in the ${KINDS[tw.floors[i % tw.floors.length].kind].name}.`); ul.appendChild(li); });
+    li.append(b, ` ${a.quirk}. Works in the ${kname(tw.floors[i % tw.floors.length].kind)}.`); ul.appendChild(li); }); }
   // the tower's own small news; the chronicle keeps to world history
   const log = tw.log || [], lsig = log.length + (log[0] ? log[0].at + log[0].text : '');
   $('log-wrap').classList.toggle('hidden', !log.length);
@@ -563,12 +586,14 @@ function research(L){
     $('rs-note').textContent = `Studying ${U ? U.name : cur.key} (level ${lv(cur.key) + 1}): ${Math.floor(L.read)} of ${cur.need} pages.`
       + (tw.rates.pages > 0 ? ` Scribes are turning ${fmt(tw.rates.pages)} a minute.` : ' Minions in a Library or Scriptorium turn pages on their own.');
   } else $('rs-note').textContent = `Pick a study. It costs Lore up front, then pages to read.${tw.archivist ? ' Your Archivist starts the cheapest one whenever the scribes are free.' : ''}`;
-  const pick = $('rs-pick'); pick.innerHTML = '';
+  const pick = $('rs-pick');
   pick.classList.toggle('hidden', !tw.can_research || !!cur);
-  if (tw.can_research && !cur) for (const u of ups){
+  const rsig = tw.can_research && !cur ? JSON.stringify(ups.map(u => [u.key, u.level, u.cost, L.lore >= u.cost])) : '';
+  if (pick.dataset.sig !== rsig){ pick.dataset.sig = rsig; pick.innerHTML = ''; }
+  if (tw.can_research && !cur && !pick.children.length) for (const u of ups){
     const b = document.createElement('button'); b.type = 'button'; b.dataset.up = u.key;
     const maxed = u.level >= u.max;
-    b.innerHTML = `<b>${u.name} <span class="lv">${'●'.repeat(u.level)}${'○'.repeat(u.max - u.level)}</span></b><span>${u.does}${maxed ? ' Fully studied.' : ` ${u.cost} Lore.`}</span>`;
+    b.innerHTML = `<b>${esc(u.name)} <span class="lv">${'●'.repeat(u.level)}${'○'.repeat(u.max - u.level)}</span></b><span>${esc(u.does)}${maxed ? ' Fully studied.' : ` ${u.cost} Lore.`}</span>`;
     b.disabled = maxed || L.lore < u.cost; b.onclick = () => act({act:'research', kind:u.key}); pick.appendChild(b);
   }
   $('archivist').classList.toggle('hidden', !tw.can_research || tw.archivist);
@@ -715,7 +740,7 @@ function siege(bb, mine){
 }
 async function castSpell(){
   $('e-tower').textContent = '';
-  try { await flush(); tw = await rpc('wb_cast', {spell:store.spell, key:$('sg-spell').value}); twAt = Date.now(); renderTower(); }
+  try { await flush(); took(await rpc('wb_cast', {spell:store.spell, key:$('sg-spell').value})); renderTower(); }
   catch (err){ $('e-tower').textContent = err.message; }
 }
 $('sg-go').onclick = castSpell;
@@ -805,26 +830,26 @@ function spellbook(){
 async function savePlan(){
   const spells = [...$('sb-plan').querySelectorAll('select')].map(s => s.value);
   $('e-tower').textContent = '';
-  try { await flush(); tw = await rpc('wb_plan', {spell:store.spell, spells}); twAt = Date.now(); renderTower(); }
+  try { await flush(); took(await rpc('wb_plan', {spell:store.spell, spells})); renderTower(); }
   catch (err){ $('e-tower').textContent = err.message; }
 }
 async function defend(key, remove = false){
   $('e-tower').textContent = '';
-  try { await flush(); tw = await rpc('wb_defend', {spell:store.spell, key, remove}); twAt = Date.now(); renderTower(); }
+  try { await flush(); took(await rpc('wb_defend', {spell:store.spell, key, remove})); renderTower(); }
   catch (err){ $('e-tower').textContent = err.message; }
 }
 // ---------------------------------------------------------------- replays: the last attack acted out, then what it did
 const seen = () => { try { return JSON.parse(localStorage.getItem('wb.seen')) || {}; } catch { return {}; } };
 function playReplay(kind, r){
   if (!replay.r && $('replay-card').classList.contains('hidden')) replay.drawer = !$('s-tower').classList.contains('closed');
-  setDrawer(false);   // the panel steps aside so the show can be seen; it comes back after
+  setDrawer(false, false);   // the panel steps aside so the show can be seen; it comes back after
   replay.r = r; replay.kind = kind; replay.start = nowT; floorIdx = null;
   const s = seen(); s[kind] = r.id; localStorage.setItem('wb.seen', JSON.stringify(s));
   $('replay-card').classList.add('hidden'); $('tw-skip').classList.remove('hidden'); $('tw-alert').classList.add('hidden');
 }
 // a fresh result this wizard hasn't watched yet plays once, on their own tower
 function maybeReplay(){
-  if (!tw || !tw.you || replay.r || !$('replay-card').classList.contains('hidden')) return;
+  if (!tw || !tw.you || replay.r || !$('replay-card').classList.contains('hidden') || !$('app-card').classList.contains('hidden')) return;
   const s = seen(), fresh = x => x && x.active && x.id && x.outcome && Date.now() - new Date(x.at) < 3*864e5;
   if (fresh(tw.last_raid) && s.attack !== tw.last_raid.id) playReplay('attack', tw.last_raid);
   else if (fresh(tw.last_bigbad) && s.bigbad !== tw.last_bigbad.id) playReplay('bigbad', tw.last_bigbad);
@@ -871,7 +896,7 @@ function endReplay(){
   $('replay-card').classList.remove('hidden');
 }
 $('tw-skip').onclick = endReplay;
-$('rc-ok').onclick = () => { $('replay-card').classList.add('hidden'); if (replay.drawer) setDrawer(true); renderTower(); };
+$('rc-ok').onclick = () => { $('replay-card').classList.add('hidden'); if (replay.drawer) setDrawer(true, false); renderTower(); };
 $('again-raid').onclick = () => { if (tw && tw.last_raid) playReplay('attack', tw.last_raid); };
 $('again-bb').onclick = () => { if (tw && tw.last_bigbad) playReplay('bigbad', tw.last_bigbad); };
 window.wbReplayEnd = endReplay;   // tests skip ahead
@@ -897,15 +922,22 @@ async function openApprentice(id){
     || 'Still getting to know everyone.';
   const dl = $('ap-diary'); dl.innerHTML = '';
   for (const d of app.diary){ const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = day(d.day + 'T12:00:00'); li.append(b, d.text); dl.appendChild(li); }
-  if (!wideUI.matches && $('app-card').classList.contains('hidden')){ app.drawer = !$('s-tower').classList.contains('closed'); setDrawer(false); }
+  if (!wideUI.matches && $('app-card').classList.contains('hidden')){ cardDrawer = !$('s-tower').classList.contains('closed'); setDrawer(false, false); }
   $('app-card').classList.remove('hidden'); $('app-card').scrollTop = 0;
 }
-$('ap-close').onclick = () => { $('app-card').classList.add('hidden'); if (app && app.drawer) setDrawer(true); };
+// closes the apprentice card; the drawer comes back if the card pushed it aside
+let cardDrawer = false;
+function closeCard(){
+  if ($('app-card').classList.contains('hidden')) return;
+  $('app-card').classList.add('hidden');
+  if (cardDrawer){ cardDrawer = false; setDrawer(true, false); }
+}
+$('ap-close').onclick = closeCard;
 // follow them: open the floor they work on and keep a light on them
 $('ap-follow').onclick = () => {
   if (!app) return;
   follow.name = app.name; floorIdx = app.floor.idx;
-  $('app-card').classList.add('hidden'); renderTower();
+  closeCard(); renderTower();
 };
 window.wbFollowing = () => follow.name;   // for tests
 async function help(attack, args){
@@ -915,19 +947,22 @@ async function help(attack, args){
 }
 async function tidyUp(idx){
   $('e-tower').textContent = '';
-  try { await flush(); tw = await rpc('wb_tidy', {spell:store.spell, tower:tw.id, idx}); twAt = Date.now(); renderTower(); }
+  try { await flush(); took(await rpc('wb_tidy', {spell:store.spell, tower:tw.id, idx})); renderTower(); }
   catch (err){ $('e-tower').textContent = err.message; }
 }
 for (const b of document.querySelectorAll('#pledges button')) b.onclick = () => act({act:'pledge', n:Number(b.dataset.pledge)});
 $('tw-alert').onclick = () => { setDrawer(true); $('lane-def').scrollIntoView({block:'nearest', behavior:'smooth'}); };
 // the control panel slides away and back; it remembers how you left it
 const wideUI = matchMedia('(min-width: 900px)');
-function setDrawer(open){
+// keep: false for the panel stepping aside by itself (a card, a replay), so the player's own choice is kept
+function setDrawer(open, keep = true){
+  // on phones the open panel would cover the apprentice's card, so the card closes first
+  if (open && !wideUI.matches && !$('app-card').classList.contains('hidden')){ cardDrawer = false; $('app-card').classList.add('hidden'); }
   $('s-tower').classList.toggle('closed', !open);
   $('tw-handle').setAttribute('aria-expanded', open); $('tw-handle').setAttribute('aria-label', open ? 'Hide the controls' : 'Show the controls');
-  localStorage.setItem('wb.drawer', open ? 'open' : 'closed');
+  if (keep) localStorage.setItem('wb.drawer', open ? 'open' : 'closed');
 }
-setDrawer(localStorage.getItem('wb.drawer') !== 'closed');
+setDrawer(localStorage.getItem('wb.drawer') !== 'closed', false);
 $('tw-handle').onclick = () => setDrawer($('s-tower').classList.contains('closed'));
 $('res').onclick = () => setDrawer($('s-tower').classList.contains('closed'));
 // keep the tower and the room clear of whatever part of the scene the panel covers
@@ -949,7 +984,9 @@ function drawTowerScreen(t, dt){
 }
 // taps, drags and swipes on the tower
 let drag = null;
-frame.addEventListener('pointerdown', e => { if (view === 'tower') drag = {x:e.clientX, y:e.clientY, moved:0, t:performance.now()}; });
+// a tap or scroll that starts on a card or a button over the scene belongs to it, not to the tower behind
+const onTop = e => e.target instanceof Element && !!e.target.closest('.replay-card, button, .onscene a');
+frame.addEventListener('pointerdown', e => { if (view === 'tower' && !onTop(e)) drag = {x:e.clientX, y:e.clientY, moved:0, t:performance.now()}; });
 frame.addEventListener('pointermove', e => {
   if (view !== 'tower' || !drag || !(e.buttons & 1) && e.pointerType === 'mouse') return;
   const dy = e.clientY - drag.y; drag.moved += Math.abs(dy) + Math.abs(e.clientX - drag.x);
@@ -966,8 +1003,8 @@ frame.addEventListener('pointerup', e => {
   }
   drag = null;
 });
-frame.addEventListener('wheel', e => { if (view === 'tower' && floorIdx === null){ e.preventDefault(); cam.y -= e.deltaY*.8; } }, {passive:false});
-function visit(id){ watching = id; floorIdx = null; tw = null; view = 'none'; show('tower'); }
+frame.addEventListener('wheel', e => { if (view === 'tower' && floorIdx === null && !onTop(e)){ e.preventDefault(); cam.y -= e.deltaY*.8; } }, {passive:false});
+function visit(id){ closeCard(); follow.name = null; watching = id; floorIdx = null; tw = null; view = 'none'; show('tower'); }
 window.wbDebugFloor = i => { floorIdx = i; renderTower(); };   // for screenshot tours
 window.wbWatch = visit;   // look in on another tower, for tests
 window.wbTowerHits = () => hits;   // where each floor is drawn, for tests

@@ -2,7 +2,7 @@
 // Pages, scripts and styles are network-first, so a new version always wins
 // when there is a connection; the cached copy is only used offline.
 // Database calls are never cached.
-const CACHE = 'wb-shell-v2';
+const CACHE = 'wb-shell-v3';
 const SHELL = ['/', '/card/', '/play/', '/play/mail.html', '/css/wb.css', '/css/play.css', '/css/gate.css', '/css/landing.css',
   '/js/api.js', '/js/art.js', '/js/gate.js', '/js/landing.js', '/js/pieces.js', '/js/play.js', '/js/public-db.js', '/js/sealed.js', '/js/traits.js', '/js/towerart.js',
   '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];
@@ -17,7 +17,7 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || u.origin !== location.origin || u.pathname.startsWith('/rest/') || u.pathname.startsWith('/functions/')) return;
   e.respondWith(
     fetch(e.request, {cache: 'no-cache'}).then(r => {
-      if (r.ok){ const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
+      if (r.ok && !u.search){ const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
       return r;
     }).catch(() => caches.match(e.request, {ignoreSearch: true}).then(r => r || new Response(
       '<!doctype html><meta name=viewport content="width=device-width"><body style="background:#0b0920;color:#efe8ff;font:18px sans-serif;padding:2em">The crows cannot reach the Reaches right now. Check your connection and try again.',
