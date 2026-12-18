@@ -61,3 +61,19 @@ test('joins are capped at 60 an hour across the whole world', async ({request}) 
   await sql(`insert into wb.actions (who, action) select 'all', 'join' from generate_series(1, 60)`);
   expect((await rpc(request, 'wb_join', {card: CARD, name: 'Late', look: LOOK})).error).toMatch(/Too many new wizards/);
 });
+
+test('skin tone and hair colour are kept when chosen, and only as whole numbers 0 to 4', async ({request}) => {
+  const w = await makeWizard(request, 'Swatchy Sam', {...LOOK, skin: 3, hair: 0, junk: 'x'.repeat(500)});
+  const [row] = await sql('select look from wb.wizards where id = $1', [w.id]);
+  expect(row.look).toEqual({...LOOK, skin: 3, hair: 0});            // extra keys are dropped
+  for (const bad of [{skin: 5}, {hair: -1}, {skin: '2'}, {hair: 1.5}, {skin: null, hair: 'red'}])
+    expect((await rpc(request, 'wb_join', {card: CARD, name: 'Odd Look', look: {...LOOK, ...bad}})).error).toMatch(/cannot be made/);
+  // the Wardrobe changes them too, in the first two days for free
+  await call(request, 'wb_restyle', {spell: w.spell, look: {...LOOK, skin: 1, hair: 4}});
+  const [after] = await sql('select look from wb.wizards where id = $1', [w.id]);
+  expect(after.look).toEqual({...LOOK, skin: 1, hair: 4});
+  // and an old look without them still works
+  const old = await makeWizard(request, 'Plain Pat');
+  const [p] = await sql('select look from wb.wizards where id = $1', [old.id]);
+  expect(p.look).toEqual(LOOK);
+});

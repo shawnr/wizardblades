@@ -2,6 +2,8 @@
 import { SCH, OPT } from '../art.js';
 import { store, rpc } from '../api.js';
 import { TRAITS } from '../traits.js';
+import { wizardLook } from '../figures.js';
+import { SKIN_NAMES, HAIR_NAMES } from './pixelmaker.js';
 import { follow } from '../towerart.js';
 import { S, $ } from './state.js';
 import { SK, show, loadMe, refresh, benchCheck } from '../play.js';
@@ -44,12 +46,19 @@ $('f-forget').onsubmit = async ev => {
 };
 
 // ---------------------------------------------------------------- the Wardrobe
-const PARTS_UI = ['school', 'hat', 'beard', 'robe', 'staff'];
+const PARTS_UI = ['school', 'hat', 'beard', 'robe', 'staff'], TONES = {skin:SKIN_NAMES, hair:HAIR_NAMES};
 function renderWardrobe(){
   for (const p of PARTS_UI){
     const sel = $('wd-' + p); sel.innerHTML = '';
     for (const v of p === 'school' ? SK : OPT[p]){ const o = document.createElement('option'); o.value = v; o.textContent = p === 'school' ? SCH[v].name : TRAITS[p][v].name; sel.appendChild(o); }
     sel.value = S.me.look[p];
+  }
+  // skin and hair: a wizard made before they could be picked shows the ones the art chose
+  const full = wizardLook(S.me.look);
+  for (const [p, names] of Object.entries(TONES)){
+    const sel = $('wd-' + p); sel.innerHTML = '';
+    names.forEach((n, i) => { const o = document.createElement('option'); o.value = String(i); o.textContent = n; sel.appendChild(o); });
+    sel.value = String(full[p]);
   }
   const free = Date.parse(S.me.free_until) > Date.now() + S.clockSkew;
   $('wd-rule').textContent = free
@@ -58,7 +67,9 @@ function renderWardrobe(){
 }
 $('f-wardrobe').onsubmit = async ev => {
   ev.preventDefault(); $('e-wardrobe').className = 'err'; $('e-wardrobe').textContent = '';
-  const look = Object.fromEntries(PARTS_UI.map(p => [p, $('wd-' + p).value]));
+  const look = Object.fromEntries(PARTS_UI.map(p => [p, $('wd-' + p).value])), full = wizardLook(S.me.look);
+  // skin and hair go along once chosen, so an older wizard changing only their hat isn't charged for them
+  for (const p of Object.keys(TONES)){ const v = +$('wd-' + p).value; if (S.me.look[p] != null || v !== full[p]) look[p] = v; }
   try { await rpc('wb_restyle', {spell:store.spell, look}); await loadMe(); await refresh(); renderWardrobe(); $('e-wardrobe').className = 'ok'; $('e-wardrobe').textContent = 'The tailor bows. Done.'; S.tw = null; }
   catch (err){ $('e-wardrobe').textContent = err.message; }
 };
