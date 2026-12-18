@@ -145,3 +145,19 @@ test('tower defenses: found through floors, built with Lore, and visitors see th
   await expect(page.locator('#td-note')).toContainText('has set up Bucket Over the Door');
   await expect(page.locator('#td-list .td')).toHaveCount(1);
 });
+
+test('the spellbook: found spells go into a five-wave plan that is saved', async ({page, request}) => {
+  const w = await enter(page, request, 'Planning Pim');
+  await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, 1, 'forge'), ($1, 2, 'forge'), ($1, 3, 'mirrors')`, [w.id]);
+  await page.goto('/play/?db=local');
+  await visible(page, 'tower');
+  await expect(page.locator('#sb-note')).toContainText('You know 4 of 32 spells.');
+  await expect(page.locator('#sb-plan select')).toHaveCount(5);
+  await expect(page.locator('#sb-plan select[data-wave="1"] option')).toHaveCount(4);
+  await page.locator('#sb-plan select[data-wave="2"]').selectOption('firebolt');
+  await expect.poll(async () => (await sql('select spells from wb.plans where wizard_id = $1', [w.id]))[0]?.spells)
+    .toEqual(['spark', 'firebolt', 'spark', 'spark', 'spark']);
+  await page.reload();
+  await visible(page, 'tower');
+  await expect(page.locator('#sb-plan select[data-wave="2"]')).toHaveValue('firebolt');
+});
