@@ -586,6 +586,7 @@ const oddsWord = r => r >= 1.25 ? 'The towers look strong.' : r >= .8 ? 'Evenly 
 function towerAlarm(t){
   const here = (t.attacks || []).filter(a => a.targets.some(x => x.id === t.id)).sort((a, b) => new Date(a.arrives_at) - new Date(b.arrives_at));
   if (here.length) return `⚔ ${short(here[0].name)} · ${until(here[0].arrives_at)}`;
+  if (t.bigbad && t.bigbad.wave >= 1) return `☄ Wave ${Math.min(t.bigbad.wave, t.bigbad.waves_total)} of ${t.bigbad.waves_total} · ${short(t.bigbad.name)}`;
   if (t.bigbad && new Date(t.bigbad.arrives_at) - Date.now() < 864e5) return `☄ ${short(t.bigbad.name)} · ${until(t.bigbad.arrives_at)}`;
   return '';
 }
@@ -641,20 +642,24 @@ function defenses(L){
   if (bb){
     const at = new Date(bb.arrives_at);
     $('bb-name').textContent = `The Big Bad: ${bb.name}`;
-    $('bb-when').textContent = `${at.toLocaleString(undefined, {weekday: 'long', hour: 'numeric', minute: '2-digit'})}, in ${until(bb.arrives_at)}. It comes against every tower.`;
+    $('bb-when').textContent = bb.wave >= 1 ? `It is here, against every tower, until ${new Date(bb.ends_at).toLocaleTimeString(undefined, {hour: 'numeric', minute: '2-digit'})}. Your plan fires each wave even if you look away.`
+      : `${at.toLocaleString(undefined, {weekday: 'long', hour: 'numeric', minute: '2-digit'})}, in ${until(bb.arrives_at)}. It comes against every tower in five waves, 3 minutes each.`;
     $('bb-hint').textContent = bb.hint;
     // the wise read more of the forecast
     const STATN = {might:'Might', wisdom:'Wisdom', mending:'Mending', mischief:'Mischief'};
     const wise = [bb.fears && `Your seers say it fears ${STATN[bb.fears]} above all.`,
-      bb.omen && (bb.omen === 'as foretold' ? 'They say it will come exactly as foretold.' : `They say it will come ${bb.omen} than it looks.`)].filter(Boolean).join(' ');
+      bb.omen && (bb.omen === 'as foretold' ? 'They say it will come exactly as foretold.' : `They say it will come ${bb.omen} than it looks.`),
+      !bb.wave && (bb.moods || []).filter(Boolean).length > 1 && `The waves will come in these moods: ${bb.moods.map((m, i) => m ? `${i + 1}, ${MOODW[m.key]}` : `${i + 1}, unknown`).join('; ')}.`,
+      !bb.wave && bb.moods && bb.moods[0] && (bb.moods.filter(Boolean).length === 1) && `The first wave: ${bb.moods[0].says}`].filter(Boolean).join(' ');
     $('bb-wise').textContent = wise; $('bb-wise').classList.toggle('hidden', !wise);
     const r = Math.max(0, Math.min(2, Number(bb.ratio)));
     $('bb-bar').style.width = `${Math.round(r/2*100)}%`;
-    $('bb-vs').textContent = `Every tower together: ${bb.power} against ${bb.size}. ${oddsWord(r)}`
+    $('bb-vs').textContent = (bb.wave >= 1 ? `When it came, every tower together stood ${bb.power} against ${bb.size}. Spells decide the rest.` : `Every tower together: ${bb.power} against ${bb.size}. ${oddsWord(r)}`)
       + (mine ? ` Your tower adds ${bb.yours}.` : '') + (bb.pledged ? ` You pledged ${Math.round(bb.pledged)} Mana; the Ward holds ${Math.round(bb.ward)}.` : '');
   }
-  $('pledges').classList.toggle('hidden', !bb || !mine);
-  if (bb && mine){
+  siege(bb, mine);
+  $('pledges').classList.toggle('hidden', !bb || !mine || bb.wave >= 1);
+  if (bb && mine && !bb.wave){
     const half = Math.floor(L.mana/2);
     $('pledge-half').textContent = `Pledge half (${fmt(half)})`; $('pledge-half').dataset.pledge = half;
     for (const b of $('pledges').querySelectorAll('button')) b.disabled = L.mana < Math.max(1, Number(b.dataset.pledge));
@@ -672,6 +677,48 @@ function defenses(L){
        + (!lb.active ? 'This wizard was away.' : [`+${Math.round(lb.mana)} Mana`, lb.odd > 0 && `+${Math.round(lb.odd)} Odd Things`,
           lb.mess_floors && `${lb.mess_floors.length} floors left in a mess`].filter(Boolean).join(', ') + '.') : '');
 }
+// ---------------------------------------------------------------- the siege: five waves, a plan that fires itself, an extra spell for being there
+const MOODW = {charge:'charging (Might)', sneak:'sneaky (Mischief)', scheme:'scheming (Wisdom)', muddle:'muddled (Luck and Any)'};
+function siege(bb, mine){
+  const on = !!(bb && bb.wave >= 1);
+  $('siege').classList.toggle('hidden', !on);
+  if (!on) return;
+  const n = bb.wave, left = Math.max(0, Math.round((new Date(bb.wave_ends) - Date.now())/1000));
+  $('sg-wave').textContent = n > bb.waves_total ? 'The last wave is over.' : `Wave ${n} of ${bb.waves_total}`;
+  $('sg-left').textContent = n > bb.waves_total ? 'Counting up…' : `${Math.floor(left/60)}:${String(left % 60).padStart(2, '0')} left`;
+  const cur = (bb.moods || [])[n - 1], next = (bb.moods || [])[n];
+  $('sg-mood').textContent = cur ? cur.says : '';
+  $('sg-next').textContent = next ? `Next wave: ${MOODW[next.key]}.` : n < bb.waves_total ? 'Nobody can tell what the next wave will be like.' : '';
+  const others = (bb.online || []).filter(x => !me || x !== me.name);
+  $('sg-online').textContent = others.length ? `Here with you: ${names(others)}. Rally: your spells count ${10 + 2*others.length}% more.`
+    : 'Nobody else is here this wave. Being here still gives your spells a 10% Rally.';
+  $('sg-cast').classList.toggle('hidden', !mine || !!bb.cast);
+  $('sg-done').classList.toggle('hidden', !mine || !bb.cast);
+  const name = k => ((tw.spells || []).find(x => x.key === k) || {name: k}).name;
+  if (mine) $('sg-done').textContent = bb.cast ? `You cast ${name(bb.cast)} this wave. Your plan adds ${name(bb.plan_now || 'spark')}.` : '';
+  if (mine && !bb.cast){
+    const found = (tw.spells || []).filter(x => x.level > 0), sig = found.map(x => x.key).join();
+    if ($('sg-spell').dataset.sig !== sig){
+      $('sg-spell').dataset.sig = sig; $('sg-spell').innerHTML = '';
+      for (const x of found){ const o = document.createElement('option'); o.value = x.key; o.textContent = x.name; $('sg-spell').appendChild(o); }
+    }
+  }
+  const sig = JSON.stringify(bb.waves || []);
+  if ($('sg-waves').dataset.sig !== sig){
+    $('sg-waves').dataset.sig = sig; $('sg-waves').innerHTML = '';
+    for (const w of bb.waves || []){
+      const li = document.createElement('li');
+      li.textContent = `Wave ${w.wave}: ${Math.round(w.power)} against ${Math.round(w.size)}${w.scared ? ` (${w.scared} ran off)` : ''}.${w.best ? ` Best: ${w.best}.` : ''}`;
+      $('sg-waves').appendChild(li);
+    }
+  }
+}
+async function castSpell(){
+  $('e-tower').textContent = '';
+  try { await flush(); tw = await rpc('wb_cast', {spell:store.spell, key:$('sg-spell').value}); twAt = Date.now(); renderTower(); }
+  catch (err){ $('e-tower').textContent = err.message; }
+}
+$('sg-go').onclick = castSpell;
 // ---------------------------------------------------------------- tower defenses: found through floors, built with Lore
 const ROUND = {might:'Might', wisdom:'Wisdom', mischief:'Mischief', mending:'Mending'};
 function foundWith(d){
@@ -777,6 +824,13 @@ function endReplay(){
        R.mischief && (R.mischief.scared > 0 ? `Mischief: ${R.mischief.scared} of the ${R.mischief.size} lost their nerve and ran home.` : 'Mischief: nobody ran home this time.'),
        luck && `Luck: ${luck}`,
        R.might && `Might: your side stood ${R.might.odds} to 1.`];
+  if (kind === 'bigbad' && R.waves && R.waves.length){
+    const won = R.waves.filter(w => w.power >= w.size).length;
+    rounds.push(`The siege: your side held ${won} of ${R.waves.length} waves with ${R.spells} spells${R.live ? `, and ${R.live} wizard${R.live > 1 ? 's were' : ' was'} there live` : ''}.`);
+    const best = R.waves.map(w => w.best).filter(Boolean); if (best.length) rounds.push(`Best spell: ${best[best.length - 1]}.`);
+    if (R.rewrite) rounds.push('Someone rewrote the ending: a Standoff became a Rout.');
+    if (R.tidied) rounds.push('Mending: the Moonlit Garden tidied every mess in the world.');
+  }
   const stood = (R.defenses || []).map(d => d.name);
   if (stood.length) rounds.push(`Defenses: ${names([...new Set(stood)])} did their bit.`);
   if (r.mess_hours) rounds.push(`Mending: the mess tidies itself in ${Math.round(r.mess_hours)} hours, or sooner with a mop.`);

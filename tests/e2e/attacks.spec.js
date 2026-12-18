@@ -161,3 +161,29 @@ test('the spellbook: found spells go into a five-wave plan that is saved', async
   await visible(page, 'tower');
   await expect(page.locator('#sb-plan select[data-wave="2"]')).toHaveValue('firebolt');
 });
+
+test('the siege: an alert, the wave and its mood, an extra spell, and the waves so far', async ({page, request}) => {
+  const w = await enter(page, request, 'Sieging Sal');
+  await page.goto('/play/?db=local');
+  await visible(page, 'tower');
+  await expect(page.locator('#bb-when')).toContainText('five waves');
+  await sql(`update wb.bigbads set arrives_at = now() - interval '1 minute', moods = '{charge,sneak,charge,charge,charge}' where outcome is null`);
+  await page.goto('/play/?db=local');
+  await visible(page, 'tower');
+  await expect(page.locator('#tw-alert')).toContainText('Wave 1 of 5');
+  await expect(page.locator('#sg-wave')).toHaveText('Wave 1 of 5');
+  await expect(page.locator('#sg-mood')).toContainText('Might spells count double');
+  await expect(page.locator('#sg-next')).toContainText('sneaky');
+  await expect(page.locator('#pledges')).toBeHidden();
+  await page.locator('#sg-spell').selectOption('shimmer');
+  await page.locator('#sg-go').click();
+  await expect(page.locator('#sg-done')).toContainText('You cast Shimmer this wave');
+  await expect.poll(async () => (await sql('select spell from wb.siege_casts where wizard_id = $1 and slot = 2', [w.id]))[0]?.spell).toBe('shimmer');
+  // a wave later, the first one is counted
+  await sql(`update wb.bigbads set arrives_at = now() - interval '4 minutes' where outcome is null`);
+  await page.goto('/play/?db=local');
+  await visible(page, 'tower');
+  await expect(page.locator('#sg-wave')).toHaveText('Wave 2 of 5');
+  await expect(page.locator('#sg-waves li')).toHaveCount(1);
+  await expect(page.locator('#sg-cast')).toBeVisible();
+});
