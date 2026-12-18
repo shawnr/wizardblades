@@ -83,3 +83,26 @@ test('the founder drills an attack and a Big Bad from the bench', async ({page, 
   expect((await sql('select count(*)::int n from wb.invasions where drill and $1 = any(targets)', [w.id]))[0].n).toBe(1);
   expect(errors).toEqual([]);
 });
+
+test('the founder starts their tower over from the bench, with a second tap to be sure', async ({page, request}) => {
+  const errors = []; page.on('pageerror', e => errors.push(e.message));
+  const w = await enter(page, request, 'Restarting Rue', FOUNDER_KEY);
+  await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, 1, 'library'), ($1, 2, 'kitchen')`, [w.id]);
+  await sql('update wb.towers set lore = 300 where wizard_id = $1', [w.id]);
+  const box = page.locator('#bench'), restart = box.locator('[data-bench=restart]');
+  await page.locator('#bench-btn').click();
+  await restart.click();
+  await expect(restart).toContainText('Tap again');
+  expect(await sql('select 1 from wb.floors where wizard_id = $1', [w.id])).toHaveLength(3);
+  await restart.click();
+  await expect(page.locator('#bench-msg')).toContainText('back to its Hearth');
+  await expect(restart).toContainText('Start my tower over');
+  expect(await sql('select kind from wb.floors where wizard_id = $1', [w.id])).toEqual([{kind: 'hearth'}]);
+  expect((await sql('select lore from wb.towers where wizard_id = $1', [w.id]))[0].lore).toBe(0);
+  // the kettle is ready on a new tower
+  await page.locator('#bench-x').click();
+  await page.locator('#tw-handle').click();
+  await expect(page.locator('#kettle')).toBeVisible();
+  await expect(page.locator('#kettle')).toBeEnabled();
+  expect(errors).toEqual([]);
+});
