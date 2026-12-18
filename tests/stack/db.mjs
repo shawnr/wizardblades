@@ -27,6 +27,14 @@ export async function rebuild(){
     try { await c.query(readFileSync(dir + f, 'utf8')); }
     catch (e){ throw new Error(`migration ${f} failed: ${e.message}`); }
   }
+  // Postgres inlines plain SQL functions into the query that calls them, so their calls go uncounted.
+  // A SET clause stops the inlining (and changes nothing else), so the coverage gate can see them too.
+  await c.query(`do $$ declare r record; begin
+    for r in select p.oid::regprocedure as f from pg_proc p join pg_namespace n on n.oid = p.pronamespace join pg_language l on l.oid = p.prolang
+             where l.lanname = 'sql' and n.nspname in ('wb', 'public') and p.prokind = 'f'
+               and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e') loop
+      execute format('alter function %s set wb.coverage = %L', r.f, 'on');
+    end loop; end $$`);
   // accept the test card, never the real one
   const { TEST_CARD } = await import('./testcard.mjs');
   await c.query(`update wb.config set value = to_jsonb(wb.sha('join:' || $1::text)) where key = 'card_hash'`, [TEST_CARD]);

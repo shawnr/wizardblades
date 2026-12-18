@@ -1,10 +1,11 @@
 // Code coverage gate. Run after the full test suite (npm test does both).
 //   JavaScript: how much of js/*.js ran in the browser tests (V8 coverage,
 //               saved by tests/e2e/fixtures.js), counting non-blank characters.
-//   SQL:        how many of the database's own PL/pgSQL functions (schemas wb and
-//               public) were called at least once (Postgres track_functions).
-//               Plain SQL functions are left out: Postgres inlines them into the
-//               query that calls them, so their calls are never counted.
+//   SQL:        how many of the database's own functions (schemas wb and public),
+//               PL/pgSQL and plain SQL, were called at least once (Postgres
+//               track_functions). Postgres inlines plain SQL functions, which hides
+//               their calls, so the test database gives each one a SET clause that
+//               stops the inlining (tests/stack/db.mjs).
 // Fails when either number is 5 or more points below tests/coverage/baseline.json.
 //   node tests/coverage/check.mjs           check
 //   node tests/coverage/check.mjs --update  write the current numbers as the new baseline
@@ -46,7 +47,7 @@ async function sqlCoverage(){
   await c.connect();
   const rows = (await c.query(`
     select n.nspname || '.' || p.proname as name, coalesce(s.calls, 0) as calls
-    from pg_proc p join pg_namespace n on n.oid = p.pronamespace join pg_language l on l.oid = p.prolang and l.lanname = 'plpgsql'
+    from pg_proc p join pg_namespace n on n.oid = p.pronamespace join pg_language l on l.oid = p.prolang and l.lanname in ('plpgsql', 'sql')
     left join pg_stat_user_functions s on s.funcid = p.oid
     where n.nspname in ('wb', 'public') and p.prokind = 'f'
       and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e')
@@ -62,7 +63,7 @@ const js = jsCoverage(), sql = await sqlCoverage();
 const now = {js: js.total, sql: sql.total};
 console.log('\nCode coverage');
 console.log(`  JavaScript ${js.total}%`); for (const [u, p] of Object.entries(js.per)) console.log(`    ${u.padEnd(22)} ${p}%`);
-console.log(`  SQL (PL/pgSQL functions called) ${sql.total}% of ${sql.functions}`);
+console.log(`  SQL (functions called, PL/pgSQL and plain SQL) ${sql.total}% of ${sql.functions}`);
 if (sql.missed.length) console.log(`    never called: ${sql.missed.join(', ')}`);
 
 if (process.argv.includes('--update')){

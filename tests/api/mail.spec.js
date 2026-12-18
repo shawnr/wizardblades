@@ -92,6 +92,31 @@ test('a lost spell can be replaced through a confirmed email, once', async ({req
   expect((await rpc(request, 'wb_rekey', {token})).error).toMatch(/expired or was already used/);
 });
 
+test('one address with two wizards gets a link for each', async ({request}) => {
+  const a = await makeWizard(request, 'Twinone'), b = await makeWizard(request, 'Twintwo');
+  for (const w of [a, b]){
+    await call(request, 'wb_email_set', {spell: w.spell, email: 'twins@example.com', level: 'bigbad'});
+    await call(request, 'wb_email_token', {token: await tokenFor(w.id), confirm: true});
+  }
+  await call(request, 'wb_lost_spell', {email: 'twins@example.com'}, newIp());
+  const [m] = await outbox('twins@example.com', 'lost');
+  expect(m.subject).toBe('New Spells of Return');
+  expect(m.body).toContain('Twinone');
+  expect(m.body).toContain('Twintwo');
+  const tokens = [...m.body.matchAll(/rekey=([0-9a-f]+)/g)].map(x => x[1]);
+  expect(tokens).toHaveLength(2);
+  // using one link changes only that wizard's spell
+  const r = await call(request, 'wb_rekey', {token: tokens[1]});
+  expect((await call(request, 'wb_me', {spell: r.spell})).name).toBe('Twintwo');
+  expect((await call(request, 'wb_me', {spell: a.spell})).name).toBe('Twinone');
+});
+
+test('the leftovers are gone', async () => {
+  expect(await sql(`select 1 from pg_proc where proname = 'life_bit'`)).toEqual([]);
+  const [{value}] = await sql(`select value from wb.config where key = 'econ'`);
+  for (const k of ['invasion_every_hours', 'invasion_warn_hours', 'invasion_jitter', 'decoy', 'hall']) expect(value[k], k).toBeUndefined();
+});
+
 test('rekey links expire after a day', async ({request}) => {
   const w = await makeWizard(request);
   const [{token}] = await sql(`insert into wb.rekeys (wizard_id, expires_at) values ($1, now() - interval '1 minute') returning token`, [w.id]);
