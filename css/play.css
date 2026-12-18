@@ -12,6 +12,10 @@ main.wrap{padding-bottom:30px}
 .grp b{width:4.5em;color:var(--soft);font-weight:600}
 .panel .row{margin-bottom:10px}
 .sw{width:44px;height:44px;border-radius:50%;padding:0}
+.sw.sm{width:30px;height:30px;min-height:30px;border:2px solid rgba(255,255,255,.25)}
+.sw.sm[aria-pressed=true]{border-color:#ffd36e;box-shadow:0 0 0 2px rgba(255,211,110,.35)}
+.sw-gap{display:inline-block;width:10px}
+.grp button .thumb{width:22px;height:auto;image-rendering:pixelated;vertical-align:middle;margin-right:6px}
 .grow{flex:1 1 320px}
 .chron{color:var(--soft)}.chron b{color:var(--gold)}
 .tl{left:1.5%;top:2.5%}.tr{right:1.5%;top:2.5%}

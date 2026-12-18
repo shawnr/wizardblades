@@ -9,6 +9,7 @@ import { S, $, frame, esc, day, until } from './play/state.js';
 import { artMode, loadAtlas, ready as atlasReady } from './pixel.js';
 import { mapPicture, isLand, worldSprite, U as MAP_U } from './pixelmap.js';
 import { FOES, LIGHT } from './figures.js';
+import { drawPixelMaker, hatThumb, SKIN_SWATCH, HAIR_SWATCH, SKIN_NAMES, HAIR_NAMES } from './play/pixelmaker.js';
 import { loadTower, renderTower, closeCard, drawTowerScreen, visit, pixelTower } from './play/tower.js';
 import { renderBoard, badge } from './play/board.js';
 import { renderSettings } from './play/settings.js';
@@ -20,7 +21,7 @@ let preview = false, look = randomLook();
 let placing = false, hoverPt = null, chosen = null;
 const heroHit = {box:null, until:0}; 
 
-function randomLook(){ const r = a => a[Math.floor(Math.random()*a.length)]; return {school:r(SK), hat:r(OPT.hat), beard:r(OPT.beard), robe:r(OPT.robe), staff:r(OPT.staff)}; }
+function randomLook(){ const r = a => a[Math.floor(Math.random()*a.length)], n = k => Math.floor(Math.random()*k); return {school:r(SK), hat:r(OPT.hat), beard:r(OPT.beard), robe:r(OPT.robe), staff:r(OPT.staff), skin:n(5), hair:n(5)}; }
 
 // ---------------------------------------------------------------- screens
 const SCREENS = ['door', 'offline', 'welcome', 'maker', 'spell', 'plot', 'tower', 'map', 'board', 'settings'];
@@ -82,8 +83,10 @@ function camera(cw, ch){
 // pixel draw functions to PIXEL as they are ported (each returns a draw function, or null to use
 // the old art for now); until then each screen keeps its old art.
 S.art = artMode();
-const PIXEL = {tower:pixelTower, map:() => pixelMapDraw};
-if (S.art === 'pixel') loadAtlas().catch(() => { S.art = 'old'; });
+const pixelMakerDraw = (P, t) => drawPixelMaker(P, t, look, heroHit, sheetOver ? .275 : .5);
+pixelMakerDraw.zoom = () => 3;
+const PIXEL = {tower:pixelTower, map:() => pixelMapDraw, maker:() => pixelMakerDraw};
+if (S.art === 'pixel') loadAtlas().then(() => { if (S.view === 'maker') buildMaker(); }).catch(() => { S.art = 'old'; });
 const pixelDraw = () => {
   const f = S.art === 'pixel' && atlasReady() && PIXEL[S.view] ? PIXEL[S.view]() : null;
   if (f) S.nowT = performance.now()/1000;   // the old draw() keeps this clock; the pixel path skips draw()
@@ -271,6 +274,16 @@ function buildMaker(){
       else { b.textContent = TRAITS[key][v].name; b.title = TRAITS[key][v].good; }
       b.onclick = () => { look[key] = v; buildMaker(); }; g.appendChild(b); }); };
   mk('g-school', 'school', SK, true); mk('g-hat', 'hat', OPT.hat); mk('g-beard', 'beard', OPT.beard); mk('g-robe', 'robe', OPT.robe); mk('g-staff', 'staff', OPT.staff);
+  // the hats show themselves, once the pixel art has loaded
+  if (S.art === 'pixel' && atlasReady()) for (const b of $('g-hat').querySelectorAll('button')){ const th = hatThumb(OPT.hat[[...b.parentNode.querySelectorAll('button')].indexOf(b)], look.school); if (th) b.prepend(th); }
+  // skin and hair: one compact row of swatches
+  const g = $('g-colours'); g.querySelectorAll('button, i').forEach(b => b.remove());
+  const sw = (key, i, col, name) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'sw sm'; b.dataset[key] = i;
+    b.style.background = col; b.setAttribute('aria-label', `${key === 'skin' ? 'Skin' : 'Hair'}: ${name}`); b.setAttribute('aria-pressed', look[key] === i);
+    b.onclick = () => { look[key] = i; buildMaker(); }; g.appendChild(b); };
+  SKIN_SWATCH.forEach((col, i) => sw('skin', i, col, SKIN_NAMES[i]));
+  g.appendChild(Object.assign(document.createElement('i'), {className:'sw-gap'}));
+  HAIR_SWATCH.forEach((col, i) => sw('hair', i, col, HAIR_NAMES[i]));
   renderSheet();
 }
 
