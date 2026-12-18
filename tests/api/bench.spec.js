@@ -194,3 +194,56 @@ test('nothing to hurry, calling drills off, and a wizard with no tower', async (
   r = await lever(request, w, 'bigbad');
   expect(r.error).toMatch(/not risen/);
 });
+
+test('the restart lever takes the founder\'s tower back to a lone Hearth and keeps the wizard', async ({request}) => {
+  const w = await founder(request);
+  const other = await founder(request);
+  const [spot] = await sql('select x, y, placed_at from wb.towers where wizard_id = $1', [w.id]);
+  // a tower that has been at it a while
+  await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, 1, 'library'), ($1, 2, 'kitchen'), ($1, 3, 'forge')`, [w.id]);
+  await sql(`update wb.towers set mana = 9000, lore = 500, odd = 77, blades = 12, minions = 40, tea = 1, foreman = true, queue = '{garden}', clipboard = 2 where wizard_id = $1`, [w.id]);
+  await sql(`insert into wb.apprentices (wizard_id, name, quirk) values ($1, 'Old Hand', 'hums'), ($1, 'Older Hand', 'whistles')`, [w.id]);
+  const [guest] = await sql(`insert into wb.apprentices (wizard_id, name, quirk, away_since, away_to) values ($1, 'Visiting Vi', 'naps', now(), $2) returning id`, [other.id, w.id]);
+  await sql(`insert into wb.decor (wizard_id, key) values ($1, 'bunting')`, [w.id]);
+  await sql(`insert into wb.chronicle (text, kind, wizard_id) values ('An old tower story.', 'tower', $1)`, [w.id]);
+  await lever(request, w, 'attack', 30);
+  const before = await call(request, 'wb_tower', {spell: other.spell});
+
+  // a wrong key pulls nothing
+  let r = await lever(request, w, 'restart', 0, 'not the key');
+  expect(r.ok).toBe(false);
+  expect(await sql('select 1 from wb.floors where wizard_id = $1', [w.id])).toHaveLength(4);
+
+  r = await lever(request, w, 'restart');
+  expect(r.ok).toBe(true);
+  expect(r.body.attacks.some(a => a.drill)).toBe(false);
+  const floors = await sql('select idx, kind from wb.floors where wizard_id = $1', [w.id]);
+  expect(floors).toEqual([{idx: 0, kind: 'hearth'}]);
+  const [t] = await sql('select * from wb.towers where wizard_id = $1', [w.id]);
+  expect([t.x, t.y, String(t.placed_at)]).toEqual([spot.x, spot.y, String(spot.placed_at)]);
+  expect(t.lore).toBe(0);
+  expect(t.odd).toBe(0);
+  expect(t.blades).toBe(0);
+  expect(t.foreman).toBe(false);
+  expect(t.queue).toEqual([]);
+  expect(t.tea).toBeLessThan(1);
+  expect(t.mana).toBeLessThan(100);
+  expect(await sql(`select 1 from wb.apprentices where wizard_id = $1 and name in ('Old Hand', 'Older Hand')`, [w.id])).toHaveLength(0);
+  expect(await sql('select 1 from wb.decor where wizard_id = $1', [w.id])).toHaveLength(0);
+  const log = await sql(`select text from wb.chronicle where wizard_id = $1 and kind = 'tower'`, [w.id]);
+  expect(log.map(l => l.text).join(' ')).not.toContain('old tower story');
+  expect(log.map(l => l.text).join(' ')).toContain('began again');
+  // the guest goes home; the other tower is untouched
+  const [g] = await sql('select away_to, away_since from wb.apprentices where id = $1', [guest.id]);
+  expect(g).toEqual({away_to: null, away_since: null});
+  const after = await call(request, 'wb_tower', {spell: other.spell});
+  expect(after.floors.length).toBe(before.floors.length);
+  // the wizard, their spell and the bench still work, and the tower plays like a new one
+  const mine = await call(request, 'wb_tower', {spell: w.spell});
+  expect(mine.you).toBe(true);
+  expect(mine.floors).toHaveLength(1);
+  expect((await lever(request, w, 'look')).body.founder).toBe(true);
+  // restarting a wizard with no tower does nothing, and the one-off in the migration
+  // finds no "shawnrah" in the test database
+  await sql('select wb.restart_tower(gen_random_uuid())');
+});

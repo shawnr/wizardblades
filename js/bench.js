@@ -12,7 +12,8 @@ const SAY = {
   bigbad: m => m ? `A drill Big Bad is forecast. It comes in ${m} min.` : 'A drill Big Bad is here. Wave 1 has begun.',
   wave: () => 'That wave is over. The next one is on.',
   finish: () => 'The siege is over. The tower shows the result.',
-  calloff: () => 'Every drill is called off.'
+  calloff: () => 'Every drill is called off.',
+  restart: () => 'Your tower is back to its Hearth. Good luck, beginner.'
 };
 const inMin = iso => { const m = Math.round((Date.parse(iso) - Date.now()) / 6e4); return m <= 0 ? 'now' : m < 120 ? `in ${m} min` : `in ${Math.round(m / 60)} h`; };
 
@@ -46,7 +47,15 @@ export function bench({onChange = () => {}} = {}){
     open(box.classList.contains('hidden'));
   });
   for (const b of box.querySelectorAll('[data-bench]')) b.onclick = async () => {
-    const msg = $('bench-msg'); msg.className = 'small'; msg.textContent = 'Pulling the lever…';
+    const msg = $('bench-msg');
+    // a lever that can't be undone wants a second tap within five seconds
+    if (b.dataset.confirm && !b.dataset.armed){
+      b.dataset.label = b.textContent; b.textContent = b.dataset.confirm; b.dataset.armed = '1';
+      setTimeout(() => { if (b.dataset.armed){ delete b.dataset.armed; b.textContent = b.dataset.label; } }, 5000);
+      return;
+    }
+    if (b.dataset.armed){ delete b.dataset.armed; b.textContent = b.dataset.label; }
+    msg.className = 'small'; msg.textContent = 'Pulling the lever…';
     for (const x of box.querySelectorAll('[data-bench]')) x.disabled = true;
     try {
       render(await ask(b.dataset.bench, +(b.dataset.min || 0)));

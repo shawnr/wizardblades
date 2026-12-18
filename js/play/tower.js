@@ -346,7 +346,8 @@ function teaLane(L){
   const boiling = C.kettle_at && new Date(C.kettle_at) > Date.now();
   $('kettle').classList.toggle('hidden', !mine);
   $('kettle').disabled = boiling || L.tea >= .999;
-  $('kettle').textContent = boiling ? 'The kettle is boiling…' : `Put the kettle on (+${Math.round(C.kettle*100)}%)`;
+  // a full pot can't take more, so say so instead of showing a dimmed button with no reason
+  $('kettle').textContent = boiling ? 'The kettle is boiling…' : L.tea >= .999 ? 'The pot is full: no kettle needed' : `Put the kettle on (+${Math.round(C.kettle*100)}%)`;
   $('party').classList.toggle('hidden', !mine || !C.tearoom);
   $('party').disabled = !C.party_ready;
   $('party').textContent = C.party_ready ? `Throw a tea party (+${Math.round(C.party*100)}% for every tower in reach)` : 'Tea party thrown today';

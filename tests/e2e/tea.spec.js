@@ -30,6 +30,12 @@ test('the Tea lane: brewing against drinking, the kettle, and a tea party', asyn
   await expect(page.locator('#ln-tea')).toContainText('55%');
   await expect(page.locator('#kettle')).toBeDisabled();
   await expect(page.locator('#kettle')).toContainText('boiling');
+  // a full pot says why the kettle can't go on
+  await sql(`update wb.towers set tea = 1, kettle_at = null, settled_at = now() where wizard_id = $1`, [w.id]);
+  await page.reload();
+  await visible(page, 'tower');
+  await expect(page.locator('#kettle')).toBeDisabled();
+  await expect(page.locator('#kettle')).toHaveText('The pot is full: no kettle needed');
   // a Tea Room throws a party once a day
   await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, 1, 'tearoom')`, [w.id]);
   await page.reload();
