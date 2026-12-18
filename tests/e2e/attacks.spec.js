@@ -121,6 +121,10 @@ test('every invader, nervous or not, and every mess draws cleanly', async ({page
   await visible(page, 'tower');
   const bad = await page.evaluate(async () => {
     const m = await import('/js/towerart.js'), out = [];
+    const X = await import('/js/pixel.js'), PT = await import('/js/play/pixeltower.js'), PF = await import('/js/play/pixelfloor.js');
+    const P = () => ({layer: new X.Layer(300, 500), static: new X.Layer(300, 500), lights: [], post: [], scale: 3, k: 2, w: 300, h: 500, bloomK: .45});
+    const c2 = document.createElement('canvas').getContext('2d'), run = (f, ...a) => { const p = P(); f(p, ...a); for (const g of p.post) g(c2, 3); };
+
     const foes = ['damp', 'auditors', 'knights', 'dragon', 'weeds', 'choir', 'rivals', 'geese'];
     const now = Date.now();
     for (let i = 0; i < Math.max(foes.length, m.MESS.length); i++){
@@ -128,7 +132,8 @@ test('every invader, nervous or not, and every mess draws cleanly', async ({page
       const tw = {id: 'x', look: {school: 'fire'}, affinity: 'forge', rates: {}, apprentices: [],
         floors: [{idx: 0, kind: 'hearth', staff: 6}, {idx: 1, kind: 'kitchen', staff: 6, mess}],
         attacks: [{id: 1, foe, size: 50, scared: 10 * i, targets: [{id: 'x'}], arrives_at: new Date(now + 6e5).toISOString()}]};
-      try { m.drawTower(i, .016, tw); m.drawFloor(i, .016, tw, 1); } catch (e){ out.push(`${foe}/${mess}: ${e.message}`); }
+      tw.floors[1].mess_level = 1 + i % 3;
+      try { run(PT.drawPixelTower, i, .016, tw); run(PF.drawPixelFloor, i, .016, tw, 1); } catch (e){ out.push(`${foe}/${mess}: ${e.message}`); }
     }
     return {out, n: m.MESS.length};
   });

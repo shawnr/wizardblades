@@ -45,30 +45,7 @@ test('a fresh attack plays once, then the results card', async ({page, request})
   expect(errors).toEqual([]);
 });
 
-test('every foe and every kind of Big Bad replays cleanly', async ({page, request}) => {
-  const w = await attacked(request, 'Drawing Dana');
-  await asWizard(page, w.spell);
-  await page.goto('/play/?db=local');
-  await visible(page, 'tower');
-  const bad = await page.evaluate(async () => {
-    const m = await import('/js/towerart.js'), out = [];
-    const tw = {id: 'x', look: {school: 'fire'}, affinity: 'forge', rates: {}, apprentices: [], floors: [{idx: 0, kind: 'hearth', staff: 6}, {idx: 1, kind: 'kitchen', staff: 6}]};
-    const runs = [];
-    for (const foe of ['damp', 'auditors', 'knights', 'dragon', 'weeds', 'choir', 'rivals', 'geese'])
-      for (const outcome of ['rout', 'standoff', 'shenanigans']) runs.push(['attack', {foe, outcome, size: 40, scared: 8, mess_floor: 1, mess_floors: [1], mess_hours: 20,
-        rounds: {wisdom: {warned: 45, ward: 6}, mischief: {scared: 8, size: 40}, might: {defense: 50, odds: 1.4}, luck: foe === 'geese' ? 0.92 : 1.08}}]);
-    for (const kind of ['deluge', 'tempest', 'curse', 'sky', 'horde', 'wild'])
-      for (const outcome of ['rout', 'standoff', 'shenanigans']) runs.push(['bigbad', {kind, outcome, mess_hours: 18, rounds: {ward: 40, stat: 'might', odds: 0.9, luck: 1.07}}]);
-    for (const [kind, r] of runs){
-      m.replay.r = r; m.replay.kind = kind; m.replay.start = 0;
-      try { for (const t of [1, 3.5, 6.5, 9, 12, 14.5]) m.drawTower(t, .016, tw); } catch (e){ out.push(`${kind}/${r.foe || r.kind}/${r.outcome}: ${e.message}`); }
-    }
-    m.replay.r = null;
-    return out;
-  });
-  expect(bad).toEqual([]);
-});
-
+// every foe, outcome and Big Bad kind drawing cleanly: tests/e2e/pixelbattle.spec.js
 test('the results card tells the fight round by round, with luck and Mending', async ({page, request}) => {
   await sql(`update wb.config set value = '8' where key = 'threat'`);
   const w = await attacked(request, 'Rounding Rhea', 'geese', 1.08, {school: 'seeing', hat: 'cone', beard: 'long', robe: 'slim', staff: 'crystal'});

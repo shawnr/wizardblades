@@ -56,12 +56,20 @@ test('every decoration and every prank draws cleanly', async ({page, request}) =
   await page.goto('/play/?db=local');
   await visible(page, 'tower');
   const bad = await page.evaluate(async () => {
-    const m = await import('/js/towerart.js'), d = await import('/js/decor.js'), out = [];
+    const d = await import('/js/decor.js'), out = [];
+    const X = await import('/js/pixel.js'), PT = await import('/js/play/pixeltower.js'), PF = await import('/js/play/pixelfloor.js');
+    const P = () => ({layer: new X.Layer(300, 500), static: new X.Layer(300, 500), lights: [], post: [], scale: 3, k: 2, w: 300, h: 500, bloomK: .45});
+    const c2 = document.createElement('canvas').getContext('2d'), run = (f, ...a) => { const p = P(); f(p, ...a); for (const g of p.post) g(c2, 3); };
+
     const floors = [0, 1, 2, 3].map(i => ({idx: i, kind: i ? 'library' : 'hearth', staff: 4}));
-    const look = {school: 'fire', hat: 'tall', beard: 'none', robe: 'plain', staff: 'oak'};
-    try { m.drawTower(1, .016, {id: 'x', look, floors, decor: d.DECOR, pranks: d.PRANK_ART.map(a => ({art: a}))}); } catch (e){ out.push(e.message); }
-    for (const k of d.DECOR) try { m.drawTower(2, .016, {id: 'x', look, floors: floors.slice(0, 1), decor: [k], pranks: []}); } catch (e){ out.push(`${k}: ${e.message}`); }
-    for (const a of d.PRANK_ART) try { m.drawTower(3, .016, {id: 'x', look, floors: floors.slice(0, 2), decor: [], pranks: [{art: a}]}); } catch (e){ out.push(`${a}: ${e.message}`); }
+    const look = {school: 'fire', hat: 'cone', beard: 'none', robe: 'slim', staff: 'orb'};
+    try { run(PT.drawPixelTower, 1, .016, {id: 'x', look, floors, decor: d.DECOR, pranks: d.PRANK_ART.map(a => ({art: a}))}); } catch (e){ out.push(e.message); }
+    for (const k of d.DECOR) try { run(PT.drawPixelTower, 2, .016, {id: 'x', look, floors: floors.slice(0, 1), decor: [k], pranks: []}); } catch (e){ out.push(`${k}: ${e.message}`); }
+    for (const a of d.PRANK_ART) try { run(PT.drawPixelTower, 3, .016, {id: 'x', look, floors: floors.slice(0, 2), decor: [], pranks: [{art: a}]}); } catch (e){ out.push(`${a}: ${e.message}`); }
+    // and they really show: a plain tower and a decorated, pranked one draw differently
+    const sum = (decor, pranks) => { const p = P(); PT.drawPixelTower(p, 4, .016, {id: 'x', look, floors, decor, pranks}); const d = p.layer.x.getImageData(0, 0, 300, 500).data; let h = 0; for (let i = 0; i < d.length; i += 3) h = (h*31 + d[i]) >>> 0; return h; };
+    if (sum([], []) === sum(['bunting', 'balloon'], [])) out.push('decorations drew nothing');
+    if (sum([], []) === sum([], [{art: 'pink'}])) out.push('pink walls drew nothing');
     return out;
   });
   expect(bad).toEqual([]);

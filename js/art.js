@@ -220,49 +220,6 @@ export function foreground(t){
 }
 
 // ---------- tower ----------
-export const DEFAULT_FLOORS = [{h:120,w:190,k:'Hearth'},{h:110,w:170,k:'Kitchen'},{h:110,w:176,k:'Library'},{h:100,w:150,k:'Observatory'}];
-export function tower(x, base, school, t, floors = DEFAULT_FLOORS){
-  const P = SCH[school];
-  let y = base, lean = 0;
-  c.save();
-  floors.forEach((f, i) => {
-    lean += i ? (i % 2 ? 8 : -5) : 0;
-    const cx = x + lean, top = y - f.h;
-    c.beginPath(); c.moveTo(cx - f.w/2, y); c.lineTo(cx - f.w/2 + 8, top); c.lineTo(cx + f.w/2 - 8, top); c.lineTo(cx + f.w/2, y); c.closePath();
-    c.fillStyle = lin(cx - f.w/2, 0, cx + f.w/2, 0, ['#3b3168', '#2a2250', '#1a1436']); c.fill();
-    c.save(); c.clip(); c.globalCompositeOperation = 'lighter'; c.fillStyle = lin(cx + f.w*.2, 0, cx + f.w/2, 0, ['rgba(255,170,110,0)', 'rgba(255,170,110,.28)']); c.fillRect(cx - f.w, top, f.w*2, f.h); c.restore();
-    c.fillStyle = '#120e2c'; c.fillRect(cx - f.w/2 - 6, top - 6, f.w + 12, 10);
-    if (i === 0){
-      c.fillStyle = '#120e2c'; c.beginPath(); c.moveTo(cx - 30, y); c.lineTo(cx - 30, y - 60); c.arc(cx, y - 60, 30, Math.PI, 0); c.lineTo(cx + 30, y); c.fill();
-      c.save(); c.globalCompositeOperation = 'lighter'; glow(cx, y - 40, 90, '#ffb060', .35 + .05*Math.sin(t*7)); glow(cx, y - 100, 26, P.light, .8); c.restore();
-      c.fillStyle = P.light; c.beginPath(); c.moveTo(cx, y - 114); c.lineTo(cx + 9, y - 100); c.lineTo(cx, y - 86); c.lineTo(cx - 9, y - 100); c.fill();
-    } else {
-      const n = i === 3 ? 1 : 2;
-      for (let k = 0; k < n; k++){
-        const wx = n === 1 ? cx : cx - 34 + k*68, wy = top + f.h*.45;
-        const fl = .85 + .15*Math.sin(t*(5 + k) + i*3)*Math.sin(t*2.1 + k);
-        c.fillStyle = '#ffcf7a'; c.beginPath(); c.moveTo(wx - 14, wy + 22); c.lineTo(wx - 14, wy - 6); c.arc(wx, wy - 6, 14, Math.PI, 0); c.lineTo(wx + 14, wy + 22); c.fill();
-        c.save(); c.globalCompositeOperation = 'lighter'; glow(wx, wy + 4, 70, '#ff9a40', .32*fl); c.restore();
-      }
-    }
-    y = top - 4;
-  });
-  const tx = x + lean;
-  // roof
-  c.beginPath(); c.moveTo(tx - 110, y + 4); c.quadraticCurveTo(tx - 30, y - 120, tx + 10, y - 250); c.quadraticCurveTo(tx + 60, y - 290, tx + 96, y - 250); c.quadraticCurveTo(tx + 50, y - 250, tx + 40, y - 190); c.quadraticCurveTo(tx + 60, y - 80, tx + 110, y + 4); c.closePath();
-  c.fillStyle = lin(tx - 110, 0, tx + 110, 0, [P.deep, P.mid, P.deep]); c.fill();
-  c.save(); c.clip(); c.globalCompositeOperation = 'lighter'; c.fillStyle = lin(tx, 0, tx + 110, 0, [hexA(P.light,0), hexA(P.light,.4)]); c.fillRect(tx - 120, y - 300, 240, 310); c.restore();
-  // orbiting crystal
-  const a = t*.8, ox = tx + 96 + Math.cos(a)*30, oy = y - 262 + Math.sin(a)*12;
-  c.save(); c.globalCompositeOperation = 'lighter'; glow(ox, oy, 60, P.light, .5); c.restore();
-  c.fillStyle = '#fff'; c.beginPath(); c.moveTo(ox, oy - 14); c.lineTo(ox + 8, oy); c.lineTo(ox, oy + 14); c.lineTo(ox - 8, oy); c.fill();
-  // chimney smoke and embers
-  const chx = x - 104, chy = base - 238;
-  c.fillStyle = '#1a1436'; c.fillRect(chx - 14, chy, 28, 50);
-  if (!reduce && Math.random() < .3) spawn({x:chx, y:chy, vx:-10 - Math.random()*14, vy:-30 - Math.random()*20, life:5, r:10, smoke:true});
-  if (!reduce && Math.random() < .12) spawn({x:chx, y:chy, vx:(Math.random()-.5)*30, vy:-60 - Math.random()*40, life:1.6, r:2, col:'#ffb060'});
-  c.restore();
-}
 
 // ---------- goose ----------
 export function goose(x, y, s, t){
@@ -276,18 +233,6 @@ export function goose(x, y, s, t){
 }
 
 
-export function miniTower(x, y, school, t, you, floors = 1){
-  const P = SCH[school], h = 46 + Math.min(10, Math.max(0, floors - 1))*7;
-  c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(x, y, 26, 7, 0, 0, 7); c.fill();
-  c.fillStyle = lin(x - 14, 0, x + 14, 0, ['#4a3f80', '#231b4a']); c.beginPath(); c.moveTo(x - 14, y); c.lineTo(x - 11, y - h); c.lineTo(x + 11, y - h); c.lineTo(x + 14, y); c.fill();
-  c.fillStyle = lin(x - 20, 0, x + 20, 0, [P.mid, P.deep]); c.beginPath(); c.moveTo(x - 20, y - h + 2); c.quadraticCurveTo(x, y - h - 24, x + 4, y - h - 40); c.quadraticCurveTo(x + 6, y - h - 24, x + 20, y - h + 2); c.fill();
-  c.fillStyle = '#ffcf7a'; c.fillRect(x - 3, y - 32, 6, 9);
-  for (let i = 1; i < Math.min(11, floors); i++) c.fillRect(x - 2 + (i % 2 ? 3 : -3), y - 32 - i*7, 4, 4);
-  c.save(); c.globalCompositeOperation = 'lighter';
-  glow(x, y - 28, 22, '#ff9a40', .22); glow(x + 4, y - h - 42, 14, P.light, .3 + .06*Math.sin(t*.8 + x));
-  c.restore();
-  if (you){ const r = 34 + 3*Math.sin(t*1.5); c.strokeStyle = `rgba(255,211,110,${.6 + .2*Math.sin(t*1.5)})`; c.lineWidth = 3; c.beginPath(); c.ellipse(x, y, r, r*.3, 0, 0, 7); c.stroke(); if (!reduce && Math.random() < .08) spawn({x:x + (Math.random()-.5)*30, y:y - 10, vx:0, vy:-25, life:1.5, r:2, col:'#ffd36e'}); }
-}
 
 // film grain: one noise tile, laid over the frame softly
 const gn = document.createElement('canvas'); gn.width = gn.height = 192;
@@ -429,26 +374,9 @@ export function coverCamera(cw, ch, cx, cy, zoom = 1, minS = 0){
   return {s, ox:clamp(cw/2 - cx*s, cw, VW*s), oy:clamp(ch/2 - cy*s, ch, VH*s)};
 }
 
-// ---------- the world map: the Muddled Reaches ----------
-// Fixed layout (seeded), shared by every player. The server checks the same
-// island ellipse and mountain box when a plot is claimed.
-const MR = rng(21);
-export const island = [];
-for (let i = 0; i < 64; i++){ const a = i/64*Math.PI*2; const r = 1 + .1*Math.sin(a*3 + 1) + .07*Math.sin(a*5 + 2) + .04*Math.sin(a*9); island.push([800 + 640*r*Math.cos(a), 470 + 350*r*Math.sin(a)]); }
-const mtns = Array.from({length:14}, (_, i) => ({x:540 + i*44 + MR()*20, y:170 + Math.abs(i - 7)*10 + MR()*20, h:70 + MR()*60}));
-const trees = []; for (let i = 0; i < 220; i++){ const x = 220 + MR()*1160, y = 160 + MR()*640; const dx = (x - 800)/620, dy = (y - 470)/340; if (dx*dx + dy*dy > .8) continue; if (y < 260 && x > 500 && x < 1160) continue; trees.push({x, y, r:8 + MR()*8}); }
+// ---------- the world map ----------
+// Where a tower may stand: the island ellipse, minus the mountains. The server checks the same.
 export function plotOk(x, y){ const dx = (x - 800)/620, dy = (y - 470)/340; return dx*dx + dy*dy <= .82 && !(y < 260 && x > 500 && x < 1160); }
-export function mapBase(t, towers = []){
-  c.fillStyle = lin(0, 0, 0, VH, ['#0c1a3a', '#0a1430']); c.fillRect(0, 0, VW, VH);
-  c.strokeStyle = 'rgba(140,190,255,.12)'; c.lineWidth = 2;
-  for (let i = 0; i < 40; i++){ const R = rng(i + 3); const x = (R()*VW + t*8) % (VW + 100) - 50, y = R()*VH; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 15, y - 6, x + 30, y); c.stroke(); }
-  const shape = (sc, col) => { c.fillStyle = col; c.beginPath(); island.forEach(([x, y], i) => { const X = 800 + (x - 800)*sc, Y = 470 + (y - 470)*sc; i ? c.lineTo(X, Y) : c.moveTo(X, Y); }); c.closePath(); c.fill(); };
-  shape(1.06, 'rgba(120,200,230,.18)'); shape(1.02, '#d9b98a'); shape(1.0, '#2f5a4a'); shape(.86, '#3b6e52'); shape(.6, '#4a8058');
-  c.strokeStyle = '#2a6aa8'; c.lineWidth = 12; c.lineCap = 'round'; c.beginPath(); c.moveTo(820, 230); c.bezierCurveTo(760, 380, 900, 460, 820, 560); c.bezierCurveTo(760, 640, 700, 700, 640, 840); c.stroke();
-  c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = 'rgba(150,210,255,.25)'; c.lineWidth = 4; c.setLineDash([20, 30]); c.lineDashOffset = reduce ? 0 : -t*30; c.stroke(); c.restore(); c.setLineDash([]);
-  for (const m of mtns){ c.fillStyle = '#5a4a8a'; c.beginPath(); c.moveTo(m.x - 40, m.y); c.lineTo(m.x, m.y - m.h); c.lineTo(m.x + 40, m.y); c.fill(); c.fillStyle = '#3a2f66'; c.beginPath(); c.moveTo(m.x, m.y - m.h); c.lineTo(m.x + 40, m.y); c.lineTo(m.x + 6, m.y); c.fill(); c.fillStyle = '#efe6ff'; c.beginPath(); c.moveTo(m.x - 12, m.y - m.h*.7); c.lineTo(m.x, m.y - m.h); c.lineTo(m.x + 12, m.y - m.h*.7); c.fill(); }
-  for (const tr of trees){ if (towers.some(p => Math.hypot(p.x - tr.x, p.y - tr.y) < 50)) continue; c.fillStyle = '#1f4434'; c.beginPath(); c.arc(tr.x + 3, tr.y + 3, tr.r, 0, 7); c.fill(); c.fillStyle = '#2f6a46'; c.beginPath(); c.arc(tr.x, tr.y, tr.r, 0, 7); c.fill(); c.fillStyle = 'rgba(170,240,150,.25)'; c.beginPath(); c.arc(tr.x - tr.r*.3, tr.y - tr.r*.3, tr.r*.4, 0, 7); c.fill(); }
-}
 // a dusk backdrop for the plot view and the gate
 export function dusk(t){
   sky(t); shafts(t);
