@@ -1,0 +1,432 @@
+// The tower screen: resources, lanes, research, the Odd Things shop, apprentices and Tea.
+import { c, VW, VH } from '../art.js';
+import { store, rpc } from '../api.js';
+import { STATS } from '../traits.js';
+import { KINDS, drawTower, drawFloor, hits, cam, inset, view as towerView, replay, REPLAY_SECONDS, follow } from '../towerart.js';
+import { S, $, frame, esc, day, fmt, names, MESS } from './state.js';
+import { show, chips } from '../play.js';
+import { defenses, maybeReplay, endReplay } from './battle.js';
+
+// ---------------------------------------------------------------- the tower (Drop 1)
+// The server keeps the real numbers. Between polls the page counts them up from
+// the rates it was given, and clicks are saved in small batches.
+let twAt = 0;
+export const pend = {conjure:0, stone:0, page:0}; let busy = false;
+
+const k8 = s => 1 + .08*s;
+const kname = k => (KINDS[k] || KINDS.hearth).name;
+const knack = () => 1 + .25*((S.tw && S.tw.levels && S.tw.levels.knack) || 0);
+let twSeq = 0;   // bumps whenever a newer answer about the tower arrives or is asked for
+export function took(r){ twSeq++; S.tw = r; twAt = Date.now(); }
+export async function loadTower(){
+  if (!store.spell) return;
+  const w = S.watching, s = ++twSeq;
+  const r = await rpc('wb_tower', {spell:store.spell, id:w});
+  if (s !== twSeq || w !== S.watching) return;   // a newer answer, or another tower, got here first
+  // keep clicks that haven't been saved yet
+  took(r); applyPending(); renderTower();
+}
+// Tea drifts toward what the tower brews against what it drinks, ten points an hour
+function teaNow(m){
+  const C = S.tw.teacup; if (!C) return S.tw.tea;
+  const step = (C.drift || .1)/60*m;
+  return S.tw.tea < C.target ? Math.min(C.target, S.tw.tea + step) : Math.max(C.target, S.tw.tea - step);
+}
+const MOODS = {calm:'Calm', fine:'Fine', jittery:'Jittery', frazzled:'Frazzled'};
+const teaMood = x => x >= .75 ? 'calm' : x >= .45 ? 'fine' : x >= .2 ? 'jittery' : 'frazzled';
+// a tower's numbers now, counted up from the last fetch
+function live(){
+  if (!S.tw) return null;
+  const m = Math.min((Date.now() - twAt)/6e4, 5), R = S.tw.rates;
+  return {mana:S.tw.mana + R.mana*m, lore:S.tw.lore + R.lore*m, odd:S.tw.odd + R.odd*m, blades:S.tw.blades + R.blades*m,
+    tea:teaNow(m), minions:Math.max(S.tw.minions, Math.min(S.tw.beds, S.tw.minions + R.minions*m)),
+    done:S.tw.building ? Math.min(S.tw.building.need, S.tw.building.done + R.stones*m) : 0,
+    read:S.tw.research ? Math.min(S.tw.research.need, S.tw.research.done + (R.pages || 0)*m) : 0};
+}
+function applyPending(){
+  if (!S.tw) return;
+  if (pend.conjure) S.tw.minions = Math.min(S.tw.beds, S.tw.minions + pend.conjure*knack()*S.tw.click_minions*k8(S.tw.stats.wisdom));
+  if (pend.stone && S.tw.building) S.tw.building.done = Math.min(S.tw.building.need, S.tw.building.done + pend.stone*knack()*k8(S.tw.stats.might));
+  if (pend.page && S.tw.research) S.tw.research.done = Math.min(S.tw.research.need, S.tw.research.done + pend.page*knack()*k8(S.tw.stats.wisdom));
+}
+function click(act){
+  if (!S.tw || !S.tw.you) return;
+  if (act === 'conjure' && live().minions >= S.tw.beds - .01){ $('e-tower').textContent = 'Every nook is full of minions. Build another floor first.'; return; }
+  if (act === 'stone' && !S.tw.building) return;
+  if (act === 'page' && !S.tw.research) return;
+  pend[act]++;
+  if (act === 'conjure') S.tw.minions = Math.min(S.tw.beds, S.tw.minions + knack()*S.tw.click_minions*k8(S.tw.stats.wisdom));
+  else if (act === 'page') S.tw.research.done = Math.min(S.tw.research.need, S.tw.research.done + knack()*k8(S.tw.stats.wisdom));
+  else S.tw.building.done = Math.min(S.tw.building.need, S.tw.building.done + knack()*k8(S.tw.stats.might));
+  renderTower();
+  clearTimeout(S.flushT); S.flushT = setTimeout(flush, pend[act] >= 20 ? 0 : 1200);
+}
+let flushing = null;
+export async function flush(){
+  while (flushing) await flushing;   // a batch is on its way: wait for it, then send what is left
+  if (!store.spell || !(pend.conjure || pend.stone || pend.page)) return;
+  let done; flushing = new Promise(r => done = r); busy = true;
+  for (const act of ['conjure', 'stone', 'page']){
+    const n = pend[act]; if (!n) continue; pend[act] = 0;
+    try { took(await rpc('wb_act', {spell:store.spell, act, n})); applyPending(); $('e-tower').textContent = ''; }
+    catch (err){ $('e-tower').textContent = err.message; }
+  }
+  busy = false; flushing = null; done(); renderTower();
+}
+// press and hold to keep clicking, about five a second
+function holdable(btn, act){
+  let iv = null;
+  const stop = () => { clearInterval(iv); iv = null; };
+  btn.addEventListener('pointerdown', e => { e.preventDefault(); click(act); stop(); iv = setInterval(() => click(act), 200); });
+  for (const ev of ['pointerup', 'pointerleave', 'pointercancel', 'lostpointercapture']) btn.addEventListener(ev, stop);
+  document.addEventListener('pointerup', stop); document.addEventListener('pointercancel', stop);
+  btn.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); click(act); } });
+  btn.addEventListener('contextmenu', e => e.preventDefault());
+}
+holdable($('conjure'), 'conjure'); holdable($('stone'), 'stone'); holdable($('page'), 'page');
+async function act(args){
+  $('e-tower').textContent = '';
+  try { await flush(); took(await rpc('wb_act', {spell:store.spell, ...args})); renderTower(); }
+  catch (err){ $('e-tower').textContent = err.message; }
+}
+$('hire').onclick = () => act({act:'foreman'});
+$('clipboard').onclick = () => act({act:'clipboard'});
+$('archivist').onclick = () => act({act:'archivist'});
+$('tw-up').onclick = () => { S.floorIdx = null; follow.name = null; renderTower(); };
+$('tw-mine').onclick = () => { closeCard(); follow.name = null; S.watching = null; S.floorIdx = null; S.tw = null; loadTower().catch(() => {}); };
+const stepFloor = d => { if (!S.tw || S.floorIdx === null) return; const ids = S.tw.floors.map(f => f.idx); const i = ids.indexOf(S.floorIdx) + d; if (i >= 0 && i < ids.length){ S.floorIdx = ids[i]; renderTower(); } };
+$('tw-prev').onclick = () => stepFloor(-1); $('tw-next').onclick = () => stepFloor(1);
+setInterval(() => { if (S.view === 'tower' && !document.hidden) loadTower().catch(() => {}); }, 15000);
+setInterval(() => { if (S.view === 'tower' && S.tw && !document.hidden) renderTower(); }, 1000);
+
+export function renderTower(){
+  if (!S.tw) return;
+  const L = live(), mine = S.tw.you;
+  const tea = Math.round(L.tea*100);
+  $('res').innerHTML = '';
+  const res = [['Mana', fmt(L.mana), S.tw.rates.mana], ['Lore', fmt(L.lore), S.tw.rates.lore], ['Odd', Math.floor(L.odd), 0], ['Blades', fmt(L.blades), S.tw.rates.blades]];
+  for (const [label, v, r] of res){ if (label === 'Blades' && !L.blades && !r) continue; if (label === 'Odd' && !L.odd) continue;
+    const d = document.createElement('div'); d.className = 'stat'; d.innerHTML = `<span>${label}</span><b>${v}</b>${r > 0 ? `<i>+${fmt(r)}/min</i>` : ''}`; $('res').appendChild(d); }
+  const C = S.tw.teacup || {}, mood = MOODS[teaMood(L.tea)];
+  const t = document.createElement('div'); t.className = 'stat tea'; t.dataset.mood = teaMood(L.tea);
+  t.title = C.drink != null ? `Brewing ${Math.round(C.brew ?? S.tw.rates.brew)} cups an hour, drinking ${Math.round(C.drink ?? S.tw.rates.drink)}. Calm apprentices work faster.` : '';
+  t.innerHTML = `<span>Tea · ${mood}</span><b>${tea}%</b><meter min="0" max="100" low="45" high="75" optimum="90" value="${tea}"></meter>`; $('res').appendChild(t);
+  // where we are
+  const f = S.floorIdx === null ? null : S.tw.floors.find(q => q.idx === S.floorIdx);
+  $('tw-where').textContent = f ? `${kname(f.kind)}${f.level ? ` · level ${f.level}` : ''} · floor ${f.idx + 1} of ${S.tw.floors.length}` : '';
+  // the four stats, as they stand now (floors grow them; how much each floor adds is for players to work out)
+  $('tw-stats').textContent = `${mine ? 'Your' : 'Their'} stats: ` + STATS.map(([k, label]) => `${label} ${Math.floor(S.tw.stats[k] ?? 0)}`).join(' · ');
+  $('tw-stats').title = STATS.map(([, label, what]) => `${label}: ${what}`).join('\n');
+  $('tw-up').classList.toggle('hidden', !f); $('tw-prev').classList.toggle('hidden', !f); $('tw-next').classList.toggle('hidden', !f);
+  if (f){ const ids = S.tw.floors.map(q => q.idx), i = ids.indexOf(f.idx); $('tw-prev').disabled = i <= 0; $('tw-next').disabled = i >= ids.length - 1; }
+  $('tw-mine').classList.toggle('hidden', mine);
+  const feast = S.tw.feast_until ? ` Victory feast: every floor works 15% better until ${new Date(S.tw.feast_until).toLocaleTimeString(undefined, {weekday: 'short', hour: 'numeric', minute: '2-digit'})}.` : '';
+  $('tw-hint').textContent = f ? `${messLine(f)}${(KINDS[f.kind] || KINDS.hearth).does}${f.kind === S.tw.affinity ? ' Your school runs this floor half again as well.' : ''} Swipe sideways for the next floor, or tap “Whole tower” to zoom out.`
+    : 'Tap a floor to look inside. Drag to scroll up and down the tower.' + (mine ? '' : ' You are visiting.') + feast;
+  $('lanes').classList.toggle('hidden', !mine && !(S.me && S.me.tower));
+  $('lanes').classList.toggle('visiting', !mine);   // visitors only see the Defenses lane, to help or tidy
+  // minions lane
+  const named = S.tw.apprentices.length, wis = S.tw.stats.wisdom, full = L.minions >= S.tw.beds - .01;
+  $('ln-minions').textContent = `${Math.floor(L.minions)} of ${S.tw.beds} nooks`;
+  $('ln-app').textContent = S.tw.conjuring
+    ? `Your ${named} apprentices are conjuring minions on their own (+${fmt(S.tw.rates.minions)} a minute).${S.tw.floors.some(q => q.kind === 'hall') ? ' The Conjuring Hall helps.' : ' A Conjuring Hall would add more.'}`
+    : `Conjure minions to do the work. Your Wisdom (${wis}) makes each spell stronger. At ${S.tw.conjure_at} minions, your apprentices learn to conjure them on their own.`;
+  $('conjure').disabled = full;
+  if (full) $('ln-app').textContent = `Every nook is full. Each new floor makes room for ${S.tw.nooks_per_floor} more minions.` + (S.tw.conjuring ? ' Your apprentices will keep conjuring as room opens up.' : '');
+  teaLane(L);
+  // floors lane
+  $('ln-floors').textContent = `${S.tw.floors.length} built`;
+  $('building').classList.toggle('hidden', !S.tw.building);
+  if (S.tw.building){
+    $('build-prog').value = L.done / S.tw.building.need;
+    $('ln-floor').textContent = `Raising a ${kname(S.tw.building.kind)}: ${Math.floor(L.done)} of ${S.tw.building.need} stones laid.`
+      + (S.tw.builders ? ` Builders are laying ${fmt(S.tw.rates.stones)} a minute.` : ` After ${S.tw.builders_after} floors, idle minions start building on their own.`);
+  } else $('ln-floor').textContent = `The next floor costs ${S.tw.floor_cost} Mana or more (a kind you already have costs extra).${S.tw.foreman ? ' Your Foreman starts the next one whenever there is Mana to spare.' : ''}`;
+  // with a Foreman you queue floors; he builds the front of the list and picks only when it is empty
+  const Q = S.tw.queue || [], room = Q.length < (S.tw.queue_slots || 0);
+  $('queue-wrap').classList.toggle('hidden', !S.tw.foreman);
+  if (S.tw.foreman){
+    $('queue-note').textContent = Q.length
+      ? `The Foreman's list (${Q.length} of ${S.tw.queue_slots}). He builds from the top whenever there is Mana.`
+      : `The Foreman's list is empty, so he will pick (next: ${kname(S.tw.next_floor)}). Tap a floor below to queue it.`;
+    const ol = $('queue'), qsig = Q.join();
+    if (ol.dataset.sig !== qsig){ ol.dataset.sig = qsig; ol.innerHTML = '';
+    Q.forEach((k, i) => { const li = document.createElement('li'); li.textContent = kname(k) + (k === S.tw.affinity ? ' ✦' : '');
+      const x = document.createElement('button'); x.type = 'button'; x.className = 'x'; x.textContent = '×'; x.setAttribute('aria-label', `Take ${kname(k)} off the list`);
+      x.onclick = () => act({act:'unqueue', n:i + 1}); li.appendChild(x); ol.appendChild(li); }); }
+  }
+  const pick = $('build-pick');
+  const picking = S.tw.foreman ? room : !S.tw.building;
+  pick.classList.toggle('hidden', !picking);
+  // floors unlock as the tower grows; counting what is already being built or queued
+  const height = S.tw.floors.length + (S.tw.foreman ? Q.length + (S.tw.building ? 1 : 0) : 0), U = S.tw.unlocks || {};
+  const kinds = Object.keys(KINDS).filter(k => k !== 'hearth').sort((a, b) => (height >= (U[a] || 0)) === (height >= (U[b] || 0)) ? 0 : height >= (U[a] || 0) ? -1 : 1);
+  const bsig = picking ? JSON.stringify([kinds, height, S.tw.foreman, S.tw.affinity, S.tw.floor_cost, S.tw.floors.map(f => f.kind), kinds.map(k => L.mana >= Math.round(S.tw.floor_cost * (S.tw.kind_growth || 1) ** S.tw.floors.filter(f => f.kind === k).length))]) : '';
+  if (pick.dataset.sig !== bsig){ pick.dataset.sig = bsig; pick.innerHTML = ''; }
+  if (picking && !pick.children.length) for (const k of kinds){
+    const b = document.createElement('button'); b.type = 'button'; b.dataset.kind = k;
+    const locked = height < (U[k] || 0);
+    // every floor of a kind already standing makes the next one of it dearer
+    const cost = Math.round(S.tw.floor_cost * (S.tw.kind_growth || 1) ** S.tw.floors.filter(f => f.kind === k).length);
+    b.innerHTML = `<b>${KINDS[k].name}${k === S.tw.affinity ? ' ✦' : ''}</b><span>${locked ? `Unlocks at ${U[k]} floors.` : `${KINDS[k].does}${S.tw.foreman ? '' : ` <i class="cost">${cost} Mana</i>`}`}</span>`;
+    b.dataset.cost = cost;
+    if (locked){ b.disabled = true; b.classList.add('locked'); }
+    else if (S.tw.foreman) b.onclick = () => act({act:'queue', kind:k});
+    else { b.disabled = L.mana < cost; b.onclick = () => act({act:'build', kind:k}); }
+    pick.appendChild(b);
+  }
+  $('clipboard').classList.toggle('hidden', !S.tw.foreman || S.tw.clipboard_lore == null);
+  if (S.tw.clipboard_lore != null){ $('clipboard').textContent = `A bigger clipboard (${S.tw.clipboard_lore} Lore): 2 more places on the Foreman's list`; $('clipboard').disabled = L.lore < S.tw.clipboard_lore; }
+  $('hire').classList.toggle('hidden', S.tw.foreman);
+  $('hire').textContent = `Hire a Foreman (${S.tw.foreman_lore} Lore): builds floors on their own`;
+  $('hire').disabled = L.lore < S.tw.foreman_lore;
+  research(L);
+  defenses(L);
+  // named apprentices
+  $('named-sum').textContent = `${mine ? 'Your' : 'Their'} named apprentices (${named})`;
+  const ul = $('named'), away = (C.away || []), nsig = JSON.stringify([S.tw.id, S.tw.apprentices, S.tw.floors.map(f => f.kind), away]);
+  if (ul.dataset.sig !== nsig){ ul.dataset.sig = nsig; ul.innerHTML = '';
+  let here = 0;
+  S.tw.apprentices.forEach(a => { const li = document.createElement('li'); const b = document.createElement('button'); b.type = 'button'; b.className = 'who'; b.textContent = a.name;
+    b.dataset.app = a.id; b.onclick = () => openApprentice(a.id);
+    const gone = a.away && away.find(x => x.id === a.id);
+    li.append(b, ` ${a.quirk}. ${gone ? `Away for tea at ${gone.at}.` : `Works in the ${kname(S.tw.floors[here++ % S.tw.floors.length].kind)}.`}`); ul.appendChild(li); }); }
+  // the tower's own small news; the chronicle keeps to world history
+  const log = S.tw.log || [], lsig = log.length + (log[0] ? log[0].at + log[0].text : '');
+  $('log-wrap').classList.toggle('hidden', !log.length);
+  if ($('tlog').dataset.sig !== lsig){
+    $('tlog').dataset.sig = lsig; $('tlog').innerHTML = '';
+    for (const e of log){ const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = day(e.at) + ' '; li.append(b, e.text); $('tlog').appendChild(li); }
+  }
+  $('log-sum').textContent = `${mine ? 'Your' : 'Their'} tower's log`;
+  if (S.view === 'tower') maybeReplay();
+  chips();
+}
+// ---------------------------------------------------------------- research
+function research(L){
+  const ups = S.tw.upgrades || [], lv = k => (S.tw.levels || {})[k] || 0;
+  const done = ups.reduce((n, u) => n + lv(u.key), 0);
+  $('ln-rs').textContent = ups.length ? `${done} of ${ups.reduce((n, u) => n + u.max, 0)} studied` : '';
+  const cur = S.tw.research, U = cur && ups.find(u => u.key === cur.key);
+  $('studying').classList.toggle('hidden', !cur);
+  if (!S.tw.can_research) $('rs-note').textContent = 'Build a Library or a Scriptorium to start research. Studies cost Lore and make the whole tower better.';
+  else if (cur){
+    $('rs-prog').value = L.read / cur.need;
+    $('rs-note').textContent = `Studying ${U ? U.name : cur.key} (level ${lv(cur.key) + 1}): ${Math.floor(L.read)} of ${cur.need} pages.`
+      + (S.tw.rates.pages > 0 ? ` Scribes are turning ${fmt(S.tw.rates.pages)} a minute.` : ' Minions in a Library or Scriptorium turn pages on their own.');
+  } else $('rs-note').textContent = `Pick a study. It costs Lore up front, then pages to read.${S.tw.archivist ? ' Your Archivist starts the cheapest one whenever the scribes are free.' : ''}`;
+  const pick = $('rs-pick');
+  pick.classList.toggle('hidden', !S.tw.can_research || !!cur);
+  const rsig = S.tw.can_research && !cur ? JSON.stringify(ups.map(u => [u.key, u.level, u.cost, L.lore >= u.cost])) : '';
+  if (pick.dataset.sig !== rsig){ pick.dataset.sig = rsig; pick.innerHTML = ''; }
+  if (S.tw.can_research && !cur && !pick.children.length) for (const u of ups){
+    const b = document.createElement('button'); b.type = 'button'; b.dataset.up = u.key;
+    const maxed = u.level >= u.max;
+    b.innerHTML = `<b>${esc(u.name)} <span class="lv">${'●'.repeat(u.level)}${'○'.repeat(u.max - u.level)}</span></b><span>${esc(u.does)}${maxed ? ' Fully studied.' : ` ${u.cost} Lore.`}</span>`;
+    b.disabled = maxed || L.lore < u.cost; b.onclick = () => act({act:'research', kind:u.key}); pick.appendChild(b);
+  }
+  $('archivist').classList.toggle('hidden', !S.tw.can_research || S.tw.archivist);
+  $('archivist').textContent = `Hire an Archivist (${S.tw.archivist_lore} Lore): starts the next study on their own`;
+  $('archivist').disabled = L.lore < S.tw.archivist_lore;
+}
+
+const SHELF = {prank: 'Pranks', gift: 'Gifts', decoration: 'Decorations'};
+export function renderShop(){
+  const s = S.tw.shop, lane = $('lane-odd');
+  lane.classList.toggle('hidden', !s);
+  if (!s) return;
+  const mine = !!S.tw.you;
+  $('ln-odd').textContent = `${Math.floor(s.odd)} Odd Things${s.off ? ` · ${s.off}% off for Mischief` : ''}`;
+  $('odd-note').textContent = mine ? `Decorate your tower. Visit another tower to play a prank or send a gift.${S.tw.no_pranks ? ' Your No Pranks gnome is out (Settings).' : ''}`
+    : S.tw.no_pranks ? 'A No Pranks gnome stands guard here, so gifts only.'
+    : s.prank_ready ? 'One prank a day, and every prank has an upside for them.' : 'You have played your prank for today. Gifts are always welcome.';
+  const pr = $('odd-pranked'); pr.classList.toggle('hidden', !(S.tw.pranks || []).length);
+  const sigP = (S.tw.pranks || []).map(p => p.item + p.from).join();
+  if (pr.dataset.sig !== sigP){
+    pr.dataset.sig = sigP; pr.innerHTML = '';
+    for (const p of S.tw.pranks || []){ const li = document.createElement('li'); li.textContent = `${p.kind === 'gift' ? 'A gift' : 'A prank'} from ${p.from}: ${p.name}. ${p.does}`; pr.appendChild(li); }
+  }
+  const shelves = mine ? ['decoration'] : ['prank', 'gift'];
+  const sig = [mine, Math.floor(s.odd), s.prank_ready, S.tw.no_pranks, s.items.map(i => i.key + i.price + i.owned + i.active).join()].join('|');
+  const box = $('odd-shelves');
+  if (box.dataset.sig !== sig){
+    box.dataset.sig = sig; box.innerHTML = '';
+    for (const k of shelves){
+      const h = document.createElement('h4'); h.textContent = SHELF[k] + (k === 'prank' ? ' (one a day)' : ''); box.appendChild(h);
+      const row = document.createElement('div'); row.className = 'picks'; row.dataset.shelf = k;
+      for (const i of s.items.filter(x => x.kind === k)){
+        const b = document.createElement('button'); b.type = 'button'; b.dataset.item = i.key;
+        const why = i.owned ? 'On your tower.' : i.active ? 'They already have one.' : '';
+        b.innerHTML = `<b>${esc(i.name)}</b><span>${esc(i.does)} ${why ? `<i>${why}</i>` : `<i class="cost">${i.price} Odd Things</i>`}</span>`;
+        b.disabled = i.owned || i.active || s.odd < i.price || (k === 'prank' && (!s.prank_ready || S.tw.no_pranks));
+        if (i.owned) b.setAttribute('aria-pressed', 'true');
+        b.onclick = () => buy(i.key, k === 'decoration' ? null : S.tw.id);
+        row.appendChild(b);
+      }
+      box.appendChild(row);
+    }
+  }
+}
+async function buy(item, tower){
+  $('e-tower').textContent = '';
+  try { await flush(); took(await rpc('wb_shop', {spell:store.spell, item, tower})); renderTower(); }
+  catch (err){ $('e-tower').textContent = err.message; }
+}
+// a floor's mess, in words: "Messy: working at 40%. The cauldron is full of goose feathers."
+
+function messLine(f){
+  if (!f || !f.mess_level) return '';
+  const work = f.mess_level >= 3 ? 'stopped until somebody tidies' : `working at ${Math.round((f.works ?? 1) * 100)}%`;
+  return `${MESS[f.mess_level]}: ${work}. ${f.mess_text || ''} `;
+}
+
+// ---------------------------------------------------------------- an apprentice's life: tap a name to read it
+let app = null;
+async function openApprentice(id){
+  $('e-tower').textContent = '';
+  try { app = await rpc('wb_apprentice', {spell:store.spell, id}); }
+  catch (err){ $('e-tower').textContent = err.message; return; }
+  $('ap-name').textContent = app.name;
+  $('ap-about').textContent = `${app.name} ${app.quirk}. ${app.away ? `Away for tea at ${app.away.at}, until the kettle is on again at home.` : `Works in the ${(KINDS[app.floor.kind] || KINDS.hearth).name}.`}`;
+  const tl = $('ap-traits'); tl.innerHTML = '';
+  for (const [k, v] of [['Likes', app.likes.join(' and ')], ['Afraid of', app.fear], ['Dreams of', app.goal], ['Strength', app.strength], ['Weakness', app.weakness]]){
+    const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = k + ': '; li.append(b, v); tl.appendChild(li);
+  }
+  $('ap-bio').textContent = app.home ? `Grew up ${app.home}. Used to be ${app.before}. Came to the tower ${app.why}.` : '';
+  $('ap-now').textContent = app.now && app.now.length ? `Right now: ${app.now.join(', ')}.` : '';
+  const sl = $('ap-story'); sl.innerHTML = '';
+  for (const m of app.story || []){ const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = day(m.day + 'T12:00:00') + ': '; li.append(b, m.text); sl.appendChild(li); }
+  $('ap-story-wrap').classList.toggle('hidden', !sl.children.length);
+  const hearts = app.people.filter(p => p.kind === 'sweetheart'), friends = app.people.filter(p => p.kind === 'friend'), rivals = app.people.filter(p => p.kind === 'rival');
+  $('ap-people').textContent = [hearts.length && `Sweetheart: ${names(hearts.map(p => p.name))}.`, friends.length && `Friends: ${names(friends.map(p => p.name))}.`, rivals.length && `Rival: ${names(rivals.map(p => p.name))}.`,
+    (app.pets || []).length && `${app.pets.length > 1 ? 'Pets' : 'Pet'}: ${names(app.pets.map(p => p.kind === 'stick' ? `${p.name}, a very good stick` : `${p.name} the ${p.kind}`))}.`].filter(Boolean).join(' ')
+    || 'Still getting to know everyone.';
+  const dl = $('ap-diary'); dl.innerHTML = '';
+  for (const d of app.diary){ const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = day(d.day + 'T12:00:00'); li.append(b, d.text); dl.appendChild(li); }
+  if (!wideUI.matches && $('app-card').classList.contains('hidden')){ cardDrawer = !$('s-tower').classList.contains('closed'); setDrawer(false, false); }
+  if ($('app-card').classList.contains('hidden')) cardFrom = document.activeElement;
+  $('app-card').classList.remove('hidden'); $('app-card').scrollTop = 0;
+  $('ap-close').focus({preventScroll:true});   // keyboard and screen-reader players land in the card
+}
+// closes the apprentice card; the drawer comes back if the card pushed it aside
+let cardDrawer = false, cardFrom = null;
+export function closeCard(){
+  if ($('app-card').classList.contains('hidden')) return;
+  $('app-card').classList.add('hidden');
+  if (cardDrawer){ cardDrawer = false; setDrawer(true, false); }
+  // back to the name that opened it, if it is still on the page and can be seen
+  const from = cardFrom; cardFrom = null;
+  if (from && from.isConnected && from.offsetParent) from.focus({preventScroll:true});
+}
+$('app-card').addEventListener('keydown', e => { if (e.key === 'Escape'){ e.preventDefault(); closeCard(); } });
+$('ap-close').onclick = closeCard;
+// follow them: open the floor they work on and keep a light on them
+$('ap-follow').onclick = () => {
+  if (!app) return;
+  follow.name = app.name; S.floorIdx = app.floor.idx;
+  closeCard(); renderTower();
+};
+window.wbFollowing = () => follow.name;   // for tests
+export async function help(attack, args){
+  $('e-tower').textContent = '';
+  try { await flush(); await rpc('wb_help', {spell:store.spell, attack, ...args}); await loadTower(); }
+  catch (err){ $('e-tower').textContent = err.message; }
+}
+// ---------------------------------------------------------------- Tea
+function teaLane(L){
+  const C = S.tw.teacup; if (!C) return;
+  const mine = S.tw.you, x = Math.round(L.tea*100), target = Math.round(C.target*100), mood = teaMood(L.tea);
+  $('ln-tea').textContent = `${MOODS[mood]} · ${x}%`;
+  const say = {calm:'The apprentices are calm and working well.', fine:'The apprentices are fine.',
+    jittery:'The apprentices are jittery: slower work, more squabbles.', frazzled:'The apprentices are frazzled. Small accidents happen, and if it lasts, someone may go off to a neighbour\'s for a cup.'}[mood];
+  $('tea-note').textContent = `${say} Brewing ${Math.round(C.brew)} cups an hour, drinking ${Math.round(C.drink)}, so Tea is heading for ${target}%.`
+    + (mine ? (C.target < .75 ? ' A Kitchen, a Garden or a Tea Room would brew more; a Bathhouse calms the thirst.' : '') + (C.duty ? ` ${C.duty} is on kettle duty today.` : '') : '');
+  const who = [...(C.away || []).map(a => `${a.name} is away for tea at ${a.at}.`), ...(C.guests || []).map(g => `${g.name} from ${g.from}'s tower is staying here for the Tea.`)];
+  $('tea-away').textContent = who.join(' '); $('tea-away').classList.toggle('hidden', !who.length);
+  const boiling = C.kettle_at && new Date(C.kettle_at) > Date.now();
+  $('kettle').classList.toggle('hidden', !mine);
+  $('kettle').disabled = boiling || L.tea >= .999;
+  // a full pot can't take more, so say so instead of showing a dimmed button with no reason
+  $('kettle').textContent = boiling ? 'The kettle is boiling…' : L.tea >= .999 ? 'The pot is full: no kettle needed' : `Put the kettle on (+${Math.round(C.kettle*100)}%)`;
+  $('party').classList.toggle('hidden', !mine || !C.tearoom);
+  $('party').disabled = !C.party_ready;
+  $('party').textContent = C.party_ready ? `Throw a tea party (+${Math.round(C.party*100)}% for every tower in reach)` : 'Tea party thrown today';
+  const canPot = !mine && S.me && S.me.tower;
+  $('pot').classList.toggle('hidden', !canPot);
+  if (canPot){
+    const far = Math.hypot((S.tw.x ?? S.me.tower.x) - S.me.tower.x, (S.tw.y ?? S.me.tower.y) - S.me.tower.y) > (S.tw.reach || 200);
+    $('pot').disabled = far; $('pot').textContent = far ? 'Too far to send a pot (Mending reaches farther)' : `Send a pot of Tea (+${Math.round(C.pot*100)}%, ${C.pot_mana} Mana)`;
+  }
+}
+async function teaAct(args){
+  $('e-tower').textContent = '';
+  try { await flush(); S.tw = await rpc('wb_tea', {spell:store.spell, ...args}); twAt = Date.now(); renderTower(); }
+  catch (err){ $('e-tower').textContent = err.message; }
+}
+$('kettle').onclick = () => teaAct({act:'kettle'});
+$('party').onclick = () => teaAct({act:'party'});
+$('pot').onclick = () => teaAct({act:'pot', tower:S.tw.id});
+export async function tidyUp(idx){
+  $('e-tower').textContent = '';
+  try { await flush(); took(await rpc('wb_tidy', {spell:store.spell, tower:S.tw.id, idx})); renderTower(); }
+  catch (err){ $('e-tower').textContent = err.message; }
+}
+for (const b of document.querySelectorAll('#pledges button')) b.onclick = () => act({act:'pledge', n:Number(b.dataset.pledge)});
+$('tw-alert').onclick = () => { setDrawer(true); $('lane-def').scrollIntoView({block:'nearest', behavior:'smooth'}); };
+// the control panel slides away and back; it remembers how you left it
+const wideUI = matchMedia('(min-width: 900px)');
+// keep: false for the panel stepping aside by itself (a card, a replay), so the player's own choice is kept
+export function setDrawer(open, keep = true){
+  // on phones the open panel would cover the apprentice's card, so the card closes first
+  if (open && !wideUI.matches && !$('app-card').classList.contains('hidden')){ cardDrawer = false; $('app-card').classList.add('hidden'); }
+  $('s-tower').classList.toggle('closed', !open);
+  $('tw-handle').setAttribute('aria-expanded', open); $('tw-handle').setAttribute('aria-label', open ? 'Hide the controls' : 'Show the controls');
+  if (keep) localStorage.setItem('wb.drawer', open ? 'open' : 'closed');
+}
+setDrawer(localStorage.getItem('wb.drawer') !== 'closed', false);
+$('tw-handle').onclick = () => setDrawer($('s-tower').classList.contains('closed'));
+$('res').onclick = () => setDrawer($('s-tower').classList.contains('closed'));
+// keep the tower and the room clear of whatever part of the scene the panel covers
+function measureInset(){
+  const d = $('s-tower'); inset.b = 0; inset.r = 0;
+  if (d.classList.contains('hidden')) return;
+  const fr = frame.getBoundingClientRect(), r = d.getBoundingClientRect();
+  if (wideUI.matches) inset.r = Math.max(0, Math.min(fr.width*.6, fr.right - r.left));
+  else inset.b = Math.max(0, Math.min(fr.height*.7, fr.bottom - r.top));
+  // the on-scene buttons stay in the visible part too
+  const ctl = $('tw-ctl'); ctl.style.setProperty('--ib', inset.b + 'px'); ctl.style.setProperty('--ir', inset.r + 'px');
+}
+export function drawTowerScreen(t, dt){
+  measureInset();
+  if (!S.tw){ c.fillStyle = '#0b0920'; c.fillRect(0, 0, VW, VH*3); return; }
+  if (replay.r && (t - replay.start >= REPLAY_SECONDS || S.floorIdx !== null || !S.tw.you)) endReplay();
+  if (S.floorIdx === null) drawTower(t, dt, {...S.tw, building:S.tw.building ? {...S.tw.building, done:live().done} : null});
+  else drawFloor(t, dt, S.tw, S.floorIdx);
+}
+// taps, drags and swipes on the tower
+let drag = null;
+// a tap or scroll that starts on a card or a button over the scene belongs to it, not to the tower behind
+const onTop = e => e.target instanceof Element && !!e.target.closest('.replay-card, button, .onscene a');
+frame.addEventListener('pointerdown', e => { if (S.view === 'tower' && !onTop(e)) drag = {x:e.clientX, y:e.clientY, moved:0, t:performance.now()}; });
+frame.addEventListener('pointermove', e => {
+  if (S.view !== 'tower' || !drag || !(e.buttons & 1) && e.pointerType === 'mouse') return;
+  const dy = e.clientY - drag.y; drag.moved += Math.abs(dy) + Math.abs(e.clientX - drag.x);
+  if (S.floorIdx === null){ const r = frame.getBoundingClientRect(); cam.y += dy*VW/r.width/towerView().z; }
+  drag.y = e.clientY; if (S.floorIdx === null) drag.x = e.clientX;
+});
+frame.addEventListener('pointerup', e => {
+  if (S.view !== 'tower' || !drag) return;
+  const dx = e.clientX - drag.x;
+  if (S.floorIdx !== null && Math.abs(dx) > 50 && drag.moved > 40){ stepFloor(dx < 0 ? 1 : -1); drag = null; return; }
+  if (drag.moved < 10 && S.floorIdx === null){
+    const r = frame.getBoundingClientRect(), p = {x:(e.clientX - r.left)/r.width*VW, y:(e.clientY - r.top)/r.width*VW}, h = hits.find(b => p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h);
+    if (h){ S.floorIdx = h.idx; renderTower(); }
+  }
+  drag = null;
+});
+frame.addEventListener('wheel', e => { if (S.view === 'tower' && S.floorIdx === null && !onTop(e)){ e.preventDefault(); cam.y -= e.deltaY*.8; } }, {passive:false});
+export function visit(id){ closeCard(); follow.name = null; S.watching = id; S.floorIdx = null; S.tw = null; S.view = 'none'; show('tower'); }
+window.wbDebugFloor = i => { S.floorIdx = i; renderTower(); };   // for screenshot tours
+window.wbWatch = visit;   // look in on another tower, for tests
+window.wbTowerHits = () => hits;   // where each floor is drawn, for tests
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.view === 'tower' && S.floorIdx !== null){ S.floorIdx = null; renderTower(); } });

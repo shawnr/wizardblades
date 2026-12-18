@@ -1,0 +1,64 @@
+// Settings: mail and alerts, preferences, the wardrobe, logging out and starting over.
+import { SCH, OPT } from '../art.js';
+import { store, rpc } from '../api.js';
+import { TRAITS } from '../traits.js';
+import { follow } from '../towerart.js';
+import { S, $ } from './state.js';
+import { SK, show, loadMe, refresh, benchCheck } from '../play.js';
+import { pend, closeCard } from './tower.js';
+
+// ---------------------------------------------------------------- settings
+export function renderSettings(){
+  if (!S.me) return;
+  const e = S.me.email;
+  if (e){ $('mail-in').value = e.address; for (const r of document.querySelectorAll('input[name=level]')) r.checked = r.value === e.level; }
+  if (e && e.alerts) for (const x of document.querySelectorAll('input[name=alert]')) x.checked = e.alerts.includes(x.value);
+  showAlerts();
+  $('e-mail').textContent = e ? (e.confirmed ? 'Confirmed.' : 'Waiting for you to confirm. Check your inbox.') : '';
+  $('gnome').checked = !!S.me.no_pranks;
+  $('my-spell').classList.add('hidden'); $('show-spell').textContent = 'Show it';
+  renderWardrobe();
+}
+// the alert choices only matter when alerts are on
+function showAlerts(){ const lv = (document.querySelector('input[name=level]:checked') || {}).value; $('alerts').classList.toggle('hidden', lv === 'none'); }
+for (const r of document.querySelectorAll('input[name=level]')) r.onchange = showAlerts;
+$('f-mail').onsubmit = async ev => {
+  ev.preventDefault(); const level = ev.target.level.value;
+  const alerts = [...document.querySelectorAll('input[name=alert]:checked')].map(x => x.value);
+  try { const r = await rpc('wb_email_set', {spell:store.spell, email:$('mail-in').value, level, alerts}); S.me.email = r; $('e-mail').textContent = r.confirmed ? 'Saved.' : 'Saved. A crow is bringing a confirmation link to your inbox.'; }
+  catch (err){ $('e-mail').textContent = err.message; }
+};
+$('gnome').onchange = async () => { try { const r = await rpc('wb_prefs', {spell:store.spell, no_pranks:$('gnome').checked}); S.me.no_pranks = r.no_pranks; } catch { $('gnome').checked = !$('gnome').checked; } };
+$('show-spell').onclick = () => { const s = $('my-spell'); s.textContent = store.spell; s.classList.toggle('hidden'); $('show-spell').textContent = s.classList.contains('hidden') ? 'Show it' : 'Hide it'; };
+function logout(){
+  clearTimeout(S.flushT); pend.conjure = pend.stone = pend.page = 0;
+  store.spell = null; S.me = null; S.world = null; S.tw = null; S.watching = null; S.floorIdx = null; follow.name = null; closeCard();
+  benchCheck();
+  show(store.cfg ? 'welcome' : 'door');
+}
+$('logout').onclick = logout;
+$('f-forget').onsubmit = async ev => {
+  ev.preventDefault(); $('e-forget').textContent = '';
+  try { await rpc('wb_forget', {spell:store.spell, name:$('forget-in').value}); $('forget-in').value = ''; logout(); $('e-return').className = 'ok'; $('e-return').textContent = 'Your wizard has wandered off. Make a new one whenever you like.'; }
+  catch (err){ $('e-forget').textContent = err.message; }
+};
+
+// ---------------------------------------------------------------- the Wardrobe
+const PARTS_UI = ['school', 'hat', 'beard', 'robe', 'staff'];
+function renderWardrobe(){
+  for (const p of PARTS_UI){
+    const sel = $('wd-' + p); sel.innerHTML = '';
+    for (const v of p === 'school' ? SK : OPT[p]){ const o = document.createElement('option'); o.value = v; o.textContent = p === 'school' ? SCH[v].name : TRAITS[p][v].name; sel.appendChild(o); }
+    sel.value = S.me.look[p];
+  }
+  const free = Date.parse(S.me.free_until) > Date.now() + S.clockSkew;
+  $('wd-rule').textContent = free
+    ? `Until ${new Date(S.me.free_until).toLocaleString('en-US', {weekday:'long', hour:'numeric', minute:'2-digit'})}, change anything as often as you like, school included.`
+    : 'Hat, beard, robe and staff can change once a day. Changing school takes a Change of Heart: it unlocks once your tower runs a lane on its own (a Foreman or a Conjuring Hall), costs 50 Lore, and works once a month.';
+}
+$('f-wardrobe').onsubmit = async ev => {
+  ev.preventDefault(); $('e-wardrobe').className = 'err'; $('e-wardrobe').textContent = '';
+  const look = Object.fromEntries(PARTS_UI.map(p => [p, $('wd-' + p).value]));
+  try { await rpc('wb_restyle', {spell:store.spell, look}); await loadMe(); await refresh(); renderWardrobe(); $('e-wardrobe').className = 'ok'; $('e-wardrobe').textContent = 'The tailor bows. Done.'; S.tw = null; }
+  catch (err){ $('e-wardrobe').textContent = err.message; }
+};
