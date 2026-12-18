@@ -8,6 +8,7 @@ import { show, chips } from '../play.js';
 import { defenses, maybeReplay, endReplay, closeBook } from './battle.js';
 import { syncJump, reveal } from './folds.js';
 import { drawPixelTower } from './pixeltower.js';
+import { drawPixelFloor, floorZoom } from './pixelfloor.js';
 
 // ---------------------------------------------------------------- the tower (Drop 1)
 // The server keeps the real numbers. Between polls the page counts them up from
@@ -409,9 +410,11 @@ export function drawTowerScreen(t, dt){
   if (S.floorIdx === null) drawTower(t, dt, {...S.tw, building:S.tw.building ? {...S.tw.building, done:live().done} : null});
   else drawFloor(t, dt, S.tw, S.floorIdx);
 }
-// the pixel art whole tower (?art=pixel); a floor view or a replay still uses the old art for now
+// the pixel art tower and floor views (?art=pixel); a replay still uses the old art for now
 const pixelTowerDraw = (P, t, dt) => { measureInset(); drawPixelTower(P, t, dt, {...S.tw, building:S.tw.building ? {...S.tw.building, done:live().done} : null}); };
-export const pixelTower = () => S.tw && S.floorIdx === null && !replay.r ? pixelTowerDraw : null;
+const pixelFloorDraw = (P, t, dt) => { measureInset(); drawPixelFloor(P, t, dt, S.tw, S.floorIdx); };
+pixelFloorDraw.zoom = floorZoom;
+export const pixelTower = () => !S.tw || replay.r ? null : S.floorIdx === null ? pixelTowerDraw : pixelFloorDraw;
 // taps, drags and swipes on the tower
 let drag = null;
 // a tap or scroll that starts on a card or a button over the scene belongs to it, not to the tower behind

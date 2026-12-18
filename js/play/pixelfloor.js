@@ -1,0 +1,119 @@
+// One floor in pixel art (?art=pixel): a cutaway room in the floor's own material, furniture for
+// each job (cauldron, anvil, bookshelf, bellows...), minions working those jobs and carrying things,
+// apprentices strolling with their names over them, messes on the floor, Tea setting the pace.
+// Who goes where comes from floorScene() in towerart.js, the same as the old art.
+import { drawRoom } from '../hodge.js';
+import { drawMinion, drawApprentice, apprenticeLook, hash } from '../figures.js';
+import { floorScene, JOBS, KINDS, inset, view, follow } from '../towerart.js';
+import { frame } from './state.js';
+
+// the furniture each kind of work happens at; some floors use their own piece for a job
+const AT = {stir:'cauldron', chop:'table', hammer:'anvil', pump:'bellows', dust:'bookshelf', read:'lectern', water:'planter', weed:'planter',
+  crank:'telescope', polish:'mirror', fan:'fireplace', kite:'vane', vane:'vane', scrub:'bathtub', write:'desk', ring:'bell', pour:'teapot_table',
+  fluff:'bed', feed:'cage', drum:'drum', horn:'stand', channel:'crystal', quench:'barrel'};
+const KIND_AT = {armory:{polish:'rack'}, belfry:{polish:'bell'}, observatory:{polish:'orrery'}, hall:{crank:'orrery'}, workshop:{crank:'orrery'}, alchemy:{pour:'shelf'}};
+// where carried things come from and go to
+const STORE = {log:'logs', plate:'table', book:'bookshelf', pot:'planter', chart:'desk', ingot:'crate', blade:'rack', bucket:'barrel', jar:'shelf',
+  chalk:'crate', gear:'crate', towel:'rack', flask:'shelf', pillow:'bed'};
+// what each floor's apprentices tend to hold
+const PROP = {kitchen:'ladle', library:'book', garden:'watering', observatory:'telescope', forge:'hammer', scriptorium:'quill', workshop:'hammer',
+  tearoom:'cup', alchemy:'pot', menagerie:'basket', bathhouse:'broom', dormitory:'broom', hearth:'broom'};
+// a few messes have their own pixel pile; the rest share a heap
+const MESS = {puddle:'#78b4ff', stamp:'#c83a3a', cones:'#ff8a30', scrolls:'#efe4c8', weeds:'#4ab04a', notes:'#ffd36e', graffiti:'#ff9ee8', teacups:'#ffffff'};
+
+// the furniture of a floor kind: [{x (0-1 across the room), sprite}], one per station, no two on top of each other
+export function stations(kind){
+  const out = [], put = (x, s) => { if (s && !out.some(o => Math.abs(o.x - x) < .1)) out.push({x, s}); };
+  for (const j of JOBS[kind] || JOBS.hearth){
+    if (j.work && j.work !== 'sweep') put(j.at, (KIND_AT[kind] || {})[j.work] || AT[j.work]);
+    if (j.carry){ put(j.from, STORE[j.carry]); put(j.to, STORE[j.carry]); }
+  }
+  return out.sort((a, b) => a.x - b.x);
+}
+
+let room = null, roomKey = '', roomCanvas = null;
+function roomPicture(tw, f, w, h, floorY){
+  const key = `${tw.id}|${f.idx}|${f.kind}|${w}x${h}|${floorY}`;
+  if (key !== roomKey){
+    room = drawRoom(f.kind, w, h, floorY, hash(`${tw.id}:${f.idx}`));
+    roomCanvas = document.createElement('canvas'); roomCanvas.width = w; roomCanvas.height = h;
+    roomCanvas.getContext('2d').putImageData(new ImageData(room.pix.d, w, h), 0, 0);
+    roomKey = key;
+  }
+  return {room, canvas:roomCanvas};
+}
+
+// a floor is a close-up: art pixels twice the usual size (about 3 CSS px), unless the room is very short
+export function floorZoom(){
+  const r = frame.getBoundingClientRect();
+  return (r.height || 600) - inset.b < 260 ? 1 : 2;
+}
+
+const rgb = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+export function drawPixelFloor(P, t, dt, tw, idx){
+  const toArt = P.scale/P.k, box = frame.getBoundingClientRect();
+  const freeW = Math.max(60, Math.floor(((box.width || 1) - inset.r)/toArt)), freeH = Math.max(60, Math.floor(((box.height || 1) - inset.b)/toArt));
+  // figures move in the old scene's units; map them across this room
+  const {W:Wf, R:Ri} = view(true), W = Wf - Ri;
+  const {f, agents, extra} = floorScene(tw, idx, W, dt);
+  const floorY = Math.round(freeH*.66), sx = freeW/W;
+  const {room: Rm, canvas} = roomPicture(tw, f, freeW, freeH, floorY);
+  // the room is the static layer, so bloom picks up its lit window and sconces
+  P.static.cached(roomKey, L => { L.rect(0, 0, L.w, L.h, '#0b0920'); L.x.drawImage(canvas, 0, 0); });
+  P.layer.blit(P.static);
+  const K = KINDS[f.kind] || KINDS.hearth, warm = rgb(K.warm);
+  P.lights.push(...Rm.lights.map(l => ({...l, a:l.a + .05*Math.sin(t*5 + l.x)})));
+  P.lights.push({x:freeW/2, y:floorY - 10, r:freeW*.45, col:warm, a:.14 + .02*Math.sin(t*2)});
+  // furniture along the back wall
+  for (const s of stations(f.kind)){
+    const x = Math.round(6 + s.x*(freeW - 12));
+    P.layer.spr(`st_${s.s}`, x, floorY + 4);
+    if (s.s === 'fireplace' || s.s === 'cauldron' || s.s === 'bellows') P.lights.push({x, y:floorY - 4, r:20, col:[255, 140, 60], a:.35 + .1*Math.sin(t*9 + x)});
+    if (s.s === 'crystal') P.lights.push({x, y:floorY - 8, r:18, col:[200, 150, 255], a:.4 + .1*Math.sin(t*3)});
+  }
+  // messes
+  if (f.mess){
+    const lv = f.mess_level || 1, col = MESS[f.mess] || '#8a7a6a';
+    for (const [k, x] of [.14, .9, .38, .64, .26, .78].slice(0, lv*2).entries()){
+      const mx = Math.round(x*freeW), my = floorY + 10 + (k % 2)*4;
+      P.layer.x.fillStyle = col; P.layer.x.globalAlpha = f.mess === 'puddle' ? .6 : 1;
+      for (let i = 0; i < 7 + lv*2; i++){ const h = hash(`${k}:${i}`); P.layer.x.fillRect(mx - 6 + h % 12, my - (h >> 4) % 4, 2 + (h >> 8) % 3, 2); }
+      P.layer.x.globalAlpha = 1;
+    }
+    if (lv >= 3) P.layer.rect(0, 0, P.w, P.h, 'rgba(20,10,30,.3)');
+  }
+  // the people: back row first
+  const sorted = [...agents].sort((a, b) => (a.back ? 0 : 1) - (b.back ? 0 : 1));
+  const labels = [];
+  for (const a of sorted){
+    const x = Math.round(a.x*sx), y = floorY + (a.back ? 8 : 18);
+    if (a.minion){
+      const hop = a.moving ? Math.round(Math.abs(Math.sin((t + a.t0)*14))*3) : a.atWork ? Math.round(Math.abs(Math.sin((t + a.t0)*6))) : 0;
+      const face = a.atWork && a.job.at != null ? (a.job.at*W - a.x >= 0) : a.dir > 0;
+      drawMinion(P.layer, hash(`${a.t0}`) % 5, x, y - hop, {frame:Math.floor((t + a.t0)*6) % 3, flip:!face});
+      if (a.job.carry && a.phase === 'go' && a.wait <= 0) P.layer.spr(`carry_${a.job.carry}`, x, y - hop - 14);
+      else if (a.atWork && Math.sin((t + a.t0)*6) > .9) P.lights.push({x:x + (face ? 6 : -6), y:y - 8, r:6, col:warm, a:.5});
+      continue;
+    }
+    const followed = follow.name && a.named === follow.name;
+    const fr = a.moving ? Math.floor(t*8 + a.bob) % 4 : 0;
+    drawApprentice(P.layer, apprenticeLook(a.named), x, y, {frame:fr, prop:PROP[f.kind] || null, flip:a.dir < 0});
+    if (followed) P.lights.push({x, y:y - 16, r:26, col:[255, 211, 110], a:.4 + .1*Math.sin(t*4)});
+    labels.push({x:x*toArt, y:(y - 36)*toArt, name:a.named, followed});
+  }
+  if (extra > 0) labels.push({x:(freeW - 4)*toArt, y:(floorY + 30)*toArt, name:`+${extra} more at work`, more:true});
+  if (!agents.length) labels.push({x:freeW/2*toArt, y:(floorY + 28)*toArt, name:'Nobody works here yet. Conjure more minions.', empty:true});
+  P.post.push((c, ps) => {
+    const kk = ps/toArt; c.save(); c.setTransform(kk, 0, 0, kk, 0, 0); c.lineWidth = 3; c.strokeStyle = 'rgba(8,6,24,.85)';
+    for (const L of labels){
+      c.textAlign = L.more ? 'right' : 'center';
+      c.font = L.more ? '700 15px Almendra, serif' : L.empty ? 'italic 500 14px "Alegreya Sans", sans-serif' : L.followed ? '800 14px "Alegreya Sans", sans-serif' : '700 12px "Alegreya Sans", sans-serif';
+      c.fillStyle = L.followed || L.more ? '#ffd36e' : L.empty ? 'rgba(220,210,255,.8)' : '#ffe9a8';
+      const s = L.followed ? `▼ ${L.name}` : L.name;
+      c.strokeText(s, L.x, L.y); c.fillText(s, L.x, L.y);
+    }
+    c.restore();
+  });
+  // for tests: where the followed apprentice is, in CSS pixels from the frame's left
+  window.wbFloorView = {kind:f.kind, followed:labels.find(l => l.followed) || null, width:freeW*toArt, agents:agents.length, mess:f.mess || null};
+}
