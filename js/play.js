@@ -719,6 +719,33 @@ async function castSpell(){
   catch (err){ $('e-tower').textContent = err.message; }
 }
 $('sg-go').onclick = castSpell;
+// ---------------------------------------------------------------- siege chat: open an hour either side of the Big Bad, then gone
+const chat = {since: 0, open: false, at: 0, bigbad: null};
+async function loadChat(say){
+  if (!store.spell || !me || !me.tower) return;
+  const r = await rpc('wb_chat', {spell:store.spell, say: say || null, since: chat.since});
+  chat.open = !!r.open; $('chat').classList.toggle('hidden', !r.open);
+  if (!r.open) return;
+  if (chat.bigbad !== r.bigbad){ chat.bigbad = r.bigbad; chat.since = 0; $('ch-list').innerHTML = ''; }
+  $('ch-note').textContent = `Every wizard can read this until ${new Date(r.closes_at).toLocaleTimeString(undefined, {hour: 'numeric', minute: '2-digit'})}, an hour after the siege. Then it's gone for good.`;
+  const box = $('ch-list'), atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+  for (const m of r.messages){
+    if (m.id <= chat.since) continue;
+    const p = document.createElement('p'); p.className = 'small' + (m.name === me.name ? ' mine' : '');
+    p.innerHTML = `<b>${esc(m.name)}</b> ${esc(m.text)}`; box.appendChild(p); chat.since = m.id;
+  }
+  if (atEnd || say) box.scrollTop = box.scrollHeight;
+}
+$('ch-form').onsubmit = async e => {
+  e.preventDefault();
+  const t = $('ch-say').value.trim(); if (!t) return;
+  $('e-tower').textContent = '';
+  try { await loadChat(t); $('ch-say').value = ''; } catch (err){ $('e-tower').textContent = err.message; }
+};
+setInterval(() => {
+  if (view !== 'tower' || document.hidden || Date.now() - chat.at < (chat.open ? 5000 : 60000)) return;
+  chat.at = Date.now(); loadChat().catch(() => {});
+}, 2500);
 // ---------------------------------------------------------------- tower defenses: found through floors, built with Lore
 const ROUND = {might:'Might', wisdom:'Wisdom', mischief:'Mischief', mending:'Mending'};
 function foundWith(d){

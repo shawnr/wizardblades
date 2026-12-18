@@ -206,6 +206,12 @@
             <button type="button" data-pledge="half" id="pledge-half">Pledge half</button>
           </div>
         </div>
+        <div id="chat" class="chat hidden">
+          <h4>Siege chat</h4>
+          <p class="small muted" id="ch-note"></p>
+          <div id="ch-list" class="ch-list" role="log" aria-live="polite"></div>
+          <form id="ch-form" class="ch-form"><input id="ch-say" maxlength="280" autocomplete="off" placeholder="Say something to every wizard" aria-label="Say something to every wizard"><button type="submit">Send</button></form>
+        </div>
         <p class="muted small" id="def-last"></p>
         <div class="pledges again"><button type="button" id="again-raid" class="hidden">Watch the last attack</button><button type="button" id="again-bb" class="hidden">Watch the last Big Bad</button></div>
         <div id="spellbook" class="towerdef hidden">

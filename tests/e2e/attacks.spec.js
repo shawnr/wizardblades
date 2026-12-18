@@ -187,3 +187,20 @@ test('the siege: an alert, the wave and its mood, an extra spell, and the waves 
   await expect(page.locator('#sg-waves li')).toHaveCount(1);
   await expect(page.locator('#sg-cast')).toBeVisible();
 });
+
+test('siege chat opens before the Big Bad, and everyone can talk', async ({page, request}) => {
+  const w = await enter(page, request, 'Chatty Cass');
+  const o = await placed(request, 'Other Olu', 940, 470);
+  await sql(`update wb.bigbads set arrives_at = now() + interval '30 minutes' where outcome is null`);
+  await page.goto('/play/?db=local');
+  await visible(page, 'tower');
+  await expect(page.locator('#chat')).toBeVisible({timeout: 8000});
+  await expect(page.locator('#ch-note')).toContainText('gone for good');
+  await page.locator('#ch-say').fill('Who brought the soup?');
+  await page.locator('#ch-form button').click();
+  await expect(page.locator('#ch-list p')).toHaveText([/Chatty Cass.*Who brought the soup\?/]);
+  await expect(page.locator('#ch-say')).toHaveValue('');
+  await call(request, 'wb_chat', {spell: o.spell, say: 'I did!'});
+  await expect(page.locator('#ch-list p')).toHaveCount(2, {timeout: 10000});
+  await expect(page.locator('#ch-list p').last()).toContainText('Other Olu');
+});
