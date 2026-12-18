@@ -1,7 +1,7 @@
 // Follow-up to the Dec 18 code review: Blades in every battle, titles behind the card,
 // diaries of finished days, help that comes home, mail that goes in the right order.
 import { test, expect } from '@playwright/test';
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { rpc, call, makeWizard, sql, resetLimits, clearTowers, freeSpot, CARD, newIp } from '../helpers.js';
 
 test.describe.configure({mode: 'serial'});
@@ -86,4 +86,12 @@ test('no two migrations share a version number', () => {
   }
   const dupes = [...seen].filter(([v, fs]) => fs.length > 1);
   expect(dupes).toEqual([]);
+});
+
+// the test stack marks functions with SET wb.coverage for the coverage gate; prod refuses that
+// setting, so a function copied from pg_get_functiondef in the test database must not carry it
+test('no migration sets the test-only wb.coverage parameter', () => {
+  const dir = new URL('../../supabase/migrations/', import.meta.url);
+  const bad = readdirSync(dir).filter(f => f.endsWith('.sql') && /set\s+"?wb\.coverage"?/i.test(readFileSync(new URL(f, dir), 'utf8')));
+  expect(bad).toEqual([]);
 });
