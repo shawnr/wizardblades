@@ -87,6 +87,12 @@ test('the wizard puts the kettle on: a little Tea now, then a wait while it boil
   expect((await tea(request, w, {act: 'dance'})).error).toContain('do not understand');
 });
 
+// diary pages cover finished days, so a note from today is read on tomorrow's page: move it to yesterday
+const yesterday = async (aid) => {
+  await sql(`update wb.apprentices set joined_at = now() - interval '2 days' where id = $1`, [aid]);
+  await sql(`update wb.tea_notes set day = day - 1 where apprentice_id = $1`, [aid]);
+};
+
 test('kettle duty: whoever makes excellent tea brews more, and writes about it', async ({request}) => {
   const w = await towerAt(request, 330, 330);
   await sql(`update wb.apprentices set strength = 'makes excellent tea' where wizard_id = $1`, [w.id]);
@@ -94,6 +100,7 @@ test('kettle duty: whoever makes excellent tea brews more, and writes about it',
   const t = await tower(request, w);
   expect((await sql(`select duty_mult from wb.towers where wizard_id = $1`, [w.id]))[0].duty_mult).toBeCloseTo(1.2, 5);
   expect(t.teacup.duty).toBe(t.apprentices[0].name);
+  await yesterday(t.apprentices[0].id);
   const page = await call(request, 'wb_apprentice', {spell: w.spell, id: t.apprentices[0].id});
   expect(page.diary[0].text).toContain('My turn on the kettle');
   // and the clumsy break a cup or two
@@ -138,6 +145,7 @@ test('gone for tea: Frazzled for 12 hours, one apprentice stays with a neighbour
   // they work at the host's tower meanwhile
   const h = await tower(request, host);
   expect(h.teacup.guests).toEqual([{name: gone.name, from: w.name}]);
+  await yesterday(gone.id);
   const page = await call(request, 'wb_apprentice', {spell: w.spell, id: gone.id});
   expect(page.away.at).toBe(`${host.name}'s tower`);
   expect(page.diary[0].text).toContain('Packed a small bag');

@@ -151,6 +151,7 @@ test('squabbles: both write about it, and they always make up', async ({request}
   expect(starts.length).toBeGreaterThanOrEqual(2);
   for (const f of starts){
     const page = all.find(p => p.id === f.apprentice_id && p.day === f.day);
+    if (!page) continue;   // a squabble that starts today is written up tomorrow
     expect(page.text).toContain(f.oname);
     // the pair started the same squabble the same day
     expect(starts.some(g => g.apprentice_id === f.other && g.other === f.apprentice_id && g.day === f.day)).toBe(true);
@@ -215,8 +216,10 @@ test('a dream comes true step by step, goes in the life story, and a new one beg
 test('an attack turns up in the diary that day', async ({request}) => {
   const w = await towerFor(request);
   const t = await call(request, 'wb_tower', {spell: w.spell});
+  await sql(`update wb.apprentices set joined_at = now() - interval '3 days' where wizard_id = $1`, [w.id]);
   await sql('delete from wb.invasions');
-  await sql(`insert into wb.invasions (foe, warned_at, arrives_at, targets, x, y) values ('geese', now() - interval '40 minutes', now() - interval '1 second', array[$1::uuid], 0, 0)`, [w.id]);
+  // yesterday's attack, since a diary page is written once the day is over
+  await sql(`insert into wb.invasions (foe, warned_at, arrives_at, targets, x, y) values ('geese', now() - interval '1 day 40 minutes', now() - interval '1 day', array[$1::uuid], 0, 0)`, [w.id]);
   await call(request, 'wb_tower', {spell: w.spell});
   const p = await life(request, w, t.apprentices[0].id);
   expect(p.diary[0].text).toContain('Gaggle of Geese came to the tower');

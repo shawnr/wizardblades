@@ -13,10 +13,10 @@ export const STATS = [
 export const TRAITS = {
   school: {
     fire:     {stats: {might: 3}, does: 'hits invaders hardest of anyone', good: 'Strongest in a fight', bad: 'Occasionally sets the kitchen alight'},
-    hedge:    {stats: {mending: 3}, does: 'brews extra Tea and patches up other towers', good: 'Brews extra Tea and mends other towers', bad: 'Talks to the plants, and they talk back'},
-    seeing:   {stats: {wisdom: 3}, does: 'spots invaders early and warns the whole map', good: 'Spots invaders early and warns the whole map', bad: 'Already knows how every story ends'},
+    hedge:    {stats: {mending: 3}, does: 'brews extra Tea and reaches farther to help other towers', good: 'Brews extra Tea and helps towers farther away', bad: 'Talks to the plants, and they talk back'},
+    seeing:   {stats: {wisdom: 3}, does: 'spots invaders early and reads the Big Bad\'s moods ahead', good: 'Spots invaders early and reads the Big Bad\'s moods', bad: 'Already knows how every story ends'},
     trickery: {stats: {mischief: 3}, does: 'confounds invaders with decoys and plays the best pranks', good: 'Decoys in battle, and the best at pranks', bad: 'Nobody believes a word they say'},
-    weather:  {stats: {might: 1, wisdom: 1, mischief: 1}, does: 'changes the weather over nearby towers, for better or worse', good: 'Changes the weather for nearby towers', bad: 'Forecasts are mostly wrong on Tuesdays'},
+    weather:  {stats: {might: 1, wisdom: 1, mischief: 1}, does: 'is a little good at everything, like a mild spring day', good: 'A bit of Might, Wisdom and Mischief', bad: 'Forecasts are mostly wrong on Tuesdays'},
   },
   hat: {
     cone:  {name: 'Pointed hat', stats: {wisdom: 1}, wear: 'a pointed hat that keeps the mind sharp', good: 'Apprentices learn a little faster', bad: 'Snags on every doorframe'},

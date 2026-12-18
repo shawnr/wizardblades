@@ -232,7 +232,7 @@ async function rollTitle(){
   const btn = $('roll'); btn.disabled = true; $('e-make').textContent = '';
   try {
     if (preview){ const pool = PREVIEW_TITLES.filter(t => t !== rolled.title); rolled = {title:pool[Math.floor(Math.random()*pool.length)], hold:null}; }
-    else rolled = await rpc('wb_roll_title', {hold:rolled.hold});
+    else rolled = await rpc('wb_roll_title', {card:store.card, hold:rolled.hold});
     $('title-out').textContent = rolled.title; renderSheet();
   } catch (err){ $('e-make').textContent = err.message; }
   btn.disabled = false;
@@ -303,7 +303,7 @@ function renderMapNote(){
     ? 'Choose where your tower will stand. Click an open spot on the island. Each tower keeps a garden around it, and once raised, a tower does not move.'
     : (world && world.towers_open ? `${world.towers.length} ${world.towers.length === 1 ? 'tower' : 'towers'} on the map. Tap one to look inside.` : `${world ? world.towers.length : 0} ${world && world.towers.length === 1 ? 'tower is' : 'towers are'} going up. Tap one to see whose it is.`)
       + (world && world.attacks && world.attacks.length ? ` ${world.attacks.length === 1 ? 'A band of marauders is' : `${world.attacks.length} bands of marauders are`} on the move.` : '')
-      + (world && world.bigbad ? ` The Big Bad, ${world.bigbad.name}, comes in ${until(world.bigbad.arrives_at)}.` : '');
+      + (world && world.bigbad ? (new Date(world.bigbad.arrives_at) <= Date.now() ? ` The Big Bad, ${world.bigbad.name}, is here. Every tower is in the fight.` : ` The Big Bad, ${world.bigbad.name}, comes in ${until(world.bigbad.arrives_at)}.`) : '');
 }
 function startPlacing(){ placing = !(me && me.tower); chosen = null; show('map'); }
 $('place-btn').onclick = async () => {
