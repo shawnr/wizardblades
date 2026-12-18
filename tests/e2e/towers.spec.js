@@ -162,3 +162,20 @@ test('research: pick a study, turn its pages, and the upgrade goes up a level', 
   await expect(page.locator('#archivist')).toBeHidden();
   await expect(page.locator('#rs-note')).toContainText(/Archivist|Studying/);
 });
+
+test('a kind you already have costs more', async ({page, request}) => {
+  const w = await wizardWithTower(request, 'Twice Tilly');
+  await sql(`insert into wb.floors (wizard_id, idx, kind, built_at) values ($1, 1, 'kitchen', now() - interval '20 days')`, [w.id]);
+  await sql(`update wb.towers set mana = 100 where wizard_id = $1`, [w.id]);
+  await asWizard(page, w.spell);
+  await page.goto('/play/?db=local');
+  await visible(page, 'tower');
+  const kitchen = page.locator('#build-pick button', {hasText: 'Kitchen'}), library = page.locator('#build-pick button', {hasText: 'Library'});
+  await expect(library).toContainText('60 Mana');
+  await expect(kitchen).toContainText('96 Mana');      // 60 x 1.6 for a second Kitchen
+  await expect(library).toBeEnabled();
+  await sql(`update wb.towers set mana = 80 where wizard_id = $1`, [w.id]);
+  await page.reload(); await visible(page, 'tower');
+  await expect(page.locator('#build-pick button', {hasText: 'Kitchen'})).toBeDisabled();
+  await expect(page.locator('#build-pick button', {hasText: 'Library'})).toBeEnabled();
+});

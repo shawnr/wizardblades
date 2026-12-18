@@ -26,8 +26,9 @@ test('ten floors and 250 minions in about a day of casual play', async ({request
     for (let s = 0; s < secs; s += 10){
       await rewind(id, 10); clock += 10;
       t = await call(request, 'wb_tower', {spell: w.spell});
-      if (!t.building && t.mana >= t.floor_cost){
-        t = await act({act: 'build', kind: PLAN[(t.floors.length - 1) % PLAN.length]});
+      const next = PLAN[(t.floors.length - 1) % PLAN.length];
+      if (!t.building && t.mana >= t.floor_cost * t.kind_growth ** t.floors.filter(f => f.kind === next).length){
+        t = await act({act: 'build', kind: next});
       }
       if (!t.foreman && t.lore >= t.foreman_lore) t = await act({act: 'foreman'});
       const lanes = [];

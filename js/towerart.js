@@ -250,7 +250,7 @@ export function drawTower(t, dt, tw, opts = {}){
     c.font = '700 20px Cinzel, serif'; c.textAlign = 'left'; c.fillStyle = 'rgba(240,232,255,.9)';
     const lx = x0 + w + 14; c.fillText(K.name, lx, top + FH/2, W - lx - 6);
     c.font = '600 16px Nunito, sans-serif'; c.fillStyle = f.kind === tw.affinity ? P.light : 'rgba(200,190,240,.75)';
-    c.fillText(`${Math.round(f.staff || 0)} at work${f.kind === tw.affinity ? ' · ✦' : ''}`, lx, top + FH/2 + 22, W - lx - 6);
+    c.fillText(`${f.level > 1 ? `Level ${f.level} · ` : ''}${Math.round(f.staff || 0)} at work${f.kind === tw.affinity ? ' · ✦' : ''}`, lx, top + FH/2 + 22, W - lx - 6);
     hits.push({idx:f.idx, x:x0*z, y:(top + cam.y)*z, w:w*z, h:FH*z});
     y = top - 6;
   });
