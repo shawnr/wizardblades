@@ -77,3 +77,13 @@ test('skin tone and hair colour are kept when chosen, and only as whole numbers 
   const [p] = await sql('select look from wb.wizards where id = $1', [old.id]);
   expect(p.look).toEqual(LOOK);
 });
+
+test('a face is lit unless the wizard picks a shadowed one', async ({request}) => {
+  const w = await makeWizard(request, 'Shady Shel', {...LOOK, face: 'shadow'});
+  const [row] = await sql('select look from wb.wizards where id = $1', [w.id]);
+  expect(row.look.face).toBe('shadow');
+  expect((await rpc(request, 'wb_join', {card: CARD, name: 'Odd Face', look: {...LOOK, face: 'grinning'}})).error).toMatch(/cannot be made/);
+  await call(request, 'wb_restyle', {spell: w.spell, look: {...LOOK, face: 'lit'}});
+  const [after] = await sql('select look from wb.wizards where id = $1', [w.id]);
+  expect(after.look.face).toBe('lit');
+});

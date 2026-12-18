@@ -21,7 +21,7 @@ let preview = false, look = randomLook();
 let placing = false, hoverPt = null, chosen = null;
 const heroHit = {box:null, until:0}; 
 
-function randomLook(){ const r = a => a[Math.floor(Math.random()*a.length)], n = k => Math.floor(Math.random()*k); return {school:r(SK), hat:r(OPT.hat), beard:r(OPT.beard), robe:r(OPT.robe), staff:r(OPT.staff), skin:n(5), hair:n(5)}; }
+function randomLook(){ const r = a => a[Math.floor(Math.random()*a.length)], n = k => Math.floor(Math.random()*k); return {school:r(SK), hat:r(OPT.hat), beard:r(OPT.beard), robe:r(OPT.robe), staff:r(OPT.staff), skin:n(5), hair:n(5), face:'lit'}; }
 
 // ---------------------------------------------------------------- screens
 const SCREENS = ['door', 'offline', 'welcome', 'maker', 'spell', 'plot', 'tower', 'map', 'board', 'settings'];
@@ -270,6 +270,12 @@ function buildMaker(){
   SKIN_SWATCH.forEach((col, i) => sw('skin', i, col, SKIN_NAMES[i]));
   g.appendChild(Object.assign(document.createElement('i'), {className:'sw-gap'}));
   HAIR_SWATCH.forEach((col, i) => sw('hair', i, col, HAIR_NAMES[i]));
+  // the face: lit by default, or shadowed under the hat with glowing eyes
+  const fg = $('g-face'); fg.querySelectorAll('button').forEach(b => b.remove());
+  for (const [v, name] of [['lit', 'Plain face'], ['shadow', 'Shadowed']]){
+    const b = document.createElement('button'); b.type = 'button'; b.dataset.face = v; b.textContent = name;
+    b.setAttribute('aria-pressed', (look.face || 'lit') === v); b.onclick = () => { look.face = v; buildMaker(); }; fg.appendChild(b);
+  }
   renderSheet();
 }
 
@@ -315,7 +321,7 @@ const wide = matchMedia('(min-width: 900px)');
 function placeSheet(){ sheetOver = wide.matches; (sheetOver ? $('frame') : $('sheet-below')).appendChild($('sheet')); }
 wide.addEventListener('change', placeSheet); placeSheet();
 $('name-in').addEventListener('input', () => { if (S.view === 'maker') renderSheet(); });
-$('rnd').onclick = () => { look = randomLook(); buildMaker(); };
+$('rnd').onclick = () => { look = {...randomLook(), face:look.face || 'lit'}; buildMaker(); };
 $('go-make').onclick = () => { buildMaker(); show('maker'); if (!rolled.title) rollTitle(); $('name-in').focus(); };
 $('f-make').onsubmit = async e => {
   e.preventDefault(); const btn = e.submitter; btn.disabled = true; $('e-make').textContent = '';

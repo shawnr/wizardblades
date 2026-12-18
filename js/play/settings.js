@@ -60,6 +60,7 @@ function renderWardrobe(){
     names.forEach((n, i) => { const o = document.createElement('option'); o.value = String(i); o.textContent = n; sel.appendChild(o); });
     sel.value = String(full[p]);
   }
+  $('wd-face').value = full.face;
   const free = Date.parse(S.me.free_until) > Date.now() + S.clockSkew;
   $('wd-rule').textContent = free
     ? `Until ${new Date(S.me.free_until).toLocaleString('en-US', {weekday:'long', hour:'numeric', minute:'2-digit'})}, change anything as often as you like, school included.`
@@ -70,6 +71,7 @@ $('f-wardrobe').onsubmit = async ev => {
   const look = Object.fromEntries(PARTS_UI.map(p => [p, $('wd-' + p).value])), full = wizardLook(S.me.look);
   // skin and hair go along once chosen, so an older wizard changing only their hat isn't charged for them
   for (const p of Object.keys(TONES)){ const v = +$('wd-' + p).value; if (S.me.look[p] != null || v !== full[p]) look[p] = v; }
+  if (S.me.look.face != null || $('wd-face').value !== full.face) look.face = $('wd-face').value;
   try { await rpc('wb_restyle', {spell:store.spell, look}); await loadMe(); await refresh(); renderWardrobe(); $('e-wardrobe').className = 'ok'; $('e-wardrobe').textContent = 'The tailor bows. Done.'; S.tw = null; }
   catch (err){ $('e-wardrobe').textContent = err.message; }
 };

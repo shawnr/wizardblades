@@ -112,6 +112,19 @@ def wiz_faceshade():
     return im
 
 
+def wiz_face():
+    """A lit face: a soft shadow under the brim, two eyes with dark pupils, a hint of a nose."""
+    im = Image.new('RGBA', (WIZ_W, WIZ_H))
+    px = im.load()
+    for x in range(10, 18):
+        px[x + 1, 14] = (12, 8, 22, 110)          # the brim's shadow on the brow
+    for x, y, c in ((11, 16, (236, 230, 244, 255)), (12, 16, (26, 16, 34, 255)),
+                    (15, 16, (236, 230, 244, 255)), (16, 16, (26, 16, 34, 255)),
+                    (13, 18, (12, 8, 22, 70)), (14, 18, (12, 8, 22, 40))):
+        px[x + 1, y + 1] = c
+    return im
+
+
 def wiz_eyes():
     im = Image.new('RGBA', (WIZ_W, WIZ_H))
     for x, y in ((11, 16), (12, 16), (15, 16), (16, 16)):
