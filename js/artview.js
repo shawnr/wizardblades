@@ -1,10 +1,11 @@
 // The art sheet viewer (play/art.html): every sprite in the atlas with its name, plus a test scene
 // on the pixel stage that is about as busy as a real screen. Tests use it to check sheets and speed.
 import { stage, rng } from './art.js';
-import { loadAtlas, sprite, names, sheet, MAX_LIGHTS } from './pixel.js';
+import { loadAtlas, sprite, names, sheet } from './pixel.js';
+import { drawWizard, drawApprentice, apprenticeLook, drawMinion, drawFoe, drawGoose, SCHOOLS, LOOK, PROPS, FOES, missing } from './figures.js';
 
 const $ = id => document.getElementById(id);
-const info = window.wbArt = {ready:false, sprites:0, blank:[], st:null};
+const info = window.wbArt = {ready:false, sprites:0, blank:[], missing:[], st:null};
 
 // is any pixel of this sprite drawn? (a sprite that came out empty is a broken sheet)
 function drawn(cv){ const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; for (let i = 3; i < d.length; i += 4) if (d[i]) return true; return false; }
@@ -32,7 +33,7 @@ function showSheets(atlas){
 const R = rng(7);
 const stars = Array.from({length:90}, () => ({x:R(), y:R()*.6, b:R()}));
 const motes = Array.from({length:30}, () => ({x:R(), y:R(), s:.2 + R()*.6, p:R()*6}));
-const lamps = Array.from({length:MAX_LIGHTS}, () => ({x:R(), y:.55 + R()*.35, p:R()*6}));
+const lamps = Array.from({length:12}, () => ({x:R(), y:.55 + R()*.35, p:R()*6}));
 const trees = Array.from({length:12}, (_, i) => ({x:(i + .5)/12 + (R() - .5)*.05, n:1 + (i % 3)}));
 function scene(P, t){
   const W = P.w, H = P.h, g = Math.round(H*.78);
@@ -53,11 +54,24 @@ function scene(P, t){
   });
   P.layer.blit(P.static);
   for (const m of motes){ const x = (m.x*W + t*8*m.s) % W, y = m.y*g + Math.sin(t*m.s*2 + m.p)*4; P.layer.rect(x, y, 1, 1, '#d8f0a0'); }
+  // the cast: a wizard of each school, apprentices walking with their tools, minions, the foes
+  SCHOOLS.forEach((school, i) => {
+    const look = {school, hat:LOOK.hat[i], beard:LOOK.beard[i % 4], robe:LOOK.robe[i % 3], staff:LOOK.staff[i % 3], skin:i, hair:(i*2) % 5};
+    P.lights.push(...drawWizard(P.layer, look, W*.08 + i*20, g + 14, {frame:Math.floor(t*2 + i) % 2, flip:i % 2 === 1}));
+  });
+  PROPS.slice(0, 6).forEach((prop, i) => {
+    const x = (W*.2 + t*10*(i % 2 ? -1 : 1) + i*30 + W) % W;
+    drawApprentice(P.layer, apprenticeLook(`a${i}`), x, g + 26, {frame:Math.floor(t*6 + i) % 4, prop, flip:i % 2 === 1});
+  });
+  for (let i = 0; i < 5; i++) drawMinion(P.layer, i, W*.62 + i*14, g + 12 + Math.round(Math.sin(t*3 + i)*2), {frame:Math.floor(t*4 + i) % 3});
+  FOES.forEach((key, i) => drawFoe(P.layer, key, W*.72 + i*24, g + 30, {frame:Math.floor(t*3 + i) % 2, flip:true}));
+  drawGoose(P.layer, W*.55, g + 30, {frame:Math.floor(t) % 2});
   for (const l of lamps){ const x = l.x*W, y = g - 4 + (l.y - .7)*20; P.layer.spr('candle', x, y); P.lights.push({x, y:y - 6, r:14, col:[255, 190, 110], a:.35 + .1*Math.sin(t*7 + l.p)}); }
 }
 
 loadAtlas().then(atlas => {
   showSheets(atlas);
+  info.missing = missing();
   const st = info.st = stage($('art-cv'), $('art-frame'), () => {}, {pixel:() => scene, fps:() => 30});
   setInterval(() => { $('art-ms').textContent = `${st.medianMs().toFixed(1)} ms a frame`; }, 1000);
   info.ready = true;

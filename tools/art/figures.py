@@ -1,0 +1,320 @@
+"""Characters: wizard layers, apprentices, minions, the goose and every attack foe.
+
+Wizards and apprentices are built from layers that all share one frame and one
+anchor (the feet), so the browser can stack any combination: staff, robe,
+skin, beard, face shadow, hat, eyes. School colours are baked per layer (5
+schools), so no recolouring happens in the browser.
+"""
+from PIL import Image
+from px import M, Pen, shade, ramp
+
+# game look keys -> material ramps
+SCHOOLS = {'fire': 'red', 'hedge': 'green', 'seeing': 'blue', 'trickery': 'purple', 'weather': 'teal'}
+HATS = ['cone', 'bent', 'wide', 'hood', 'crown']
+BEARDS = ['long', 'forked', 'short', 'none']
+ROBES = ['bell', 'slim', 'cloak']
+STAFFS = ['orb', 'crook', 'crystal']
+# skin tones, light to deep, and hair/beard colours
+M['skin0'] = ramp('#6a3e30', '#b07a5e', '#e2ae8a', '#f8d2b0', '#fff0dc')
+M['skin4'] = ramp('#22120a', '#42241a', '#66402c', '#8a5c3e', '#ad7c54')
+SKINS = ['skin0', 'skin', 'skin3', 'skin2', 'skin4']
+HAIRS = ['white', 'grey', 'hairb', 'hairk', 'hairr']
+TUNICS = ['orange', 'plum', 'navy', 'moss', 'brown', 'cream']
+HAIR_STYLES = ['short', 'long', 'bun', 'curly']
+MINION_TINTS = ['#7a6fb0', '#6fb08a', '#c07a4a', '#7fa8d0', '#b07ab0']   # js/towerart.js MINION_TINTS
+
+# wizard frame: drawn in 30x48 art coordinates, shifted by 1 so outlines fit
+WIZ_W, WIZ_H, WIZ_ANCHOR = 32, 50, (16, 48)
+
+
+class OffPen(Pen):
+    """A Pen that shifts everything by (dx, dy), so outlines have room at the edges."""
+    def __init__(self, w, h, dx=1, dy=1):
+        super().__init__(w, h); self.dx, self.dy = dx, dy
+    def _p(self, pts): return [(x + self.dx, y + self.dy) for x, y in pts]
+    def _b(self, b): return [b[0] + self.dx, b[1] + self.dy, b[2] + self.dx, b[3] + self.dy]
+    def poly(self, pts, ch): super().poly(self._p(pts), ch)
+    def rect(self, box, ch): super().rect(self._b(box), ch)
+    def line(self, pts, ch, w=1): super().line(self._p(pts), ch, w)
+    def ell(self, box, ch): super().ell(self._b(box), ch)
+    def pt(self, pts, ch): super().pt(self._p(pts), ch)
+
+
+def wpen(): return OffPen(WIZ_W, WIZ_H)
+
+
+# ---------------------------------------------------------------- wizard layers
+def wiz_staff(staff):
+    p = wpen()
+    p.line([(25, 7), (25, 47)], 'T')
+    if staff == 'orb':
+        p.ell([22, 2, 28, 8], 'e'); p.line([(22, 8), (28, 8)], 'Y')
+    elif staff == 'crook':
+        p.line([(25, 7), (25, 3)], 'T'); p.line([(25, 3), (27, 1), (29, 3), (29, 5)], 'T'); p.pt([(28, 6)], 'e')
+    elif staff == 'crystal':
+        p.poly([(25, 0), (28, 4), (25, 9), (22, 4)], 'e'); p.line([(22, 9), (28, 9)], 'Y')
+    return shade(p, {'T': 'wood', 'Y': 'gold'})
+
+
+def wiz_robe(robe, school, frame):
+    """frame 0-1 idle (the hem sways), 2-3 walking (boots step)."""
+    p = wpen()
+    sway = 1 if frame == 1 else 0
+    if robe == 'cloak':
+        p.poly([(6, 19), (21, 19), (24 + sway, 46), (2 + sway, 46)], 'C')
+        p.poly([(9, 20), (18, 20), (20 + sway, 46), (7 + sway, 46)], 'R')
+        p.rect([8, 19, 19, 21], 'C')
+    elif robe == 'slim':
+        p.poly([(9, 20), (18, 20), (20 + sway, 46), (7 + sway, 46)], 'R')
+        p.line([(13, 26), (13 + sway, 45)], 'C')
+    else:   # bell
+        p.poly([(8, 20), (19, 20), (23 + sway, 46), (4 + sway, 46)], 'C')
+        p.poly([(9, 20), (18, 20), (21 + sway, 46), (6 + sway, 46)], 'R')
+        p.line([(13, 30), (11 + sway, 45)], 'C'); p.line([(16, 32), (17 + sway, 45)], 'C')
+    # sleeves and belt
+    p.poly([(8, 21), (10, 22), (7, 33), (4, 32)], 'R')
+    p.poly([(17, 21), (19, 21), (25, 28), (23, 30)], 'R')
+    p.rect([8, 31, 20, 32], 'L'); p.rect([13, 31, 14, 32], 'Y')
+    # boots
+    l, r = {2: (-2, 1), 3: (1, -2)}.get(frame, (0, 0))
+    p.rect([8 + l, 45, 11 + l, 46], 'L'); p.rect([15 + r, 45, 18 + r, 46], 'L')
+    return shade(p, {'R': SCHOOLS[school], 'C': 'navy', 'L': 'leath', 'Y': 'gold'})
+
+
+def wiz_skin(skin):
+    p = wpen()
+    p.rect([10, 13, 17, 20], 'S')              # head
+    p.rect([4, 33, 7, 35], 'S'); p.rect([23, 26, 26, 29], 'S')   # hands
+    return shade(p, {'S': skin})
+
+
+def wiz_beard(beard, hair):
+    p = wpen()
+    if beard == 'long':
+        p.poly([(9, 18), (18, 18), (17, 27), (14, 32), (11, 28)], 'W')
+    elif beard == 'short':
+        p.poly([(10, 18), (17, 18), (16, 22), (11, 22)], 'W')
+    elif beard == 'forked':
+        p.poly([(9, 18), (18, 18), (18, 26), (15, 30), (13, 25), (10, 30), (9, 26)], 'W')
+    else:   # no beard: hair at the sides of the face
+        p.rect([9, 13, 9, 19], 'W'); p.rect([18, 13, 18, 19], 'W')
+    return shade(p, {'W': hair})
+
+
+def wiz_faceshade():
+    """The dark under the hat brim: the face is hidden, the beard fades in below it."""
+    im = Image.new('RGBA', (WIZ_W, WIZ_H))
+    px = im.load()
+    for y in range(13, 27):
+        a = int(240*max(0, 1 - (y - 13)/13)**1.3)
+        for x in range(8, 21):
+            px[x + 1, y + 1] = (12, 8, 22, a)
+    return im
+
+
+def wiz_eyes():
+    im = Image.new('RGBA', (WIZ_W, WIZ_H))
+    for x, y in ((11, 16), (12, 16), (15, 16), (16, 16)):
+        im.putpixel((x + 1, y + 1), (255, 236, 150, 255))
+    return im
+
+
+def wiz_hat(hat, school):
+    p = wpen()
+    if hat == 'cone':
+        p.poly([(4, 13), (23, 12), (22, 14), (5, 15)], 'A')
+        p.poly([(8, 12), (19, 12), (16, 4), (14, 0), (10, 1), (13, 4)], 'A')
+        p.rect([8, 10, 19, 11], 'Y')
+    elif hat == 'bent':
+        p.poly([(3, 13), (24, 12), (22, 15), (5, 15)], 'A')
+        p.poly([(7, 12), (20, 12), (19, 5), (24, 2), (25, 6), (21, 9)], 'A')
+        p.poly([(7, 12), (13, 3), (19, 5), (20, 12)], 'A')
+        p.rect([7, 10, 20, 11], 'Y')
+    elif hat == 'wide':
+        p.poly([(0, 13), (27, 12), (25, 15), (2, 15)], 'A')
+        p.poly([(8, 12), (19, 12), (17, 5), (10, 5)], 'A')
+        p.rect([8, 10, 19, 11], 'Y')
+    elif hat == 'hood':
+        p.poly([(8, 9), (19, 9), (21, 16), (21, 22), (19, 22), (18, 14), (9, 14), (8, 22), (6, 22), (6, 16)], 'A')
+        p.poly([(9, 9), (13, 3), (18, 9)], 'A')
+    elif hat == 'crown':
+        p.poly([(6, 13), (21, 13), (19, 15), (8, 15)], 'A')
+        p.poly([(8, 13), (19, 13), (19, 6), (17, 9), (15, 4), (13.5, 8), (12, 4), (10, 9), (8, 6)], 'Y')
+        p.pt([(13, 11)], 'e')
+    return shade(p, {'A': SCHOOLS[school], 'Y': 'gold'})
+
+
+def wizard_whole(school, hat, beard, robe, staff, skin='skin', hair='white', frame=0):
+    """All layers stacked, the way the browser does it (used for foes and checks)."""
+    im = Image.new('RGBA', (WIZ_W, WIZ_H))
+    for layer in (wiz_staff(staff), wiz_robe(robe, school, frame), wiz_skin(skin), wiz_beard(beard, hair),
+                  wiz_faceshade(), wiz_hat(hat, school), wiz_eyes()):
+        im.alpha_composite(layer)
+    return im
+
+
+# ---------------------------------------------------------------- apprentices
+APP_W, APP_H, APP_ANCHOR = 22, 34, (10, 33)
+
+
+def apen(): return OffPen(APP_W, APP_H, 2, 1)
+
+
+def app_body(tunic, frame):
+    """frames 0-3: stand, left step, stand (bob), right step."""
+    p = apen()
+    bob = 1 if frame == 2 else 0
+    p.rect([5, 15 + bob, 12, 25], 'T')
+    p.poly([(5, 16 + bob), (3, 24), (5, 24), (6, 18 + bob)], 'T')
+    p.poly([(12, 16 + bob), (14, 24), (12, 24), (11, 18 + bob)], 'T')
+    p.rect([5, 22, 12, 22], 'L')
+    l, r = {1: (-1, 1), 3: (1, -1)}.get(frame, (0, 0))
+    p.rect([6 + l, 26, 8 + l, 29], 'P'); p.rect([9 + r, 26, 11 + r, 29], 'P')
+    p.rect([5 + l, 30, 8 + l, 31], 'L'); p.rect([9 + r, 30, 12 + r, 31], 'L')
+    return shade(p, {'T': tunic, 'L': 'leath', 'P': 'navy'})
+
+
+def app_skin(skin):
+    p = apen()
+    p.rect([5, 6, 12, 14], 'S'); p.rect([3, 24, 5, 25], 'S'); p.rect([12, 24, 14, 25], 'S')
+    p.pt([(7, 10), (10, 10)], 'K')
+    return shade(p, {'S': skin})
+
+
+def app_hair(style, hair):
+    p = apen()
+    if style == 'long':
+        p.ell([4, 3, 13, 9], 'H'); p.rect([4, 6, 5, 15], 'H'); p.rect([12, 6, 13, 15], 'H')
+    elif style == 'bun':
+        p.ell([4, 4, 13, 9], 'H'); p.ell([6, 0, 11, 4], 'H')
+    elif style == 'curly':
+        for x, y in ((4, 5), (7, 3), (10, 3), (13, 5), (4, 8), (13, 8)):
+            p.ell([x - 2, y - 2, x + 1, y + 1], 'H')
+    else:
+        p.ell([4, 3, 13, 9], 'H'); p.rect([4, 6, 5, 10], 'H'); p.rect([12, 6, 13, 8], 'H')
+    return shade(p, {'H': hair})
+
+
+# job props, held in the right hand (around x 13-16, y 18-26 of the apprentice frame)
+def app_prop(item):
+    p = apen()
+    mats = {'B': 'red', 'X': 'paper', 'W': 'wood', 'Y': 'gold', 'M': 'metal', 'G': 'green', 'L': 'leath', 'C': 'cream'}
+    if item == 'book': p.rect([10, 18, 16, 22], 'B'); p.line([(10, 20), (16, 20)], 'X')
+    elif item == 'scroll': p.rect([13, 14, 15, 25], 'X'); p.pt([(14, 13), (14, 26)], 'W')
+    elif item == 'cup': p.rect([13, 20, 16, 23], 'X'); p.pt([(14, 19)], 'e')
+    elif item == 'broom': p.line([(15, 4), (15, 26)], 'W'); p.poly([(13, 26), (17, 26), (18, 31), (12, 31)], 'Y')
+    elif item == 'ladle': p.line([(14, 10), (14, 24)], 'M'); p.ell([12, 7, 17, 11], 'M')
+    elif item == 'hammer': p.line([(14, 14), (14, 25)], 'W'); p.rect([11, 11, 17, 14], 'M')
+    elif item == 'bellows': p.poly([(12, 18), (18, 16), (18, 24), (12, 22)], 'L'); p.line([(18, 20), (20, 20)], 'M')
+    elif item == 'quill': p.line([(14, 24), (17, 14)], 'C'); p.pt([(17, 13), (18, 13), (16, 15)], 'C')
+    elif item == 'pot': p.ell([11, 19, 18, 26], 'M'); p.rect([11, 19, 18, 20], 'M')
+    elif item == 'basket': p.rect([11, 21, 18, 26], 'Y'); p.line([(11, 21), (14, 17), (18, 21)], 'W'); p.pt([(13, 20), (16, 20)], 'G')
+    elif item == 'watering': p.rect([11, 20, 16, 25], 'M'); p.line([(16, 22), (19, 19)], 'M'); p.line([(11, 20), (13, 17), (16, 20)], 'M')
+    elif item == 'telescope': p.line([(10, 24), (18, 14)], 'Y', 2); p.pt([(18, 13)], 'e')
+    return shade(p, mats)
+
+
+APP_PROPS = ['book', 'scroll', 'cup', 'broom', 'ladle', 'hammer', 'bellows', 'quill', 'pot', 'basket', 'watering', 'telescope']
+
+
+# ---------------------------------------------------------------- minions
+def minion(tint, frame):
+    """A soot sprite: dark fuzz whose tips catch its tint, two bright eyes. 3 float frames."""
+    dark = '#120e1a'
+    t = tint.lstrip('#'); tr, tg, tb = (int(t[i:i + 2], 16) for i in (0, 2, 4))
+    mid = '#%02x%02x%02x' % ((0x12 + tr)//3, (0x0e + tg)//3, (0x1a + tb)//3)
+    M['_mt'] = ramp('#08060c', dark, mid, tint, '#%02x%02x%02x' % (min(255, tr + 40), min(255, tg + 40), min(255, tb + 40)))
+    p = OffPen(14, 15)
+    p.ell([1, 4, 10, 12], 'D')
+    fuzz = [((0, 7), (11, 8), (2, 3), (9, 4), (5, 3), (1, 11), (10, 11)),
+            ((0, 8), (11, 7), (3, 3), (8, 3), (6, 2), (2, 12), (9, 12)),
+            ((1, 6), (11, 9), (2, 4), (9, 3), (5, 2), (0, 10), (10, 12))][frame]
+    for x, y in fuzz:
+        p.pt([(x, y)], 'D')
+    p.pt([(4, 7), (7, 7)], 'X'); p.pt([(4, 8), (7, 8)], 'X')
+    p.pt([(4, 8), (7, 8)], 'K')
+    p.line([(4, 12), (3, 13)], 'D'); p.line([(7, 12), (8, 13)], 'D')   # thin legs
+    return shade(p, {'D': '_mt'})
+
+
+# ---------------------------------------------------------------- goose and foes
+def goose(frame=0):
+    p = OffPen(21, 17, 3, 1)
+    p.poly([(3, 8), (7, 6), (13, 6), (15, 9), (13, 12), (7, 13), (3, 11)], 'W')
+    if frame == 0:
+        p.poly([(3, 1), (5, 0), (6, 2), (6, 8), (4, 8), (4, 3)], 'W'); p.poly([(0, 2), (3, 1), (3, 3), (1, 3)], 'O'); p.pt([(4, 1)], 'K')
+    else:   # honk: neck out low, beak open
+        p.poly([(0, 6), (3, 5), (6, 7), (6, 9), (3, 8), (1, 8)], 'W'); p.pt([(-1, 5), (-2, 5), (-1, 7), (-2, 8)], 'O'); p.pt([(2, 6)], 'K')
+    l = 1 if frame else 0
+    p.line([(7, 13), (7 - l, 14)], 'O'); p.line([(10, 13), (10 + l, 14)], 'O')
+    return shade(p, {'W': 'white', 'O': 'orange'})
+
+
+def foe(key, frame):
+    step = frame
+    if key == 'auditors':   # goblins with ledgers and a quill behind the ear
+        p = OffPen(26, 32)
+        p.rect([6, 13 - step, 16, 22], 'L'); p.rect([8, 14 - step, 14, 19], 'B')
+        p.line([(6, 14), (3, 21)], 'G', 2); p.line([(16, 14), (19, 19)], 'G', 2)
+        p.rect([7, 23, 9, 27], 'G'); p.rect([13, 23, 15, 27], 'G')
+        p.rect([5 - step, 27, 9 - step, 28], 'L'); p.rect([13 + step, 27, 17 + step, 28], 'L')
+        p.ell([6, 3 - step, 16, 13 - step], 'G')
+        p.poly([(0, 4), (7, 7), (7, 9)], 'G'); p.poly([(22, 4), (15, 7), (15, 9)], 'G')
+        p.rect([8, 7, 9, 8], 'E'); p.rect([13, 7, 14, 8], 'E'); p.pt([(9, 8), (13, 8)], 'K')
+        p.line([(9, 11), (13, 11)], 'K')
+        p.rect([17, 13, 23, 21], 'X'); p.line([(18, 15), (22, 15)], 'K'); p.line([(18, 17), (22, 17)], 'K')
+        p.line([(16, 2), (19, 0)], 'C')
+        return shade(p, {'L': 'leath', 'B': 'brown', 'G': 'goblin', 'X': 'paper', 'C': 'cream'})
+    if key == 'knights':    # armour, a plume, a very small sword
+        p = OffPen(24, 40)
+        p.ell([5, 0, 11, 10], 'P')
+        p.rect([4, 8 - step, 16, 18 - step], 'M'); p.ell([4, 4 - step, 16, 14 - step], 'M'); p.rect([6, 9 - step, 14, 10 - step], 'K')
+        p.rect([3, 18, 17, 31], 'M'); p.rect([3, 22, 17, 24], 'Y')
+        p.rect([5, 31, 8, 37], 'M'); p.rect([12, 31, 15, 37], 'M')
+        p.rect([4 - step, 37, 8 - step, 38], 'L'); p.rect([12 + step, 37, 16 + step, 38], 'L')
+        p.line([(17, 26), (22, 20)], 'M'); p.line([(16, 25), (18, 27)], 'Y')
+        return shade(p, {'M': 'metal', 'P': 'red', 'Y': 'gold', 'L': 'leath'})
+    if key == 'damp':       # a soggy cloud with worried eyes; see-through
+        p = OffPen(34, 24)
+        p.ell([2, 6 + step, 31, 22], 'D'); p.ell([6, 2 + step, 18, 14 + step], 'D'); p.ell([15, 0 + step, 28, 13 + step], 'D')
+        p.pt([(12, 12), (20, 12)], 'K')
+        for x in (6, 14, 22, 28):
+            p.pt([(x, 23 - step)], 'b')
+        im = shade(p, {'D': 'grey', 'b': 'blue'})
+        a = im.getchannel('A').point(lambda v: v*160//255)
+        im.putalpha(a)
+        return im
+    if key == 'dragon':     # a big, embarrassed dragon holding a poem
+        p = OffPen(64, 44)
+        p.ell([10, 16, 46, 38], 'R')
+        p.poly([(20, 18), (6, -0 + step*3), (34, 14)], 'R')
+        p.poly([(44, 22), (54, 8), (60, 10), (58, 18), (48, 28)], 'R')
+        p.pt([(56, 12)], 'E'); p.pt([(57, 12)], 'K')
+        p.poly([(10, 28), (0, 34), (4, 36), (12, 32)], 'R')
+        p.rect([16, 36, 22, 42], 'R'); p.rect([34, 36, 40, 42], 'R')
+        p.poly([(46, 24), (56, 22), (57, 32), (47, 34)], 'X'); p.line([(48, 26), (54, 25)], 'K'); p.line([(48, 29), (54, 28)], 'K')
+        p.pt([(52, 16), (53, 17)], 'P')   # a blush
+        return shade(p, {'R': 'red', 'X': 'paper', 'P': 'plum'})
+    if key == 'weeds':      # a weed of unusual size, with eyes
+        p = OffPen(20, 44)
+        sw = 1 if step else -1
+        p.line([(10, 42), (9, 28), (10 + sw, 14), (10 + sw*2, 4)], 'G', 3)
+        p.ell([1, 24, 10, 29], 'L'); p.ell([11, 16, 19, 21], 'L'); p.ell([2, 10, 9, 14], 'L')
+        p.ell([6 + sw*2, 0, 15 + sw*2, 7], 'F')
+        p.pt([(8 + sw*2, 3), (12 + sw*2, 3)], 'K')
+        return shade(p, {'G': 'green', 'L': 'moss', 'F': 'gold'})
+    if key == 'choir':      # robed singers, mouths open
+        p = OffPen(20, 40)
+        p.poly([(10, 8), (18, 38), (2, 38)], 'R'); p.ell([5, 1 - step, 15, 11 - step], 'S')
+        p.rect([2, 20, 9, 26], 'X')
+        p.ell([8, 6 - step, 11, 10 + step - step], 'K'); p.pt([(7, 4 - step), (12, 4 - step)], 'K')
+        return shade(p, {'R': 'purple', 'S': 'skin3', 'X': 'paper'})
+    if key == 'rivals':     # a rival guild wizard in dark red with a black hat
+        im = wizard_whole('fire', 'wide', 'short', 'cloak', 'crystal', 'skin3', 'hairk', frame=2 + step)
+        return im
+    if key == 'geese':
+        return goose(step)
+    raise ValueError(key)
+
+
+FOES = ['auditors', 'choir', 'damp', 'dragon', 'geese', 'knights', 'rivals', 'weeds']

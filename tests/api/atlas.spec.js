@@ -16,13 +16,16 @@ test('each sheet is a PNG of the size the atlas says', () => {
   }
 });
 
-test('every sprite sits inside its sheet with its anchor on the sprite', () => {
+// layered sprites (wizard and apprentice parts) share the figure's feet as anchor, so a hat's
+// anchor sits below the hat itself; it must still be near the sprite
+test('every sprite sits inside its sheet with its anchor near it', () => {
   for (const [name, p] of Object.entries(atlas.sprites)){
     const s = atlas.sheets[p.s];
     expect(s, `${name} names a sheet`).toBeTruthy();
     expect(p.w > 0 && p.h > 0, `${name} has a size`).toBe(true);
     expect(p.x >= 0 && p.y >= 0 && p.x + p.w <= s.w && p.y + p.h <= s.h, `${name} fits its sheet`).toBe(true);
-    expect(p.ax >= 0 && p.ax <= p.w && p.ay >= 0 && p.ay <= p.h, `${name} anchor`).toBe(true);
+    expect(Number.isInteger(p.ax) && Number.isInteger(p.ay) && Math.abs(p.ax - p.w/2) <= 40 && p.ay >= -8 && p.ay <= p.h + 56, `${name} anchor`).toBe(true);
+    if (!/^(wiz|app)_/.test(name)) expect(p.ax >= 0 && p.ax <= p.w && p.ay >= 0 && p.ay <= p.h, `${name} anchor on the sprite`).toBe(true);
   }
 });
 

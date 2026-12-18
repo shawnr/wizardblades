@@ -16,6 +16,7 @@ from PIL import Image
 
 import scenery as S
 from icons import icon, KINDS as ICONS
+import figures as F
 
 OUT = os.path.join(os.path.dirname(__file__), '..', '..', 'art')
 SHEETS = {}   # sheet -> [(name, image, (ax, ay))]
@@ -59,6 +60,42 @@ def props():
         draw('props', f'banner_{col}', lambda im, col=col: S.banner(im, 4, 4, 16, 30, col), 30, 40)
 
 
+def wizards():
+    """Wizard layers. Every layer shares the wizard frame and its feet anchor, so any mix lines up.
+    Stack order: staff, robe, skin, beard, shade, hat, eyes."""
+    A = F.WIZ_ANCHOR
+    for st in F.STAFFS: add('wizards', f'wiz_staff_{st}', F.wiz_staff(st), A)
+    for robe in F.ROBES:
+        for sc in F.SCHOOLS:
+            for fr in range(4): add('wizards', f'wiz_robe_{robe}_{sc}_{fr}', F.wiz_robe(robe, sc, fr), A)
+    for i, sk in enumerate(F.SKINS): add('wizards', f'wiz_skin_{i}', F.wiz_skin(sk), A)
+    for b in F.BEARDS:
+        for i, h in enumerate(F.HAIRS): add('wizards', f'wiz_beard_{b}_{i}', F.wiz_beard(b, h), A)
+    add('wizards', 'wiz_shade', F.wiz_faceshade(), A)
+    add('wizards', 'wiz_eyes', F.wiz_eyes(), A)
+    for hat in F.HATS:
+        for sc in F.SCHOOLS: add('wizards', f'wiz_hat_{hat}_{sc}', F.wiz_hat(hat, sc), A)
+
+
+def folk():
+    """Apprentices (layers like the wizard: body, skin, hair, prop), minions and the goose."""
+    A = F.APP_ANCHOR
+    for i, tu in enumerate(F.TUNICS):
+        for fr in range(4): add('folk', f'app_body_{i}_{fr}', F.app_body(tu, fr), A)
+    for i, sk in enumerate(F.SKINS): add('folk', f'app_skin_{i}', F.app_skin(sk), A)
+    for style in F.HAIR_STYLES:
+        for i, h in enumerate(F.HAIRS): add('folk', f'app_hair_{style}_{i}', F.app_hair(style, h), A)
+    for item in F.APP_PROPS: add('folk', f'app_prop_{item}', F.app_prop(item), A)
+    for t in range(len(F.MINION_TINTS)):
+        for fr in range(3): add('folk', f'minion_{t}_{fr}', F.minion(F.MINION_TINTS[t], fr))
+    for fr in range(2): add('folk', f'goose_{fr}', F.goose(fr))
+
+
+def foes():
+    for key in F.FOES:
+        for fr in range(2): add('foes', f'foe_{key}_{fr}', F.foe(key, fr))
+
+
 def ui():
     for k in ICONS:
         add('ui', f'icon_{k}', icon(k))
@@ -85,6 +122,9 @@ def pack(items, width=256, pad=1):
 
 def build():
     props()
+    wizards()
+    folk()
+    foes()
     ui()
     os.makedirs(OUT, exist_ok=True)
     atlas = {'sheets': {}, 'sprites': {}}
