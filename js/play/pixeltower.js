@@ -1,0 +1,114 @@
+// The whole tower in pixel art (?art=pixel): night sky, the hodge-podge tower from js/hodge.js,
+// figures jostling behind lit windows, the wizard at the door, minions hauling stone up the
+// scaffold, and any band in sight gathering at the foot. Taps and scrolling work as before.
+import { VW } from '../art.js';
+import { drawTower as hodgeTower, WARM } from '../hodge.js';
+import { drawWizard, drawMinion, drawFoe } from '../figures.js';
+import { KINDS, cam, inset, view, mill, stepMill, setHits } from '../towerart.js';
+import { frame } from './state.js';
+
+const rgb = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+let built = null, builtKey = '', towerCanvas = null;
+
+// the tower is redrawn only when its floors, school or building progress (in 5% steps) change
+export function towerKey(tw){
+  const b = tw.building ? `${tw.building.kind}:${Math.floor(20*Math.min(1, tw.building.done/Math.max(1, tw.building.need)))}` : '-';
+  return `${tw.id}|${tw.look.school}|${(tw.floors || []).map(f => `${f.idx}${f.kind}`).join(',')}|${b}`;
+}
+export function towerPicture(tw){
+  const key = towerKey(tw);
+  if (key !== builtKey){
+    built = hodgeTower(tw.id, tw.floors || [], tw.look.school, tw.building || null);
+    towerCanvas = document.createElement('canvas'); towerCanvas.width = built.w; towerCanvas.height = built.h;
+    towerCanvas.getContext('2d').putImageData(new ImageData(built.pix.d, built.w, built.h), 0, 0);
+    builtKey = key;
+  }
+  return {built, canvas:towerCanvas};
+}
+
+function sky(L, W, H, ground){
+  const bands = ['#0a0826', '#110d36', '#1a1448', '#251a58', '#33205f'], bh = Math.ceil(ground/bands.length);
+  bands.forEach((col, i) => {
+    L.rect(0, i*bh, W, bh, col);
+    if (i) for (let y = i*bh - 2; y < i*bh + 2; y++) for (let x = y & 1; x < W; x += 2) L.rect(x, y, 1, 1, bands[i - 1]);
+  });
+  let s = 7; const R = () => (s = (s*1664525 + 1013904223) >>> 0)/4294967296;
+  for (let i = 0; i < W*H/220; i++){ const x = R()*W, y = R()*ground*.85; L.rect(x, y, 1, 1, R() > .85 ? '#fff6c8' : '#8f86c8'); }
+  L.x.fillStyle = '#1b1640'; L.x.beginPath(); L.x.moveTo(0, ground);
+  for (let x = 0; x <= W; x += 4) L.x.lineTo(x, Math.round(ground - 16 - 9*Math.sin(x/37) - 5*Math.sin(x/11)));
+  L.x.lineTo(W, ground); L.x.fill();
+}
+
+export function drawPixelTower(P, t, dt, tw){
+  const W = P.w, H = P.h, ps = P.scale, k = P.k;
+  const box = frame.getBoundingClientRect(), cssW = box.width || 1;
+  const toArt = ps/k;                       // CSS px per art pixel
+  const freeW = Math.max(40, Math.floor((cssW - inset.r)/toArt)), freeH = Math.max(40, Math.floor(((box.height || 1) - inset.b)/toArt));
+  const ground = Math.min(H - 6, freeH - 16);
+  // scrolling: the drag code moves cam.y in old scene units; turn that into art pixels here
+  const {z} = view(), perArt = toArt*VW/cssW/z;   // scene units per art pixel
+  const {built: T, canvas} = towerPicture(tw);
+  const maxUp = Math.max(0, T.h - ground - 10);
+  cam.y = Math.min(maxUp*perArt, Math.max(0, cam.y + cam.vy*dt)); cam.vy *= .9;
+  const scroll = Math.round(cam.y/perArt);
+  // the sky and hills don't move: cached in the static layer, which bloom also reads
+  P.static.cached(`${W}x${H}:${ground}`, L => {
+    sky(L, W, H, ground);
+    L.rect(0, ground, W, H - ground, '#18241c'); L.rect(0, ground, W, 2, '#2c4a2a');
+    for (const [x, n] of [[.08, 1], [.2, 3], [.86, 2], [.95, 1]]) L.spr(`tree${n}`, x*freeW, ground + 2);
+  });
+  P.layer.blit(P.static);
+  const cx = Math.floor(freeW/2), ox = cx - T.cx, oy = ground - T.ground + scroll;
+  // the ground moves with the tower when you scroll up
+  if (scroll) P.layer.rect(0, ground + 2, W, H, '#0e1610');
+  P.layer.x.drawImage(canvas, ox, oy);
+  if (!scroll) P.layer.rect(0, ground + 1, W, 1, '#2c4a2a');
+  const hits = [], unit = toArt*VW/cssW;   // 1600-wide units per art pixel, for taps
+  // floors: hit boxes, lit windows, figures inside, labels
+  for (const [i, f] of T.floors.entries()){
+    const y0 = f.y0 + oy, y1 = f.y1 + oy;
+    hits.push({idx:f.idx, x:(f.x0 + ox)*unit, y:y0*unit, w:(f.x1 - f.x0)*unit, h:(y1 - y0)*unit});
+    if (y1 < -20 || y0 > H) continue;
+    const data = (tw.floors || []).find(q => q.idx === f.idx) || {}, warm = rgb(WARM[f.kind] || '#ffb060');
+    const busy = Math.min(1, (data.staff || 0)/8);
+    const big = f.windows.filter(w => !w.small);
+    big.forEach((w, j) => {
+      P.lights.push({x:w.x + ox, y:w.y + oy, r:12 + 6*busy, col:warm, a:.18 + .3*busy + .04*Math.sin(t*3 + i + j)});
+      // figures pass behind the glass, each on its own errand
+      const crew = mill(f.idx*4 + j, Math.min(3, Math.ceil((data.staff || 0)/3)));
+      for (const m of crew){ stepMill(m, dt); const fx = Math.round(w.x + ox - w.w/2 + 1 + m.x*(w.w - 2)), fy = Math.round(w.y + oy + w.h/2 - 1);
+        P.layer.rect(fx, fy - 4, 2, 4, '#1a1020'); P.layer.rect(fx, fy - 6, 2, 2, m.app ? '#2a1a26' : '#1a1020'); }
+      if (data.mess_level >= 3) P.layer.rect(w.x + ox - w.w/2, w.y + oy - w.h/2, w.w, w.h, 'rgba(20,10,30,.55)');
+    });
+    const K = KINDS[f.kind] || KINDS.hearth, lx = (Math.max(f.x1, ...f.windows.map(w => w.x + 6)) + ox + 22)*toArt, ly = ((y0 + y1)/2)*toArt;
+    const label = data.level > 1 ? `Level ${data.level} · ` : '';
+    P.post.push((c, ps) => {
+      const kk = ps/toArt;   // canvas px per CSS px
+      c.save(); c.setTransform(kk, 0, 0, kk, 0, 0); c.textAlign = 'left'; c.lineWidth = 3; c.strokeStyle = 'rgba(8,6,24,.8)';
+      c.font = '700 15px Almendra, serif'; c.fillStyle = 'rgba(240,232,255,.95)'; c.strokeText(K.name, lx, ly); c.fillText(K.name, lx, ly);
+      c.font = '500 12px "Alegreya Sans", sans-serif'; c.fillStyle = f.kind === tw.affinity ? '#ffd36e' : 'rgba(200,190,240,.85)';
+      const sub = `${label}${Math.round(data.staff || 0)} at work${f.kind === tw.affinity ? ' · ✦' : ''}`; c.strokeText(sub, lx, ly + 15); c.fillText(sub, lx, ly + 15);
+      c.restore();
+    });
+  }
+  setHits(hits);
+  // the wizard waits by the door
+  const door = T.floors[0];
+  if (door && !scroll) P.lights.push(...drawWizard(P.layer, tw.look, door.x0 + ox - 14, ground + 1, {frame:Math.floor(t*1.5) % 2}));
+  // building: minions haul stone up the scaffold, and the new stones glow a little
+  if (T.scaffold){
+    const s = T.scaffold, n = Math.min(6, Math.ceil((tw.rates || {}).idle || 0));
+    for (let m = 0; m < n; m++){ const ph = (t*.25 + m/n) % 1, side = m % 2 ? 1 : -1, x = (side > 0 ? s.x1 + 4 : s.x0 - 4) + ox, y = door ? door.y1 + oy - ph*(door.y1 - s.top) : s.top + oy;
+      drawMinion(P.layer, m, x, y, {frame:Math.floor(t*6 + m) % 3, flip:side > 0}); }
+    P.lights.push({x:s.cx + ox, y:s.top - s.built + oy, r:26, col:[255, 176, 96], a:.3});
+  } else P.lights.push({x:T.roofTip.x + ox, y:T.roofTip.y + oy, r:22, col:[255, 230, 160], a:.35 + .1*Math.sin(t*2)});
+  // a band in sight gathers at the foot, closer as it nears
+  const inv = (tw.attacks || []).find(a => a.targets && a.targets.some(x => x.id === tw.id));
+  if (inv && !scroll){
+    const left = (new Date(inv.arrives_at).getTime() - Date.now())/6e4, p = Math.max(0, Math.min(1, 1 - left/45));
+    const n = Math.max(3, Math.min(10, Math.round((inv.size || 20)/6)));
+    for (let i = 0; i < n; i++){ const side = i % 2 ? 1 : -1, rank = Math.floor(i/2), far = side < 0 ? -20 : freeW + 20, near = cx + side*(40 + rank*12);
+      drawFoe(P.layer, inv.foe, far + (near - far)*p*.9, ground + 4 + (rank % 2)*3, {frame:Math.floor(t*3 + i) % 2, flip:side > 0}); }
+  }
+  return {scrollable:maxUp > 0};
+}
