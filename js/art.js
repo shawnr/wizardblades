@@ -263,7 +263,7 @@ export function tower(x, base, school, t, floors = DEFAULT_FLOORS){
   c.restore();
 }
 
-// ---------- goose and goblin ----------
+// ---------- goose ----------
 export function goose(x, y, s, t){
   const step = reduce ? 0 : Math.sin(t*4)*s*.05;
   c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(x, y, s*.5, s*.08, 0, 0, 7); c.fill();
@@ -272,16 +272,6 @@ export function goose(x, y, s, t){
   c.fillStyle = '#ff9a3a'; c.beginPath(); c.moveTo(x - s*.38 + step, y - s*.98); c.lineTo(x - s*.6 + step, y - s*.94); c.lineTo(x - s*.38 + step, y - s*.9); c.fill();
   c.fillStyle = '#0b0920'; c.beginPath(); c.arc(x - s*.33 + step, y - s*.98, s*.025, 0, 7); c.fill();
   c.fillStyle = '#c9c0e0'; c.beginPath(); c.ellipse(x + s*.15, y - s*.32, s*.25, s*.1, -.2, 0, 7); c.fill();
-}
-export function goblin(x, y, s, t){
-  const sway = reduce ? 0 : Math.sin(t*1.7)*s*.04;
-  c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(x, y, s*.45, s*.08, 0, 0, 7); c.fill();
-  c.fillStyle = '#2e5a2c'; c.beginPath(); c.moveTo(x - s*.4, y); c.quadraticCurveTo(x - s*.5 + sway, y - s*.9, x + sway, y - s*1.1); c.quadraticCurveTo(x + s*.5 + sway, y - s*.9, x + s*.4, y); c.closePath(); c.fill();
-  c.fillStyle = '#3e3a5c'; c.beginPath(); c.moveTo(x - s*.3, y - s*.1); c.lineTo(x - s*.24 + sway, y - s*.7); c.lineTo(x + s*.24 + sway, y - s*.7); c.lineTo(x + s*.3, y - s*.1); c.fill();
-  c.fillStyle = '#4f8a3c'; c.beginPath(); c.moveTo(x - s*.6 + sway, y - s*1.0); c.lineTo(x - s*.2 + sway, y - s*.9); c.lineTo(x - s*.2 + sway, y - s*.8); c.fill(); c.beginPath(); c.moveTo(x + s*.6 + sway, y - s*1.0); c.lineTo(x + s*.2 + sway, y - s*.9); c.lineTo(x + s*.2 + sway, y - s*.8); c.fill();
-  c.fillStyle = '#0b0920'; c.beginPath(); c.ellipse(x + sway, y - s*1.12, s*.22, s*.05, 0, 0, 7); c.fill(); c.beginPath(); c.arc(x + sway, y - s*1.14, s*.13, Math.PI, 0); c.fill();
-  c.fillStyle = '#f2ead6'; c.fillRect(x + s*.32, y - s*.75, s*.26, s*.36);
-  c.save(); c.globalCompositeOperation = 'lighter'; glow(x - s*.08 + sway, y - s*.9, s*.1, '#ffe060', .9); glow(x + s*.08 + sway, y - s*.9, s*.1, '#ffe060', .9); c.restore();
 }
 
 
