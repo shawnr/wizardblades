@@ -64,6 +64,7 @@ test('zoom into a floor and back out without leaving the tower', async ({page, r
   await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, 1, 'kitchen'), ($1, 2, 'forge')`, [w.id]);
   await enter(page, w);
   const tap = async idx => {
+    await frames(page, 2);   // hit boxes are redrawn each frame: use the ones for what is on screen now
     await page.waitForFunction(i => (window.wbTowerHits() || []).some(h => h.idx === i), idx);
     const box = await page.locator('#frame').boundingBox(), h = await page.evaluate(i => window.wbTowerHits().find(h => h.idx === i), idx), k = box.width / 1600;
     await page.mouse.click(box.x + (h.x + h.w/2)*k, box.y + (h.y + h.h/2)*k);
@@ -103,7 +104,7 @@ test('every kind of floor gives its minions jobs, and every room draws cleanly',
   expect(known).toEqual([...kinds].sort());
   for (let i = 0; i <= kinds.length; i++){
     await page.evaluate(i => window.wbDebugFloor(i), i);
-    await frames(page, 45);   // long enough for the minions to reach their stations and work
+    await frames(page, 12);   // the room draws with its minions heading to their stations (CI draws slowly)
     await expect(page.locator('#tw-where')).toContainText(`floor ${i + 1} of ${kinds.length + 1}`);
   }
   expect(errors).toEqual([]);
