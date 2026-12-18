@@ -2,9 +2,9 @@
 // Pages, scripts and styles are network-first, so a new version always wins
 // when there is a connection; the cached copy is only used offline.
 // Database calls are never cached.
-const CACHE = 'wb-shell-v12';
+const CACHE = 'wb-shell-v13';
 const SHELL = ['/', '/card/', '/play/', '/play/mail.html', '/css/wb.css', '/css/play.css', '/css/gate.css', '/css/landing.css', '/css/skin.css',
-  '/js/api.js', '/js/art.js', '/js/bench.js', '/js/gate.js', '/js/landing.js', '/js/pieces.js', '/js/play.js', '/js/play/state.js', '/js/play/tower.js', '/js/play/battle.js', '/js/play/board.js', '/js/play/settings.js', '/js/public-db.js', '/js/sealed.js', '/js/traits.js', '/js/towerart.js', '/js/decor.js', '/js/pixel.js', '/js/figures.js', '/js/hodge.js', '/js/play/pixeltower.js', '/js/play/pixelfloor.js', '/js/pixelmap.js',
+  '/js/api.js', '/js/art.js', '/js/bench.js', '/js/gate.js', '/js/landing.js', '/js/pieces.js', '/js/play.js', '/js/play/state.js', '/js/play/tower.js', '/js/play/battle.js', '/js/play/board.js', '/js/play/settings.js', '/js/public-db.js', '/js/sealed.js', '/js/traits.js', '/js/towerart.js', '/js/decor.js', '/js/pixel.js', '/js/figures.js', '/js/hodge.js', '/js/play/pixeltower.js', '/js/play/pixelfloor.js', '/js/pixelmap.js', '/js/play/pixelbattle.js',
   '/art/ui/tower.png', '/art/ui/map.png', '/art/ui/board.png', '/art/ui/gear.png', '/art/ui/mana.png', '/art/ui/lore.png', '/art/ui/tea.png', '/art/ui/odd.png', '/art/ui/blade.png',
   '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];
 self.addEventListener('install', e => {

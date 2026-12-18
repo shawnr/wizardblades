@@ -248,6 +248,16 @@ button.big .small{display:block;font-weight:600;font-size:12px;opacity:.75;line-
 #sb-all summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
 /* the siege, while the Big Bad is here */
 .siege{border-top:1px solid rgba(255,255,255,.15);margin-top:8px;padding-top:6px}
+/* the siege command menu: spells as a grid of RPG buttons */
+.cmds-box h5{margin:6px 0 4px;font:700 15px var(--head);color:#ffd36e}
+.cmds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.cmds .cmd{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:48px;padding:6px 10px;text-align:left;border-radius:8px;
+  background:#1d2260;border:1px solid rgba(201,162,74,.45);color:#e8f4ff}
+.cmds .cmd b{font:600 15px var(--body)}
+.cmds .cmd small{font-size:12px;color:rgba(200,190,240,.8)}
+.cmds .cmd.fav{border-color:#c9a24a;box-shadow:0 0 0 1px #c9a24a inset}
+.cmds .cmd.fav small::after{content:" · this wave likes it";color:#ffd36e}
+.cmds .cmd:disabled{opacity:.5}
 #sg-cast{grid-template-columns:1fr auto;align-items:center}
 #sg-go{min-height:44px;padding:0 16px}
 /* siege chat */

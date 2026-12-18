@@ -109,6 +109,7 @@ export function defenses(L){
 }
 // ---------------------------------------------------------------- the siege: five waves, a plan that fires itself, an extra spell for being there
 const MOODW = {charge:'charging (Might)', sneak:'sneaky (Mischief)', scheme:'scheming (Wisdom)', muddle:'muddled (Luck and Any)'};
+const MOOD_STAT = {charge:['might'], sneak:['mischief'], scheme:['wisdom'], muddle:['luck', 'any']};
 function siege(bb, mine){
   const on = !!(bb && bb.wave >= 1);
   $('siege').classList.toggle('hidden', !on);
@@ -126,11 +127,18 @@ function siege(bb, mine){
   $('sg-done').classList.toggle('hidden', !mine || !bb.cast);
   const name = k => ((S.tw.spells || []).find(x => x.key === k) || {name: k}).name;
   if (mine) $('sg-done').textContent = bb.cast ? `You cast ${name(bb.cast)} this wave. Your plan adds ${name(bb.plan_now || 'spark')}.` : '';
+  // the command menu: every spell you know is a button, with the stat it leans on; this wave's mood
+  // marks the ones it favours
   if (mine && !bb.cast){
-    const found = (S.tw.spells || []).filter(x => x.level > 0), sig = found.map(x => x.key).join();
-    if ($('sg-spell').dataset.sig !== sig){
-      $('sg-spell').dataset.sig = sig; $('sg-spell').innerHTML = '';
-      for (const x of found){ const o = document.createElement('option'); o.value = x.key; o.textContent = x.name; $('sg-spell').appendChild(o); }
+    const found = (S.tw.spells || []).filter(x => x.level > 0), fav = cur && cur.key ? MOOD_STAT[cur.key] : null, sig = found.map(x => x.key).join() + '|' + fav;
+    if ($('sg-cmds').dataset.sig !== sig){
+      $('sg-cmds').dataset.sig = sig; $('sg-cmds').innerHTML = '';
+      for (const x of found){
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'cmd' + (fav && fav.includes(x.stat) ? ' fav' : ''); b.dataset.key = x.key;
+        b.innerHTML = `<b>${esc(x.name)}</b><small>${STATW[x.stat] || ''}${x.level > 1 ? ` · level ${x.level}` : ''}</small>`;
+        b.onclick = () => castSpell(x.key);
+        $('sg-cmds').appendChild(b);
+      }
     }
   }
   const sig = JSON.stringify(bb.waves || []);
@@ -143,12 +151,13 @@ function siege(bb, mine){
     }
   }
 }
-async function castSpell(){
+async function castSpell(key){
   $('e-tower').textContent = '';
-  try { await flush(); took(await rpc('wb_cast', {spell:store.spell, key:$('sg-spell').value})); renderTower(); }
+  for (const b of $('sg-cmds').querySelectorAll('button')) b.disabled = true;
+  try { await flush(); took(await rpc('wb_cast', {spell:store.spell, key})); renderTower(); }
   catch (err){ $('e-tower').textContent = err.message; }
+  for (const b of $('sg-cmds').querySelectorAll('button')) b.disabled = false;
 }
-$('sg-go').onclick = castSpell;
 // ---------------------------------------------------------------- siege chat: open an hour either side of the Big Bad, then gone
 const chat = {since: 0, open: false, at: 0, bigbad: null};
 async function loadChat(say){

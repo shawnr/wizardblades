@@ -84,7 +84,11 @@ function camera(cw, ch){
 S.art = artMode();
 const PIXEL = {tower:pixelTower, map:() => pixelMapDraw};
 if (S.art === 'pixel') loadAtlas().catch(() => { S.art = 'old'; });
-const pixelDraw = () => S.art === 'pixel' && atlasReady() && PIXEL[S.view] ? PIXEL[S.view]() : null;
+const pixelDraw = () => {
+  const f = S.art === 'pixel' && atlasReady() && PIXEL[S.view] ? PIXEL[S.view]() : null;
+  if (f) S.nowT = performance.now()/1000;   // the old draw() keeps this clock; the pixel path skips draw()
+  return f;
+};
 const st = stage($('cv'), frame, draw, {pixel:pixelDraw, idle:() => S.view === 'none', bloom:() => S.view === 'map' ? .35 : 1, camera, backdrop:() => S.view === 'map' ? '#0a1430' : '#0b0920'});
 window.wbStage = st;   // tests use st.toScreen to click on world spots
 function draw(t, dt){
