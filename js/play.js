@@ -661,6 +661,7 @@ function defenses(L){
       box.appendChild(d);
     }
   }
+  renderShop();
   // messes here that you can reach to tidy
   const messy = tw.floors.filter(f => f.mess_level > 0);
   const tidy = $('tidy'); tidy.classList.toggle('hidden', !messy.length || !me || !me.tower);
@@ -870,6 +871,49 @@ function maybeReplay(){
   if (fresh(tw.last_raid) && s.attack !== tw.last_raid.id) playReplay('attack', tw.last_raid);
   else if (fresh(tw.last_bigbad) && s.bigbad !== tw.last_bigbad.id) playReplay('bigbad', tw.last_bigbad);
 }
+// the Odd Things shop: decorations at home; pranks and gifts when visiting
+const SHELF = {prank: 'Pranks', gift: 'Gifts', decoration: 'Decorations'};
+function renderShop(){
+  const s = tw.shop, lane = $('lane-odd');
+  lane.classList.toggle('hidden', !s);
+  if (!s) return;
+  const mine = !!tw.you;
+  $('ln-odd').textContent = `${Math.floor(s.odd)} Odd Things${s.off ? ` · ${s.off}% off for Mischief` : ''}`;
+  $('odd-note').textContent = mine ? `Decorate your tower. Visit another tower to play a prank or send a gift.${tw.no_pranks ? ' Your No Pranks gnome is out (Settings).' : ''}`
+    : tw.no_pranks ? 'A No Pranks gnome stands guard here, so gifts only.'
+    : s.prank_ready ? 'One prank a day, and every prank has an upside for them.' : 'You have played your prank for today. Gifts are always welcome.';
+  const pr = $('odd-pranked'); pr.classList.toggle('hidden', !(tw.pranks || []).length);
+  const sigP = (tw.pranks || []).map(p => p.item + p.from).join();
+  if (pr.dataset.sig !== sigP){
+    pr.dataset.sig = sigP; pr.innerHTML = '';
+    for (const p of tw.pranks || []){ const li = document.createElement('li'); li.textContent = `${p.kind === 'gift' ? 'A gift' : 'A prank'} from ${p.from}: ${p.name}. ${p.does}`; pr.appendChild(li); }
+  }
+  const shelves = mine ? ['decoration'] : ['prank', 'gift'];
+  const sig = [mine, Math.floor(s.odd), s.prank_ready, tw.no_pranks, s.items.map(i => i.key + i.price + i.owned + i.active).join()].join('|');
+  const box = $('odd-shelves');
+  if (box.dataset.sig !== sig){
+    box.dataset.sig = sig; box.innerHTML = '';
+    for (const k of shelves){
+      const h = document.createElement('h4'); h.textContent = SHELF[k] + (k === 'prank' ? ' (one a day)' : ''); box.appendChild(h);
+      const row = document.createElement('div'); row.className = 'picks'; row.dataset.shelf = k;
+      for (const i of s.items.filter(x => x.kind === k)){
+        const b = document.createElement('button'); b.type = 'button'; b.dataset.item = i.key;
+        const why = i.owned ? 'On your tower.' : i.active ? 'They already have one.' : '';
+        b.innerHTML = `<b>${esc(i.name)}</b><span>${esc(i.does)} ${why ? `<i>${why}</i>` : `<i class="cost">${i.price} Odd Things</i>`}</span>`;
+        b.disabled = i.owned || i.active || s.odd < i.price || (k === 'prank' && (!s.prank_ready || tw.no_pranks));
+        if (i.owned) b.setAttribute('aria-pressed', 'true');
+        b.onclick = () => buy(i.key, k === 'decoration' ? null : tw.id);
+        row.appendChild(b);
+      }
+      box.appendChild(row);
+    }
+  }
+}
+async function buy(item, tower){
+  $('e-tower').textContent = '';
+  try { await flush(); took(await rpc('wb_shop', {spell:store.spell, item, tower})); renderTower(); }
+  catch (err){ $('e-tower').textContent = err.message; }
+}
 // a floor's mess, in words: "Messy: working at 40%. The cauldron is full of goose feathers."
 const MESS = ['', 'Untidy', 'Messy', 'Disaster'];
 function messLine(f){
@@ -943,7 +987,8 @@ async function openApprentice(id){
   for (const m of app.story || []){ const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = day(m.day + 'T12:00:00') + ': '; li.append(b, m.text); sl.appendChild(li); }
   $('ap-story-wrap').classList.toggle('hidden', !sl.children.length);
   const hearts = app.people.filter(p => p.kind === 'sweetheart'), friends = app.people.filter(p => p.kind === 'friend'), rivals = app.people.filter(p => p.kind === 'rival');
-  $('ap-people').textContent = [hearts.length && `Sweetheart: ${names(hearts.map(p => p.name))}.`, friends.length && `Friends: ${names(friends.map(p => p.name))}.`, rivals.length && `Rival: ${names(rivals.map(p => p.name))}.`].filter(Boolean).join(' ')
+  $('ap-people').textContent = [hearts.length && `Sweetheart: ${names(hearts.map(p => p.name))}.`, friends.length && `Friends: ${names(friends.map(p => p.name))}.`, rivals.length && `Rival: ${names(rivals.map(p => p.name))}.`,
+    (app.pets || []).length && `${app.pets.length > 1 ? 'Pets' : 'Pet'}: ${names(app.pets.map(p => p.kind === 'stick' ? `${p.name}, a very good stick` : `${p.name} the ${p.kind}`))}.`].filter(Boolean).join(' ')
     || 'Still getting to know everyone.';
   const dl = $('ap-diary'); dl.innerHTML = '';
   for (const d of app.diary){ const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = day(d.day + 'T12:00:00'); li.append(b, d.text); dl.appendChild(li); }

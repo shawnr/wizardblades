@@ -200,7 +200,10 @@ button.big .small{display:block;font-weight:600;font-size:12px;opacity:.75;line-
 .bigbad h4{margin:0 0 4px;font-size:15px;color:#ffd36e}
 .bigbad p{margin:2px 0}
 .tidy p{margin:6px 0 0}
-.lanes.visiting > .lane:not(#lane-def):not(#lane-tea){display:none}
+.lanes.visiting > .lane:not(#lane-def):not(#lane-tea):not(#lane-odd){display:none}
+#odd-shelves h4{margin:.8em 0 .3em}
+#odd-shelves .picks button[aria-pressed="true"]{background:rgba(255,211,110,.08);color:inherit;border-color:var(--gold);opacity:1}
+#odd-shelves .picks button[aria-pressed="true"] i{color:var(--gold);font-style:normal}
 .teabtns{display:grid;gap:6px;margin:8px 0 0}
 .teabtns button{min-height:44px}
 .tower .stat.tea[data-mood=jittery] b{color:#ffb070}
