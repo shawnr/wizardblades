@@ -6,7 +6,7 @@ import { cv, VW, reduce, rng } from './art.js';
 
 export const KINDS = {
   hearth:      {name:'Hearth',          wall:'#3a2140', warm:'#ffb060', does:'The heart of the tower. The wizard\'s own kettle: a little Mana, a little Tea.'},
-  kitchen:     {name:'Kitchen',         wall:'#3e2a22', warm:'#ffbf70', does:'Brews Tea. One full Kitchen keeps about a hundred workers calm.'},
+  kitchen:     {name:'Kitchen',         wall:'#3e2a22', warm:'#ffbf70', does:'Brews Tea. One full Kitchen brews enough for about a hundred workers.'},
   library:     {name:'Library',         wall:'#24234a', warm:'#ffd88a', does:'Makes Lore.'},
   garden:      {name:'Garden',          wall:'#1c3a2c', warm:'#c8ff9a', does:'Grows the tea leaves: the best brewer, short of a Tea Room.'},
   observatory: {name:'Observatory',     wall:'#141c46', warm:'#9cc6ff', does:'Makes Lore, and will spot invaders early.'},
