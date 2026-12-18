@@ -659,6 +659,7 @@ function defenses(L){
     $('pledge-half').textContent = `Pledge half (${fmt(half)})`; $('pledge-half').dataset.pledge = half;
     for (const b of $('pledges').querySelectorAll('button')) b.disabled = L.mana < Math.max(1, Number(b.dataset.pledge));
   }
+  towerDefenses(L);
   const last = tw.last_raid, lb = tw.last_bigbad;
   $('again-raid').classList.toggle('hidden', !(mine && last && last.active && last.id));
   $('again-bb').classList.toggle('hidden', !(mine && lb && lb.active && lb.id));
@@ -669,6 +670,40 @@ function defenses(L){
     + (lb ? `Last Big Bad: ${OUTCOME[lb.outcome]} against ${lb.name.replace(/^The /, 'the ')}. `
        + (!lb.active ? 'This wizard was away.' : [`+${Math.round(lb.mana)} Mana`, lb.odd > 0 && `+${Math.round(lb.odd)} Odd Things`,
           lb.mess_floors && `${lb.mess_floors.length} floors left in a mess`].filter(Boolean).join(', ') + '.') : '');
+}
+// ---------------------------------------------------------------- tower defenses: found through floors, built with Lore
+const ROUND = {might:'Might', wisdom:'Wisdom', mischief:'Mischief', mending:'Mending'};
+function foundWith(d){
+  const n = {}; for (const k of d.kinds || []) n[k] = (n[k] || 0) + 1;
+  const parts = Object.entries(n).map(([k, c]) => `${c > 1 ? `${c} ` : ''}${(KINDS[k] || {name:k}).name}${c > 1 ? 's' : ''}`);
+  if (d.distinct) parts.push(`${d.distinct} kinds of floor`);
+  return `Found with ${parts.join(' + ')}${d.min_level > 1 ? ` at level ${d.min_level}` : ''}.`;
+}
+function towerDefenses(L){
+  const list = tw.defenses || [], mine = tw.you, built = list.filter(d => d.built);
+  $('towerdef').classList.toggle('hidden', !mine && !built.length);
+  const room = built.length < (tw.defense_slots || 0);
+  $('td-note').textContent = !mine ? `${tw.name} has set up ${names(built.map(d => d.name))}.`
+    : !tw.defense_slots ? 'Every 5 floors make room for one defense. They act on their own in every attack.'
+    : `${built.length} of ${tw.defense_slots} built. ${room ? `The next takes ${tw.defense_lore} Lore.` : 'Every 5 more floors make room for another.'}`;
+  const sig = JSON.stringify([list.map(d => [d.key, d.level, d.built]), room, mine, Math.floor(L.lore) >= (tw.defense_lore || 0)]);
+  const box = $('td-list'); if (box.dataset.sig === sig) return; box.dataset.sig = sig; box.innerHTML = '';
+  for (const d of (mine ? list : built)){
+    const row = document.createElement('div'); row.className = 'td' + (d.built ? ' built' : d.level ? '' : ' hidden-yet'); row.dataset.def = d.key;
+    row.innerHTML = `<b>${esc(d.name)}${d.level > 1 ? ` · level ${d.level}` : ''}</b><span>${ROUND[d.round]}: ${esc(d.does)}${d.level ? '' : ` ${esc(foundWith(d))}`}</span>`;
+    if (mine && (d.built || d.level)){
+      const b = document.createElement('button'); b.type = 'button';
+      if (d.built){ b.textContent = 'Take down'; b.onclick = () => defend(d.key, true); }
+      else { b.textContent = 'Build'; b.disabled = !room || L.lore < tw.defense_lore; b.onclick = () => defend(d.key); }
+      row.appendChild(b);
+    }
+    box.appendChild(row);
+  }
+}
+async function defend(key, remove = false){
+  $('e-tower').textContent = '';
+  try { await flush(); tw = await rpc('wb_defend', {spell:store.spell, key, remove}); twAt = Date.now(); renderTower(); }
+  catch (err){ $('e-tower').textContent = err.message; }
 }
 // ---------------------------------------------------------------- replays: the last attack acted out, then what it did
 const seen = () => { try { return JSON.parse(localStorage.getItem('wb.seen')) || {}; } catch { return {}; } };
@@ -708,6 +743,8 @@ function endReplay(){
        R.mischief && (R.mischief.scared > 0 ? `Mischief: ${R.mischief.scared} of the ${R.mischief.size} lost their nerve and ran home.` : 'Mischief: nobody ran home this time.'),
        luck && `Luck: ${luck}`,
        R.might && `Might: your side stood ${R.might.odds} to 1.`];
+  const stood = (R.defenses || []).map(d => d.name);
+  if (stood.length) rounds.push(`Defenses: ${names([...new Set(stood)])} did their bit.`);
   if (r.mess_hours) rounds.push(`Mending: the mess tidies itself in ${Math.round(r.mess_hours)} hours, or sooner with a mop.`);
   $('rc-rounds').innerHTML = ''; for (const l of rounds.filter(Boolean)){ const li = document.createElement('li'); li.textContent = l; $('rc-rounds').appendChild(li); }
   $('rc-rounds').classList.toggle('hidden', !rounds.some(Boolean));
