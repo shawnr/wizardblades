@@ -2,7 +2,7 @@
 // card gate and the map work with a thumb. Runs on desktop and on a Pixel 7.
 import { test, expect } from './fixtures.js';
 import { testSealedJs } from '../stack/testcard.mjs';
-import { asWizard, nav, visible, sql, resetLimits, makeWizard, call, towersOpen, worldToPage } from './util.js';
+import { asWizard, nav, visible, sql, resetLimits, makeWizard, call, towersOpen, worldToPage, frames } from './util.js';
 
 test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.towers'); await towersOpen(true); });
 
@@ -64,12 +64,13 @@ test('zoom into a floor and back out without leaving the tower', async ({page, r
   await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, 1, 'kitchen'), ($1, 2, 'forge')`, [w.id]);
   await enter(page, w);
   const tap = async idx => {
+    await frames(page, 2);   // hit boxes are redrawn each frame: use the ones for what is on screen now
     await page.waitForFunction(i => (window.wbTowerHits() || []).some(h => h.idx === i), idx);
     const box = await page.locator('#frame').boundingBox(), h = await page.evaluate(i => window.wbTowerHits().find(h => h.idx === i), idx), k = box.width / 1600;
     await page.mouse.click(box.x + (h.x + h.w/2)*k, box.y + (h.y + h.h/2)*k);
   };
   await tap(2);
-  await expect(page.locator('#tw-where')).toContainText('Forge · floor 3 of 3');
+  await expect(page.locator('#tw-where')).toContainText('Forge · level 1 · floor 3 of 3');
   await expect(page.locator('#tw-up')).toBeVisible();
   // the on-scene button zooms out
   await page.locator('#tw-up').click();
@@ -103,7 +104,7 @@ test('every kind of floor gives its minions jobs, and every room draws cleanly',
   expect(known).toEqual([...kinds].sort());
   for (let i = 0; i <= kinds.length; i++){
     await page.evaluate(i => window.wbDebugFloor(i), i);
-    await page.waitForTimeout(900);   // long enough for the minions to reach their stations and work
+    await frames(page, 12);   // the room draws with its minions heading to their stations (CI draws slowly)
     await expect(page.locator('#tw-where')).toContainText(`floor ${i + 1} of ${kinds.length + 1}`);
   }
   expect(errors).toEqual([]);
@@ -112,7 +113,7 @@ test('every kind of floor gives its minions jobs, and every room draws cleanly',
 test('the map pans with a drag and zooms with the wheel or a pinch', async ({page, request}) => {
   await enter(page, await towerOf(request, page, 'Panning Pip'));
   await nav(page, 'map');
-  await page.waitForTimeout(300);
+  await frames(page, 5);
   const box = await page.locator('#frame').boundingBox(), cx = box.x + box.width/2, cy = box.y + box.height/2;
   const before = await worldToPage(page, 800, 470);
   await page.mouse.move(cx, cy); await page.mouse.down();
@@ -125,8 +126,7 @@ test('the map pans with a drag and zooms with the wheel or a pinch', async ({pag
   const span = async () => { const a = await worldToPage(page, 700, 470), b = await worldToPage(page, 900, 470); return b.x - a.x; };
   const s0 = await span();
   await page.mouse.move(cx, cy); await page.mouse.wheel(0, -400);
-  await page.waitForTimeout(100);
-  expect(await span()).toBeGreaterThan(s0 * 1.2);
+  await expect.poll(span).toBeGreaterThan(s0 * 1.2);
 });
 
 test.describe('the card gate on a phone', () => {
@@ -167,7 +167,8 @@ test('figures in the tower windows mill about on their own instead of marching i
   await enter(page, w);
   const snap = () => page.evaluate(async () => { const m = await import('/js/towerart.js');
     return [...m.crews.values()].flat().map(f => ({x: f.x, face: f.face, wait: f.wait > 0})); });
-  await page.waitForFunction(async () => (await import('/js/towerart.js')).crews.size >= 4);
+  // (waitForFunction does not wait for a promise, so poll the module from here)
+  await expect.poll(async () => (await snap()).length).toBeGreaterThanOrEqual(20);
   const seen = [];
   for (let k = 0; k < 12; k++){ seen.push(await snap()); await page.waitForTimeout(400); }
   const n = seen[0].length;

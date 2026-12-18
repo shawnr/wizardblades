@@ -41,9 +41,9 @@ test('conjure minions, raise a Kitchen stone by stone, and look inside a floor',
   await expect(page.locator('#build-pick')).toBeVisible();
   // tap the ground floor to look inside
   await tapFloor(page, 0);
-  await expect(page.locator('#tw-where')).toContainText('Hearth · floor 1 of 2');
+  await expect(page.locator('#tw-where')).toContainText('Hearth · level 1 · floor 1 of 2');
   await page.locator('#tw-next').click();
-  await expect(page.locator('#tw-where')).toContainText('Kitchen · floor 2 of 2');
+  await expect(page.locator('#tw-where')).toContainText('Kitchen · level 1 · floor 2 of 2');
   await page.locator('#tw-up').click();
   await expect(page.locator('#tw-up')).toBeHidden();
   await expect(page.locator('#chipL')).toContainText('Tess Tower');

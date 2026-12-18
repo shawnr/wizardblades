@@ -222,7 +222,7 @@ button.big .small{display:block;font-weight:600;font-size:12px;opacity:.75;line-
 .app-card .diary{list-style:none;padding:0;margin:0}
 .app-card .diary li{margin:0 0 8px}
 .app-card .diary b{display:block;color:rgba(255,233,168,.8);font-size:12px}
-.named li button.who{all:unset;cursor:pointer;font-weight:700;color:#ffe9a8;text-decoration:underline dotted;text-underline-offset:3px}
+.named li button.who{all:unset;cursor:pointer;font-weight:700;color:#ffe9a8;text-decoration:underline dotted;text-underline-offset:3px;display:inline-flex;align-items:center;min-height:44px;min-width:44px;padding:0 4px;margin:-8px 0;box-sizing:border-box}
 .named li button.who:focus-visible{outline:2px solid #ffd36e}
 /* desktop: the main buttons move to the top bar, where desktop people look for them; phones keep them along the bottom */
 @media(min-width:900px){
@@ -271,3 +271,4 @@ button.big .small{display:block;font-weight:600;font-size:12px;opacity:.75;line-
 .bench-row button{min-height:38px;padding:0 12px;font-size:14px}
 .bench-now{margin:8px 0 0;padding-left:18px}
 .bench-now li{margin:2px 0}
+.tower .tw-stats{margin:-4px 0 10px;color:#d9cfff;letter-spacing:.01em}
