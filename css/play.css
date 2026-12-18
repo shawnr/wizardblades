@@ -272,3 +272,26 @@ button.big .small{display:block;font-weight:600;font-size:12px;opacity:.75;line-
 .bench-now{margin:8px 0 0;padding-left:18px}
 .bench-now li{margin:2px 0}
 .tower .tw-stats{margin:-4px 0 10px;color:#d9cfff;letter-spacing:.01em}
+/* folding parts of the tower panel, and the chips that jump between them */
+.lane h3 .fold{all:unset;box-sizing:border-box;display:flex;align-items:baseline;gap:6px;width:100%;min-height:32px;cursor:pointer;border-radius:8px}
+.lane h3 .fold::before{content:'▾';display:inline-block;width:1em;color:var(--gold);transition:transform .15s}
+.lane.folded h3 .fold::before{transform:rotate(-90deg)}
+.lane h3 .fold:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.lane h3 .fold-name{font:inherit}
+.lane.folded{padding-top:8px;padding-bottom:8px}.lane.folded h3{margin:0}
+.lane.folded > :not(h3){display:none!important}
+.jump{position:sticky;top:-4px;z-index:2;display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin;margin:0 -12px 10px;padding:6px 12px;background:rgba(23,18,58,.97);border-bottom:1px solid #2f2668}
+.jump button{flex:0 0 auto;min-height:32px;padding:0 12px;border-radius:16px;font-size:13px;white-space:nowrap}
+.jump button.all{background:none}
+@media(min-width:900px){.jump button{min-height:30px}}
+@media(prefers-reduced-motion:reduce){.lane h3 .fold::before{transition:none}}
+/* the Spellbook: every spell, found or not */
+.book-card .bk-tabs{display:flex;gap:6px;margin:4px 0 10px}
+.book-card .bk-tabs button{flex:1;min-height:36px;margin:0;padding:0 8px;font-size:13px;width:auto}
+.book-card .td.bk-spell{grid-template-columns:1fr auto}
+.book-card .td.bk-spell .tag{grid-row:1;grid-column:2;font-style:normal;font-size:12px;white-space:nowrap;color:var(--soft)}
+.book-card .td.bk-spell.known .tag{color:#a6f28a}
+.book-card .td.bk-spell span{grid-column:1 / -1}
+.book-card .td.bk-spell.known{border:1px solid rgba(166,242,138,.3)}
+#sb-open{width:100%;margin-top:8px}
+#tw-body .lane,#named-wrap,#log-wrap{scroll-margin-top:58px}
