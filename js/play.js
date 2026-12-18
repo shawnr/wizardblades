@@ -7,6 +7,8 @@ import { bench } from './bench.js';
 import { cam, foeFigure } from './towerart.js';
 import { S, $, frame, esc, day, until } from './play/state.js';
 import { artMode, loadAtlas, ready as atlasReady } from './pixel.js';
+import { mapPicture, isLand, worldSprite, U as MAP_U } from './pixelmap.js';
+import { FOES, LIGHT } from './figures.js';
 import { loadTower, renderTower, closeCard, drawTowerScreen, visit, pixelTower } from './play/tower.js';
 import { renderBoard, badge } from './play/board.js';
 import { renderSettings } from './play/settings.js';
@@ -80,7 +82,7 @@ function camera(cw, ch){
 // pixel draw functions to PIXEL as they are ported (each returns a draw function, or null to use
 // the old art for now); until then each screen keeps its old art.
 S.art = artMode();
-const PIXEL = {tower:pixelTower};
+const PIXEL = {tower:pixelTower, map:() => pixelMapDraw};
 if (S.art === 'pixel') loadAtlas().catch(() => { S.art = 'old'; });
 const pixelDraw = () => S.art === 'pixel' && atlasReady() && PIXEL[S.view] ? PIXEL[S.view]() : null;
 const st = stage($('cv'), frame, draw, {pixel:pixelDraw, idle:() => S.view === 'none', bloom:() => S.view === 'map' ? .35 : 1, camera, backdrop:() => S.view === 'map' ? '#0a1430' : '#0b0920'});
@@ -115,31 +117,60 @@ function drawPlot(t, dt){
 function towers(){ return (S.world && S.world.towers) || []; }
 function plotFree(x, y){ return plotOk(x, y) && !towers().some(p => Math.hypot(p.x - x, p.y - y) < 120); }
 function drawMap(t, dt){
-  const T = towers();
-  mapBase(t, T);
+  mapBase(t, towers());
+  mapMarks(t, false);
+  stepParts(dt);
+}
+// what sits on top of the island, in world units: towers (old art only), names, bands and their
+// dashed lines, and the placement rings. The pixel map paints towers and foes itself (pixel = true).
+function mapMarks(t, pixel){
+  const T = towers(), open = S.world && S.world.towers_open;
   if (placing){
     for (const p of T){ c.strokeStyle = 'rgba(255,255,255,.12)'; c.lineWidth = 2; c.setLineDash([6, 8]); c.beginPath(); c.ellipse(p.x, p.y, 60, 20, 0, 0, 7); c.stroke(); c.setLineDash([]); }
   }
   [...T].sort((a, b) => a.y - b.y).forEach(p => {
-    if (S.world && S.world.towers_open) miniTower(p.x, p.y, p.look.school, t, p.you, p.floors || 1); else miniScaffold(p.x, p.y, p.look.school, t, p.you);
+    if (!pixel || !open){ if (open) miniTower(p.x, p.y, p.look.school, t, p.you, p.floors || 1); else miniScaffold(p.x, p.y, p.look.school, t, p.you); }
     c.font = '600 20px "Alegreya Sans", sans-serif'; c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = 'rgba(10,8,30,.7)'; c.strokeText(p.name, p.x, p.y + 32, 220);
     c.fillStyle = p.you ? '#ffd36e' : 'rgba(240,232,255,.92)'; c.fillText(p.name, p.x, p.y + 32, 220);
   });
   // bands on the move: a little knot of trouble beside the towers it is after
   if (!placing && S.world && S.world.attacks) for (const a of S.world.attacks){
     const hx = a.x - 80, hy = a.y + 30;
-    c.save(); c.globalCompositeOperation = 'lighter'; glow(hx, hy, 46, a.you ? '#ff7a6a' : '#ffb070', .18 + .08*Math.sin(t*3)); c.restore();
+    if (!pixel){ c.save(); c.globalCompositeOperation = 'lighter'; glow(hx, hy, 46, a.you ? '#ff7a6a' : '#ffb070', .18 + .08*Math.sin(t*3)); c.restore(); }
     c.save(); c.strokeStyle = 'rgba(255,140,110,.45)'; c.lineWidth = 2; c.setLineDash([5, 7]); c.lineDashOffset = -t*20;
     for (const g of a.targets){ c.beginPath(); c.moveTo(hx, hy - 10); c.lineTo(g.x, g.y - 10); c.stroke(); }
     c.restore();
-    for (let i = 0; i < 3; i++) foeFigure(a.foe, hx - 16 + i*16, hy + (i % 2)*6, .5, t, i, 1);
+    if (!pixel) for (let i = 0; i < 3; i++) foeFigure(a.foe, hx - 16 + i*16, hy + (i % 2)*6, .5, t, i, 1);
   }
   if (placing){
     const ring = (x, y, ok, strong) => { c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = ok ? `rgba(166,242,138,${strong ? .9 : .55})` : 'rgba(255,120,110,.6)'; c.lineWidth = 3; c.beginPath(); c.ellipse(x, y, 60, 20, 0, 0, 7); c.stroke(); glow(x, y, 50, ok ? '#a6f28a' : '#ff7a6a', .15); c.restore(); };
     if (hoverPt) ring(hoverPt.x, hoverPt.y, plotFree(hoverPt.x, hoverPt.y), false);
     if (chosen){ ring(chosen.x, chosen.y, true, true); miniScaffold(chosen.x, chosen.y, S.me.look.school, t, true); }
   }
-  stepParts(dt);
+}
+// the map in pixel art: the island picture under the map camera, soft lights for lit towers and
+// bands, pixel foes, then the smooth marks (names, rings) on top at full resolution
+function pixelMapDraw(P, t){
+  const open = S.world && S.world.towers_open, pic = mapPicture(open ? towers() : []), k = P.cam;
+  P.vignette = .4; P.bloomK = 0;
+  P.under.push(cv => {
+    cv.setTransform(1, 0, 0, 1, 0, 0); cv.fillStyle = '#0a1430'; cv.fillRect(0, 0, cv.canvas.width, cv.canvas.height);
+    cv.imageSmoothingEnabled = false; cv.setTransform(k.s*MAP_U, 0, 0, k.s*MAP_U, k.ox, k.oy); cv.drawImage(pic.canvas, 0, 0);
+    cv.setTransform(1, 0, 0, 1, 0, 0);
+  });
+  // lights in art pixels of the stage layer: world point -> canvas pixel -> art pixel
+  const light = (x, y, r, col, a) => P.lights.push({x:(k.ox + x*k.s)/P.scale - .5, y:(k.oy + y*k.s)/P.scale - .5, r:r*k.s/P.scale, col, a});
+  for (const m of pic.marks) light(m.x, m.y - 20, m.you ? 70 : 40, m.you ? [255, 211, 110] : LIGHT[m.school] || [255, 200, 140], m.you ? .22 : .1);
+  const foes = !placing && S.world && S.world.attacks ? S.world.attacks : [];
+  for (const a of foes) light(a.x - 80, a.y + 20, 60, a.you ? [255, 122, 106] : [255, 176, 112], .16 + .06*Math.sin(t*3));
+  P.post.push(cv => {
+    for (const a of foes) for (let i = 0; i < 3; i++)
+      worldSprite(cv, `foe_${FOES.includes(a.foe) ? a.foe : 'geese'}_${Math.floor(t*3 + i) & 1}`, a.x - 100 + i*20, a.y + 34 + (i % 2)*6, k, {scale:.7, flip:i === 1});
+    cv.setTransform(k.s, 0, 0, k.s, k.ox, k.oy);
+    mapMarks(t, true);
+    cv.setTransform(1, 0, 0, 1, 0, 0);
+  });
+  window.wbMap = {marks:pic.marks, land:isLand, bands:foes};
 }
 frame.addEventListener('pointermove', e => {
   const p = st.toWorld(e); hoverPt = p;
