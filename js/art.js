@@ -394,11 +394,11 @@ export function stage(canvas, frame, draw, opts = {}){
     requestAnimationFrame(loop);
   };
   // the pixel path: the screen draws on a small layer (P.layer, P.w x P.h art pixels) and lists its
-  // lights in P.lights; P.static is a second layer for the parts that rarely change (use .cached)
-  const P = {layer:new Layer(), static:new Layer(), bloom:new Bloom(), lights:[], scale:1, w:1, h:1, bloomK:.45, vignette:.55};
+  // lights in P.lights and full-resolution extras (text) in P.post; P.static is a second layer for the parts that rarely change (use .cached)
+  const P = {layer:new Layer(), static:new Layer(), bloom:new Bloom(), lights:[], post:[], scale:1, k:1, w:1, h:1, bloomK:.45, vignette:.55};
   const drawPixel = (pdraw, t, dt) => {
     const ps = pixelScale(k), w = Math.ceil(canvas.width/ps), h = Math.ceil(canvas.height/ps);
-    P.layer.size(w, h); P.static.size(w, h); P.scale = ps; P.w = w; P.h = h; P.lights.length = 0;
+    P.layer.size(w, h); P.static.size(w, h); P.scale = ps; P.k = k; P.w = w; P.h = h; P.lights.length = 0; P.post.length = 0;
     P.layer.clear();
     pdraw(P, t, dt);
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, canvas.width, canvas.height);
@@ -406,6 +406,8 @@ export function stage(canvas, frame, draw, opts = {}){
     P.bloom.update(P.static).draw(c, ps, P.bloomK);
     lights(c, P.lights, ps);
     if (P.vignette) vignette(c, P.vignette);
+    // P.post: smooth full-resolution drawing on top (labels), given the canvas and the art pixel size
+    for (const f of P.post) f(c, ps);
   };
   requestAnimationFrame(loop);
   // pointer position in world (1600x900) units, and back

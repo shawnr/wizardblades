@@ -164,7 +164,7 @@ export function foeFigure(key, x, y, s, t, i, dir){
 // Window figures wander: walk to a spot, stop for a bit, turn about, go somewhere else.
 // Each keeps its own pace, so a floor looks busy instead of marching in step.
 export const crews = new Map();   // floor index -> its window figures
-function mill(floor, n){
+export function mill(floor, n){
   let crew = crews.get(floor);
   if (!crew){ crew = []; crews.set(floor, crew); }
   while (crew.length < n){
@@ -175,7 +175,7 @@ function mill(floor, n){
   crew.length = n;
   return crew;
 }
-function stepMill(m, dt){
+export function stepMill(m, dt){
   if (m.wait > 0){ m.wait -= dt; if (m.wait <= 0){ m.tx = .06 + Math.random()*.88; if (Math.random() < .3) m.tx = Math.min(.94, Math.max(.06, m.x + (Math.random() - .5)*.2)); } return; }
   const d = m.tx - m.x;
   if (Math.abs(d) < .01){ m.wait = .4 + Math.random()*(m.app ? 3.5 : 2); if (Math.random() < .35) m.face = -m.face; return; }
@@ -185,6 +185,7 @@ function stepMill(m, dt){
 const FH = 120;  // floor height in scene units
 export const cam = {y:0, vy:0};
 export let hits = [];   // floor hit boxes in screen (1600-wide) units, for taps
+export const setHits = h => { hits = h; };
 export function drawTower(t, dt, tw, opts = {}){
   const {z, W:Wf, H:Hf, B, R:Ri} = view();
   const W = Wf - Ri, H = Hf - B;   // the part of the canvas no panel covers
