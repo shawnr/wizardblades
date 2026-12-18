@@ -20,13 +20,15 @@ export async function asWizard(page, spell){
 }
 // where a 1600x900 world point is on the page right now (the map pans and zooms)
 export const worldToPage = (page, x, y) => page.evaluate(([x, y]) => window.wbStage.toScreen(x, y), [x, y]);
-// click a point given in the game's world units, dragging the map first if it is off screen
+// click a point given in the game's world units, dragging the map first if it is off screen or
+// under a panel (on phones the map caption covers the bottom), until the canvas itself is there
 export async function clickWorld(page, x, y){
   const box = await page.locator('#frame').boundingBox();
+  const clear = q => q.x > box.x + 20 && q.x < box.x + box.width - 20 && q.y > box.y + 20 && q.y < box.y + box.height - 20 &&
+    page.evaluate(([px, py]) => document.elementFromPoint(px, py)?.id === 'cv', [q.x, q.y]);
   let p = await worldToPage(page, x, y);
-  const inside = q => q.x > box.x + 20 && q.x < box.x + box.width - 20 && q.y > box.y + 90 && q.y < box.y + box.height - 140;
-  if (!inside(p)){
-    const cx = box.x + box.width/2, cy = box.y + box.height/2;
+  for (let i = 0; i < 4 && !(await clear(p)); i++){
+    const cx = box.x + box.width/2, cy = box.y + box.height*.45;
     await page.mouse.move(cx, cy); await page.mouse.down();
     await page.mouse.move(cx + (cx - p.x)/2, cy + (cy - p.y)/2, {steps: 4});
     await page.mouse.move(cx + (cx - p.x), cy + (cy - p.y), {steps: 4});
