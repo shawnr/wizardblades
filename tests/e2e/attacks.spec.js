@@ -189,8 +189,10 @@ test('the siege: an alert, the wave and its mood, an extra spell, and the waves 
   await expect(page.locator('#sg-mood')).toContainText('Might spells count double');
   await expect(page.locator('#sg-next')).toContainText('sneaky');
   await expect(page.locator('#pledges')).toBeHidden();
-  await page.locator('#sg-spell').selectOption('shimmer');
-  await page.locator('#sg-go').click();
+  // the spells are a command menu; this wave is charging, so Might spells are marked
+  await expect(page.locator('#sg-cmds .cmd.fav').first()).toBeVisible();
+  for (const b of await page.locator('#sg-cmds .cmd.fav').all()) await expect(b).toContainText('Might');
+  await page.locator('#sg-cmds .cmd[data-key=shimmer]').click();
   await expect(page.locator('#sg-done')).toContainText('You cast Shimmer this wave');
   await expect.poll(async () => (await sql('select spell from wb.siege_casts where wizard_id = $1 and slot = 2', [w.id]))[0]?.spell).toBe('shimmer');
   // a wave later, the first one is counted

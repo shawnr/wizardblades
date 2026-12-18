@@ -9,6 +9,7 @@ import { defenses, maybeReplay, endReplay, closeBook } from './battle.js';
 import { syncJump, reveal } from './folds.js';
 import { drawPixelTower } from './pixeltower.js';
 import { drawPixelFloor, floorZoom } from './pixelfloor.js';
+import { drawPixelBattle } from './pixelbattle.js';
 
 // ---------------------------------------------------------------- the tower (Drop 1)
 // The server keeps the real numbers. Between polls the page counts them up from
@@ -403,18 +404,20 @@ function measureInset(){
   // the on-scene buttons stay in the visible part too
   const ctl = $('tw-ctl'); ctl.style.setProperty('--ib', inset.b + 'px'); ctl.style.setProperty('--ir', inset.r + 'px');
 }
+const replayDone = t => { if (replay.r && (t - replay.start >= REPLAY_SECONDS || S.floorIdx !== null || !S.tw.you)) endReplay(); };
 export function drawTowerScreen(t, dt){
   measureInset();
   if (!S.tw){ c.fillStyle = '#0b0920'; c.fillRect(0, 0, VW, VH*3); return; }
-  if (replay.r && (t - replay.start >= REPLAY_SECONDS || S.floorIdx !== null || !S.tw.you)) endReplay();
+  replayDone(t);
   if (S.floorIdx === null) drawTower(t, dt, {...S.tw, building:S.tw.building ? {...S.tw.building, done:live().done} : null});
   else drawFloor(t, dt, S.tw, S.floorIdx);
 }
-// the pixel art tower and floor views (?art=pixel); a replay still uses the old art for now
+// the pixel art tower, floor and battle views (?art=pixel)
 const pixelTowerDraw = (P, t, dt) => { measureInset(); drawPixelTower(P, t, dt, {...S.tw, building:S.tw.building ? {...S.tw.building, done:live().done} : null}); };
 const pixelFloorDraw = (P, t, dt) => { measureInset(); drawPixelFloor(P, t, dt, S.tw, S.floorIdx); };
 pixelFloorDraw.zoom = floorZoom;
-export const pixelTower = () => !S.tw || replay.r ? null : S.floorIdx === null ? pixelTowerDraw : pixelFloorDraw;
+const pixelBattleDraw = (P, t, dt) => { measureInset(); replayDone(t); if (replay.r) drawPixelBattle(P, t, dt, S.tw); };
+export const pixelTower = () => !S.tw ? null : replay.r ? pixelBattleDraw : S.floorIdx === null ? pixelTowerDraw : pixelFloorDraw;
 // taps, drags and swipes on the tower
 let drag = null;
 // a tap or scroll that starts on a card or a button over the scene belongs to it, not to the tower behind
