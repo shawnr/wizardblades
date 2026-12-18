@@ -1,6 +1,7 @@
 // Wizard Blades shared art. Everything is drawn in code on a canvas:
 // soft shapes, light, particles, bloom and grain. No image files.
 // Ported from the approved art test (art/abstract-test).
+import { Layer, Bloom, pixelScale, present, lights, vignette } from './pixel.js';
 export const VW = 1600, VH = 900;
 export let c = null, cv = null;
 export const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -357,6 +358,7 @@ export function miniScaffold(x, y, school, t, you){
 export function stage(canvas, frame, draw, opts = {}){
   bind(canvas);
   let last = 0, on = true, k = 1, frames = 0, asleep = false;
+  const times = new Float32Array(120);   // how long the last 120 frames took to draw, in ms
   // the camera maps the 1600x900 world onto the canvas: scale s, offset ox/oy in canvas pixels.
   // By default the world fills the canvas width; screens can pass opts.camera(w, h) to frame it differently.
   let cam = {s:1, ox:0, oy:0};
@@ -368,10 +370,17 @@ export function stage(canvas, frame, draw, opts = {}){
   const loop = ts => {
     if (!on) return;
     if (opts.idle && opts.idle()){ asleep = true; last = 0; return; }
+    // opts.fps() can ask for 30 frames a second when only gentle ambient motion is on screen
+    const fps = opts.fps ? opts.fps() : 60;
+    if (fps < 60 && last && ts/1000 - last < 1/fps - .004){ requestAnimationFrame(loop); return; }
     frames++;
     bind(canvas);
     const t = ts/1000, dt = Math.min(.05, t - last || 0); last = t;
+    const t0 = performance.now();
     fit();
+    // opts.pixel() returns a pixel-art draw function for this screen, or null for the old art
+    const pdraw = opts.pixel ? opts.pixel() : null;
+    if (pdraw){ drawPixel(pdraw, t, dt); times[frames % times.length] = performance.now() - t0; requestAnimationFrame(loop); return; }
     c.setTransform(1, 0, 0, 1, 0, 0);
     if (opts.backdrop){ c.fillStyle = opts.backdrop(); c.fillRect(0, 0, canvas.width, canvas.height); }
     c.setTransform(cam.s, 0, 0, cam.s, cam.ox, cam.oy);
@@ -381,13 +390,30 @@ export function stage(canvas, frame, draw, opts = {}){
     if (b) bloom(b);
     grain();
     const g = c.createRadialGradient(cv.width/2, cv.height/2, cv.height*.4, cv.width/2, cv.height/2, cv.height); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(5,3,20,.75)'); c.fillStyle = g; c.fillRect(0, 0, cv.width, cv.height);
+    times[frames % times.length] = performance.now() - t0;
     requestAnimationFrame(loop);
+  };
+  // the pixel path: the screen draws on a small layer (P.layer, P.w x P.h art pixels) and lists its
+  // lights in P.lights; P.static is a second layer for the parts that rarely change (use .cached)
+  const P = {layer:new Layer(), static:new Layer(), bloom:new Bloom(), lights:[], scale:1, w:1, h:1, bloomK:.45, vignette:.55};
+  const drawPixel = (pdraw, t, dt) => {
+    const ps = pixelScale(k), w = Math.ceil(canvas.width/ps), h = Math.ceil(canvas.height/ps);
+    P.layer.size(w, h); P.static.size(w, h); P.scale = ps; P.w = w; P.h = h; P.lights.length = 0;
+    P.layer.clear();
+    pdraw(P, t, dt);
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, canvas.width, canvas.height);
+    present(c, P.layer, ps);
+    P.bloom.update(P.static).draw(c, ps, P.bloomK);
+    lights(c, P.lights, ps);
+    if (P.vignette) vignette(c, P.vignette);
   };
   requestAnimationFrame(loop);
   // pointer position in world (1600x900) units, and back
   const toWorld = e => { fit(); const r = frame.getBoundingClientRect(); return {x:((e.clientX - r.left)*k - cam.ox)/cam.s, y:((e.clientY - r.top)*k - cam.oy)/cam.s}; };
   const toScreen = (x, y) => { fit(); const r = frame.getBoundingClientRect(); return {x:r.left + (x*cam.s + cam.ox)/k, y:r.top + (y*cam.s + cam.oy)/k}; };
-  return {toWorld, toScreen, get k(){ return k; }, get frames(){ return frames; }, stop(){ on = false; }, wake(){ if (asleep){ asleep = false; requestAnimationFrame(loop); } }};
+  return {toWorld, toScreen, get k(){ return k; }, get frames(){ return frames; },
+    // median draw time of recent frames, in ms (tests check phones stay quick)
+    medianMs(){ const a = [...times.slice(0, Math.min(frames, times.length))].sort((x, y) => x - y); return a.length ? a[a.length >> 1] : 0; }, stop(){ on = false; }, wake(){ if (asleep){ asleep = false; requestAnimationFrame(loop); } }};
 }
 // a camera that keeps a region of the world on screen: zoom 1 = the whole width (or height) just covers
 // the canvas; pan.x/pan.y in world units move the centre. Clamped so you never see past the world's edge

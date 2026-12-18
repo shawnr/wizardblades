@@ -1,0 +1,52 @@
+// Pixel characters (js/figures.js over the atlas): every wizard look, apprentice, minion and
+// foe has its sprites, looks are stable, and a stacked wizard comes out as one whole figure.
+import { test, expect } from './fixtures.js';
+import { sql } from './util.js';
+
+async function ready(page){
+  const errors = []; page.on('pageerror', e => errors.push(e.message));
+  await page.goto('/play/art.html');
+  await page.waitForFunction(() => window.wbArt && (window.wbArt.ready || window.wbArt.error));
+  return errors;
+}
+
+test('every wizard look, apprentice, minion and foe has its sprites', async ({page}) => {
+  const errors = await ready(page);
+  expect(await page.evaluate(() => window.wbArt.missing)).toEqual([]);
+  // the foes the server can send are all drawn
+  const keys = (await sql('select key from wb.foes order by key')).map(r => r.key);
+  const drawn = await page.evaluate(async () => (await import('/js/figures.js')).FOES);
+  expect(keys.filter(k => !drawn.includes(k))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('looks are complete and stable, and a stacked wizard is one whole figure', async ({page}) => {
+  await ready(page);
+  const r = await page.evaluate(async () => {
+    const F = await import('/js/figures.js'), { Layer } = await import('/js/pixel.js');
+    const stored = {school:'seeing', hat:'wide', beard:'forked', robe:'cloak', staff:'crystal'};
+    const a = F.wizardLook(stored), b = F.wizardLook({...stored});
+    const odd = F.wizardLook({school:'nonsense', hat:7});
+    const L = new Layer(64, 64);
+    const lights = F.drawWizard(L, {...stored, skin:3, hair:1}, 32, 60);
+    // how tall the drawn figure is, and is it one column of pixels from hat to boots?
+    const d = L.x.getImageData(0, 0, 64, 64).data, rows = [];
+    for (let y = 0; y < 64; y++){ let any = false; for (let x = 0; x < 64; x++) if (d[(y*64 + x)*4 + 3]){ any = true; break; } rows.push(any); }
+    const top = rows.indexOf(true), bottom = rows.lastIndexOf(true);
+    const gaps = rows.slice(top, bottom + 1).filter(r => !r).length;
+    const ap = F.apprenticeLook('abc'), ap2 = F.apprenticeLook('abc');
+    return {a, b, odd, h: bottom - top + 1, gaps, lights: lights.length, ap, ap2,
+      layers: F.wizardLayers(stored, 2)};
+  });
+  expect(r.a).toEqual(r.b);
+  expect(r.a).toMatchObject({school:'seeing', hat:'wide', beard:'forked', robe:'cloak', staff:'crystal'});
+  expect(r.a.skin).toBeGreaterThanOrEqual(0); expect(r.a.skin).toBeLessThan(5);
+  expect(r.a.hair).toBeGreaterThanOrEqual(0); expect(r.a.hair).toBeLessThan(5);
+  expect(['fire', 'hedge', 'seeing', 'trickery', 'weather']).toContain(r.odd.school);
+  expect(['cone', 'bent', 'wide', 'hood', 'crown']).toContain(r.odd.hat);
+  expect(r.h).toBeGreaterThan(44);
+  expect(r.gaps).toBe(0);
+  expect(r.lights).toBe(2);
+  expect(r.ap).toEqual(r.ap2);
+  expect(r.layers).toEqual(['wiz_staff_crystal', 'wiz_robe_cloak_seeing_2', expect.stringMatching(/^wiz_skin_\d$/), expect.stringMatching(/^wiz_beard_forked_\d$/), 'wiz_shade', 'wiz_hat_wide_seeing', 'wiz_eyes']);
+});
