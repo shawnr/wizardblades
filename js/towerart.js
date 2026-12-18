@@ -4,6 +4,7 @@
 // Cheap on phones: each figure is drawn once into a small image and then stamped,
 // only what is on screen moves, and there are never more than ~30 figures a floor.
 import { c, cv, VW, SCH, glow, lin, hexA, reduce, rng, spawn, stepParts } from './art.js';
+import { drawDecor, drawPranks, prankWalls } from './decor.js';
 
 export const KINDS = {
   hearth:      {name:'Hearth',          wall:'#3a2140', warm:'#ffb060', does:'The heart of the tower. The wizard\'s own kettle: a little Mana, a little Tea.'},
@@ -220,13 +221,14 @@ export function drawTower(t, dt, tw, opts = {}){
     }
   }
   let y = ground;
+  const geo = [], arts = new Set((tw.pranks || []).map(p => p.art).filter(Boolean)), walls = prankWalls(arts) || ['#3b3168', '#2a2250', '#1a1436'];
   floors.forEach((f, i) => {
     const K = KINDS[f.kind] || KINDS.hearth;
     const w = Math.min(300, W*.42) - Math.min(60, i*3) + (i % 2 ? -8 : 6), top = y - FH, lean = (i % 3 - 1)*6;
     const x0 = cx - w/2 + lean;
     // walls
     c.beginPath(); c.moveTo(x0, y); c.lineTo(x0 + 8, top); c.lineTo(x0 + w - 8, top); c.lineTo(x0 + w, y); c.closePath();
-    c.fillStyle = lin(x0, 0, x0 + w, 0, ['#3b3168', '#2a2250', '#1a1436']); c.fill();
+    c.fillStyle = lin(x0, 0, x0 + w, 0, walls); c.fill();
     // the window strip: you can see in
     const wx = x0 + 22, ww = w - 44, wy = top + 22, wh = FH - 40;
     const busy = Math.min(1, (f.staff || 0) / 8);
@@ -260,6 +262,7 @@ export function drawTower(t, dt, tw, opts = {}){
     c.font = '600 16px Nunito, sans-serif'; c.fillStyle = f.kind === tw.affinity ? P.light : 'rgba(200,190,240,.75)';
     c.fillText(`${f.level > 1 ? `Level ${f.level} · ` : ''}${Math.round(f.staff || 0)} at work${f.kind === tw.affinity ? ' · ✦' : ''}`, lx, top + FH/2 + 22, W - lx - 6);
     hits.push({idx:f.idx, x:x0*z, y:(top + cam.y)*z, w:w*z, h:FH*z});
+    geo.push({x0, w, top, bot: y});
     y = top - 6;
   });
   // a floor going up: scaffolding and a progress glow
@@ -291,6 +294,10 @@ export function drawTower(t, dt, tw, opts = {}){
   c.save(); c.globalCompositeOperation = 'lighter'; glow(ox, oy, 60, P.light, .5); c.restore();
   c.fillStyle = '#fff'; c.beginPath(); c.moveTo(ox, oy - 14); c.lineTo(ox + 8, oy); c.lineTo(ox, oy + 14); c.lineTo(ox - 8, oy); c.fill();
   c.restore();
+  // what the wizard has bought for the tower, and what other wizards have done to it
+  const g = {geo, cx, ground, W, tip: {x: cx + 10*rs, y: y - 230*rs}, school: P.light};
+  if ((tw.decor || []).length) drawDecor(tw.decor, t, g);
+  if (arts.size) drawPranks(arts, t, g);
   if (replay.r) drawReplay(t, cx, ground, W, Math.min(300, W*.42)/2, floors);
   stepParts(dt);
   c.restore();
