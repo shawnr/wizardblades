@@ -495,7 +495,7 @@ function renderTower(){
     $('build-prog').value = L.done / tw.building.need;
     $('ln-floor').textContent = `Raising a ${KINDS[tw.building.kind].name}: ${Math.floor(L.done)} of ${tw.building.need} stones laid.`
       + (tw.builders ? ` Builders are laying ${fmt(tw.rates.stones)} a minute.` : ` After ${tw.builders_after} floors, idle minions start building on their own.`);
-  } else $('ln-floor').textContent = `The next floor costs ${tw.floor_cost} Mana.${tw.foreman ? ' Your Foreman starts the next one whenever there is Mana to spare.' : ''}`;
+  } else $('ln-floor').textContent = `The next floor costs ${tw.floor_cost} Mana or more (a kind you already have costs extra).${tw.foreman ? ' Your Foreman starts the next one whenever there is Mana to spare.' : ''}`;
   // with a Foreman you queue floors; he builds the front of the list and picks only when it is empty
   const Q = tw.queue || [], room = Q.length < (tw.queue_slots || 0);
   $('queue-wrap').classList.toggle('hidden', !tw.foreman);
@@ -517,10 +517,13 @@ function renderTower(){
   if (picking) for (const k of kinds){
     const b = document.createElement('button'); b.type = 'button'; b.dataset.kind = k;
     const locked = height < (U[k] || 0);
-    b.innerHTML = `<b>${KINDS[k].name}${k === tw.affinity ? ' ✦' : ''}</b><span>${locked ? `Unlocks at ${U[k]} floors.` : KINDS[k].does}</span>`;
+    // every floor of a kind already standing makes the next one of it dearer
+    const cost = Math.round(tw.floor_cost * (tw.kind_growth || 1) ** tw.floors.filter(f => f.kind === k).length);
+    b.innerHTML = `<b>${KINDS[k].name}${k === tw.affinity ? ' ✦' : ''}</b><span>${locked ? `Unlocks at ${U[k]} floors.` : `${KINDS[k].does}${tw.foreman ? '' : ` <i class="cost">${cost} Mana</i>`}`}</span>`;
+    b.dataset.cost = cost;
     if (locked){ b.disabled = true; b.classList.add('locked'); }
     else if (tw.foreman) b.onclick = () => act({act:'queue', kind:k});
-    else { b.disabled = L.mana < tw.floor_cost; b.onclick = () => act({act:'build', kind:k}); }
+    else { b.disabled = L.mana < cost; b.onclick = () => act({act:'build', kind:k}); }
     pick.appendChild(b);
   }
   $('clipboard').classList.toggle('hidden', !tw.foreman || tw.clipboard_lore == null);
