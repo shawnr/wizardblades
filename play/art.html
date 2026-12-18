@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Art sheets · Wizard Blades</title>
+<meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Almendra:wght@400;700&family=Alegreya+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/wb.css">
+<link rel="stylesheet" href="../css/play.css">
+<link rel="stylesheet" href="../css/skin.css">
+<style>
+  .art-stage{position:relative;height:min(70vh,560px);margin:0 0 16px;border:2px solid var(--trim);border-radius:12px;overflow:hidden;background:#050414}
+  .art-stage canvas{position:absolute;inset:0;width:100%;height:100%}
+  .art-stage .ms{position:absolute;right:8px;bottom:6px;font-size:13px;color:var(--soft)}
+  .sprites{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;padding:0;list-style:none}
+  .sprites li{display:grid;justify-items:center;gap:4px;padding:8px 4px;border-radius:8px;background:rgba(255,255,255,.04);font-size:12px;color:var(--soft);text-align:center;overflow-wrap:anywhere}
+  .sprites canvas{image-rendering:pixelated}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>Art sheets</h1>
+  <p class="small">Every sprite the pixel art uses, drawn by <code>tools/art/build.py</code>, and a test scene for the pixel stage.</p>
+  <div class="art-stage" id="art-frame"><canvas id="art-cv"></canvas><span class="ms" id="art-ms"></span></div>
+  <div id="art-sheets"></div>
+</main>
+<script type="module" src="../js/artview.js"></script>
+</body>
+</html>

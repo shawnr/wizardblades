@@ -3,6 +3,10 @@
 The game's pixel art is drawn by code, in Python with Pillow and numpy.
 
 - `px.py` is the small engine: region-map sprites (`Pen`), colour ramps (`M`), `shade()` (light from the upper left, dark outline, dithering), glows and windows.
-- `icons.py` draws the UI icons into `art/ui/` (14x14 PNGs, shown at 1x or 2x with `image-rendering: pixelated`).
+- `icons.py` draws the UI icons into `art/ui/` (14x14 PNGs for the HTML, shown with `image-rendering: pixelated`).
+- `scenery.py` draws props, walls and furniture.
+- `build.py` packs every sprite into `art/<sheet>.png` and writes `art/atlas.json` (position, size and anchor of each sprite). `js/pixel.js` reads it and draws sprites by name.
 
-Run from the repo root: `python3 tools/art/icons.py`. Commit the PNGs it writes.
+The page `/play/art.html` shows every sprite and runs a test scene on the pixel stage.
+
+Run from the repo root: `python3 tools/art/icons.py && python3 tools/art/build.py`. Commit the PNGs and atlas it writes.

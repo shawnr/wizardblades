@@ -1,0 +1,111 @@
+"""Build the game's sprite sheets: art/<sheet>.png plus art/atlas.json.
+
+Every sprite is drawn by code (px.py, scenery.py and friends) on a
+transparent scratch canvas, cropped to what was drawn, and packed into one
+PNG per sheet. atlas.json says where each sprite sits and where its anchor
+is (by default the middle of its bottom edge, where it stands).
+
+The browser (js/pixel.js) reads the atlas and draws sprites by name, so an
+artist can later replace a PNG region without touching game code.
+
+Run from the repo root:  python3 tools/art/build.py
+"""
+import json, os, sys
+sys.path.insert(0, os.path.dirname(__file__))
+from PIL import Image
+
+import scenery as S
+from icons import icon, KINDS as ICONS
+
+OUT = os.path.join(os.path.dirname(__file__), '..', '..', 'art')
+SHEETS = {}   # sheet -> [(name, image, (ax, ay))]
+
+
+def add(sheet, name, img, anchor=None):
+    """Register a finished sprite. anchor is in the sprite's own pixels."""
+    box = img.getbbox()
+    if not box:
+        raise ValueError(f'{name} drew nothing')
+    spr = img.crop(box)
+    if anchor is None:
+        anchor = (spr.width // 2, spr.height)
+    else:
+        anchor = (anchor[0] - box[0], anchor[1] - box[1])
+    SHEETS.setdefault(sheet, []).append((name, spr, anchor))
+
+
+def draw(sheet, name, fn, w=120, h=120, anchor=None):
+    """Run fn(img) on a w x h transparent canvas and register what it drew."""
+    img = Image.new('RGBA', (w, h))
+    fn(img)
+    add(sheet, name, img, anchor)
+
+
+def props():
+    """Outdoor and indoor props shared by several screens."""
+    for i, leaf in enumerate(['green', 'green', 'teal']):
+        draw('props', f'tree{i + 1}', lambda im, i=i, leaf=leaf: S.tree(im, 60, 110, 1.0 - i*.15, i + 1, leaf), 120, 120)
+    draw('props', 'barrel', lambda im: S.barrel(im, 10, 40), 40, 50)
+    draw('props', 'crate', lambda im: S.crate(im, 10, 40), 40, 50)
+    draw('props', 'door', lambda im: S.door(im, 30, 50), 60, 60)
+    draw('props', 'candle', lambda im: S.candle(im, 10, 20), 24, 30)
+    draw('props', 'table', lambda im: S.table(im, 10, 40), 70, 50)
+    draw('props', 'lectern', lambda im: S.lectern(im, 10, 40), 40, 50)
+    draw('props', 'fireplace', lambda im: S.fireplace(im, 40, 60), 90, 70)
+    draw('props', 'telescope', lambda im: S.telescope(im, 20, 50), 60, 60)
+    draw('props', 'teapot', lambda im: S.teapot(im, 10, 20), 30, 30)
+    draw('props', 'bookshelf', lambda im: S.bookshelf(im, 2, 2, 40, 48), 50, 56)
+    for col in ['red', 'blue', 'green', 'purple']:
+        draw('props', f'banner_{col}', lambda im, col=col: S.banner(im, 4, 4, 16, 30, col), 30, 40)
+
+
+def ui():
+    for k in ICONS:
+        add('ui', f'icon_{k}', icon(k))
+
+
+def pack(items, width=256, pad=1):
+    """Shelf packing, tallest first. Returns (sheet image, {name: rect})."""
+    items = sorted(items, key=lambda it: (-it[1].height, it[0]))
+    x = y = shelf = 0
+    rects = {}
+    for name, spr, anc in items:
+        if x + spr.width > width:
+            x, y, shelf = 0, y + shelf + pad, 0
+        rects[name] = (x, y, spr, anc)
+        x += spr.width + pad
+        shelf = max(shelf, spr.height)
+    sheet = Image.new('RGBA', (width, y + shelf))
+    out = {}
+    for name, (x, y, spr, anc) in rects.items():
+        sheet.alpha_composite(spr, (x, y))
+        out[name] = {'x': x, 'y': y, 'w': spr.width, 'h': spr.height, 'ax': anc[0], 'ay': anc[1]}
+    return sheet, out
+
+
+def build():
+    props()
+    ui()
+    os.makedirs(OUT, exist_ok=True)
+    atlas = {'sheets': {}, 'sprites': {}}
+    for name in sorted(SHEETS):
+        img, rects = pack(SHEETS[name])
+        file = f'{name}.png'
+        img.save(os.path.join(OUT, file))
+        atlas['sheets'][name] = {'file': file, 'w': img.width, 'h': img.height}
+        for sname, r in rects.items():
+            if sname in atlas['sprites']:
+                raise ValueError(f'sprite {sname} is in two sheets')
+            atlas['sprites'][sname] = dict(r, s=name)
+    with open(os.path.join(OUT, 'atlas.json'), 'w') as f:
+        # one sprite per line keeps diffs readable
+        j = lambda o: json.dumps(o, sort_keys=True, separators=(',', ':'))
+        f.write('{"sheets":' + j(atlas['sheets']) + ',\n"sprites":{\n')
+        f.write(',\n'.join(f'{json.dumps(k)}:{j(v)}' for k, v in sorted(atlas['sprites'].items())))
+        f.write('\n}}\n')
+    return atlas
+
+
+if __name__ == '__main__':
+    a = build()
+    print(f"wrote {len(a['sheets'])} sheets, {len(a['sprites'])} sprites to art/")

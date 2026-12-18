@@ -6,6 +6,7 @@ import { TRAITS, STATS, describe } from './traits.js';
 import { bench } from './bench.js';
 import { cam, foeFigure } from './towerart.js';
 import { S, $, frame, esc, day, until } from './play/state.js';
+import { artMode, loadAtlas } from './pixel.js';
 import { loadTower, renderTower, closeCard, drawTowerScreen, visit } from './play/tower.js';
 import { renderBoard, badge } from './play/board.js';
 import { renderSettings } from './play/settings.js';
@@ -75,7 +76,13 @@ function camera(cw, ch){
   if (S.view === 'maker' && !sheetOver) return coverCamera(cw, ch, 800, 600);
   return null;
 }
-const st = stage($('cv'), frame, draw, {idle:() => S.view === 'none', bloom:() => S.view === 'map' ? .35 : 1, camera, backdrop:() => S.view === 'map' ? '#0a1430' : '#0b0920'});
+// ?art=pixel turns on the new pixel art on this device while it is being built. Screens add their
+// pixel draw functions to PIXEL as they are ported; until then each screen keeps its old art.
+S.art = artMode();
+export const PIXEL = {};
+if (S.art === 'pixel') loadAtlas().catch(() => { S.art = 'old'; });
+const pixelDraw = () => S.art === 'pixel' && PIXEL[S.view] || null;
+const st = stage($('cv'), frame, draw, {pixel:pixelDraw, idle:() => S.view === 'none', bloom:() => S.view === 'map' ? .35 : 1, camera, backdrop:() => S.view === 'map' ? '#0a1430' : '#0b0920'});
 window.wbStage = st;   // tests use st.toScreen to click on world spots
 function draw(t, dt){
   S.nowT = t;
