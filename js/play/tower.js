@@ -5,7 +5,8 @@ import { STATS } from '../traits.js';
 import { KINDS, drawTower, drawFloor, hits, cam, inset, view as towerView, replay, REPLAY_SECONDS, follow } from '../towerart.js';
 import { S, $, frame, esc, day, fmt, names, MESS } from './state.js';
 import { show, chips } from '../play.js';
-import { defenses, maybeReplay, endReplay } from './battle.js';
+import { defenses, maybeReplay, endReplay, closeBook } from './battle.js';
+import { syncJump, reveal } from './folds.js';
 
 // ---------------------------------------------------------------- the tower (Drop 1)
 // The server keeps the real numbers. Between polls the page counts them up from
@@ -199,6 +200,7 @@ export function renderTower(){
     for (const e of log){ const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = day(e.at) + ' '; li.append(b, e.text); $('tlog').appendChild(li); }
   }
   $('log-sum').textContent = `${mine ? 'Your' : 'Their'} tower's log`;
+  syncJump();
   if (S.view === 'tower') maybeReplay();
   chips();
 }
@@ -286,6 +288,7 @@ async function openApprentice(id){
   $('e-tower').textContent = '';
   try { app = await rpc('wb_apprentice', {spell:store.spell, id}); }
   catch (err){ $('e-tower').textContent = err.message; return; }
+  closeBook();   // the two cards sit in the same spot
   $('ap-name').textContent = app.name;
   $('ap-about').textContent = `${app.name} ${app.quirk}. ${app.away ? `Away for tea at ${app.away.at}, until the kettle is on again at home.` : `Works in the ${(KINDS[app.floor.kind] || KINDS.hearth).name}.`}`;
   const tl = $('ap-traits'); tl.innerHTML = '';
@@ -372,13 +375,14 @@ export async function tidyUp(idx){
   catch (err){ $('e-tower').textContent = err.message; }
 }
 for (const b of document.querySelectorAll('#pledges button')) b.onclick = () => act({act:'pledge', n:Number(b.dataset.pledge)});
-$('tw-alert').onclick = () => { setDrawer(true); $('lane-def').scrollIntoView({block:'nearest', behavior:'smooth'}); };
+$('tw-alert').onclick = () => { setDrawer(true); reveal('lane-def'); };
 // the control panel slides away and back; it remembers how you left it
 const wideUI = matchMedia('(min-width: 900px)');
 // keep: false for the panel stepping aside by itself (a card, a replay), so the player's own choice is kept
 export function setDrawer(open, keep = true){
   // on phones the open panel would cover the apprentice's card, so the card closes first
   if (open && !wideUI.matches && !$('app-card').classList.contains('hidden')){ cardDrawer = false; $('app-card').classList.add('hidden'); }
+  if (open && !wideUI.matches && !$('book-card').classList.contains('hidden')) closeBook();
   $('s-tower').classList.toggle('closed', !open);
   $('tw-handle').setAttribute('aria-expanded', open); $('tw-handle').setAttribute('aria-label', open ? 'Hide the controls' : 'Show the controls');
   if (keep) localStorage.setItem('wb.drawer', open ? 'open' : 'closed');

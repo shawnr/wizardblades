@@ -2,7 +2,7 @@
 import { store, rpc } from '../api.js';
 import { KINDS, replay } from '../towerart.js';
 import { S, $, esc, fmt, until, names, MESS } from './state.js';
-import { took, flush, renderTower, renderShop, help, tidyUp, setDrawer } from './tower.js';
+import { took, flush, renderTower, renderShop, help, tidyUp, setDrawer, closeCard } from './tower.js';
 
 // ---------------------------------------------------------------- attacks and the Big Bad
 
@@ -210,7 +210,7 @@ const STATW = {might:'Might', wisdom:'Wisdom', mischief:'Mischief', mending:'Men
 function spellbook(){
   const mine = S.tw.you, all = S.tw.spells || [];
   $('spellbook').classList.toggle('hidden', !mine);
-  if (!mine) return;
+  if (!mine){ closeBook(); return; }
   const found = all.filter(x => x.level > 0), plan = S.tw.plan || [], slots = S.tw.plan_slots || 5;
   $('sb-note').textContent = `You know ${found.length} of ${all.length} spells. Line up one for each wave of the Big Bad; your plan goes off even if you can't be there. Empty waves cast Spark.`;
   const sig = JSON.stringify([found.map(x => [x.key, x.level]), plan]);
@@ -225,13 +225,48 @@ function spellbook(){
     l.append(Object.assign(document.createElement('span'), {textContent: `Wave ${i + 1}`}), sel);
     $('sb-plan').appendChild(l);
   }
+  renderBook();
+}
+// the Spellbook itself: every spell, what it does, and whether this wizard has found it yet
+let bookShow = 'all', bookFrom = null, bookDrawer = false;
+const wide = matchMedia('(min-width: 900px)');
+function renderBook(){
+  const all = (S.tw && S.tw.spells) || [], found = all.filter(x => x.level > 0);
+  $('bk-note').textContent = `You know ${found.length} of ${all.length} spells. New ones turn up as your tower grows: the right floors, enough kinds of floor, or floors at a higher level.`;
+  for (const b of document.querySelectorAll('#book-card [data-show]')) b.setAttribute('aria-pressed', String(b.dataset.show === bookShow));
   const box = $('sb-list'); box.innerHTML = '';
-  for (const x of all){
-    const row = document.createElement('div'); row.className = 'td' + (x.level ? '' : ' hidden-yet'); row.dataset.spell = x.key;
-    row.innerHTML = `<b>${esc(x.name)}${x.level > 1 ? ` · level ${x.level}` : ''}</b><span>${STATW[x.stat]}: ${esc(x.does)}${x.level ? '' : ` ${esc(foundWith(x))}`}</span>`;
+  const list = [...found, ...all.filter(x => !x.level)].filter(x => bookShow === 'all' || (bookShow === 'known') === !!x.level);
+  for (const x of list){
+    const row = document.createElement('div'); row.className = 'td bk-spell' + (x.level ? ' known' : ' hidden-yet'); row.dataset.spell = x.key;
+    const tag = x.level ? `Known${x.level > 1 ? ` · level ${x.level}` : ''}` : 'Not found yet';
+    row.innerHTML = `<b>${esc(x.name)}</b><em class="tag">${tag}</em><span>${STATW[x.stat]}: ${esc(x.does)}${x.level ? '' : ` ${esc(foundWith(x))}`}</span>`;
     box.appendChild(row);
   }
+  if (!list.length) box.innerHTML = `<p class="small muted">${bookShow === 'known' ? 'No spells found yet.' : 'You have found every spell there is.'}</p>`;
 }
+export function openBook(){
+  if (!S.tw || !S.tw.you) return;
+  closeCard();   // the two cards sit in the same spot
+  if ($('book-card').classList.contains('hidden')){
+    bookFrom = document.activeElement;
+    // on phones the open panel would cover the book, so it steps aside until the book closes
+    if (!wide.matches){ bookDrawer = !$('s-tower').classList.contains('closed'); setDrawer(false, false); }
+  }
+  renderBook();
+  $('book-card').classList.remove('hidden'); $('book-card').scrollTop = 0;
+  $('bk-close').focus({preventScroll:true});
+}
+export function closeBook(){
+  if ($('book-card').classList.contains('hidden')) return;
+  $('book-card').classList.add('hidden');
+  if (bookDrawer){ bookDrawer = false; setDrawer(true, false); }
+  const from = bookFrom; bookFrom = null;
+  if (from && from.isConnected && from.offsetParent) from.focus({preventScroll:true});
+}
+$('sb-open').onclick = openBook;
+$('bk-close').onclick = closeBook;
+$('book-card').addEventListener('keydown', e => { if (e.key === 'Escape'){ e.preventDefault(); closeBook(); } });
+for (const b of document.querySelectorAll('#book-card [data-show]')) b.onclick = () => { bookShow = b.dataset.show; renderBook(); };
 async function savePlan(){
   const spells = [...$('sb-plan').querySelectorAll('select')].map(s => s.value);
   $('e-tower').textContent = '';
@@ -254,7 +289,7 @@ function playReplay(kind, r){
 }
 // a fresh result this wizard hasn't watched yet plays once, on their own tower
 export function maybeReplay(){
-  if (!S.tw || !S.tw.you || replay.r || !$('replay-card').classList.contains('hidden') || !$('app-card').classList.contains('hidden')) return;
+  if (!S.tw || !S.tw.you || replay.r || !$('replay-card').classList.contains('hidden') || !$('app-card').classList.contains('hidden') || !$('book-card').classList.contains('hidden')) return;
   const s = seen(), fresh = x => x && x.active && x.id && x.outcome && Date.now() - new Date(x.at) < 3*864e5;
   if (fresh(S.tw.last_raid) && s.attack !== S.tw.last_raid.id) playReplay('attack', S.tw.last_raid);
   else if (fresh(S.tw.last_bigbad) && s.bigbad !== S.tw.last_bigbad.id) playReplay('bigbad', S.tw.last_bigbad);

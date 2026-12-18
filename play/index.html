@@ -81,6 +81,17 @@
       <h4>Diary</h4>
       <ol class="small diary" id="ap-diary"></ol>
     </div>
+    <div id="book-card" class="replay-card book-card hidden" role="dialog" aria-labelledby="bk-title">
+      <h3 id="bk-title">Spellbook</h3>
+      <p class="small" id="bk-note"></p>
+      <div class="bk-tabs" role="group" aria-label="Which spells">
+        <button type="button" data-show="all" aria-pressed="true">All</button>
+        <button type="button" data-show="known" aria-pressed="false">Known</button>
+        <button type="button" data-show="locked" aria-pressed="false">Not found yet</button>
+      </div>
+      <div id="sb-list" class="td-list"></div>
+      <button type="button" id="bk-close">Close</button>
+    </div>
     <div id="replay-card" class="replay-card hidden" role="dialog" aria-labelledby="rc-title">
       <h3 id="rc-title"></h3>
       <p class="small" id="rc-story"></p>
@@ -183,8 +194,9 @@
     <div class="drawer-body" id="tw-body">
     <p class="muted small" id="tw-hint"></p>
     <p class="small tw-stats" id="tw-stats"></p>
+    <nav class="jump" id="tw-jump" aria-label="Jump to a part of the tower"></nav>
     <div class="lanes" id="lanes">
-      <div class="lane card">
+      <div class="lane card" id="lane-min">
         <h3>Minions <span class="muted small" id="ln-minions"></span></h3>
         <p class="muted small" id="ln-app"></p>
         <button class="primary big" id="conjure">Conjure a minion <span class="small">(hold to keep conjuring)</span></button>
@@ -199,13 +211,13 @@
           <button id="pot" class="hidden" type="button">Send a pot of Tea</button>
         </div>
       </div>
-      <div class="lane card hidden" id="lane-odd">
+      <div class="lane card hidden" id="lane-odd" data-chip="Shop">
         <h3>Odd Things shop <span class="muted small" id="ln-odd"></span></h3>
         <p class="muted small" id="odd-note"></p>
         <ul class="small rounds hidden" id="odd-pranked"></ul>
         <div id="odd-shelves"></div>
       </div>
-      <div class="lane card">
+      <div class="lane card" id="lane-floors">
         <h3>Floors <span class="muted small" id="ln-floors"></span></h3>
         <p class="muted small" id="ln-floor"></p>
         <div id="building" class="hidden">
@@ -268,7 +280,7 @@
           <h4>Spellbook</h4>
           <p class="small muted" id="sb-note"></p>
           <div id="sb-plan" class="sb-plan"></div>
-          <details id="sb-all"><summary class="small">Every spell, found and not yet</summary><div id="sb-list" class="td-list"></div></details>
+          <button type="button" id="sb-open">Open the Spellbook</button>
         </div>
         <div id="towerdef" class="towerdef">
           <h4>Tower defenses</h4>
