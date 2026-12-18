@@ -92,7 +92,7 @@ test('every kind of floor gives its minions jobs, and every room draws cleanly',
   const errors = []; page.on('pageerror', e => errors.push(e.message));
   const w = await towerOf(request, page, 'Busy Bea');
   const kinds = ['kitchen', 'library', 'garden', 'observatory', 'forge', 'mirrors', 'rooftop', 'hall',
-    'workshop', 'bathhouse', 'armory', 'scriptorium', 'belfry', 'alchemy', 'dormitory', 'menagerie', 'music'];
+    'workshop', 'bathhouse', 'armory', 'scriptorium', 'belfry', 'alchemy', 'dormitory', 'menagerie', 'music', 'tearoom'];
   for (let i = 0; i < kinds.length; i++) await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, $2, $3)`, [w.id, i + 1, kinds[i]]);
   await sql(`update wb.towers set minions = 200 where wizard_id = $1`, [w.id]);
   await enter(page, w);

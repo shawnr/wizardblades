@@ -66,7 +66,7 @@ test('visit a neighbour from the map, then come home', async ({page, request}) =
   await clickWorld(page, 600, 575);
   await visible(page, 'tower');
   await expect(page.locator('#chipL')).toContainText('Neighbour Nan');
-  // a visitor sees only the Defenses lane, to send help or tidy up
+  // a visitor sees only the Defenses and Tea lanes, to send help, tidy up or send a pot
   await expect(page.locator('#lane-def')).toBeVisible();
   await expect(page.locator('#lanes .lane:not(#lane-def)').first()).toBeHidden();
   await expect(page.locator('#chipR')).toHaveText('Visiting');

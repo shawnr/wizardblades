@@ -92,7 +92,7 @@ test('upgrades do what they say', async ({request}) => {
   const b = await tower(request, w);
   expect(b.rates.lore).toBeCloseTo(a.rates.lore * 1.2, 3);
   expect(b.rates.odd).toBeCloseTo(a.rates.odd * 1.15, 4);
-  expect(b.rates.tea).toBeGreaterThan(a.rates.tea);   // tea no longer goes cold at all at teapot 4
+  expect(b.rates.drink).toBeCloseTo(a.rates.drink * 0.4, 2);   // the tower drinks 15% less a level
   const d1 = (await sql(`select wb.tower_defense($1) as d`, [w.id]))[0].d;
   expect(d1).toBeGreaterThan(d0 + 25);
   // The Knack: one tap conjures twice as much

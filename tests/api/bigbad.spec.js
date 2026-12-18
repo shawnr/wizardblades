@@ -50,16 +50,16 @@ test('the Big Bad is put on the calendar, between 5 AM and midnight Pacific, and
   expect((await sql('select count(*)::int as n from wb.bigbads where outcome is null'))[0].n).toBe(1);
 });
 
-test('six kinds, five variants each, and every story names a hero', async () => {
+test('seven kinds, five variants each (one for the tea blight), and every story names a hero', async () => {
   const kinds = await sql('select key, floors, stat from wb.bigbad_kinds order by key');
-  expect(kinds.map(k => k.key)).toEqual(['curse', 'deluge', 'horde', 'sky', 'tempest', 'wild']);
+  expect(kinds.map(k => k.key)).toEqual(['blight', 'curse', 'deluge', 'horde', 'sky', 'tempest', 'wild']);
   for (const k of kinds){
     for (const f of k.floors) expect((await sql('select wb.floor_kind_ok($1) as ok', [f]))[0].ok).toBe(true);
     expect(['might', 'wisdom', 'mending', 'mischief']).toContain(k.stat);
   }
   const vs = await sql('select kind, rout, standoff, mess from wb.bigbad_variants');
-  expect(vs).toHaveLength(30);
-  for (const k of kinds) expect(vs.filter(v => v.kind === k.key)).toHaveLength(5);
+  expect(vs).toHaveLength(31);
+  for (const k of kinds) expect(vs.filter(v => v.kind === k.key)).toHaveLength(k.key === 'blight' ? 1 : 5);
   for (const v of vs){
     expect(v.rout.split('%s')).toHaveLength(2);
     expect(v.standoff).not.toContain('%s'); expect(v.mess).not.toContain('%s');

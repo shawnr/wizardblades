@@ -6,24 +6,25 @@
 import { c, cv, VW, SCH, glow, lin, hexA, reduce, rng, spawn, stepParts } from './art.js';
 
 export const KINDS = {
-  hearth:      {name:'Hearth',          wall:'#3a2140', warm:'#ffb060', does:'The heart of the tower. Makes a little Mana and Tea.'},
-  kitchen:     {name:'Kitchen',         wall:'#3e2a22', warm:'#ffbf70', does:'Keeps the Tea coming, so apprentices stay cheerful.'},
+  hearth:      {name:'Hearth',          wall:'#3a2140', warm:'#ffb060', does:'The heart of the tower. The wizard\'s own kettle: a little Mana, a little Tea.'},
+  kitchen:     {name:'Kitchen',         wall:'#3e2a22', warm:'#ffbf70', does:'Brews Tea. One full Kitchen keeps about a hundred workers calm.'},
   library:     {name:'Library',         wall:'#24234a', warm:'#ffd88a', does:'Makes Lore.'},
-  garden:      {name:'Garden',          wall:'#1c3a2c', warm:'#c8ff9a', does:'Keeps Tea full for the whole tower.'},
+  garden:      {name:'Garden',          wall:'#1c3a2c', warm:'#c8ff9a', does:'Grows the tea leaves: the best brewer, short of a Tea Room.'},
   observatory: {name:'Observatory',     wall:'#141c46', warm:'#9cc6ff', does:'Makes Lore, and will spot invaders early.'},
   forge:       {name:'Forge',           wall:'#3a1a1a', warm:'#ff8a40', does:'Makes Blades, which add to Might.'},
   mirrors:     {name:'Hall of Mirrors', wall:'#34183e', warm:'#ff9ee8', does:'Turns up Odd Things.'},
   rooftop:     {name:'Rooftop',         wall:'#173c48', warm:'#8ff6ee', does:'Lifts the work of every floor a little.'},
   hall:        {name:'Conjuring Hall', wall:'#2e2a18', warm:'#ffe08a', does:'Conjures minions on its own.'},
   workshop:    {name:'Tinker\'s Workshop', wall:'#2e2a22', warm:'#ffc070', does:'Gadgets for the builders, so floors go up faster.'},
-  bathhouse:   {name:'Bathhouse',       wall:'#1c3040', warm:'#a8e0ff', does:'Steam and bubbles keep Tea full. Mending makes it better.'},
+  bathhouse:   {name:'Bathhouse',       wall:'#1c3040', warm:'#a8e0ff', does:'A long soak calms everyone, so the tower drinks less Tea. Colds go quicker too.'},
   armory:      {name:'Armory',          wall:'#2a2a34', warm:'#c8d0f0', does:'Makes a few Blades, and makes every Blade count for more against invaders.'},
   scriptorium: {name:'Scriptorium',     wall:'#2a2440', warm:'#ffe0a8', does:'Copies out old books: a steady trickle of Lore.'},
-  belfry:      {name:'Bell Tower',      wall:'#2a2236', warm:'#ffd36e', does:'Spots invaders early and rings the alarm. The tea bell cheers everyone up.'},
+  belfry:      {name:'Bell Tower',      wall:'#2a2236', warm:'#ffd36e', does:'Spots invaders early and rings the alarm. The tea bell brews a little Tea.'},
   alchemy:     {name:'Alchemy Lab',     wall:'#1e2e24', warm:'#9effa8', does:'Bubbling flasks: Odd Things and a little extra Mana.'},
   dormitory:   {name:'Dormitory',       wall:'#2a2238', warm:'#e0c8ff', does:'Well-rested apprentices conjure minions faster.'},
   menagerie:   {name:'Menagerie',       wall:'#2a3420', warm:'#ffe08a', does:'Strange creatures turn up Odd Things. Mischief helps.'},
   music:       {name:'Music Room',      wall:'#38203a', warm:'#ffa8d8', does:'The apprentices practise, and every floor works a little happier.'},
+  tearoom:     {name:'Tea Room',        wall:'#3a2430', warm:'#ffc8a0', does:'Brews the most Tea of any floor, and throws a tea party once a day for every tower in reach.'},
 };
 
 // ---------------------------------------------------------------- sprites
@@ -99,7 +100,7 @@ export function view(floor = false){
 // ---------------------------------------------------------------- the whole tower
 // ---------------------------------------------------------------- invaders and the messes they leave
 // what an invasion leaves on a floor after Shenanigans, drawn at a point on the floor
-export const MESS = ['puddle', 'stamp', 'cones', 'scrolls', 'weeds', 'notes', 'graffiti', 'goose'];
+export const MESS = ['puddle', 'stamp', 'cones', 'scrolls', 'weeds', 'notes', 'graffiti', 'goose', 'teacups'];
 export function drawMess(mark, x, y, s, t, i = 0){
   c.save(); c.translate(x, y); c.scale(s, s);
   switch (mark){
@@ -115,6 +116,9 @@ export function drawMess(mark, x, y, s, t, i = 0){
     case 'graffiti': c.strokeStyle = '#ff6ad0'; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.moveTo(-18, -50);
       for (let k = 0; k < 6; k++) c.lineTo(-18 + k*7, -50 + (k % 2 ? -10 : 6)); c.stroke();
       c.beginPath(); c.moveTo(-14, -30); c.quadraticCurveTo(-7, -22, 0, -30); c.quadraticCurveTo(7, -22, 14, -30); c.stroke(); break;   // a rude moustache
+    case 'teacups': for (let k = 0; k < 3; k++){ c.save(); c.translate(-18 + k*18, -2 - (k % 2)*3); c.rotate((k*1.3 + i) % 1.2 - .6);   // cups and saucers, left lying about
+      c.fillStyle = '#efe6ff'; c.beginPath(); c.ellipse(0, 0, 9, 2.5, 0, 0, 7); c.fill(); c.fillRect(-5, -9, 10, 8); c.strokeStyle = '#efe6ff'; c.lineWidth = 2; c.beginPath(); c.arc(6, -5, 3, -1.4, 1.4); c.stroke();
+      c.fillStyle = '#b07a4a'; c.fillRect(-4, -8, 8, 2); c.restore(); } break;
     case 'goose': { const bob = Math.sin(t*3 + i)*2; c.fillStyle = '#f4f4f8'; c.beginPath(); c.ellipse(0, -12, 16, 10, 0, 0, 7); c.fill();
       c.fillRect(8, -34 + bob, 5, 22); c.beginPath(); c.arc(11, -36 + bob, 6, 0, 7); c.fill(); c.fillStyle = '#ff9a2a'; c.beginPath(); c.moveTo(16, -38 + bob); c.lineTo(26, -35 + bob); c.lineTo(16, -32 + bob); c.fill();
       c.fillStyle = '#111'; c.beginPath(); c.arc(13, -38 + bob, 1.5, 0, 7); c.fill(); c.fillStyle = '#ff9a2a'; c.fillRect(-4, -3, 3, 4); c.fillRect(3, -3, 3, 4); break; }
@@ -412,11 +416,13 @@ export const JOBS = {
   dormitory:   [{work:'fluff', at:.2}, {work:'fluff', at:.54}, {carry:'pillow', from:.92, to:.38}, {work:'sweep', at:.7, span:.25}, {carry:'candle', from:.08, to:.82}],
   menagerie:   [{carry:'bucket', from:.05, to:.38}, {work:'feed', at:.4}, {work:'feed', at:.76}, {work:'sweep', at:.58, span:.3}, {carry:'pot', from:.95, to:.72}],
   music:       [{work:'drum', at:.28}, {work:'horn', at:.56}, {work:'drum', at:.76}, {work:'dust', at:.12}, {work:'horn', at:.44}],
+  tearoom:     [{work:'pour', at:.3}, {carry:'plate', from:.12, to:.62}, {work:'pour', at:.56}, {carry:'plate', from:.9, to:.36}, {work:'sweep', at:.5, span:.4}, {work:'dust', at:.86}],
 };
-const SHOWN = 12;   // minions drawn per floor; the rest are counted on a badge
+const SHOWN = 12;
+const PACE = {calm:.85, fine:1, jittery:1.35, frazzled:1.8};   // how fast figures move, by the Tea   // minions drawn per floor; the rest are counted on a badge
 let agents = [], agentKey = '';
 function setupAgents(tw, f, W){
-  const named = (tw.apprentices || []).filter((_, i) => i % tw.floors.length === tw.floors.indexOf(f));
+  const named = (tw.apprentices || []).filter(a => !a.away).filter((_, i) => i % tw.floors.length === tw.floors.indexOf(f));
   const mins = Math.max(0, Math.round(f.staff || 0) - named.length);
   const jobs = JOBS[f.kind] || JOBS.hearth;
   const R = rng((tw.id || 'x').split('').reduce((h, ch) => h*31 + ch.charCodeAt(0) | 0, 7) + f.idx*97);
@@ -457,7 +463,7 @@ export function drawFloor(t, dt, tw, idx){
   const f = (tw.floors || []).find(q => q.idx === idx) || tw.floors[0];
   const K = KINDS[f.kind] || KINDS.hearth;
   const floorY = H*.8;
-  const key = `${tw.id}:${f.idx}:${Math.round(f.staff)}:${(tw.apprentices || []).length}:${Math.round(W)}`;
+  const key = `${tw.id}:${f.idx}:${Math.round(f.staff)}:${(tw.apprentices || []).filter(a => !a.away).length}:${Math.round(W)}`;
   if (key !== agentKey){ agents.extra = 0; agents.extra = setupAgents(tw, f, W); agentKey = key; }
   const extra = agents.extra || 0;
   c.save(); c.scale(z, z);
@@ -474,6 +480,9 @@ export function drawFloor(t, dt, tw, idx){
   furniture(f.kind, W, floorY, t, K);
   c.save(); c.globalCompositeOperation = 'lighter'; glow(W/2, floorY - 60, W*.55, K.warm, .16 + .02*Math.sin(t*2)); c.restore();
   if (f.mess) for (const [k, x] of [W*.14, W*.38, W*.64, W*.9].entries()) drawMess(f.mess, x, floorY + 10, 1.6, t, k);
+  // the Tea sets the pace: calm towers stroll, jittery ones scurry, frazzled ones dart about
+  const mood = (tw.teacup && tw.teacup.mood) || 'fine', pace = PACE[mood] || 1;
+  dt *= pace;
   // apprentices stroll and supervise
   for (const a of agents) if (!a.minion){
     if (a.wait > 0){ a.wait -= dt; continue; }
@@ -496,6 +505,8 @@ export function drawFloor(t, dt, tw, idx){
     if (followed){ c.save(); c.globalCompositeOperation = 'lighter'; glow(a.x, y - 50*sc, 70, '#ffd36e', .35 + .1*Math.sin(t*4)); c.restore();
       c.strokeStyle = 'rgba(255,211,110,.8)'; c.lineWidth = 3; c.beginPath(); c.ellipse(a.x, y + 2, 34*sc, 9*sc, 0, 0, 7); c.stroke(); }
     c.drawImage(a.img, a.x - 32*sc, y - 96*sc - hop, 64*sc, 96*sc);
+    if (mood === 'frazzled' && !reduce && Math.random() < .05) spawn({x:a.x + (Math.random() - .5)*20, y:y - 110*sc - hop, vx:(Math.random() - .5)*30, vy:-30, life:1, r:5, smoke:true});   // a little scribble of steam
+    if (mood === 'calm' && !reduce && Math.random() < .01) spawn({x:a.x + 14, y:y - 60*sc, vx:2, vy:-12, life:2, r:4, smoke:true});   // a cup of something hot
     c.font = followed ? '800 20px Nunito, sans-serif' : '700 17px Nunito, sans-serif'; c.textAlign = 'center'; c.fillStyle = followed ? '#ffd36e' : '#ffe9a8'; c.fillText(followed ? `▼ ${a.named}` : a.named, a.x, y - 100*sc - hop);
   }
   if (extra > 0){
@@ -529,6 +540,8 @@ function outfit(kind){
     case 'dormitory': c.fillStyle = '#7a6ab0'; c.beginPath(); c.moveTo(-12, -30); c.quadraticCurveTo(0, -36, 12, -30); c.lineTo(-16, -44); c.closePath(); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(-16, -44, 3, 0, 7); c.fill(); break;   // a floppy nightcap
     case 'menagerie': c.fillStyle = '#b89a60'; c.beginPath(); c.ellipse(0, -31, 15, 4, 0, 0, 7); c.fill(); c.beginPath(); c.arc(0, -32, 8, Math.PI, 0); c.fill(); c.fillStyle = '#3f8a4e'; c.fillRect(-8, -34, 16, 2); break;   // a keeper's hat
     case 'music': c.fillStyle = '#c8402e'; c.beginPath(); c.ellipse(0, -31, 11, 5, -.2, 0, 7); c.fill(); c.strokeStyle = '#ffa8d8'; c.lineWidth = 2; c.beginPath(); c.moveTo(6, -33); c.quadraticCurveTo(18, -48, 22, -40); c.stroke(); break;   // a beret with a feather
+    case 'tearoom': c.fillStyle = '#ffc8a0'; c.beginPath(); c.moveTo(2, -8); c.lineTo(-6, -12); c.lineTo(-6, -4); c.closePath(); c.moveTo(2, -8); c.lineTo(10, -12); c.lineTo(10, -4); c.closePath(); c.fill();
+      c.fillStyle = '#fff'; c.fillRect(-11, -4, 22, 8); break;   // a bow tie and a napkin
     default: c.fillStyle = '#c8402e'; c.beginPath(); c.moveTo(-12, -30); c.lineTo(12, -30); c.lineTo(0, -38); c.fill();   // a kerchief
   }
 }
@@ -745,6 +758,19 @@ function furniture(kind, W, y, t, K){
     c.lineWidth = 1.5; c.strokeStyle = 'rgba(255,240,200,.7)'; for (let i = 1; i < 8; i++){ c.beginPath(); c.moveTo(hx + i*12, y - 170 + i*6); c.lineTo(hx + i*12, y - 8 - i*4); c.stroke(); }
     const sx = W*.88; c.strokeStyle = '#3a2418'; c.lineWidth = 4; c.beginPath(); c.moveTo(sx, y); c.lineTo(sx, y - 110); c.stroke(); c.fillStyle = '#e9dcc0'; c.save(); c.translate(sx, y - 120); c.rotate(-.2); c.fillRect(-30, -20, 60, 40); c.restore();
     c.save(); c.globalCompositeOperation = 'lighter'; glow(W*.5, y - 120, 160, '#ffa8d8', .1 + .05*Math.sin(t*4)); c.restore();
+  }
+  if (kind === 'tearoom'){ // a long table set for tea, a big teapot, and a cake stand
+    const tx = W*.46; c.fillStyle = '#efe0e8'; c.fillRect(tx - 170, y - 62, 340, 12); c.fillStyle = '#5a3a2a'; c.fillRect(tx - 160, y - 50, 10, 50); c.fillRect(tx + 150, y - 50, 10, 50);
+    for (let i = 0; i < 6; i++){ const cx = tx - 140 + i*56; c.fillStyle = '#fff'; c.beginPath(); c.ellipse(cx, y - 63, 12, 3, 0, 0, 7); c.fill(); c.fillRect(cx - 6, y - 74, 12, 10);
+      if (!reduce && Math.random() < .02) spawn({x:cx, y:y - 78, vx:(Math.random() - .5)*6, vy:-16, life:2, r:5, smoke:true}); }
+    const px = tx + 6; c.fillStyle = '#d87a8a'; c.beginPath(); c.ellipse(px, y - 92, 26, 22, 0, 0, 7); c.fill(); c.fillRect(px - 4, y - 122, 8, 10);
+    c.beginPath(); c.moveTo(px + 22, y - 96); c.quadraticCurveTo(px + 44, y - 104, px + 48, y - 120); c.lineTo(px + 42, y - 120); c.quadraticCurveTo(px + 38, y - 104, px + 20, y - 90); c.fill();
+    c.strokeStyle = '#d87a8a'; c.lineWidth = 5; c.beginPath(); c.arc(px - 26, y - 92, 12, Math.PI*.5, Math.PI*1.5); c.stroke();
+    c.save(); c.globalCompositeOperation = 'lighter'; glow(px, y - 100, 60, '#ffc8a0', .07 + .03*Math.sin(t*3)); c.restore();
+    if (!reduce && Math.random() < .1) spawn({x:px + 46, y:y - 124, vx:4, vy:-22, life:2.5, r:7, smoke:true});
+    const sx = W*.86; c.strokeStyle = '#c8a050'; c.lineWidth = 3; c.beginPath(); c.moveTo(sx, y); c.lineTo(sx, y - 150); c.stroke();
+    for (const [k, h] of [[0, 40], [1, 80], [2, 120]]){ const r = 34 - k*8; c.fillStyle = '#efe6ff'; c.beginPath(); c.ellipse(sx, y - h, r, 5, 0, 0, 7); c.fill();
+      for (let j = 0; j < 3; j++){ c.fillStyle = ['#ffa8d8', '#ffe08a', '#c8ff9a'][(j + k) % 3]; c.beginPath(); c.arc(sx - r*.6 + j*r*.6, y - h - 6, 5, 0, 7); c.fill(); } }
   }
   if (kind === 'rooftop'){
     c.fillStyle = lin(0, 0, 0, y, ['#0c1a3a', '#2f6a8a']); c.fillRect(0, 0, W, y);

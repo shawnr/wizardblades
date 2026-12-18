@@ -414,12 +414,20 @@ async function loadTower(){
   // keep clicks that haven't been saved yet
   took(r); applyPending(); renderTower();
 }
+// Tea drifts toward what the tower brews against what it drinks, ten points an hour
+function teaNow(m){
+  const C = tw.teacup; if (!C) return tw.tea;
+  const step = (C.drift || .1)/60*m;
+  return tw.tea < C.target ? Math.min(C.target, tw.tea + step) : Math.max(C.target, tw.tea - step);
+}
+const MOODS = {calm:'Calm', fine:'Fine', jittery:'Jittery', frazzled:'Frazzled'};
+const teaMood = x => x >= .75 ? 'calm' : x >= .45 ? 'fine' : x >= .2 ? 'jittery' : 'frazzled';
 // a tower's numbers now, counted up from the last fetch
 function live(){
   if (!tw) return null;
   const m = Math.min((Date.now() - twAt)/6e4, 5), R = tw.rates;
   return {mana:tw.mana + R.mana*m, lore:tw.lore + R.lore*m, odd:tw.odd + R.odd*m, blades:tw.blades + R.blades*m,
-    tea:Math.max(0, Math.min(1, tw.tea + R.tea*m)), minions:Math.max(tw.minions, Math.min(tw.beds, tw.minions + R.minions*m)),
+    tea:teaNow(m), minions:Math.max(tw.minions, Math.min(tw.beds, tw.minions + R.minions*m)),
     done:tw.building ? Math.min(tw.building.need, tw.building.done + R.stones*m) : 0,
     read:tw.research ? Math.min(tw.research.need, tw.research.done + (R.pages || 0)*m) : 0};
 }
@@ -487,8 +495,10 @@ function renderTower(){
   const res = [['Mana', fmt(L.mana), tw.rates.mana], ['Lore', fmt(L.lore), tw.rates.lore], ['Odd', Math.floor(L.odd), 0], ['Blades', fmt(L.blades), tw.rates.blades]];
   for (const [label, v, r] of res){ if (label === 'Blades' && !L.blades && !r) continue; if (label === 'Odd' && !L.odd) continue;
     const d = document.createElement('div'); d.className = 'stat'; d.innerHTML = `<span>${label}</span><b>${v}</b>${r > 0 ? `<i>+${fmt(r)}/min</i>` : ''}`; $('res').appendChild(d); }
-  const t = document.createElement('div'); t.className = 'stat tea'; t.title = 'Tea is the apprentices\' mood. Kitchens and Gardens keep it full; happy apprentices work faster.';
-  t.innerHTML = `<span>Tea</span><b>${tea}%</b><meter min="0" max="100" low="35" optimum="90" value="${tea}"></meter>`; $('res').appendChild(t);
+  const C = tw.teacup || {}, mood = MOODS[teaMood(L.tea)];
+  const t = document.createElement('div'); t.className = 'stat tea'; t.dataset.mood = teaMood(L.tea);
+  t.title = C.drink != null ? `Brewing ${Math.round(C.brew ?? tw.rates.brew)} cups an hour, drinking ${Math.round(C.drink ?? tw.rates.drink)}. Calm apprentices work faster.` : '';
+  t.innerHTML = `<span>Tea · ${mood}</span><b>${tea}%</b><meter min="0" max="100" low="45" high="75" optimum="90" value="${tea}"></meter>`; $('res').appendChild(t);
   // where we are
   const f = floorIdx === null ? null : tw.floors.find(q => q.idx === floorIdx);
   $('tw-where').textContent = f ? `${kname(f.kind)} · floor ${f.idx + 1} of ${tw.floors.length}` : '';
@@ -507,6 +517,7 @@ function renderTower(){
     : `Conjure minions to do the work. Your Wisdom (${wis}) makes each spell stronger. At ${tw.conjure_at} minions, your apprentices learn to conjure them on their own.`;
   $('conjure').disabled = full;
   if (full) $('ln-app').textContent = `Every nook is full. Each new floor makes room for ${tw.nooks_per_floor} more minions.` + (tw.conjuring ? ' Your apprentices will keep conjuring as room opens up.' : '');
+  teaLane(L);
   // floors lane
   $('ln-floors').textContent = `${tw.floors.length} built`;
   $('building').classList.toggle('hidden', !tw.building);
@@ -557,11 +568,13 @@ function renderTower(){
   defenses(L);
   // named apprentices
   $('named-sum').textContent = `${mine ? 'Your' : 'Their'} named apprentices (${named})`;
-  const ul = $('named'), nsig = JSON.stringify([tw.id, tw.apprentices, tw.floors.map(f => f.kind)]);
+  const ul = $('named'), away = (C.away || []), nsig = JSON.stringify([tw.id, tw.apprentices, tw.floors.map(f => f.kind), away]);
   if (ul.dataset.sig !== nsig){ ul.dataset.sig = nsig; ul.innerHTML = '';
-  tw.apprentices.forEach((a, i) => { const li = document.createElement('li'); const b = document.createElement('button'); b.type = 'button'; b.className = 'who'; b.textContent = a.name;
+  let here = 0;
+  tw.apprentices.forEach(a => { const li = document.createElement('li'); const b = document.createElement('button'); b.type = 'button'; b.className = 'who'; b.textContent = a.name;
     b.dataset.app = a.id; b.onclick = () => openApprentice(a.id);
-    li.append(b, ` ${a.quirk}. Works in the ${kname(tw.floors[i % tw.floors.length].kind)}.`); ul.appendChild(li); }); }
+    const gone = a.away && away.find(x => x.id === a.id);
+    li.append(b, ` ${a.quirk}. ${gone ? `Away for tea at ${gone.at}.` : `Works in the ${kname(tw.floors[here++ % tw.floors.length].kind)}.`}`); ul.appendChild(li); }); }
   // the tower's own small news; the chronicle keeps to world history
   const log = tw.log || [], lsig = log.length + (log[0] ? log[0].at + log[0].text : '');
   $('log-wrap').classList.toggle('hidden', !log.length);
@@ -907,7 +920,7 @@ async function openApprentice(id){
   try { app = await rpc('wb_apprentice', {spell:store.spell, id}); }
   catch (err){ $('e-tower').textContent = err.message; return; }
   $('ap-name').textContent = app.name;
-  $('ap-about').textContent = `${app.name} ${app.quirk}. Works in the ${(KINDS[app.floor.kind] || KINDS.hearth).name}.`;
+  $('ap-about').textContent = `${app.name} ${app.quirk}. ${app.away ? `Away for tea at ${app.away.at}, until the kettle is on again at home.` : `Works in the ${(KINDS[app.floor.kind] || KINDS.hearth).name}.`}`;
   const tl = $('ap-traits'); tl.innerHTML = '';
   for (const [k, v] of [['Likes', app.likes.join(' and ')], ['Afraid of', app.fear], ['Dreams of', app.goal], ['Strength', app.strength], ['Weakness', app.weakness]]){
     const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = k + ': '; li.append(b, v); tl.appendChild(li);
@@ -945,6 +958,39 @@ async function help(attack, args){
   try { await flush(); await rpc('wb_help', {spell:store.spell, attack, ...args}); await loadTower(); }
   catch (err){ $('e-tower').textContent = err.message; }
 }
+// ---------------------------------------------------------------- Tea
+function teaLane(L){
+  const C = tw.teacup; if (!C) return;
+  const mine = tw.you, x = Math.round(L.tea*100), target = Math.round(C.target*100), mood = teaMood(L.tea);
+  $('ln-tea').textContent = `${MOODS[mood]} · ${x}%`;
+  const say = {calm:'The apprentices are calm and working well.', fine:'The apprentices are fine.',
+    jittery:'The apprentices are jittery: slower work, more squabbles.', frazzled:'The apprentices are frazzled. Small accidents happen, and if it lasts, someone may go off to a neighbour\'s for a cup.'}[mood];
+  $('tea-note').textContent = `${say} Brewing ${Math.round(C.brew)} cups an hour, drinking ${Math.round(C.drink)}, so Tea is heading for ${target}%.`
+    + (mine ? (C.target < .75 ? ' A Kitchen, a Garden or a Tea Room would brew more; a Bathhouse calms the thirst.' : '') + (C.duty ? ` ${C.duty} is on kettle duty today.` : '') : '');
+  const who = [...(C.away || []).map(a => `${a.name} is away for tea at ${a.at}.`), ...(C.guests || []).map(g => `${g.name} from ${g.from}'s tower is staying here for the Tea.`)];
+  $('tea-away').textContent = who.join(' '); $('tea-away').classList.toggle('hidden', !who.length);
+  const boiling = C.kettle_at && new Date(C.kettle_at) > Date.now();
+  $('kettle').classList.toggle('hidden', !mine);
+  $('kettle').disabled = boiling || L.tea >= .999;
+  $('kettle').textContent = boiling ? 'The kettle is boiling…' : `Put the kettle on (+${Math.round(C.kettle*100)}%)`;
+  $('party').classList.toggle('hidden', !mine || !C.tearoom);
+  $('party').disabled = !C.party_ready;
+  $('party').textContent = C.party_ready ? `Throw a tea party (+${Math.round(C.party*100)}% for every tower in reach)` : 'Tea party thrown today';
+  const canPot = !mine && me && me.tower;
+  $('pot').classList.toggle('hidden', !canPot);
+  if (canPot){
+    const far = Math.hypot((tw.x ?? me.tower.x) - me.tower.x, (tw.y ?? me.tower.y) - me.tower.y) > (tw.reach || 200);
+    $('pot').disabled = far; $('pot').textContent = far ? 'Too far to send a pot (Mending reaches farther)' : `Send a pot of Tea (+${Math.round(C.pot*100)}%, ${C.pot_mana} Mana)`;
+  }
+}
+async function teaAct(args){
+  $('e-tower').textContent = '';
+  try { await flush(); tw = await rpc('wb_tea', {spell:store.spell, ...args}); twAt = Date.now(); renderTower(); }
+  catch (err){ $('e-tower').textContent = err.message; }
+}
+$('kettle').onclick = () => teaAct({act:'kettle'});
+$('party').onclick = () => teaAct({act:'party'});
+$('pot').onclick = () => teaAct({act:'pot', tower:tw.id});
 async function tidyUp(idx){
   $('e-tower').textContent = '';
   try { await flush(); took(await rpc('wb_tidy', {spell:store.spell, tower:tw.id, idx})); renderTower(); }
