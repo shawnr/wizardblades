@@ -2,6 +2,7 @@
 import { stage, coverCamera, c, VW, VH, reduce, SCH, OPT, glow, lin, hexA, wizard, scaffold, miniScaffold, miniTower, mapBase, plotOk, dusk, fireflies, foreground, stepParts, spawn, parts, goose } from './art.js';
 import { store, rpc } from './api.js';
 import { TRAITS, STATS, describe } from './traits.js';
+import { bench } from './bench.js';
 import { KINDS, drawTower, drawFloor, hits, cam, inset, view as towerView, foeFigure, replay, REPLAY_SECONDS, follow } from './towerart.js';
 
 const $ = id => document.getElementById(id);
@@ -386,6 +387,7 @@ $('show-spell').onclick = () => { const s = $('my-spell'); s.textContent = store
 function logout(){
   clearTimeout(flushT); pend.conjure = pend.stone = pend.page = 0;
   store.spell = null; me = null; world = null; tw = null; watching = null; floorIdx = null; follow.name = null; closeCard();
+  benchCheck();
   show(store.cfg ? 'welcome' : 'door');
 }
 $('logout').onclick = logout;
@@ -1091,7 +1093,9 @@ async function refresh(){
 setInterval(() => { if (me && !document.hidden) refresh().catch(() => {}); }, 30000);
 document.addEventListener('visibilitychange', () => { if (me && !document.hidden) refresh().catch(() => {}); });
 
-async function enter(){ await refresh(); if (me.tower) show('plot'); else startPlacing(); }
+async function enter(){ await refresh(); if (me.tower) show('plot'); else startPlacing(); benchCheck(); }
+// the founder's bench: after a drill, look again at the world and the tower on screen
+const benchCheck = bench({onChange: async () => { await refresh(); if (!$('s-tower').classList.contains('hidden')) await loadTower(); }});
 function homeLabel(){ $('nav-home').querySelector('.lbl').textContent = world && world.towers_open ? 'Tower' : 'Plot'; }
 
 (async function init(){

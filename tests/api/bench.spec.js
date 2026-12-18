@@ -1,0 +1,151 @@
+// The founder's bench: drill attacks and drill Big Bads for testing. Only a wizard
+// holding the founder's key can pull a lever; drills leave the threat alone and are
+// marked in the chronicle; the real weekly forecast stays where it was.
+import { test, expect } from '@playwright/test';
+import { rpc, call, makeWizard, sql, resetLimits, clearTowers, freeSpot, setFounderKey, FOUNDER_KEY, newIp } from '../helpers.js';
+
+test.describe.configure({mode: 'serial'});
+const clean = async () => {
+  await sql('delete from wb.bigbads'); await sql('delete from wb.invasions');
+  await sql(`update wb.config set value = '1.0' where key in ('threat', 'bb_threat')`);
+};
+test.afterAll(async () => { await clean(); await sql(`delete from wb.config where key = 'early_hash'`); });
+test.beforeEach(async () => {
+  await resetLimits(); await clearTowers(); await clean(); await setFounderKey();
+  await sql(`update wb.config set value = 'true' where key = 'towers_open'`);
+});
+
+async function founder(request){
+  const w = await makeWizard(request);
+  await call(request, 'wb_place', {spell: w.spell, ...freeSpot()});
+  await call(request, 'wb_tower', {spell: w.spell});   // the real Big Bad goes on the calendar
+  return w;
+}
+const lever = (request, w, act, minutes = 0, early = FOUNDER_KEY, ip) => rpc(request, 'wb_bench', {spell: w.spell, early, act, minutes}, ip);
+
+test('only the founder\'s key opens the bench, and wrong keys lock it', async ({request}) => {
+  const w = await founder(request);
+  const ip = newIp();
+  let r = await lever(request, w, 'look', 0, 'not the key', ip);
+  expect(r.ok).toBe(false);
+  expect(r.error).toMatch(/Only the founder/);
+  r = await lever(request, w, 'attack', 0, null, ip);
+  expect(r.ok).toBe(false);
+  expect(await sql('select * from wb.invasions where drill')).toHaveLength(0);
+  r = await rpc(request, 'wb_bench', {spell: 'no such spell', early: FOUNDER_KEY, act: 'look'});
+  expect(r.ok).toBe(false);
+  for (let i = 0; i < 8; i++) await lever(request, w, 'look', 0, 'guess ' + i, ip);
+  r = await lever(request, w, 'look', 0, FOUNDER_KEY, ip);
+  expect(r.error).toMatch(/locked/);
+  await resetLimits();
+  r = await lever(request, w, 'look');
+  expect(r.ok).toBe(true);
+  expect(r.body.founder).toBe(true);
+  expect(r.body.bigbads.filter(b => !b.drill)).toHaveLength(1);
+  r = await lever(request, w, 'pull the moon');
+  expect(r.error).toMatch(/no lever/);
+});
+
+test('a drill attack hits only the founder\'s tower, right away or later', async ({request}) => {
+  const w = await founder(request);
+  const other = await founder(request);
+  let s = (await lever(request, w, 'attack', 10)).body;
+  const band = s.attacks.find(a => a.drill);
+  expect(band).toBeTruthy();
+  const [row] = await sql('select * from wb.invasions where id = $1', [band.id]);
+  expect(row.targets).toEqual([w.id]);
+  expect(Date.parse(row.arrives_at) - Date.now()).toBeGreaterThan(9 * 60e3);
+  // the founder sees it coming on the tower
+  const t = await call(request, 'wb_tower', {spell: w.spell});
+  expect(t.attacks.some(a => a.id === band.id)).toBe(true);
+  // land it now
+  s = (await lever(request, w, 'attacks_now')).body;
+  expect(s.attacks.some(a => a.id === band.id)).toBe(false);
+  const [done] = await sql('select * from wb.invasions where id = $1', [band.id]);
+  expect(done.outcome).toMatch(/rout|standoff|shenanigans/);
+  // and a band that lands the moment it's made
+  await lever(request, w, 'attack', 0);
+  const drills = await sql('select * from wb.invasions where drill order by id');
+  expect(drills).toHaveLength(2);
+  expect(drills.every(d => d.outcome)).toBe(true);
+  expect(drills.every(d => !d.targets.includes(other.id))).toBe(true);
+  const me = await call(request, 'wb_tower', {spell: w.spell});
+  expect(me.last_raid).toBeTruthy();
+});
+
+test('drills leave the threat alone and are marked in the chronicle', async ({request}) => {
+  const w = await founder(request);
+  const helper = await founder(request);
+  await sql(`update wb.config set value = '1.5' where key = 'threat'`);
+  await lever(request, w, 'attack', 5);
+  const [band] = await sql('select id from wb.invasions where drill');
+  // a neighbour helps, so the chronicle tells of it
+  await sql('insert into wb.pledges (invasion_id, wizard_id, mana) values ($1, $2, 5)', [band.id, helper.id]);
+  await lever(request, w, 'attacks_now');
+  const [th] = await sql(`select (value #>> '{}')::float as v from wb.config where key = 'threat'`);
+  expect(th.v).toBeCloseTo(1.5, 5);
+  const help = await sql(`select text from wb.chronicle where kind = 'help' order by id desc limit 1`);
+  expect(help[0].text).toMatch(/^\(A drill\) /);
+});
+
+test('a drill Big Bad: forecast, waves on demand, finished, and the real one untouched', async ({request}) => {
+  const w = await founder(request);
+  const [real] = await sql('select * from wb.bigbads where outcome is null and not drill');
+  await sql(`update wb.config set value = '2.0' where key = 'bb_threat'`);
+  let s = (await lever(request, w, 'bigbad', 10)).body;
+  let drill = s.bigbads.find(b => b.drill);
+  expect(drill.wave).toBe(0);
+  expect(Date.parse(drill.arrives_at) - Date.now()).toBeGreaterThan(9 * 60e3);
+  // only one drill at a time
+  const again = await lever(request, w, 'bigbad', 0);
+  expect(again.error).toMatch(/already/);
+  // the tower shows the drill first: it comes sooner
+  let t = await call(request, 'wb_tower', {spell: w.spell});
+  expect(t.bigbad.id).toBe(drill.id);
+  // Next wave: it arrives now, then each press ends the wave that's on
+  s = (await lever(request, w, 'wave')).body;
+  expect(s.bigbads.find(b => b.drill).wave).toBe(1);
+  s = (await lever(request, w, 'wave')).body;
+  expect(s.bigbads.find(b => b.drill).wave).toBe(2);
+  let [row] = await sql('select done from wb.bigbads where id = $1', [drill.id]);
+  expect(row.done).toBe(1);
+  // finish it off
+  s = (await lever(request, w, 'finish')).body;
+  expect(s.bigbads.some(b => b.drill)).toBe(false);
+  [row] = await sql('select * from wb.bigbads where id = $1', [drill.id]);
+  expect(row.outcome).toMatch(/rout|standoff|shenanigans/);
+  expect(row.done).toBe(5);
+  const [bb] = await sql(`select (value #>> '{}')::float as v from wb.config where key = 'bb_threat'`);
+  expect(bb.v).toBeCloseTo(2.0, 5);
+  const [line] = await sql(`select text from wb.chronicle where kind = 'bigbad' and at = (select arrives_at from wb.bigbads where id = $1)`, [drill.id]);
+  expect(line.text).toMatch(/^\(A drill\) /);
+  // the real forecast is still where it was
+  const [still] = await sql('select * from wb.bigbads where id = $1', [real.id]);
+  expect(still.outcome).toBeNull();
+  expect(+still.arrives_at).toBe(+real.arrives_at);
+  t = await call(request, 'wb_tower', {spell: w.spell});
+  expect(t.last_bigbad).toBeTruthy();
+  expect(String(t.bigbad.id)).toBe(String(real.id));
+});
+
+test('nothing to hurry, calling drills off, and a wizard with no tower', async ({request}) => {
+  const w = await founder(request);
+  let r = await lever(request, w, 'wave');
+  expect(r.error).toMatch(/No drill Big Bad/);
+  r = await lever(request, w, 'finish');
+  expect(r.error).toMatch(/No drill Big Bad/);
+  await lever(request, w, 'attack', 30);
+  await lever(request, w, 'bigbad', 30);
+  const s = (await lever(request, w, 'calloff')).body;
+  expect(s.attacks.some(a => a.drill)).toBe(false);
+  expect(s.bigbads.some(b => b.drill)).toBe(false);
+  expect(s.bigbads).toHaveLength(1);   // the real one stays
+  const homeless = await makeWizard(request);
+  r = await lever(request, homeless, 'look');
+  expect(r.ok).toBe(true);
+  r = await lever(request, homeless, 'attack');
+  expect(r.error).toMatch(/tower will stand/);
+  await sql(`update wb.config set value = 'false' where key = 'towers_open'`);
+  r = await lever(request, w, 'bigbad');
+  expect(r.error).toMatch(/not risen/);
+});

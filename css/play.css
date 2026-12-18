@@ -255,3 +255,16 @@ button.big .small{display:block;font-weight:600;font-size:12px;opacity:.75;line-
 .ch-form{display:grid;grid-template-columns:1fr auto;gap:8px}
 .ch-form input{min-height:44px;font-size:16px;border-radius:10px;padding:0 10px;background:#1d1748;color:#e8f4ff;border:1px solid rgba(255,255,255,.2)}
 .ch-form button{min-height:44px;padding:0 16px}
+
+/* ---------------- the founder's bench (a debug menu; js/bench.js) ---------------- */
+.bench-btn{margin-left:12px;min-height:32px;padding:0 12px;font-size:14px;font-weight:700;border-color:#6a5a2a;color:var(--gold);background:rgba(255,211,110,.08)}
+.bench{position:fixed;z-index:30;top:calc(var(--top) + 8px);right:8px;left:8px;max-width:420px;margin-left:auto;max-height:calc(100dvh - var(--top) - var(--bot) - 16px);overflow:auto;
+  padding:12px 14px;border-radius:14px;background:rgba(23,18,58,.97);border:1px solid rgba(255,211,110,.45);box-shadow:0 12px 30px rgba(0,0,0,.5)}
+.bench-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.bench-top h2{margin:0;font-size:18px}
+.bench-top button{min-height:36px;padding:0 12px}
+.bench h3{margin:12px 0 6px;font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:var(--soft)}
+.bench-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.bench-row button{min-height:38px;padding:0 12px;font-size:14px}
+.bench-now{margin:8px 0 0;padding-left:18px}
+.bench-now li{margin:2px 0}
