@@ -57,11 +57,15 @@ export function drawMinion(layer, tint, x, y, o = {}){
   layer.spr(`minion_${tint % MINION_TINTS}_${(o.frame || 0) % 3}`, x, y, {flip:!!o.flip});
   return [];
 }
+// Every character faces right unless flipped. Most sprites are drawn facing right; these were
+// drawn facing left, so they are mirrored the other way round.
+const DRAWN_LEFT = new Set(['geese']);
+export const foeFlip = (key, flip = false) => !!flip !== DRAWN_LEFT.has(FOES.includes(key) ? key : 'geese');
 export function drawFoe(layer, key, x, y, o = {}){
-  layer.spr(`foe_${FOES.includes(key) ? key : 'geese'}_${(o.frame || 0) & 1}`, x, y, {flip:!!o.flip});
+  layer.spr(`foe_${FOES.includes(key) ? key : 'geese'}_${(o.frame || 0) & 1}`, x, y, {flip:foeFlip(key, o.flip)});
   return [];
 }
-export function drawGoose(layer, x, y, o = {}){ layer.spr(`goose_${(o.frame || 0) & 1}`, x, y, {flip:!!o.flip}); return []; }
+export function drawGoose(layer, x, y, o = {}){ layer.spr(`goose_${(o.frame || 0) & 1}`, x, y, {flip:!o.flip}); return []; }
 
 // every sprite name the characters can ask for (tests check the atlas has them all)
 export function allCharacterSprites(){
