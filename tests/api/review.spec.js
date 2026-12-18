@@ -24,10 +24,9 @@ test('the Wardrobe keeps only the five parts of a look', async ({request}) => {
   expect(row.look).toEqual({...LOOK, hat: 'wide'});
 });
 
-test('flags only reach notices you can see, written by someone else', async ({request}) => {
+test('flags only reach notices you can see', async ({request}) => {
   const a = await makeWizard(request), b = await makeWizard(request), c = await makeWizard(request);
   const pub = await call(request, 'wb_post', {spell: a.spell, courier: 'raven', heading: 'Hi', body: '', signature: ''});
-  expect((await rpc(request, 'wb_flag', {spell: a.spell, post_id: pub.id})).ok).toBe(false);   // your own
   expect((await rpc(request, 'wb_flag', {spell: b.spell, post_id: 99999999})).ok).toBe(false);  // no such post
   // a letter to someone else can't be flagged by a third wizard
   const [letter] = await sql(`insert into wb.posts (wizard_id, courier, heading, to_wizard) values ($1, 'dragon', 'Psst', $2) returning id`, [a.id, b.id]);

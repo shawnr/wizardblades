@@ -368,14 +368,14 @@ begin
   end loop;
   update wb.apprentices set story = v_story, life = v_life, goal = cur_goal where id = aid;
 end $$;
--- Anyone could flag any post id: other people's letters, notices still on the way, their own.
+-- Anyone could flag any post id: other people's letters and notices still on the way.
 create or replace function public.wb_flag(spell text, post_id bigint) returns json
 language plpgsql security definer set search_path = '' as $$
 declare w wb.wizards := wb.who(spell); n int;
 begin
   if w.id is null then return wb.denied(); end if;
   if not exists (select 1 from wb.posts p where p.id = wb_flag.post_id and p.deliver_at <= now()
-                 and (p.to_wizard is null or p.to_wizard = w.id) and p.wizard_id is distinct from w.id) then
+                 and (p.to_wizard is null or p.to_wizard = w.id)) then
     perform wb.fail('There is no such notice to flag.');
   end if;
   if not wb.allow(w.id::text, 'flag', 30, interval '1 hour') then perform wb.fail('That is a lot of flags. Rest your arm a while.'); end if;
