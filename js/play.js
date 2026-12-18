@@ -660,6 +660,7 @@ function defenses(L){
     for (const b of $('pledges').querySelectorAll('button')) b.disabled = L.mana < Math.max(1, Number(b.dataset.pledge));
   }
   towerDefenses(L);
+  spellbook();
   const last = tw.last_raid, lb = tw.last_bigbad;
   $('again-raid').classList.toggle('hidden', !(mine && last && last.active && last.id));
   $('again-bb').classList.toggle('hidden', !(mine && lb && lb.active && lb.id));
@@ -699,6 +700,39 @@ function towerDefenses(L){
     }
     box.appendChild(row);
   }
+}
+// the spellbook: a plan of one spell per wave for the Big Bad; it fires even if you can't be there
+const STATW = {might:'Might', wisdom:'Wisdom', mischief:'Mischief', mending:'Mending', luck:'Luck', any:'Any'};
+function spellbook(){
+  const mine = tw.you, all = tw.spells || [];
+  $('spellbook').classList.toggle('hidden', !mine);
+  if (!mine) return;
+  const found = all.filter(x => x.level > 0), plan = tw.plan || [], slots = tw.plan_slots || 5;
+  $('sb-note').textContent = `You know ${found.length} of ${all.length} spells. Line up one for each wave of the Big Bad; your plan goes off even if you can't be there. Empty waves cast Spark.`;
+  const sig = JSON.stringify([found.map(x => [x.key, x.level]), plan]);
+  if ($('sb-plan').dataset.sig === sig) return; $('sb-plan').dataset.sig = sig;
+  $('sb-plan').innerHTML = '';
+  for (let i = 0; i < slots; i++){
+    const l = document.createElement('label'), sel = document.createElement('select');
+    sel.dataset.wave = i + 1; sel.setAttribute('aria-label', `Wave ${i + 1}`);
+    for (const x of found){ const o = document.createElement('option'); o.value = x.key; o.textContent = `${x.name}${x.level > 1 ? ` (level ${x.level})` : ''}`; sel.appendChild(o); }
+    sel.value = plan[i] || 'spark';
+    sel.onchange = () => savePlan();
+    l.append(Object.assign(document.createElement('span'), {textContent: `Wave ${i + 1}`}), sel);
+    $('sb-plan').appendChild(l);
+  }
+  const box = $('sb-list'); box.innerHTML = '';
+  for (const x of all){
+    const row = document.createElement('div'); row.className = 'td' + (x.level ? '' : ' hidden-yet'); row.dataset.spell = x.key;
+    row.innerHTML = `<b>${esc(x.name)}${x.level > 1 ? ` · level ${x.level}` : ''}</b><span>${STATW[x.stat]}: ${esc(x.does)}${x.level ? '' : ` ${esc(foundWith(x))}`}</span>`;
+    box.appendChild(row);
+  }
+}
+async function savePlan(){
+  const spells = [...$('sb-plan').querySelectorAll('select')].map(s => s.value);
+  $('e-tower').textContent = '';
+  try { await flush(); tw = await rpc('wb_plan', {spell:store.spell, spells}); twAt = Date.now(); renderTower(); }
+  catch (err){ $('e-tower').textContent = err.message; }
 }
 async function defend(key, remove = false){
   $('e-tower').textContent = '';

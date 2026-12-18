@@ -235,3 +235,7 @@ button.big .small{display:block;font-weight:600;font-size:12px;opacity:.75;line-
 .td button{grid-row:1 / span 2;grid-column:2;min-height:44px;padding:4px 10px;font-size:14px}
 .td.built{border:1px solid rgba(255,211,110,.45)}
 .td.hidden-yet{opacity:.55}
+.sb-plan{display:grid;gap:6px;margin:6px 0}
+.sb-plan label{display:grid;grid-template-columns:70px 1fr;align-items:center;gap:8px;font-size:14px}
+.sb-plan select{min-height:44px;font-size:15px;border-radius:10px;padding:0 8px;background:#1d1748;color:#e8f4ff;border:1px solid rgba(255,255,255,.2)}
+#sb-all summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
