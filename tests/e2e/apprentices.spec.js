@@ -10,6 +10,9 @@ test('an apprentice\'s life, diary, and following them on screen', async ({page,
   await call(request, 'wb_place', {spell: w.spell, x: 800, y: 470});
   const t = await call(request, 'wb_tower', {spell: w.spell});
   await sql(`update wb.apprentices set joined_at = now() - interval '3 days' where wizard_id = $1`, [w.id]);
+  // a life story so far, and a cold today
+  await sql(`update wb.apprentices set story = '[{"day": "2026-12-10", "text": "Got a new wand"}]' where wizard_id = $1`, [w.id]);
+  await sql(`insert into wb.life_marks (apprentice_id, day, kind, key, step, len) values ($1, (now() at time zone 'America/Los_Angeles')::date, 'sick', 'hiccups', 1, 2)`, [t.apprentices[0].id]);
   await sql(`update wb.bigbads set arrives_at = now() + interval '13 hours', variant = (select key from wb.bigbad_variants order by length(name) desc limit 1) where outcome is null`);
   await asWizard(page, w.spell);
   await page.goto('/play/?db=local');
@@ -21,6 +24,9 @@ test('an apprentice\'s life, diary, and following them on screen', async ({page,
   await expect(page.locator('#ap-name')).toHaveText(t.apprentices[0].name);
   await expect(page.locator('#ap-traits')).toContainText('Likes');
   await expect(page.locator('#ap-traits')).toContainText('Afraid of');
+  await expect(page.locator('#ap-bio')).toContainText('Grew up');
+  await expect(page.locator('#ap-now')).toContainText('has the hiccups');
+  await expect(page.locator('#ap-story')).toContainText('Got a new wand');
   await expect(page.locator('#ap-diary li')).toHaveCount(4);
   await expect(page.locator('#ap-diary li').first()).toContainText(/hearth/i);
   await page.locator('#ap-follow').click();

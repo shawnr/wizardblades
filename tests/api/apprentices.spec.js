@@ -1,9 +1,15 @@
-// Apprentice lives: no stats, no fighting. Likes, a fear, a goal, friends and
-// sweethearts, and a daily diary that anyone can read. Never births, never deaths.
+// Apprentice lives: no stats, no fighting. Likes, a fear, a goal, a background,
+// friends and sweethearts, and a daily diary that anyone can read and that never
+// repeats itself. Colds and crazes spread, squabbles end in making up, and the
+// whole tower lives through the same happenings. Never births, never deaths.
 import { test, expect } from '@playwright/test';
 import { rpc, call, makeWizard, sql, resetLimits, clearTowers, freeSpot } from '../helpers.js';
 
+let rates;
+test.beforeAll(async () => { rates = (await sql(`select value from wb.config where key = 'life'`))[0].value; });
 test.beforeEach(async () => { await resetLimits(); await clearTowers(); await sql(`update wb.config set value = 'true' where key = 'towers_open'`); });
+test.afterEach(async () => { await sql(`update wb.config set value = $1 where key = 'life'`, [rates]); });
+const setLife = o => sql(`update wb.config set value = value || $1::jsonb where key = 'life'`, [JSON.stringify(o)]);
 
 async function towerFor(request){
   const w = await makeWizard(request);
@@ -11,8 +17,19 @@ async function towerFor(request){
   return w;
 }
 const life = (request, w, id) => call(request, 'wb_apprentice', {spell: w.spell, id});
+// a tower with these floors and a crowd of apprentices who arrived two weeks ago
+async function crowd(request, n, floors = []){
+  const w = await towerFor(request);
+  for (const [i, k] of floors.entries()) await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, $2, $3)`, [w.id, i + 1, k]);
+  for (let i = 0; i < n; i++) await sql(`insert into wb.apprentices (wizard_id, name, quirk, joined_at) values ($1, $2, 'hums', now() - interval '13 days')`, [w.id, `Appr${i} ${w.id.slice(0, 4)}`]);
+  await sql(`update wb.apprentices set joined_at = now() - interval '13 days' where wizard_id = $1`, [w.id]);
+  const ids = (await sql(`select id from wb.apprentices where wizard_id = $1 order by id`, [w.id])).map(r => r.id);
+  return {w, ids};
+}
+const pages = async (w) => sql(`select a.id, a.name, d.day::text as day, d.text, d.keys from wb.diary d join wb.apprentices a on a.id = d.apprentice_id where a.wizard_id = $1 order by a.id, d.day`, [w.id]);
+const GRIM = /\b(died|dead|death|baby|babies|pregnant|funeral|killed|blood)\b/i;
 
-test('every apprentice has a life: likes, a fear, a goal, a strength and a weakness', async ({request}) => {
+test('every apprentice has a life: likes, a fear, a goal, a strength, a weakness and a background', async ({request}) => {
   const w = await towerFor(request);
   const t = await call(request, 'wb_tower', {spell: w.spell});
   const a = t.apprentices[0];
@@ -21,13 +38,24 @@ test('every apprentice has a life: likes, a fear, a goal, a strength and a weakn
   expect(p.name).toBe(a.name);
   expect(p.likes).toHaveLength(2);
   expect(p.likes[0]).not.toBe(p.likes[1]);
-  for (const k of ['fear', 'goal', 'strength', 'weakness']) expect(p[k]).toBeTruthy();
+  for (const k of ['fear', 'goal', 'strength', 'weakness', 'home', 'before', 'why']) expect(p[k]).toBeTruthy();
+  expect(Array.isArray(p.story)).toBe(true);
+  expect(Array.isArray(p.now)).toBe(true);
   expect(p.floor.kind).toBe('hearth');
   expect(p).not.toHaveProperty('might');
   // a stranger can read it too
   const v = await makeWizard(request);
   expect((await life(request, v, a.id)).name).toBe(a.name);
   expect((await rpc(request, 'wb_apprentice', {spell: v.spell, id: 999999})).error).toContain('Nobody');
+});
+
+test('tower-mates get different backgrounds and traits', async ({request}) => {
+  const {w} = await crowd(request, 11);
+  const rows = await sql(`select likes, fear, goal, strength, weakness, home, before, why from wb.apprentices where wizard_id = $1`, [w.id]);
+  expect(rows).toHaveLength(12);
+  for (const k of ['fear', 'goal', 'strength', 'weakness', 'home', 'before', 'why']) expect(new Set(rows.map(r => r[k])).size).toBe(rows.length);
+  const likes = rows.flatMap(r => r.likes);
+  expect(new Set(likes).size).toBe(likes.length);
 });
 
 test('a diary page for each day, the same every time it is read', async ({request}) => {
@@ -44,26 +72,144 @@ test('a diary page for each day, the same every time it is read', async ({reques
   expect(again.diary).toEqual(p.diary);
 });
 
-test('friends, sweethearts, shows and sniffles turn up over the weeks, and nobody ever dies', async ({request}) => {
-  const w = await towerFor(request);
-  await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, 1, 'music'), ($1, 2, 'bathhouse')`, [w.id]);
-  const names = ['Pim', 'Bryony', 'Odo', 'Wren', 'Ludo', 'Hester'];
-  for (const n of names) await sql(`insert into wb.apprentices (wizard_id, name, quirk, joined_at) values ($1, $2, 'hums', now() - interval '13 days')`, [w.id, n]);
-  const ids = (await sql(`select id from wb.apprentices where wizard_id = $1 order by id`, [w.id])).map(r => r.id);
-  let all = [];
-  for (const id of ids) all = all.concat((await life(request, w, id)).diary.map(d => d.text));
-  const text = all.join(' ');
+test('diaries do not repeat: no page twice, no event twice, fresh wording day to day', async ({request}) => {
+  const {w, ids} = await crowd(request, 9, ['kitchen', 'forge', 'library']);
+  for (const id of ids) await life(request, w, id);
+  const all = await pages(w);
+  expect(all.length).toBeGreaterThanOrEqual(10 * 13);
+  // no apprentice writes the same page twice, and no two tower-mates write the same page on the same day
+  for (const id of ids){ const mine = all.filter(p => p.id === id); expect(new Set(mine.map(p => p.text)).size).toBe(mine.length); }
+  expect(new Set(all.map(p => p.day + p.text)).size).toBe(all.length);
+  const events = new Set((await sql(`select key from wb.life_events where grp = 'day' and cool >= 14 and not step`)).map(r => r.key));
+  const byDay = {};
+  for (const id of ids){
+    const mine = all.filter(p => p.id === id);
+    // a personal event never comes back within the two weeks
+    const used = mine.flatMap(p => p.keys.filter(k => events.has(k)));
+    expect(new Set(used).size).toBe(used.length);
+    // the same work wording never two days running, the same framing never within four days
+    for (let i = 1; i < mine.length; i++){
+      const work = k => k.startsWith('work_');
+      expect(mine[i].keys.filter(work)).not.toEqual(mine[i - 1].keys.filter(work));
+      const frame = mine[i].keys.find(k => k.startsWith('frame:'));
+      for (let j = Math.max(0, i - 4); j < i; j++) expect(mine[j].keys).not.toContain(frame);
+    }
+    for (const p of mine) for (const k of p.keys.filter(k => events.has(k))) (byDay[p.day + k] ||= []).push(id);
+    for (const p of mine) expect(p.text).not.toMatch(GRIM);
+    for (const p of mine) expect(p.text).not.toMatch(/\{\w+\}|  /);
+  }
+  // tower-mates never get the same personal event on the same day
+  for (const v of Object.values(byDay)) expect(v).toHaveLength(1);
+});
+
+test('the whole tower lives through the same happening, each in their own words', async ({request}) => {
+  await setLife({happening: 100});
+  const {w, ids} = await crowd(request, 4);
+  for (const id of ids) await life(request, w, id);
+  const days = await sql(`select t.day::text as day, e.say->'t' as say from wb.tower_days t join wb.life_events e on e.key = t.happening where t.wizard_id = $1`, [w.id]);
+  expect(days.length).toBeGreaterThanOrEqual(13);
+  // a happening doesn't come back within the fortnight
+  expect(new Set(days.map(d => JSON.stringify(d.say))).size).toBe(days.length);
+  const all = await pages(w);
+  for (const d of days){
+    const starts = d.say.map(t => t.split('{')[0].slice(0, 18));
+    for (const p of all.filter(p => p.day === d.day)) expect(starts.some(s => p.text.includes(s))).toBe(true);
+  }
+});
+
+test('colds and crazes spread to floor-mates and friends, and wear off', async ({request}) => {
+  await setLife({sick: 100, catch: 400, fad: 100, fad_floor: 100, fad_friend: 100});
+  const {w, ids} = await crowd(request, 7, ['kitchen']);
+  for (const id of ids) await life(request, w, id);
+  const marks = await sql(`select m.* from wb.life_marks m join wb.apprentices a on a.id = m.apprentice_id where a.wizard_id = $1`, [w.id]);
+  const caught = marks.filter(m => m.kind === 'sick' && m.step === 1 && m.other);
+  const joined = marks.filter(m => m.kind === 'fad' && m.step === 1 && m.other);
+  expect(caught.length).toBeGreaterThan(0);
+  expect(joined.length).toBeGreaterThan(0);
+  // nobody takes up the same craze twice
+  const firsts = marks.filter(m => m.kind === 'fad' && m.step === 1).map(m => m.apprentice_id + m.key);
+  expect(new Set(firsts).size).toBe(firsts.length);
+  // every cold and craze ends
+  for (const m of marks) expect(m.step).toBeLessThanOrEqual(m.len);
+  const text = (await pages(w)).map(p => p.text).join(' ');
+  const names = (await sql(`select say from wb.life_events where grp = 'fad'`)).flatMap(r => r.say.start);
+  expect(names.some(s => text.includes(s))).toBe(true);
+  // what they're going through today shows on their card
+  const sickNow = await sql(`select m.apprentice_id from wb.life_marks m join wb.apprentices a on a.id = m.apprentice_id where a.wizard_id = $1 and m.kind = 'sick'
+    and m.day = (now() at time zone 'America/Los_Angeles')::date limit 1`, [w.id]);
+  expect(sickNow).toHaveLength(1);   // someone comes down with something every day at these rates
+  expect((await life(request, w, sickNow[0].apprentice_id)).now.join(' ')).toMatch(/has /);
+});
+
+test('squabbles: both write about it, and they always make up', async ({request}) => {
+  await setLife({feud: 100});
+  const {w, ids} = await crowd(request, 5, ['forge']);
+  for (const id of ids) await life(request, w, id);
+  const all = await pages(w);
+  const starts = await sql(`select m.apprentice_id, m.other, m.day::text as day, m.len, o.name as oname from wb.life_marks m join wb.apprentices a on a.id = m.apprentice_id
+    join wb.apprentices o on o.id = m.other where a.wizard_id = $1 and m.kind = 'feud' and m.step = 1 order by m.day`, [w.id]);
+  expect(starts.length).toBeGreaterThanOrEqual(2);
+  for (const f of starts){
+    const page = all.find(p => p.id === f.apprentice_id && p.day === f.day);
+    expect(page.text).toContain(f.oname);
+    // the pair started the same squabble the same day
+    expect(starts.some(g => g.apprentice_id === f.other && g.other === f.apprentice_id && g.day === f.day)).toBe(true);
+    const end = new Date(f.day + 'T12:00:00Z'); end.setUTCDate(end.getUTCDate() + f.len - 1);
+    const last = all.find(p => p.id === f.apprentice_id && p.day === end.toISOString().slice(0, 10));
+    if (last) expect(last.text).toMatch(new RegExp(`(Made up with|said sorry first|The feud with) ${f.oname}|${f.oname} said sorry first`));
+  }
+});
+
+test('friends and sweethearts: both of them write about it, and nobody ever dies', async ({request}) => {
+  await setLife({friend: 30, love: 300});
+  const {w, ids} = await crowd(request, 6, ['music', 'bathhouse']);
+  for (const id of ids) await life(request, w, id);
+  const all = await pages(w);
+  const text = all.map(p => p.text).join(' ');
   expect(text).toMatch(/friends now/);
   expect(text).toMatch(/in the Music Room/);
-  expect(text).not.toMatch(/\b(died|dead|death|baby|babies|pregnant|funeral|killed)\b/i);
-  const bonds = await sql(`select * from wb.bonds b join wb.apprentices x on x.id = b.a where x.wizard_id = $1`, [w.id]);
+  expect(text).not.toMatch(GRIM);
+  const bonds = await sql(`select b.*, b.since::text as day from wb.bonds b join wb.apprentices x on x.id = b.a where x.wizard_id = $1`, [w.id]);
   expect(bonds.length).toBeGreaterThan(0);
+  // a new friendship or a falling in love is in both diaries that day
+  for (const b of bonds){
+    const names = (await sql(`select id, name from wb.apprentices where id in ($1, $2)`, [b.a, b.b]));
+    for (const [me, them] of [[b.a, b.b], [b.b, b.a]]){
+      const page = all.find(p => p.id === me && p.day === b.day);
+      if (page) expect(page.text).toContain(names.find(n => n.id === them).name);
+    }
+  }
   const p = await life(request, w, bonds[0].a);
   expect(p.people.map(q => q.kind)).toContain(bonds[0].kind);
-  // a sweetheart is only ever one at a time
+  // a sweetheart is only ever one at a time, and goes in the life story
   const hearts = await sql(`select a, b from wb.bonds where kind = 'sweetheart'`);
   const seen = hearts.flatMap(h => [h.a, h.b]);
   expect(new Set(seen).size).toBe(seen.length);
+  if (hearts.length) expect((await life(request, w, hearts[0].a)).story.map(s => s.text).join()).toMatch(/Fell in love with/);
+});
+
+test('a lost wand turns up a few days later', async ({request}) => {
+  const w = await towerFor(request);
+  const t = await call(request, 'wb_tower', {spell: w.spell});
+  const id = t.apprentices[0].id;
+  await sql(`update wb.apprentices set joined_at = now() - interval '8 days', life = jsonb_build_object('next', jsonb_build_object('key', 'wand_new', 'on', (now() at time zone 'America/Los_Angeles')::date - 5)) where id = $1`, [id]);
+  const p = await life(request, w, id);
+  const day = (await sql(`select ((now() at time zone 'America/Los_Angeles')::date - 5)::text as d`))[0].d;
+  expect(p.diary.find(d => d.day === day).text).toMatch(/wand/);
+  expect(p.story.map(s => s.text)).toContain('Got a new wand');
+});
+
+test('a dream comes true step by step, goes in the life story, and a new one begins', async ({request}) => {
+  await setLife({goal: 100, happening: 0, event: 0, weather: 0, callback: 0, bond: 0, sick: 0, fad: 0, feud: 0, friend: 0});
+  const w = await towerFor(request);
+  const t = await call(request, 'wb_tower', {spell: w.spell});
+  const id = t.apprentices[0].id;
+  const before = (await sql(`select goal from wb.apprentices where id = $1`, [id]))[0].goal;
+  await sql(`update wb.apprentices set joined_at = now() - interval '13 days' where id = $1`, [id]);
+  const p = await life(request, w, id);
+  expect(p.story.map(s => s.text)).toContain('Achieved a dream: ' + before);
+  expect(p.goal).not.toBe(before);
+  expect(p.diary.map(d => d.text).join(' ')).toContain(p.goal);
 });
 
 test('an attack turns up in the diary that day', async ({request}) => {
