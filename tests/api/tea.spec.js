@@ -64,13 +64,22 @@ test('the bar drifts ten points an hour, and never below 40% while the wizard is
   expect(t.tea).toBeCloseTo(0.3, 2);
 });
 
+const band = id => sql(`insert into wb.invasions (foe, warned_at, arrives_at, targets, x, y) values ('geese', now() - interval '1 minute', now() + interval '30 minutes', array[$1::uuid], 0, 0)`, [id]);
+const mess = id => sql(`update wb.floors set mess = 'puddle', mess_until = now() + interval '1 day' where wizard_id = $1 and idx = 0`, [id]);
+
 test('four moods, and visitors can see them', async ({request}) => {
   const w = await towerAt(request, 330, 330);
   const v = await towerAt(request, 460, 330);
-  for (const [x, mood] of [[0.8, 'calm'], [0.5, 'fine'], [0.3, 'jittery'], [0.1, 'frazzled']]){
+  // Mood is 60% Tea; a tidy tower with no trouble coming gives the other 40%
+  for (const [x, mood] of [[0.8, 'calm'], [0.5, 'fine'], [0.05, 'jittery']]){
     await sql(`update wb.towers set tea = $2, settled_at = now() where wizard_id = $1`, [w.id, x]);
     expect((await tower(request, v, w.id)).teacup.mood).toBe(mood);
   }
+  // no Tea, a messy Hearth and a band on the way: Frazzled
+  await mess(w.id); await band(w.id);
+  await sql(`update wb.towers set tea = 0.1, settled_at = now() where wizard_id = $1`, [w.id]);
+  expect((await tower(request, v, w.id)).teacup.mood).toBe('frazzled');
+  await sql('delete from wb.invasions');
 });
 
 test('the wizard puts the kettle on: a little Tea now, then a wait while it boils', async ({request}) => {
@@ -114,12 +123,14 @@ test('a Frazzled tower has small accidents: a mess, a line in the log and in a d
   await setTea({chaos: 1});   // every hour, for the test
   const w = await towerAt(request, 330, 330);
   await addFloors(w.id, ['library', 'kitchen']);
+  // low Tea, a messy Hearth and a band on the way make the Mood Frazzled
+  await mess(w.id); await band(w.id);
   await sql(`update wb.towers set minions = 300, tea = 0.1, settled_at = now() - interval '1 minute' where wizard_id = $1`, [w.id]);
   const t = await tower(request, w);
+  await sql('delete from wb.invasions');
   expect(t.teacup.mood).toBe('frazzled');
   expect((await log(w.id)).some(x => x.startsWith('In this year the Tea ran low in the tower of'))).toBe(true);
-  expect(t.floors.filter(f => f.mess).length).toBe(1);
-  expect(t.floors.find(f => f.mess).idx).toBeGreaterThan(0);
+  expect(t.floors.filter(f => f.mess && f.idx > 0).length).toBe(1);
   const notes = await sql(`select n.text from wb.tea_notes n join wb.apprentices a on a.id = n.apprentice_id where a.wizard_id = $1`, [w.id]);
   expect(notes.some(n => n.text.startsWith('No Tea again.'))).toBe(true);
   // once an hour at most
@@ -235,8 +246,11 @@ test('moods change apprentice lives: Jittery towers squabble more, Calm ones mak
   const w = await towerAt(request, 330, 330);
   const life = (await sql(`select value from wb.config where key = 'life'`))[0].value;
   const odds = async x => { await sql(`update wb.towers set tea = $2 where wizard_id = $1`, [w.id, x]); return (await sql(`select wb.life_odds($1) as o`, [w.id]))[0].o; };
-  expect((await odds(0.3)).feud).toBe(life.feud * 2);
+  // the Mood decides: 60% Tea, plus 40% for a tidy, untroubled tower
+  expect((await odds(0.05)).feud).toBe(life.feud * 2);
   expect((await odds(0.9)).friend).toBe(Math.floor(life.friend * 3 / 2));
   expect((await odds(0.5)).feud).toBe(life.feud);
+  await mess(w.id); await band(w.id);
   expect((await odds(0.05)).friend).toBe(Math.floor(life.friend / 2));
+  await sql('delete from wb.invasions');
 });

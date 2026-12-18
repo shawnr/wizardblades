@@ -38,12 +38,18 @@ function teaNow(m){
 }
 const MOODS = {calm:'Calm', fine:'Fine', jittery:'Jittery', frazzled:'Frazzled'};
 const teaMood = x => x >= .75 ? 'calm' : x >= .45 ? 'fine' : x >= .2 ? 'jittery' : 'frazzled';
+// Mood: mostly the Tea, partly a tidy tower and no trouble on the way (weights come from the server)
+function moodNow(tea){
+  const C = S.tw.teacup; if (!C || !C.weights) return tea;
+  const W = C.weights;
+  return W.tea*tea + W.mess*(C.tidy ?? 1) + W.threat*(C.threat ? 0 : 1);
+}
 // a tower's numbers now, counted up from the last fetch
 function live(){
   if (!S.tw) return null;
   const m = Math.min((Date.now() - twAt)/6e4, 5), R = S.tw.rates;
   return {mana:S.tw.mana + R.mana*m, lore:S.tw.lore + R.lore*m, odd:S.tw.odd + R.odd*m, blades:S.tw.blades + R.blades*m,
-    tea:teaNow(m), minions:Math.max(S.tw.minions, Math.min(S.tw.beds, S.tw.minions + R.minions*m)),
+    tea:teaNow(m), mood:moodNow(teaNow(m)), minions:Math.max(S.tw.minions, Math.min(S.tw.beds, S.tw.minions + R.minions*m)),
     done:S.tw.building ? Math.min(S.tw.building.need, S.tw.building.done + R.stones*m) : 0,
     read:S.tw.research ? Math.min(S.tw.research.need, S.tw.research.done + (R.pages || 0)*m) : 0};
 }
@@ -112,10 +118,10 @@ export function renderTower(){
   const ico = k => `<img class="ico" src="../art/ui/${k}.png" alt="" width="14" height="14">`, ICO = {Mana: 'mana', Lore: 'lore', Odd: 'odd', Blades: 'blade'};
   for (const [label, v, r] of res){ if (label === 'Blades' && !L.blades && !r) continue; if (label === 'Odd' && !L.odd) continue;
     const d = document.createElement('div'); d.className = 'stat'; d.innerHTML = `<span>${ico(ICO[label])}${label}</span><b>${v}</b>${r > 0 ? `<i>+${fmt(r)}/min</i>` : ''}`; $('res').appendChild(d); }
-  const C = S.tw.teacup || {}, mood = MOODS[teaMood(L.tea)];
-  const t = document.createElement('div'); t.className = 'stat tea'; t.dataset.mood = teaMood(L.tea);
-  t.title = C.drink != null ? `Brewing ${Math.round(C.brew ?? S.tw.rates.brew)} cups an hour, drinking ${Math.round(C.drink ?? S.tw.rates.drink)}. Calm apprentices work faster.` : '';
-  t.innerHTML = `<span>${ico('tea')}Tea · ${mood}</span><b>${tea}%</b><meter min="0" max="100" low="45" high="75" optimum="90" value="${tea}"></meter>`; $('res').appendChild(t);
+  const C = S.tw.teacup || {}, mood = MOODS[teaMood(L.mood)], md = Math.round(L.mood*100);
+  const t = document.createElement('div'); t.className = 'stat tea'; t.dataset.mood = teaMood(L.mood);
+  t.title = C.drink != null ? `Tea ${tea}%: brewing ${Math.round(C.brew ?? S.tw.rates.brew)} cups an hour, drinking ${Math.round(C.drink ?? S.tw.rates.drink)}. Happy apprentices work faster.` : '';
+  t.innerHTML = `<span>${ico('tea')}Mood · ${mood}</span><b>${md}%</b><meter min="0" max="100" low="45" high="75" optimum="90" value="${md}"></meter>`; $('res').appendChild(t);
   // where we are
   const f = S.floorIdx === null ? null : S.tw.floors.find(q => q.idx === S.floorIdx);
   $('tw-where').textContent = f ? `${kname(f.kind)}${f.level ? ` · level ${f.level}` : ''} · floor ${f.idx + 1} of ${S.tw.floors.length}` : '';
@@ -342,11 +348,15 @@ export async function help(attack, args){
 // ---------------------------------------------------------------- Tea
 function teaLane(L){
   const C = S.tw.teacup; if (!C) return;
-  const mine = S.tw.you, x = Math.round(L.tea*100), target = Math.round(C.target*100), mood = teaMood(L.tea);
-  $('ln-tea').textContent = `${MOODS[mood]} · ${x}%`;
+  const mine = S.tw.you, x = Math.round(L.tea*100), target = Math.round(C.target*100), mood = teaMood(L.mood);
+  $('ln-tea').textContent = `${MOODS[mood]} · ${Math.round(L.mood*100)}%`;
   const say = {calm:'The apprentices are calm and working well.', fine:'The apprentices are fine.',
     jittery:'The apprentices are jittery: slower work, more squabbles.', frazzled:'The apprentices are frazzled. Small accidents happen, and if it lasts, someone may go off to a neighbour\'s for a cup.'}[mood];
-  $('tea-note').textContent = `${say} Brewing ${Math.round(C.brew)} cups an hour, drinking ${Math.round(C.drink)}, so Tea is heading for ${target}%.`
+  const worry = [C.mess_pts > 0 && 'The mess is getting on everyone\'s nerves.',
+    C.threat === 'band' && 'Everyone is jumpy: a band of attackers is on the way.',
+    C.threat === 'bigbad' && 'Everyone is dreading the Big Bad.'].filter(Boolean).join(' ');
+  $('tea-hint').textContent = mine ? 'Brew plenty of Tea to keep your apprentices in a good mood.' : 'Tea keeps apprentices in a good mood.';
+  $('tea-note').textContent = `${say}${worry ? ' ' + worry : ''} Tea is at ${x}%: brewing ${Math.round(C.brew)} cups an hour, drinking ${Math.round(C.drink)}, so it is heading for ${target}%.`
     + (mine ? (C.target < .75 ? ' A Kitchen, a Garden or a Tea Room would brew more; a Bathhouse calms the thirst.' : '') + (C.duty ? ` ${C.duty} is on kettle duty today.` : '') : '');
   const who = [...(C.away || []).map(a => `${a.name} is away for tea at ${a.at}.`), ...(C.guests || []).map(g => `${g.name} from ${g.from}'s tower is staying here for the Tea.`)];
   $('tea-away').textContent = who.join(' '); $('tea-away').classList.toggle('hidden', !who.length);

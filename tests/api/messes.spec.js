@@ -46,7 +46,9 @@ test('each level of mess slows the floor more, and a Disaster stops it', async (
     expect(lib.mess_level).toBe(level);
     expect(lib.works).toBe(works);
     expect(lib.mess_text).toBeTruthy();
-    expect(t.rates.lore).toBeCloseTo(lore0 * works, 3);   // only the Library makes Lore here (Tea drifts a hair between calls)
+    // only the Library makes Lore here; a mess also sours the Mood a little (Tea drifts a hair between calls)
+    expect(t.rates.lore).toBeCloseTo(lore0 * works * t.rates.mood / clean.rates.mood, 3);
+    expect(t.rates.mood).toBeLessThan(clean.rates.mood);
   }
   expect(clean.mess_fade_h).toBeGreaterThan(0); expect(clean.mess_fade_h).toBeLessThanOrEqual(8);
 });
