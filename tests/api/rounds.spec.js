@@ -168,7 +168,7 @@ test('the Big Bad: luck counts when it lands, and big towers get more messes and
   await addFloors(small.id, ['kitchen', 'library', 'forge']);
   await addFloors(big.id, Array.from({length: 22}, (_, i) => ['kitchen', 'library', 'forge'][i % 3]));
   await tower(request, small); await tower(request, big);
-  await sql(`update wb.bigbads set variant = 'odd_socks', luck = 1.1, arrives_at = now() - interval '1 second' where outcome is null`);
+  await sql(`update wb.bigbads set variant = 'odd_socks', luck = 1.1, arrives_at = now() - interval '16 minutes' where outcome is null`);
   await sql(`update wb.config set value = '20' where key = 'bb_threat'`);
   const [b] = await sql('select * from wb.bigbads where outcome is null');
   const [o] = await sql('select wb.bigbad_odds(b, now()) as o from wb.bigbads b where id = $1', [b.id]);

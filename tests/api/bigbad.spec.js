@@ -21,7 +21,7 @@ const act = (request, w, args) => call(request, 'wb_act', {spell: w.spell, ...ar
 const addFloors = async (id, kinds) => { for (const [i, k] of kinds.entries()) await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, $2, $3)`, [id, i + 1, k]); };
 const coming = async () => (await sql('select * from wb.bigbads where outcome is null'))[0];
 const setVariant = (key) => sql('update wb.bigbads set variant = $1 where outcome is null', [key]);
-const arrive = () => sql(`update wb.bigbads set arrives_at = now() - interval '1 second' where outcome is null`);
+const arrive = () => sql(`update wb.bigbads set arrives_at = now() - interval '16 minutes' where outcome is null`);   // the whole 15-minute siege is over
 const bbThreat = async () => Number((await sql(`select value #>> '{}' as v from wb.config where key = 'bb_threat'`))[0].v);
 
 test('the Big Bad is put on the calendar, between 5 AM and midnight Pacific, and forecast in the chronicle', async ({request}) => {
