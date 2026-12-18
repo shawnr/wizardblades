@@ -14,7 +14,7 @@ const heroHit = {box:null, until:0}; let nowT = 0;
 function randomLook(){ const r = a => a[Math.floor(Math.random()*a.length)]; return {school:r(SK), hat:r(OPT.hat), beard:r(OPT.beard), robe:r(OPT.robe), staff:r(OPT.staff)}; }
 
 // ---------------------------------------------------------------- screens
-const SCREENS = ['door', 'welcome', 'maker', 'spell', 'plot', 'tower', 'map', 'board', 'settings'];
+const SCREENS = ['door', 'offline', 'welcome', 'maker', 'spell', 'plot', 'tower', 'map', 'board', 'settings'];
 const DRAWN = {maker:'maker', plot:'plot', map:'map', tower:'tower'};
 const SCENES = ['plot', 'tower', 'map'];   // these fill the screen between the header and the tab bar
 function show(name){
@@ -30,6 +30,7 @@ function show(name){
   if (name !== 'tower') closeCard();
   for (const s of SCREENS) $('s-' + s).classList.toggle('hidden', s !== name);
   view = DRAWN[name] || 'none';
+  st.wake();
   $('frame').classList.toggle('hidden', !DRAWN[name]);
   $('nav').classList.toggle('hidden', !me);
   document.body.classList.toggle('scene', SCENES.includes(name));
@@ -68,7 +69,7 @@ function camera(cw, ch){
   if (view === 'maker' && !sheetOver) return coverCamera(cw, ch, 800, 600);
   return null;
 }
-const st = stage($('cv'), frame, draw, {bloom:() => view === 'map' ? .35 : 1, camera, backdrop:() => view === 'map' ? '#0a1430' : '#0b0920'});
+const st = stage($('cv'), frame, draw, {idle:() => view === 'none', bloom:() => view === 'map' ? .35 : 1, camera, backdrop:() => view === 'map' ? '#0a1430' : '#0b0920'});
 window.wbStage = st;   // tests use st.toScreen to click on world spots
 function draw(t, dt){
   nowT = t;
@@ -250,7 +251,7 @@ function renderSheet(){
   const dl = $('sh-stats'); dl.innerHTML = '';
   for (const [k, label, what] of STATS){
     const dt = document.createElement('dt'); dt.textContent = label; dt.title = what;
-    const dd = document.createElement('dd'); dd.className = 'pips'; dd.setAttribute('aria-label', `${label} ${d.stats[k]} of 7`);
+    const dd = document.createElement('dd'); dd.className = 'pips'; dd.setAttribute('aria-label', `${label} starts at ${d.stats[k]}`);
     for (let i = 0; i < 7; i++){ const pip = document.createElement('i'); if (i < d.stats[k]) pip.className = 'on'; dd.appendChild(pip); }
     const n = document.createElement('dd'); n.className = 'n'; n.textContent = d.stats[k];
     dl.append(dt, dd, n);
@@ -509,7 +510,10 @@ function renderTower(){
   t.innerHTML = `<span>Tea · ${mood}</span><b>${tea}%</b><meter min="0" max="100" low="45" high="75" optimum="90" value="${tea}"></meter>`; $('res').appendChild(t);
   // where we are
   const f = floorIdx === null ? null : tw.floors.find(q => q.idx === floorIdx);
-  $('tw-where').textContent = f ? `${kname(f.kind)} · floor ${f.idx + 1} of ${tw.floors.length}` : '';
+  $('tw-where').textContent = f ? `${kname(f.kind)}${f.level ? ` · level ${f.level}` : ''} · floor ${f.idx + 1} of ${tw.floors.length}` : '';
+  // the four stats, as they stand now (floors grow them; how much each floor adds is for players to work out)
+  $('tw-stats').textContent = `${mine ? 'Your' : 'Their'} stats: ` + STATS.map(([k, label]) => `${label} ${Math.floor(tw.stats[k] ?? 0)}`).join(' · ');
+  $('tw-stats').title = STATS.map(([, label, what]) => `${label}: ${what}`).join('\n');
   $('tw-up').classList.toggle('hidden', !f); $('tw-prev').classList.toggle('hidden', !f); $('tw-next').classList.toggle('hidden', !f);
   if (f){ const ids = tw.floors.map(q => q.idx), i = ids.indexOf(f.idx); $('tw-prev').disabled = i <= 0; $('tw-next').disabled = i >= ids.length - 1; }
   $('tw-mine').classList.toggle('hidden', mine);
@@ -999,15 +1003,21 @@ async function openApprentice(id){
   const dl = $('ap-diary'); dl.innerHTML = '';
   for (const d of app.diary){ const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = day(d.day + 'T12:00:00'); li.append(b, d.text); dl.appendChild(li); }
   if (!wideUI.matches && $('app-card').classList.contains('hidden')){ cardDrawer = !$('s-tower').classList.contains('closed'); setDrawer(false, false); }
+  if ($('app-card').classList.contains('hidden')) cardFrom = document.activeElement;
   $('app-card').classList.remove('hidden'); $('app-card').scrollTop = 0;
+  $('ap-close').focus({preventScroll:true});   // keyboard and screen-reader players land in the card
 }
 // closes the apprentice card; the drawer comes back if the card pushed it aside
-let cardDrawer = false;
+let cardDrawer = false, cardFrom = null;
 function closeCard(){
   if ($('app-card').classList.contains('hidden')) return;
   $('app-card').classList.add('hidden');
   if (cardDrawer){ cardDrawer = false; setDrawer(true, false); }
+  // back to the name that opened it, if it is still on the page and can be seen
+  const from = cardFrom; cardFrom = null;
+  if (from && from.isConnected && from.offsetParent) from.focus({preventScroll:true});
 }
+$('app-card').addEventListener('keydown', e => { if (e.key === 'Escape'){ e.preventDefault(); closeCard(); } });
 $('ap-close').onclick = closeCard;
 // follow them: open the floor they work on and keep a light on them
 $('ap-follow').onclick = () => {
@@ -1170,8 +1180,24 @@ function homeLabel(){ $('nav-home').querySelector('.lbl').textContent = world &&
   }
   if (store.spell){
     try { await loadMe(); await enter(); return; }
-    catch (err){ if (/no door/.test(err.message)) store.spell = null; else { $('e-return').textContent = err.message; } }
+    catch (err){
+      // no connection: don't offer to make a new wizard, wait for the crows instead
+      if (err.offline){ show('offline'); return; }
+      if (/no door/.test(err.message)) store.spell = null; else { $('e-return').textContent = err.message; }
+    }
   }
   show(store.cfg ? 'welcome' : 'door');
 })();
+async function retry(){
+  if ($('s-offline').classList.contains('hidden')) return;
+  $('e-offline').textContent = '';
+  try { await loadMe(); await enter(); }
+  catch (err){
+    if (err.offline){ $('e-offline').textContent = 'Still no crows. Try again in a little while.'; return; }
+    if (/no door/.test(err.message)) store.spell = null; else $('e-return').textContent = err.message;
+    show(store.cfg ? 'welcome' : 'door');
+  }
+}
+$('go-retry').onclick = retry;
+addEventListener('online', retry);
 function alertMsg(m){ $('e-return').textContent = m; }

@@ -1,6 +1,6 @@
 // The last attack is acted out at the tower once, then a results card says what it did.
 import { test, expect } from './fixtures.js';
-import { asWizard, visible, sql, resetLimits, makeWizard, call, towersOpen } from './util.js';
+import { asWizard, visible, sql, resetLimits, makeWizard, call, towersOpen, frames } from './util.js';
 
 test.describe.configure({mode: 'serial'});
 test.afterAll(async () => { await sql('delete from wb.invasions'); await sql('delete from wb.bigbads'); await sql(`update wb.config set value = '1.0' where key = 'threat'`); });
@@ -22,7 +22,7 @@ test('a fresh attack plays once, then the results card', async ({page, request})
   await page.goto('/play/?db=local');
   await visible(page, 'tower');
   await expect(page.locator('#tw-skip')).toBeVisible();
-  await page.waitForTimeout(1500);   // let it play a little
+  await frames(page, 30);   // let it play a little
   await page.locator('#tw-skip').click();
   const card = page.locator('#replay-card');
   await expect(card).toBeVisible();
@@ -34,7 +34,8 @@ test('a fresh attack plays once, then the results card', async ({page, request})
   // it does not play again on the next visit
   await page.reload();
   await visible(page, 'tower');
-  await page.waitForTimeout(800);
+  await expect(page.locator('#res .stat').first()).toBeVisible();   // the tower has loaded
+  await frames(page, 10);
   await expect(page.locator('#tw-skip')).toBeHidden();
   // but you can watch it again
   await page.locator('#again-raid').click();

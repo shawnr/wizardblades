@@ -1,7 +1,7 @@
 // Attacks and the Big Bad in the browser: the alarm, the band cards with Help
 // buttons, tidying a neighbour's mess, the Big Bad forecast and pledging.
 import { test, expect } from './fixtures.js';
-import { asWizard, visible, sql, resetLimits, makeWizard, call, towersOpen } from './util.js';
+import { asWizard, visible, sql, resetLimits, makeWizard, call, towersOpen, frames } from './util.js';
 
 test.describe.configure({mode: 'serial'});
 test.afterAll(async () => { await sql('delete from wb.invasions'); await sql('delete from wb.bigbads'); await sql(`update wb.config set value = '1.0' where key = 'threat'`); });
@@ -70,7 +70,7 @@ test('the map shows bands on the move and the Big Bad', async ({page, request}) 
   await page.locator('#nav button[data-go="map"]').click();
   await expect(page.locator('#map-note')).toContainText('band of marauders is on the move');
   await expect(page.locator('#map-note')).toContainText('The Big Bad');
-  await page.waitForTimeout(400);
+  await frames(page, 20);
   expect(errors).toEqual([]);
 });
 

@@ -1,7 +1,7 @@
 // Tea in the browser: the Tea lane, the kettle, a Tea Room party, sending a neighbour a pot,
 // apprentices away for tea, and a Frazzled tower's accidents drawn on the floor.
 import { test, expect } from './fixtures.js';
-import { asWizard, visible, sql, resetLimits, makeWizard, call, towersOpen } from './util.js';
+import { asWizard, visible, sql, resetLimits, makeWizard, call, towersOpen, frames } from './util.js';
 
 test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.towers'); await towersOpen(true); });
 
@@ -46,7 +46,7 @@ test('the Tea lane: brewing against drinking, the kettle, and a tea party', asyn
   await expect(page.locator('#res .stat.tea')).toContainText('Frazzled');
   await page.evaluate(() => window.wbDebugFloor(1));
   await expect(page.locator('#tw-where')).toContainText('Tea Room');
-  await page.waitForTimeout(800);
+  await frames(page, 30);
   expect(errors).toEqual([]);
 });
 

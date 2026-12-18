@@ -2,7 +2,7 @@
 // Pages, scripts and styles are network-first, so a new version always wins
 // when there is a connection; the cached copy is only used offline.
 // Database calls are never cached.
-const CACHE = 'wb-shell-v4';
+const CACHE = 'wb-shell-v5';
 const SHELL = ['/', '/card/', '/play/', '/play/mail.html', '/css/wb.css', '/css/play.css', '/css/gate.css', '/css/landing.css',
   '/js/api.js', '/js/art.js', '/js/bench.js', '/js/gate.js', '/js/landing.js', '/js/pieces.js', '/js/play.js', '/js/public-db.js', '/js/sealed.js', '/js/traits.js', '/js/towerart.js', '/js/decor.js',
   '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];

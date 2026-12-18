@@ -39,3 +39,8 @@ export const nav = (page, where) => page.locator(`#nav [data-go=${where}]`).clic
 export const visible = (page, screen) => expect(page.locator('#s-' + screen)).toBeVisible();
 // the pre-launch screens (scaffolding, countdown) show while the towers are closed
 export const towersOpen = open => sql(`update wb.config set value = $1 where key = 'towers_open'`, [JSON.stringify(!!open)]);
+// wait for the play page's canvas to draw n more frames (instead of a fixed wait)
+export async function frames(page, n = 10){
+  const start = await page.evaluate(() => window.wbStage.frames);
+  await page.waitForFunction(([s, k]) => window.wbStage.frames >= s + k, [start, n]);
+}

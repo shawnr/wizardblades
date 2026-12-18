@@ -4,10 +4,10 @@
 // repairs, helping neighbours) and Mischief (pranks, decoys).
 
 export const STATS = [
-  ['might', 'Might', 'Defending the tower, and the Forge'],
-  ['wisdom', 'Wisdom', 'Drawing apprentices and gathering Lore'],
-  ['mending', 'Mending', 'Tea, repairs, and helping neighbours'],
-  ['mischief', 'Mischief', 'Odd Things, pranks and decoys'],
+  ['might', 'Might', 'Blades hit harder and the tower stands tougher'],
+  ['wisdom', 'Wisdom', 'Early warning, Ward strength and spell power'],
+  ['mending', 'Mending', 'Faster healing and tidying, and how far your help reaches'],
+  ['mischief', 'Mischief', 'Decoys that send attackers packing, and cheaper Odd Things'],
 ];
 
 export const TRAITS = {

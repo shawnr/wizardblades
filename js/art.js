@@ -353,10 +353,10 @@ export function miniScaffold(x, y, school, t, you){
 }
 
 // ---------- stage: sizing, the loop, finishing passes ----------
-// draw(t, dt) works in a 1600x900 space. Pauses itself while the tab is hidden.
+// draw(t, dt) works in a 1600x900 space. The browser pauses it while the tab is hidden; opts.idle() pauses it too.
 export function stage(canvas, frame, draw, opts = {}){
   bind(canvas);
-  let last = 0, on = true, k = 1;
+  let last = 0, on = true, k = 1, frames = 0, asleep = false;
   // the camera maps the 1600x900 world onto the canvas: scale s, offset ox/oy in canvas pixels.
   // By default the world fills the canvas width; screens can pass opts.camera(w, h) to frame it differently.
   let cam = {s:1, ox:0, oy:0};
@@ -364,8 +364,11 @@ export function stage(canvas, frame, draw, opts = {}){
   // opts.res lowers the canvas resolution (a soft background needs far fewer pixels than the game)
   const resize = () => { const r = frame.getBoundingClientRect(); const dpr = Math.min(2, devicePixelRatio || 1)*(opts.res || 1); canvas.width = Math.max(1, Math.round(r.width*dpr)); canvas.height = Math.max(1, Math.round(r.height*dpr)); k = canvas.width/Math.max(1, r.width); };
   new ResizeObserver(resize).observe(frame); resize();
+  // opts.idle(): nothing on screen needs the canvas (the Board, Settings), so the loop sleeps until wake()
   const loop = ts => {
     if (!on) return;
+    if (opts.idle && opts.idle()){ asleep = true; last = 0; return; }
+    frames++;
     bind(canvas);
     const t = ts/1000, dt = Math.min(.05, t - last || 0); last = t;
     fit();
@@ -384,7 +387,7 @@ export function stage(canvas, frame, draw, opts = {}){
   // pointer position in world (1600x900) units, and back
   const toWorld = e => { fit(); const r = frame.getBoundingClientRect(); return {x:((e.clientX - r.left)*k - cam.ox)/cam.s, y:((e.clientY - r.top)*k - cam.oy)/cam.s}; };
   const toScreen = (x, y) => { fit(); const r = frame.getBoundingClientRect(); return {x:r.left + (x*cam.s + cam.ox)/k, y:r.top + (y*cam.s + cam.oy)/k}; };
-  return {toWorld, toScreen, get k(){ return k; }, stop(){ on = false; }};
+  return {toWorld, toScreen, get k(){ return k; }, get frames(){ return frames; }, stop(){ on = false; }, wake(){ if (asleep){ asleep = false; requestAnimationFrame(loop); } }};
 }
 // a camera that keeps a region of the world on screen: zoom 1 = the whole width (or height) just covers
 // the canvas; pan.x/pan.y in world units move the centre. Clamped so you never see past the world's edge
