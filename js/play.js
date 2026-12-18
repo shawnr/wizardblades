@@ -372,14 +372,20 @@ function renderSettings(){
   if (!me) return;
   const e = me.email;
   if (e){ $('mail-in').value = e.address; for (const r of document.querySelectorAll('input[name=level]')) r.checked = r.value === e.level; }
+  if (e && e.alerts) for (const x of document.querySelectorAll('input[name=alert]')) x.checked = e.alerts.includes(x.value);
+  showAlerts();
   $('e-mail').textContent = e ? (e.confirmed ? 'Confirmed.' : 'Waiting for you to confirm. Check your inbox.') : '';
   $('gnome').checked = !!me.no_pranks;
   $('my-spell').classList.add('hidden'); $('show-spell').textContent = 'Show it';
   renderWardrobe();
 }
+// the alert choices only matter when alerts are on
+function showAlerts(){ const lv = (document.querySelector('input[name=level]:checked') || {}).value; $('alerts').classList.toggle('hidden', lv === 'none'); }
+for (const r of document.querySelectorAll('input[name=level]')) r.onchange = showAlerts;
 $('f-mail').onsubmit = async ev => {
   ev.preventDefault(); const level = ev.target.level.value;
-  try { const r = await rpc('wb_email_set', {spell:store.spell, email:$('mail-in').value, level}); me.email = r; $('e-mail').textContent = r.confirmed ? 'Saved.' : 'Saved. A crow is bringing a confirmation link to your inbox.'; }
+  const alerts = [...document.querySelectorAll('input[name=alert]:checked')].map(x => x.value);
+  try { const r = await rpc('wb_email_set', {spell:store.spell, email:$('mail-in').value, level, alerts}); me.email = r; $('e-mail').textContent = r.confirmed ? 'Saved.' : 'Saved. A crow is bringing a confirmation link to your inbox.'; }
   catch (err){ $('e-mail').textContent = err.message; }
 };
 $('gnome').onchange = async () => { try { const r = await rpc('wb_prefs', {spell:store.spell, no_pranks:$('gnome').checked}); me.no_pranks = r.no_pranks; } catch { $('gnome').checked = !$('gnome').checked; } };

@@ -8,8 +8,8 @@ const tokenFor = async id => (await sql('select token from wb.emails where wizar
 
 test('setting an email queues a confirmation crow', async ({request}) => {
   const w = await makeWizard(request, 'Owlish');
-  const r = await call(request, 'wb_email_set', {spell: w.spell, email: '  Crow@Example.COM ', level: 'gazette'});
-  expect(r).toEqual({address: 'crow@example.com', level: 'gazette', confirmed: false});
+  const r = await call(request, 'wb_email_set', {spell: w.spell, email: '  Crow@Example.COM ', level: 'bigbad'});
+  expect(r).toEqual({address: 'crow@example.com', level: 'bigbad', confirmed: false, alerts: ['forecast', 'hour', 'result']});
   const [m] = await outbox('crow@example.com', 'confirm');
   expect(m.subject).toBe('Confirm your crow');
   expect(m.body).toContain('Owlish');
@@ -23,6 +23,8 @@ test('bad addresses and levels are refused', async ({request}) => {
     expect((await rpc(request, 'wb_email_set', {spell: w.spell, email, level: 'bigbad'})).error, email).toMatch(/does not look like an email/);
   }
   expect((await rpc(request, 'wb_email_set', {spell: w.spell, email: 'a@b.cd', level: 'all'})).error).toMatch(/Unknown mail level/);
+  expect((await rpc(request, 'wb_email_set', {spell: w.spell, email: 'a@b.cd', level: 'gazette'})).error).toMatch(/Unknown mail level/);   // the Gazette is gone
+  expect((await rpc(request, 'wb_email_set', {spell: w.spell, email: 'a@b.cd', level: 'bigbad', alerts: ['sirens']})).error).toMatch(/Unknown alert/);
 });
 
 test('changing only the level keeps confirmation; a new address resets it', async ({request}) => {
@@ -41,7 +43,7 @@ test('email links confirm, change level and stop mail without a spell', async ({
   const w = await makeWizard(request);
   await call(request, 'wb_email_set', {spell: w.spell, email: 'link@example.com', level: 'bigbad'});
   const token = await tokenFor(w.id);
-  expect(await call(request, 'wb_email_token', {token})).toEqual({address: 'link@example.com', level: 'bigbad', confirmed: false});
+  expect(await call(request, 'wb_email_token', {token})).toEqual({address: 'link@example.com', level: 'bigbad', confirmed: false, alerts: ['forecast', 'hour', 'result']});
   expect((await call(request, 'wb_email_token', {token, confirm: true})).confirmed).toBe(true);
   expect((await call(request, 'wb_email_token', {token, level: 'none'})).level).toBe('none');
   expect((await rpc(request, 'wb_email_token', {token, level: 'loud'})).error).toMatch(/Unknown mail level/);
