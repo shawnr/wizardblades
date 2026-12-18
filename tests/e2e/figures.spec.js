@@ -50,3 +50,16 @@ test('looks are complete and stable, and a stacked wizard is one whole figure', 
   expect(r.ap).toEqual(r.ap2);
   expect(r.layers).toEqual(['wiz_staff_crystal', 'wiz_robe_cloak_seeing_2', expect.stringMatching(/^wiz_skin_\d$/), expect.stringMatching(/^wiz_beard_forked_\d$/), 'wiz_shade', 'wiz_hat_wide_seeing', 'wiz_eyes']);
 });
+
+test('every foe faces right unless flipped, the geese too (they were drawn facing left)', async ({page}) => {
+  await ready(page);
+  const r = await page.evaluate(async () => {
+    const F = await import('/js/figures.js'), X = await import('/js/pixel.js');
+    const pic = draw => { const L = new X.Layer(80, 80); draw(L); return [...L.x.getImageData(0, 0, 80, 80).data].join(); };
+    const same = (key, mirrored) => pic(L => F.drawFoe(L, key, 40, 70)) === pic(L => L.spr(`foe_${key}_0`, 40, 70, {flip: mirrored}));
+    return {geese: same('geese', true), knights: same('knights', false), dragon: same('dragon', false),
+      flipped: pic(L => F.drawFoe(L, 'geese', 40, 70, {flip: true})) === pic(L => L.spr('foe_geese_0', 40, 70)),
+      goose: pic(L => F.drawGoose(L, 40, 70)) === pic(L => L.spr('goose_0', 40, 70, {flip: true}))};
+  });
+  expect(r).toEqual({geese: true, knights: true, dragon: true, flipped: true, goose: true});
+});
