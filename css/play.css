@@ -228,3 +228,10 @@ button.big .small{display:block;font-weight:600;font-size:12px;opacity:.75;line-
   .tabbar button:hover{color:var(--gold)}
   .tabbar .badge{top:8px;left:auto;right:2px}
 }
+.towerdef h4{margin:14px 0 4px;font-family:Cinzel,serif;color:#ffd36e}
+.td-list{display:grid;gap:6px}
+.td{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.05)}
+.td b{font-size:14px}.td span{grid-column:1;font-size:13px;opacity:.85}
+.td button{grid-row:1 / span 2;grid-column:2;min-height:44px;padding:4px 10px;font-size:14px}
+.td.built{border:1px solid rgba(255,211,110,.45)}
+.td.hidden-yet{opacity:.55}

@@ -121,3 +121,27 @@ test('every invader, nervous or not, and every mess draws cleanly', async ({page
   expect(bad.out).toEqual([]);
   expect(bad.n).toBe(8);
 });
+
+test('tower defenses: found through floors, built with Lore, and visitors see them', async ({page, request}) => {
+  const w = await enter(page, request, 'Bucket Bea');
+  await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, 1, 'workshop'), ($1, 2, 'kitchen'), ($1, 3, 'library'), ($1, 4, 'forge')`, [w.id]);
+  await sql(`update wb.towers set lore = 100 where wizard_id = $1`, [w.id]);
+  await page.goto('/play/?db=local');
+  await visible(page, 'tower');
+  await expect(page.locator('#td-note')).toContainText('0 of 1 built. The next takes 40 Lore.');
+  await expect(page.locator('#td-list .td')).toHaveCount(12);
+  await expect(page.locator('[data-def=goose_moat]')).toContainText('Found with Garden + Menagerie.');
+  await expect(page.locator('[data-def=goose_moat] button')).toHaveCount(0);
+  await expect(page.locator('[data-def=polite_dragon]')).toContainText('4 kinds of floor at level 25');
+  await page.locator('[data-def=bucket] button', {hasText: 'Build'}).click();
+  await expect(page.locator('#td-note')).toContainText('1 of 1 built');
+  await expect(page.locator('[data-def=bucket] button')).toHaveText('Take down');
+  // a neighbour looking in sees only what was built
+  const n = await placed(request, 'Nosy Ned', 940, 470);
+  await page.evaluate(s => localStorage.setItem('wb.spell.local', s), n.spell);
+  await page.goto('/play/?db=local');
+  await visible(page, 'tower');
+  await page.evaluate(id => window.wbWatch(id), w.id);
+  await expect(page.locator('#td-note')).toContainText('has set up Bucket Over the Door');
+  await expect(page.locator('#td-list .td')).toHaveCount(1);
+});
