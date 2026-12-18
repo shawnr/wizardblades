@@ -16,7 +16,7 @@ main.wrap{padding-bottom:30px}
 .chron{color:var(--soft)}.chron b{color:var(--gold)}
 .tl{left:1.5%;top:2.5%}.tr{right:1.5%;top:2.5%}
 .tip{position:absolute;transform:translate(-50%,-140%);padding:.3em .8em;border-radius:1em;background:rgba(14,10,40,.85);border:1px solid rgba(255,255,255,.2);white-space:nowrap;pointer-events:none;font-size:clamp(11px,1.3vw,15px)}
-.spell{font:700 clamp(20px,3.4vw,30px)/1.3 Cinzel,serif;color:var(--gold);letter-spacing:.02em;padding:14px 18px;border:1px dashed var(--gold);border-radius:12px;text-align:center;margin:16px 0}
+.spell{font:700 clamp(20px,3.4vw,30px)/1.3 var(--head);color:var(--gold);letter-spacing:.02em;padding:14px 18px;border:1px dashed var(--gold);border-radius:12px;text-align:center;margin:16px 0}
 .spell.small{font-size:18px;padding:6px 12px;margin:0}
 .tick{display:flex;gap:10px;align-items:center;color:var(--ink);font-weight:600;margin:16px 0}
 .tick input{width:22px;height:22px}
@@ -31,7 +31,7 @@ legend{color:var(--soft);font-weight:600;margin-bottom:6px}
 .post{background:#efe4c8;color:#2a1c10;border-radius:4px 14px 6px 12px;padding:14px 16px 10px;box-shadow:0 6px 18px rgba(0,0,0,.35);transform:rotate(var(--r,0deg))}
 .post.pinned{background:#fff3c4;box-shadow:0 0 0 3px var(--gold),0 6px 18px rgba(0,0,0,.35)}
 .post.letter{background:#e6dcff}
-.post h3{font:700 18px Cinzel,serif;margin:0 0 6px;color:#2a1c10;overflow-wrap:anywhere}
+.post h3{font:700 18px var(--head);margin:0 0 6px;color:#2a1c10;overflow-wrap:anywhere}
 .post p{margin:0 0 8px;white-space:pre-wrap;overflow-wrap:anywhere}
 .post .meta{display:flex;flex-wrap:wrap;gap:6px 12px;justify-content:space-between;align-items:center;font-size:14px;color:#6a5440}
 .post .sig{font-style:italic}
@@ -43,7 +43,7 @@ details summary{cursor:pointer;color:var(--gold);margin-top:18px}
 .ok{color:#a6f28a}
 .chronlist{list-style:none;padding:0;margin:0;display:grid;gap:10px}
 .chronlist li{border-left:2px solid #3a2f7a;padding-left:12px;color:#cfc6ee;font-family:Georgia,serif}
-.chronlist b{display:block;font:600 13px Nunito,sans-serif;color:var(--gold);letter-spacing:.04em;text-transform:uppercase}
+.chronlist b{display:block;font:600 13px var(--body);color:var(--gold);letter-spacing:.04em;text-transform:uppercase}
 
 /* the wizard maker's character sheet: sized in container units so it scales with the scene */
 .frame{container-type:inline-size}
@@ -51,9 +51,9 @@ details summary{cursor:pointer;color:var(--gold);margin-top:18px}
   background:linear-gradient(160deg,rgba(23,18,58,.9),rgba(14,10,40,.82));border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(8px);
   overflow:auto;font-size:max(12.5px,1.16cqw);line-height:1.4;--hue:var(--gold)}
 .sheet .kicker{margin:0;color:var(--hue);font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:.9em}
-.sheet h2{font:700 2.3em/1.1 Cinzel,serif;color:var(--ink);margin:.15em 0 .35em}
+.sheet h2{font:700 2.3em/1.1 var(--head);color:var(--ink);margin:.15em 0 .35em}
 .sheet .prose{margin:0 0 .8em;font-size:1.05em;color:#e4dcff}
-.sheet h3{font:700 .85em Nunito,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--soft);margin:0 0 .4em}
+.sheet h3{font:700 .85em var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--soft);margin:0 0 .4em}
 .stats{display:grid;grid-template-columns:auto 1fr auto;gap:.25em .8em;align-items:center;margin:0 0 .9em}
 .stats dt{font-weight:700}.stats dd{margin:0}
 .pips{display:flex;gap:.3em}.pips i{flex:1;height:.6em;border-radius:.3em;background:rgba(255,255,255,.1)}
@@ -74,8 +74,8 @@ details summary{cursor:pointer;color:var(--gold);margin-top:18px}
 .grp button:not(.sw){padding:0 14px}
 button.danger{border-color:var(--bad);color:var(--bad)}
 button.danger:hover{background:rgba(255,154,138,.12)}
-.titlebox{display:inline-flex;gap:.5em;align-items:baseline;font:700 18px Cinzel,serif;color:var(--gold)}
-.titlebox .muted{font:600 14px Nunito,sans-serif}
+.titlebox{display:inline-flex;gap:.5em;align-items:baseline;font:700 18px var(--head);color:var(--gold)}
+.titlebox .muted{font:600 14px var(--body)}
 #f-make input{width:100%}
 
 /* ---------------- the app shell (phone first) ----------------
@@ -112,7 +112,7 @@ body.scene main.wrap{padding:0}
 /* things that sit on the tower scene */
 .onscene{position:absolute;inset:0;pointer-events:none}
 .onscene>*{pointer-events:auto}
-.onscene .where{position:absolute;left:calc((100% - var(--ir,0px))/2);top:100px;transform:translateX(-50%);font:700 16px Cinzel,serif;white-space:nowrap;padding:.3em .9em;border-radius:2em;background:rgba(14,10,40,.6);backdrop-filter:blur(6px)}
+.onscene .where{position:absolute;left:calc((100% - var(--ir,0px))/2);top:100px;transform:translateX(-50%);font:700 16px var(--head);white-space:nowrap;padding:.3em .9em;border-radius:2em;background:rgba(14,10,40,.6);backdrop-filter:blur(6px)}
 .onscene .where:empty{display:none}
 .onscene .pill{position:absolute;top:46px;min-height:40px;padding:0 14px;font-weight:700;background:rgba(23,18,58,.85);backdrop-filter:blur(6px)}
 #tw-up{left:12px}
@@ -144,7 +144,7 @@ body.scene main.wrap{padding:0}
 .tower .res{flex:1;display:flex;gap:6px;margin:0;cursor:pointer;overflow-x:auto;scrollbar-width:none}
 .tower .stat{flex:1 0 68px;background:var(--panel2);border:1px solid #2f2668;border-radius:12px;padding:4px 8px;display:grid;line-height:1.15}
 .tower .stat span{font-size:10px;color:var(--soft);text-transform:uppercase;letter-spacing:.08em;font-weight:700;white-space:nowrap}
-.tower .stat b{font:700 17px Cinzel,serif;color:var(--gold)}
+.tower .stat b{font:700 17px var(--head);color:var(--gold)}
 .tower .stat i{font-style:normal;font-size:11px;color:#a6f28a;white-space:nowrap}
 .tower .stat meter{width:100%;height:6px}
 .tower #tw-hint{margin:2px 0 10px}
@@ -211,14 +211,14 @@ button.big .small{display:block;font-weight:600;font-size:12px;opacity:.75;line-
 /* replays and their results card */
 #tw-skip{right:calc(12px + var(--ir,0px))}
 .replay-card{position:absolute;left:calc((100% - var(--ir,0px))/2);top:96px;max-height:calc(100% - 108px - var(--ib,0px));overflow:auto;transform:translateX(-50%);width:min(380px,calc(100% - 24px - var(--ir,0px)));background:rgba(23,18,58,.94);border:1px solid rgba(255,211,110,.45);border-radius:14px;padding:14px 16px;backdrop-filter:blur(8px);pointer-events:auto;z-index:5}
-.replay-card h3{margin:0 0 6px;color:#ffd36e;font-family:Cinzel,serif}
+.replay-card h3{margin:0 0 6px;color:#ffd36e;font-family:var(--head)}
 .replay-card ul{margin:6px 0;padding-left:18px}
 .replay-card ul.rounds{list-style:none;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.05);color:#e8f4ff}
 .replay-card ul.rounds li+li{margin-top:4px}
 .replay-card button{min-height:44px;width:100%;margin-top:6px}
 .pledges.again{grid-template-columns:1fr 1fr}
 /* an apprentice's life */
-.app-card h4{margin:10px 0 4px;color:#ffd36e;font-family:Cinzel,serif;font-size:14px}
+.app-card h4{margin:10px 0 4px;color:#ffd36e;font-family:var(--head);font-size:14px}
 .app-card .diary{list-style:none;padding:0;margin:0}
 .app-card .diary li{margin:0 0 8px}
 .app-card .diary b{display:block;color:rgba(255,233,168,.8);font-size:12px}
@@ -235,7 +235,7 @@ button.big .small{display:block;font-weight:600;font-size:12px;opacity:.75;line-
   .tabbar button:hover{color:var(--gold)}
   .tabbar .badge{top:8px;left:auto;right:2px}
 }
-.towerdef h4{margin:14px 0 4px;font-family:Cinzel,serif;color:#ffd36e}
+.towerdef h4{margin:14px 0 4px;font-family:var(--head);color:#ffd36e}
 .td-list{display:grid;gap:6px}
 .td{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.05)}
 .td b{font-size:14px}.td span{grid-column:1;font-size:13px;opacity:.85}

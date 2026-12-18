@@ -114,7 +114,7 @@ function drawMap(t, dt){
   }
   [...T].sort((a, b) => a.y - b.y).forEach(p => {
     if (S.world && S.world.towers_open) miniTower(p.x, p.y, p.look.school, t, p.you, p.floors || 1); else miniScaffold(p.x, p.y, p.look.school, t, p.you);
-    c.font = '600 20px Nunito, sans-serif'; c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = 'rgba(10,8,30,.7)'; c.strokeText(p.name, p.x, p.y + 32, 220);
+    c.font = '600 20px "Alegreya Sans", sans-serif'; c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = 'rgba(10,8,30,.7)'; c.strokeText(p.name, p.x, p.y + 32, 220);
     c.fillStyle = p.you ? '#ffd36e' : 'rgba(240,232,255,.92)'; c.fillText(p.name, p.x, p.y + 32, 220);
   });
   // bands on the move: a little knot of trouble beside the towers it is after

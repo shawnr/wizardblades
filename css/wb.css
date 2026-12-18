@@ -1,9 +1,9 @@
-:root{color-scheme:dark;--bg:#0b0920;--ink:#efe8ff;--soft:#b9aee0;--gold:#ffd36e;--panel:#17123a;--panel2:#221a52;--line:#4a3d96;--bad:#ff9a8a}
+:root{color-scheme:dark;--bg:#0b0920;--ink:#efe8ff;--soft:#b9aee0;--gold:#ffd36e;--panel:#17123a;--panel2:#221a52;--line:#4a3d96;--bad:#ff9a8a;--head:Almendra,Georgia,serif;--body:"Alegreya Sans",system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}
 html{background:var(--bg)}
 body{background:transparent}
-html,body{margin:0;color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:Cinzel,serif;line-height:1.1;margin:0}
+html,body{margin:0;color:var(--ink);font:17px/1.45 var(--body);overflow-x:clip}
+h1,h2,h3{font-family:var(--head);line-height:1.1;margin:0}
 a{color:var(--gold)}
 button,input,select,textarea{font:inherit;font-size:16px;color:var(--ink)}
 button{min-height:44px;padding:0 18px;border-radius:22px;cursor:pointer;background:var(--panel2);border:1px solid var(--line)}

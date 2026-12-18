@@ -108,7 +108,7 @@ export function drawMess(mark, x, y, s, t, i = 0){
     case 'puddle': c.fillStyle = 'rgba(120,180,255,.5)'; c.beginPath(); c.ellipse(0, -2, 30, 6, 0, 0, 7); c.fill();
       c.fillStyle = 'rgba(200,230,255,.6)'; c.beginPath(); c.ellipse(-8, -3, 8, 1.5, 0, 0, 7); c.fill(); break;
     case 'stamp': c.strokeStyle = '#d83a3a'; c.lineWidth = 3; c.save(); c.translate(0, -50); c.rotate(-.2 + i*.3); c.strokeRect(-16, -10, 32, 20);
-      c.font = '700 11px Nunito, sans-serif'; c.textAlign = 'center'; c.fillStyle = '#d83a3a'; c.fillText(i % 2 ? 'NO' : 'VOID', 0, 4); c.restore(); break;
+      c.font = '700 11px "Alegreya Sans", sans-serif'; c.textAlign = 'center'; c.fillStyle = '#d83a3a'; c.fillText(i % 2 ? 'NO' : 'VOID', 0, 4); c.restore(); break;
     case 'cones': c.fillStyle = '#ff8a2a'; c.beginPath(); c.moveTo(-10, 0); c.lineTo(0, -28); c.lineTo(10, 0); c.fill(); c.fillStyle = '#fff'; c.fillRect(-5, -14, 10, 4); c.fillStyle = '#ff8a2a'; c.fillRect(-13, -3, 26, 3); break;
     case 'scrolls': c.fillStyle = '#efe6d0'; for (let k = 0; k < 4; k++){ c.save(); c.translate(-20 + k*13, -3 - (k % 2)*4); c.rotate((k*1.7 + i) % 1.4 - .7); c.fillRect(-7, -5, 14, 10); c.restore(); } break;
     case 'weeds': c.strokeStyle = '#4ab04a'; c.lineWidth = 4; c.lineCap = 'round'; for (let k = -1; k <= 1; k++){ const sw = Math.sin(t*1.5 + k + i)*6;
@@ -257,9 +257,9 @@ export function drawTower(t, dt, tw, opts = {}){
     for (let m = 1; m < 3; m++){ c.beginPath(); c.moveTo(wx + ww*m/3, wy); c.lineTo(wx + ww*m/3, wy + wh); c.stroke(); }
     c.fillStyle = '#120e2c'; c.fillRect(x0 - 6, top - 6, w + 12, 10);
     // label
-    c.font = '700 20px Cinzel, serif'; c.textAlign = 'left'; c.fillStyle = 'rgba(240,232,255,.9)';
+    c.font = '700 20px Almendra, serif'; c.textAlign = 'left'; c.fillStyle = 'rgba(240,232,255,.9)';
     const lx = x0 + w + 14; c.fillText(K.name, lx, top + FH/2, W - lx - 6);
-    c.font = '600 16px Nunito, sans-serif'; c.fillStyle = f.kind === tw.affinity ? P.light : 'rgba(200,190,240,.75)';
+    c.font = '600 16px "Alegreya Sans", sans-serif'; c.fillStyle = f.kind === tw.affinity ? P.light : 'rgba(200,190,240,.75)';
     c.fillText(`${f.level > 1 ? `Level ${f.level} · ` : ''}${Math.round(f.staff || 0)} at work${f.kind === tw.affinity ? ' · ✦' : ''}`, lx, top + FH/2 + 22, W - lx - 6);
     hits.push({idx:f.idx, x:x0*z, y:(top + cam.y)*z, w:w*z, h:FH*z});
     geo.push({x0, w, top, bot: y});
@@ -281,9 +281,9 @@ export function drawTower(t, dt, tw, opts = {}){
       c.save(); c.translate(px, py - 20); if (side > 0) c.scale(-1, 1); c.drawImage(minionSprite(m), -13, -12, 26, 23); c.restore();
     }
     if (!reduce && Math.random() < .15) spawn({x:cx + (Math.random() - .5)*bw*1.8, y:y - FH*k, vx:(Math.random() - .5)*40, vy:-40, life:1.2, r:2, col:'#ffcf7a'});
-    c.font = '700 20px Cinzel, serif'; c.textAlign = 'left'; c.fillStyle = '#ffd36e';
+    c.font = '700 20px Almendra, serif'; c.textAlign = 'left'; c.fillStyle = '#ffd36e';
     c.fillText(`${(KINDS[b.kind] || {}).name || b.kind} ↑`, cx + Math.min(160, W*.22), top + FH/2, W - cx - Math.min(166, W*.23));
-    c.font = '600 16px Nunito, sans-serif'; c.fillStyle = 'rgba(255,211,110,.8)'; c.fillText(`${Math.floor(k*100)}% built`, cx + Math.min(160, W*.22), top + FH/2 + 22);
+    c.font = '600 16px "Alegreya Sans", sans-serif'; c.fillStyle = 'rgba(255,211,110,.8)'; c.fillText(`${Math.floor(k*100)}% built`, cx + Math.min(160, W*.22), top + FH/2 + 22);
     y = top - 6;
   }
   // roof in the school's colours, sized to the tower
@@ -330,7 +330,7 @@ function drawReplay(t, cx, ground, W, half, floors){
     }
     if (fight) x += Math.sin(t*14 + i*1.7)*5;
     c.save(); c.globalAlpha = alpha; foeFigure(r.foe, x, y, 1.5, t, i, dir); c.restore();
-    if (nervous && p > .22 && p < .5){ c.font = '700 20px Nunito, sans-serif'; c.textAlign = 'center'; c.fillStyle = '#ffd36e'; c.fillText('?', x, y - 70 - Math.abs(Math.sin(t*6 + i))*8); }
+    if (nervous && p > .22 && p < .5){ c.font = '700 20px "Alegreya Sans", sans-serif'; c.textAlign = 'center'; c.fillStyle = '#ffd36e'; c.fillText('?', x, y - 70 - Math.abs(Math.sin(t*6 + i))*8); }
   }
   // blades flash where the two sides meet
   if (fight && !reduce) for (let k = 0; k < 3; k++){
@@ -340,7 +340,7 @@ function drawReplay(t, cx, ground, W, half, floors){
   }
   if (p > .75){
     const word = {rout:'Routed!', standoff:'A Standoff', shenanigans:'Shenanigans!'}[r.outcome] || '';
-    c.save(); c.globalAlpha = ease((p - .75)/.1); c.font = '700 40px Cinzel, serif'; c.textAlign = 'center';
+    c.save(); c.globalAlpha = ease((p - .75)/.1); c.font = '700 40px Almendra, serif'; c.textAlign = 'center';
     c.lineWidth = 6; c.strokeStyle = 'rgba(10,8,30,.8)'; c.strokeText(word, cx, ground - 40 - floors.length*0); c.fillStyle = r.outcome === 'shenanigans' ? '#ff9a7a' : '#ffd36e'; c.fillText(word, cx, ground - 40);
     c.restore();
     const mf = (r.mess_floors || [r.mess_floor]).filter(x => x != null);
@@ -373,7 +373,7 @@ function drawBeats(p, cx, y, W){
   for (const [a, b, words] of replayBeats(replay.kind, replay.r)){
     if (p < a || p >= b) continue;
     const k = Math.min(1, (p - a)/.04, (b - p)/.04);
-    c.save(); c.globalAlpha = Math.max(0, k); c.font = `700 ${Math.round(Math.min(22, W/17))}px Nunito, sans-serif`; c.textAlign = 'center';
+    c.save(); c.globalAlpha = Math.max(0, k); c.font = `700 ${Math.round(Math.min(22, W/17))}px "Alegreya Sans", sans-serif`; c.textAlign = 'center';
     c.lineWidth = 5; c.strokeStyle = 'rgba(10,8,30,.8)'; c.strokeText(words, cx, y); c.fillStyle = '#e8f4ff'; c.fillText(words, cx, y); c.restore();
   }
 }
@@ -398,7 +398,7 @@ function drawBigBad(t, p, cx, ground, W, floors){
   }
   if (p > .75){
     const word = {rout:'Held off!', standoff:'Weathered it', shenanigans:'What a mess!'}[r.outcome] || '';
-    c.save(); c.globalAlpha = ease((p - .75)/.1); c.font = '700 40px Cinzel, serif'; c.textAlign = 'center';
+    c.save(); c.globalAlpha = ease((p - .75)/.1); c.font = '700 40px Almendra, serif'; c.textAlign = 'center';
     c.lineWidth = 6; c.strokeStyle = 'rgba(10,8,30,.8)'; c.strokeText(word, cx, ground - 40); c.fillStyle = '#ffd36e'; c.fillText(word, cx, ground - 40); c.restore();
   }
 }
@@ -522,13 +522,13 @@ export function drawFloor(t, dt, tw, idx){
     c.drawImage(a.img, a.x - 32*sc, y - 96*sc - hop, 64*sc, 96*sc);
     if (mood === 'frazzled' && !reduce && Math.random() < .05) spawn({x:a.x + (Math.random() - .5)*20, y:y - 110*sc - hop, vx:(Math.random() - .5)*30, vy:-30, life:1, r:5, smoke:true});   // a little scribble of steam
     if (mood === 'calm' && !reduce && Math.random() < .01) spawn({x:a.x + 14, y:y - 60*sc, vx:2, vy:-12, life:2, r:4, smoke:true});   // a cup of something hot
-    c.font = followed ? '800 20px Nunito, sans-serif' : '700 17px Nunito, sans-serif'; c.textAlign = 'center'; c.fillStyle = followed ? '#ffd36e' : '#ffe9a8'; c.fillText(followed ? `▼ ${a.named}` : a.named, a.x, y - 100*sc - hop);
+    c.font = followed ? '800 20px "Alegreya Sans", sans-serif' : '700 17px "Alegreya Sans", sans-serif'; c.textAlign = 'center'; c.fillStyle = followed ? '#ffd36e' : '#ffe9a8'; c.fillText(followed ? `▼ ${a.named}` : a.named, a.x, y - 100*sc - hop);
   }
   if (extra > 0){
-    c.font = '700 24px Cinzel, serif'; c.textAlign = 'right'; c.fillStyle = '#ffd36e';
+    c.font = '700 24px Almendra, serif'; c.textAlign = 'right'; c.fillStyle = '#ffd36e';
     c.fillText(`+${extra} more at work`, W - 20, floorY + 60);
   }
-  if (!agents.length){ c.font = 'italic 600 22px Nunito, sans-serif'; c.textAlign = 'center'; c.fillStyle = 'rgba(220,210,255,.7)'; c.fillText('Nobody works here yet. Conjure more minions.', W/2, floorY + 60, W - 40); }
+  if (!agents.length){ c.font = 'italic 600 22px "Alegreya Sans", sans-serif'; c.textAlign = 'center'; c.fillStyle = 'rgba(220,210,255,.7)'; c.fillText('Nobody works here yet. Conjure more minions.', W/2, floorY + 60, W - 40); }
   stepParts(dt);
   c.restore();
   return {named:agents.filter(a => !a.minion)};

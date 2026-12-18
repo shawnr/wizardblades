@@ -339,7 +339,7 @@ export function scaffold(x, base, school, t){
   // the sign
   c.fillStyle = '#5a3d2a'; c.fillRect(x - 196, base - 70, 6, 70);
   c.fillStyle = '#e9dcc0'; c.save(); c.translate(x - 193, base - 92); c.rotate(-.04); c.fillRect(-70, -24, 140, 44);
-  c.fillStyle = '#3a2616'; c.font = '700 13px Cinzel, serif'; c.textAlign = 'center'; c.fillText('OPENING JAN 1', 0, -4); c.font = 'italic 600 12px Nunito, sans-serif'; c.fillText('probably', 0, 13); c.restore();
+  c.fillStyle = '#3a2616'; c.font = '700 13px Almendra, serif'; c.textAlign = 'center'; c.fillText('OPENING JAN 1', 0, -4); c.font = 'italic 600 12px "Alegreya Sans", sans-serif'; c.fillText('probably', 0, 13); c.restore();
 }
 export function miniScaffold(x, y, school, t, you){
   const P = SCH[school];

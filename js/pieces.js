@@ -74,6 +74,6 @@ export function drawPiece(id, t){
     case 'sparkle': for (const [x, y, s] of [[40, 40, 14], [64, 56, 10], [44, 68, 8]]){ const k = .7 + .3*Math.sin(t*4 + x); c.fillStyle = '#ffe9a8'; c.beginPath(); c.moveTo(x, y - s*k); c.lineTo(x + s*.25, y); c.lineTo(x, y + s*k); c.lineTo(x - s*.25, y); c.fill(); c.beginPath(); c.moveTo(x - s*k, y); c.lineTo(x, y + s*.25); c.lineTo(x + s*k, y); c.lineTo(x, y - s*.25); c.fill(); lit(x, y, s*2, '#ffd36e', .3*k); } break;
     case 'smoke': c.fillStyle = 'rgba(200,180,230,.55)'; for (const [x, y, r] of [[40, 60, 16], [56, 52, 18], [48, 40, 14], [62, 66, 12]]){ c.beginPath(); c.arc(x + (reduce ? 0 : Math.sin(t + y)*2), y, r, 0, 7); c.fill(); } break;
     case 'moon': c.fillStyle = '#f4ecc8'; c.beginPath(); c.arc(50, 50, 22, 0, 7); c.fill(); c.fillStyle = '#17123a'; c.beginPath(); c.arc(60, 44, 20, 0, 7); c.fill(); lit(44, 54, 34, '#f4ecc8', .25); break;
-    case 'text': c.fillStyle = '#ffd36e'; c.font = '700 44px Cinzel, serif'; c.textAlign = 'center'; c.fillText('Aa', 50, 64); break;
+    case 'text': c.fillStyle = '#ffd36e'; c.font = '700 44px Almendra, serif'; c.textAlign = 'center'; c.fillText('Aa', 50, 64); break;
   }
 }

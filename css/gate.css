@@ -16,7 +16,7 @@
 .placed canvas{width:100%;height:100%;display:block}
 .placed.sel{outline:2px solid var(--gold);border-radius:8px}
 .inscr{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:2px;width:56%}
-.inscr input{background:transparent;border:1px dashed rgba(255,220,170,.4);color:#2a160a;font:700 clamp(11px,1.45vw,18px)/1.1 Cinzel,serif;text-align:center;padding:4px;text-shadow:0 1px 0 rgba(255,200,140,.25);border-radius:6px}
+.inscr input{background:transparent;border:1px dashed rgba(255,220,170,.4);color:#2a160a;font:700 clamp(11px,1.45vw,18px)/1.1 var(--head);text-align:center;padding:4px;text-shadow:0 1px 0 rgba(255,200,140,.25);border-radius:6px}
 .inscr input:focus{border-style:solid;background:rgba(255,220,170,.12)}
 .grip{cursor:grab;color:#f2d9b0;font-size:18px;padding:4px;user-select:none;touch-action:none}
 .tray{grid-area:tray}
@@ -34,7 +34,7 @@
 .check li.done::before{content:'☑ ';color:var(--gold)}
 .small{font-size:14px;margin:10px 0 0}
 .letter{grid-area:letter;font-family:Georgia,serif;background:#efe4c8;color:#2a1c10;max-width:640px;justify-self:center;border:none;box-shadow:0 10px 40px rgba(0,0,0,.5)}
-.letter h3{font-family:Cinzel,serif;margin-bottom:8px}
+.letter h3{font-family:var(--head);margin-bottom:8px}
 .letter.ok{background:#1d1650;color:var(--ink);font-family:inherit;text-align:center}
 .foot{padding-top:20px;padding-bottom:40px;font-size:14px}
 
