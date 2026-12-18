@@ -245,7 +245,11 @@ export function drawTower(t, dt, tw, opts = {}){
       else c.drawImage(minionSprite(m.look), -13, -23, 26, 23);
       c.restore();
     }
-    if (f.mess){ drawMess(f.mess, wx + ww*.22, wy + wh - 2, .55, t, i); drawMess(f.mess, wx + ww*.72, wy + wh - 2, .55, t, i + 1); }
+    if (f.mess){   // one pile per level of mess
+      const lv = f.mess_level || 1;
+      for (let k = 0; k < lv; k++) drawMess(f.mess, wx + ww*[.22, .72, .47][k], wy + wh - 2, .55, t, i + k);
+      if (lv >= 3){ c.fillStyle = 'rgba(20,10,30,.35)'; c.fillRect(wx, wy, ww, wh); }   // a Disaster: the lights are out
+    }
     c.restore();
     c.strokeStyle = '#120e2c'; c.lineWidth = 4; c.strokeRect(wx, wy, ww, wh);
     for (let m = 1; m < 3; m++){ c.beginPath(); c.moveTo(wx + ww*m/3, wy); c.lineTo(wx + ww*m/3, wy + wh); c.stroke(); }
@@ -355,7 +359,7 @@ export function replayBeats(kind, r){
     else if (R.luck < .97) out.push([.38, .5, 'Luck · some of them overslept']);
     if (R.might) out.push([.5, .72, `Might · odds ${R.might.odds} to 1`]);
   }
-  if (r.mess_hours) out.push([.86, 1.01, `Mending · tidy again in ${Math.round(r.mess_hours)} h`]);
+  if (r.mess_hours) out.push([.86, 1.01, `Mending · a level of mess fades every ${Math.round(r.mess_hours)} h`]);
   return out;
 }
 function drawBeats(p, cx, y, W){
@@ -479,7 +483,11 @@ export function drawFloor(t, dt, tw, idx){
   }
   furniture(f.kind, W, floorY, t, K);
   c.save(); c.globalCompositeOperation = 'lighter'; glow(W/2, floorY - 60, W*.55, K.warm, .16 + .02*Math.sin(t*2)); c.restore();
-  if (f.mess) for (const [k, x] of [W*.14, W*.38, W*.64, W*.9].entries()) drawMess(f.mess, x, floorY + 10, 1.6, t, k);
+  if (f.mess){
+    const lv = f.mess_level || 1, spots = [W*.14, W*.9, W*.38, W*.64, W*.26, W*.78].slice(0, lv * 2);
+    for (const [k, x] of spots.entries()) drawMess(f.mess, x, floorY + 10 - (k >= 4 ? 30 : 0), 1.6, t, k);
+    if (lv >= 3){ c.fillStyle = 'rgba(20,10,30,.3)'; c.fillRect(0, 0, Wf, Hf); }
+  }
   // the Tea sets the pace: calm towers stroll, jittery ones scurry, frazzled ones dart about
   const mood = (tw.teacup && tw.teacup.mood) || 'fine', pace = PACE[mood] || 1;
   dt *= pace;
