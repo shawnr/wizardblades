@@ -31,7 +31,7 @@ test('an apprentice\'s life, diary, and following them on screen', async ({page,
   await expect(page.locator('#ap-now')).toContainText('has the hiccups');
   await expect(page.locator('#ap-story')).toContainText('Got a new wand');
   await expect(page.locator('#ap-people')).toContainText('Rival: Bramble Rook.');
-  await expect(page.locator('#ap-diary li')).toHaveCount(4);
+  await expect(page.locator('#ap-diary li')).toHaveCount(3);   // three finished days; today's page comes tomorrow
   await expect(page.locator('#ap-diary li').first()).toContainText(/hearth/i);
   await page.locator('#ap-follow').click();
   await expect(card).toBeHidden();

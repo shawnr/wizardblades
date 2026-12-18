@@ -11,7 +11,7 @@ export const KINDS = {
   library:     {name:'Library',         wall:'#24234a', warm:'#ffd88a', does:'Makes Lore.'},
   garden:      {name:'Garden',          wall:'#1c3a2c', warm:'#c8ff9a', does:'Grows the tea leaves: the best brewer, short of a Tea Room.'},
   observatory: {name:'Observatory',     wall:'#141c46', warm:'#9cc6ff', does:'Makes Lore, and will spot invaders early.'},
-  forge:       {name:'Forge',           wall:'#3a1a1a', warm:'#ff8a40', does:'Makes Blades, which add to Might.'},
+  forge:       {name:'Forge',           wall:'#3a1a1a', warm:'#ff8a40', does:'Makes Blades, which help in every battle.'},
   mirrors:     {name:'Hall of Mirrors', wall:'#34183e', warm:'#ff9ee8', does:'Turns up Odd Things.'},
   rooftop:     {name:'Rooftop',         wall:'#173c48', warm:'#8ff6ee', does:'Lifts the work of every floor a little.'},
   hall:        {name:'Conjuring Hall', wall:'#2e2a18', warm:'#ffe08a', does:'Conjures minions on its own.'},

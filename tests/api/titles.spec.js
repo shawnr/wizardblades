@@ -10,18 +10,18 @@ test('there is a long list of titles', async () => {
 });
 
 test('rolling holds a title; rolling again lets it go and gives another', async ({request}) => {
-  const a = await call(request, 'wb_roll_title', {});
+  const a = await call(request, 'wb_roll_title', {card: CARD});
   expect(a.title).toMatch(/^(the|of) /);
   const [held] = await sql('select held_until > now() as held from wb.titles where title = $1', [a.title]);
   expect(held.held).toBe(true);
-  const b = await call(request, 'wb_roll_title', {hold: a.hold});
+  const b = await call(request, 'wb_roll_title', {card: CARD, hold: a.hold});
   expect(b.title).not.toBe(a.title);
   const [freed] = await sql('select hold from wb.titles where title = $1', [a.title]);
   expect(freed.hold).toBeNull();
 });
 
 test('joining takes the held title, and it is never given out again', async ({request}) => {
-  const r = await call(request, 'wb_roll_title', {});
+  const r = await call(request, 'wb_roll_title', {card: CARD});
   const w = await call(request, 'wb_join', {card: CARD, name: 'Titled Tam', look: LOOK, hold: r.hold});
   expect(w.title).toBe(r.title);
   expect((await call(request, 'wb_me', {spell: w.spell})).title).toBe(r.title);
@@ -46,11 +46,11 @@ test('a held title is not rolled by anyone else, and used titles never come up',
   expect(free).toHaveLength(3);
   await sql(`update wb.titles set used_at = now() where used_at is null and not (title = any($1))`, [free]);
   try {
-    const a = await call(request, 'wb_roll_title', {}, newIp());
-    const b = await call(request, 'wb_roll_title', {}, newIp());
-    const c = await call(request, 'wb_roll_title', {}, newIp());
+    const a = await call(request, 'wb_roll_title', {card: CARD}, newIp());
+    const b = await call(request, 'wb_roll_title', {card: CARD}, newIp());
+    const c = await call(request, 'wb_roll_title', {card: CARD}, newIp());
     expect(new Set([a.title, b.title, c.title])).toEqual(new Set(free));
-    expect((await rpc(request, 'wb_roll_title', {}, newIp())).error).toMatch(/run out of titles/);
+    expect((await rpc(request, 'wb_roll_title', {card: CARD}, newIp())).error).toMatch(/run out of titles/);
   } finally {
     await sql('update wb.titles set used_at = null, hold = null, held_until = null where used_by is null');
   }
