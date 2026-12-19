@@ -2,7 +2,7 @@
 // each job (cauldron, anvil, bookshelf, bellows...), minions working those jobs and carrying things,
 // apprentices strolling with their names over them, messes on the floor, Tea setting the pace.
 // Who goes where comes from floorScene() in towerart.js, the same as the old art.
-import { drawRoom } from '../hodge.js';
+import { drawRoom } from '../roomart.js';
 import { drawMinion, drawApprentice, apprenticeLook, hash } from '../figures.js';
 import { floorScene, JOBS, KINDS, inset, view, follow } from '../towerart.js';
 import { frame } from './state.js';
@@ -62,7 +62,7 @@ export function drawPixelFloor(P, t, dt, tw, idx){
   // figures move in the old scene's units; map them across this room
   const {W:Wf, R:Ri} = view(true), W = Wf - Ri;
   const {f, agents, extra} = floorScene(tw, idx, W, dt);
-  const floorY = Math.round(freeH*.66), sx = freeW/W;
+  const floorY = Math.round(freeH*(freeH > 160 ? .7 : .66)), sx = freeW/W;
   const {room: Rm, canvas} = roomPicture(tw, f, freeW, freeH, floorY);
   // the room is the static layer, so bloom picks up its lit window and sconces
   P.static.cached(roomKey, L => { L.rect(0, 0, L.w, L.h, '#0b0920'); L.x.drawImage(canvas, 0, 0); });

@@ -7,14 +7,25 @@ import { hash } from './figures.js';
 
 const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 const ramp = (...h) => h.map(hex);
+// a ramp from one colour: shadows slide toward violet, lights toward warm cream, the way the
+// characters are shaded (tools/art/hs.py hsramp)
+export function hsramp(h, n = 5, dark = .7, light = .36){
+  const c = hex(h), cool = [40, 22, 70], warm = [255, 246, 214], out = [];
+  for (let i = 0; i < n; i++){
+    const t = i/(n - 1)*2 - 1;
+    if (t < 0){ const k = -t*dark*1.15; out.push(c.map((v, j) => v*(1 - k) + (v*.35 + cool[j]*.65)*k)); }
+    else out.push(c.map((v, j) => v*(1 - t*light) + warm[j]*t*light));
+  }
+  return out.map(c => c.map(v => Math.max(0, Math.min(255, Math.round(v)))));
+}
 export const RAMPS = {
-  stone: ramp('#1e1c2a', '#36324a', '#544e6a', '#7a728e', '#a49cb4'),
-  brick: ramp('#3a140e', '#6a2a1a', '#94402a', '#b85c3a', '#d88a5a'),
-  plaster: ramp('#6a5a48', '#9a8a70', '#c8b894', '#e4d6b2', '#f6ecd0'),
-  timber: ramp('#1a0e08', '#2e1a10', '#4a2c18', '#664024', '#845834'),
-  slate: ramp('#141a26', '#222c3e', '#344258', '#4a5c76', '#687e98'),
-  mossy: ramp('#1a2018', '#2e3a2a', '#465440', '#62705a', '#828e74'),
-  wood: ramp('#2a160c', '#4e2c16', '#7a4a24', '#a46c38', '#c8925a'),
+  stone: hsramp('#625a78'),
+  brick: hsramp('#a04a30'),
+  plaster: hsramp('#c8b894', 5, .6, .4),
+  timber: hsramp('#5a3620', 5, .8, .3),
+  slate: hsramp('#3e4e68'),
+  mossy: hsramp('#56664c'),
+  wood: hsramp('#86532a'),
   gold: ramp('#5a3a10', '#9a6a1c', '#d8a030', '#f6d060', '#fff4b0'),
   metal: ramp('#22283a', '#46506a', '#7a86a2', '#b0bcd4', '#eaf0ff'),
   red: ramp('#3a0c14', '#6e1620', '#a8242a', '#d8443a', '#f4785a'),
@@ -184,6 +195,10 @@ export function drawTower(id, floors, school = 'fire', building = null){
     const R = rand(s.seed + 1), cx = cx0 + s.dx, half = Math.floor(s.w/2);
     const x0 = cx - half, x1 = cx + half, y0 = y - s.h, y1 = y, ex = s.ex;
     p.fill(x0, y0, x1, y1, wallFn(s.mat, x0, x1, y0, y1, s.seed));
+    // a soft shadow under the ledge, a little grime low down, and the sky's rim light on the left edge
+    p.darken(x0, y0 + 1, x1, y0 + 3, .72); p.darken(x0, y0 + 3, x1, y0 + 4, .86);
+    for (let yy = y0 + 1; yy < y1; yy++){ const i = (yy*p.w + x0)*4; for (let c = 0; c < 3; c++) p.d[i + c] = Math.min(255, p.d[i + c]*1.18 + 14); }
+    for (let xx = x0; xx < x1; xx++) for (let yy = y1 - 4; yy < y1; yy++) if (((xx*7 + yy*13 + s.seed) & 7) < 3){ const i = (yy*p.w + xx)*4; for (let c = 0; c < 3; c++) p.d[i + c] *= .82; }
     p.line(x0 - 1, y0, x0 - 1, y1 - 1, INK); p.line(x1, y0, x1, y1 - 1, INK);
     // the ledge on top
     const lr = s.mat === 'timber' ? RAMPS.timber : RAMPS.slate;
@@ -299,42 +314,4 @@ export function drawTower(id, floors, school = 'fire', building = null){
     roofTip = {x:cx + 6, y:top - rh - 2};
   }
   return {pix:p, w:W, h:H, ground, cx:cx0, floors:out, roofTip, scaffold};
-}
-
-// The inside of a floor, as a cutaway: the back wall in the floor's own material (dimmer, it's
-// indoors), a plank floor, an arched window onto the night, and sconces either side.
-// w, h in art pixels; floorY is where the floor boards start. Returns {pix, lights, window}.
-export function drawRoom(kind, w, h, floorY, seed = 1){
-  const S = STYLE[kind] || STYLE.hearth, p = new Pix(w, h);
-  const wall = wallFn(S.mat === 'round' ? 'square' : S.mat, 0, w, 0, floorY, seed);
-  p.fill(0, 0, w, floorY, (x, y) => { const c = wall(x, y), k = .55 + .25*(y/floorY); return [c[0]*k, c[1]*k, c[2]*k]; });
-  // a beam along the ceiling and posts at the sides
-  p.fill(0, 0, w, 5, (x, y) => q(RAMPS.timber, .55 - y*.08, x, y));
-  for (const x0 of [0, w - 6]) p.fill(x0, 0, x0 + 6, floorY, (x, y) => q(RAMPS.timber, .6 - (x - x0)*.07, x, y));
-  // the floor boards, darker towards the front
-  p.fill(0, floorY, w, h, (x, y) => { const ly = y - floorY, board = Math.floor((x + (ly >> 3)*7)/14); return q(RAMPS.wood, .5 - ly/(h - floorY)*.35 + ((x + (ly >> 3)*7) % 14 === 0 ? -.25 : 0) + (board % 3)*.04, x, y); });
-  p.line(0, floorY, w - 1, floorY, INK);
-  // a window onto the night sky, with a moon
-  const lights = [], ww = Math.max(16, Math.min(28, Math.floor(w*.12))), wh = Math.floor(floorY*.42), wx = Math.floor(w/2), wy = Math.floor(floorY*.16);
-  if (kind !== 'rooftop'){
-    const sky = ramp('#0a0a2a', '#141448', '#22286a', '#3a3a8a');
-    let st = seed >>> 0 || 1; const stars = new Set(); for (let i = 0; i < ww*wh/30; i++){ st = (st*1664525 + 1013904223) >>> 0; stars.add(`${wx - (ww >> 1) + st % ww},${wy + (st >> 8) % wh}`); }
-    archWindow(p, wx, wy, ww, wh, (x, y) => {
-      if ((x - (wx + 4))**2 + (y - (wy + 9))**2 <= 12) return (x - (wx + 5))**2 + (y - (wy + 8))**2 > 3 ? hex('#fff6d8') : hex('#e8dcb0');
-      if (stars.has(`${x},${y}`)) return [220, 220, 255];
-      if (x === wx || y === wy + (wh >> 1)) return hex('#3a2418');
-      return q(sky, (y - wy)/wh*.9 + .05, x, y);
-    });
-  } else {
-    // the rooftop is open to the sky
-    p.fill(6, 5, w - 6, floorY, (x, y) => q(ramp('#0a0826', '#110d36', '#1a1448', '#251a58'), y/floorY, x, y, .9));
-  }
-  // sconces
-  for (const sx of [Math.floor(w*.2), Math.floor(w*.8)]){
-    const sy = Math.floor(floorY*.38);
-    p.rect(sx - 1, sy, sx + 1, sy + 4, RAMPS.metal[2]); p.rect(sx - 2, sy + 4, sx + 2, sy + 5, RAMPS.metal[1]);
-    p.set(sx, sy - 1, hex('#fff4b0')); p.set(sx, sy - 2, hex('#ffb060'));
-    lights.push({x:sx, y:sy - 2, r:22, col:hex(WARM[kind] || '#ffb060'), a:.45});
-  }
-  return {pix:p, lights, window:{x:wx, y:wy + (wh >> 1)}};
 }
