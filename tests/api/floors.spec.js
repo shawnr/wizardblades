@@ -12,12 +12,14 @@ async function towerFor(request){
 const addFloors = async (id, kinds) => { for (const [i, k] of kinds.entries()) await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, $2, $3)`, [id, i + 1, k]); };
 const tower = (request, w) => call(request, 'wb_tower', {spell: w.spell});
 const NEW = ['workshop', 'bathhouse', 'armory', 'scriptorium', 'belfry', 'alchemy', 'tearoom', 'dormitory', 'menagerie', 'music'];
+// and the late floors (tests/api/latefloors.spec.js)
+const LATE = ['nooks', 'gameroom', 'sauna', 'gym', 'laundry', 'pantry', 'jokeshop', 'lostfound', 'gallery', 'ballroom', 'hatroom', 'trophy', 'owlery', 'maze'];
 
 test('new floors unlock as the tower grows', async ({request}) => {
   const w = await towerFor(request);
   await sql(`update wb.towers set mana = 100000 where wizard_id = $1`, [w.id]);
   let t = await tower(request, w);
-  expect(Object.keys(t.unlocks).sort()).toEqual([...NEW].sort());
+  expect(Object.keys(t.unlocks).sort()).toEqual([...NEW, ...LATE].sort());
   let r = await rpc(request, 'wb_act', {spell: w.spell, act: 'build', kind: 'workshop'});
   expect(r.error).toContain('need 3 floors');
   expect(r.error).toContain("Tinker's Workshop");

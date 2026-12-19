@@ -47,7 +47,8 @@
     "blade_guard": 6,
     "blades": {
       "armory": 0.02,
-      "forge": 0.05
+      "forge": 0.05,
+      "trophy": 0.01
     },
     "blades_used": {
       "rout": 0,
@@ -80,7 +81,8 @@
     "defense_lore_growth": 3,
     "duet_hit": 8,
     "extra_mana": {
-      "alchemy": 0.1
+      "alchemy": 0.1,
+      "hatroom": 0.08
     },
     "fears_wisdom": 5,
     "feast": {
@@ -115,6 +117,7 @@
     "level_bonus": 0.02,
     "level_exp": 1.6,
     "lore": {
+      "gallery": 0.15,
       "library": 0.2,
       "observatory": 0.3,
       "scriptorium": 0.25
@@ -153,8 +156,10 @@
       900,
       1300
     ],
+    "nooks_floor": 40,
     "odd": {
       "alchemy": 0.0015,
+      "lostfound": 0.002,
       "menagerie": 0.0025,
       "mirrors": 0.002
     },
@@ -202,15 +207,23 @@
       "away_days": 3,
       "away_floor": 0.4,
       "bath_calm": 0.1,
-      "bath_calm_max": 0.3,
+      "bath_calm_max": 0.5,
       "brew": {
         "belfry": 1,
         "garden": 6,
         "hearth": 0.5,
         "kitchen": 5,
+        "pantry": 3,
         "tearoom": 8
       },
       "calm": 0.75,
+      "calm_floors": {
+        "ballroom": 0.12,
+        "bathhouse": 0.1,
+        "gameroom": 0.08,
+        "gym": 0.06,
+        "sauna": 0.1
+      },
       "chaos": 6,
       "drift": 0.1,
       "drink_minion": 1,
@@ -241,13 +254,27 @@
     "unlock": {
       "alchemy": 6,
       "armory": 4,
+      "ballroom": 16,
       "bathhouse": 3,
       "belfry": 5,
       "dormitory": 7,
+      "gallery": 15,
+      "gameroom": 10,
+      "gym": 11,
+      "hatroom": 17,
+      "jokeshop": 13,
+      "laundry": 12,
+      "lostfound": 14,
+      "maze": 20,
       "menagerie": 8,
       "music": 9,
+      "nooks": 4,
+      "owlery": 19,
+      "pantry": 12,
+      "sauna": 10,
       "scriptorium": 5,
       "tearoom": 6,
+      "trophy": 18,
       "workshop": 3
     },
     "ward_per_mana": 0.1,

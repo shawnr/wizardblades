@@ -17,10 +17,12 @@ begin
     'likes', a.likes, 'fear', a.fear, 'goal', a.goal, 'strength', a.strength, 'weakness', a.weakness,
     'home', a.home, 'before', a.before, 'why', a.why, 'story', a.story,
     'floor', json_build_object('idx', f.idx, 'kind', f.kind),
-    -- today's timetable, with real times, and where they are now
+    -- today so far, with real times, and where they are now
     'today', (select jsonb_build_object('off', x.r->'off', 'owl', x.r->'owl', 'dorm', x.r->'dorm', 'now', wb.routine_now(x.r),
                 'blocks', (select jsonb_agg(b || jsonb_build_object('start', wb.routine_at(today, (b->>'from')::int), 'end', wb.routine_at(today, (b->>'to')::int))
-                                            order by (b->>'from')::int) from jsonb_array_elements(x.r->'blocks') b))
+                                            order by (b->>'from')::int) from jsonb_array_elements(x.r->'blocks') b
+                            -- only what has happened so far: nobody gets to read ahead
+                            where wb.routine_at(today, (b->>'from')::int) <= now()))
               from (select wb.routine_of(a.id, today) r) x where a.away_since is null),
     'now', (select coalesce(json_agg(case m.kind when 'sick' then 'has ' || (e.extra->>'name')
                                                  when 'fad' then 'into ' || (e.extra->>'name')

@@ -76,10 +76,10 @@ test('following an apprentice through their day, floor to floor', async ({page, 
   await page.locator('#named-wrap summary').click();
   await expect(page.locator('#named')).toContainText('Now at work in the Library.');
   await page.locator(`#named button[data-app="${me.id}"]`).click();
-  // the card: today's timetable, with the block they are in now picked out
+  // the card: their day so far, ending with what they are doing now, and nothing later
   await expect(page.locator('#ap-day-wrap')).toBeVisible();
-  expect(await page.locator('#ap-day li').count()).toBeGreaterThanOrEqual(10);
   await expect(page.locator('#ap-day li.now')).toHaveCount(1);
+  await expect(page.locator('#ap-day li').last()).toHaveClass('now');
   await expect(page.locator('#ap-day li').first()).toContainText(/asleep/i);
   await expect(page.locator('#ap-day-note')).toContainText('no Dormitory');
   moved = true;

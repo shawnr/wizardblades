@@ -26,14 +26,19 @@ export async function clickWorld(page, x, y){
   const box = await page.locator('#frame').boundingBox();
   const clear = q => q.x > box.x + 20 && q.x < box.x + box.width - 20 && q.y > box.y + 20 && q.y < box.y + box.height - 20 &&
     page.evaluate(([px, py]) => document.elementFromPoint(px, py)?.id === 'cv', [q.x, q.y]);
-  let p = await worldToPage(page, x, y);
+  // the map camera can still be gliding (to your plot, or after a drag): wait until it holds still
+  const still = async () => { let a = await worldToPage(page, x, y);
+    for (let i = 0; i < 40; i++){ await page.waitForTimeout(50); const b = await worldToPage(page, x, y);
+      if (Math.abs(a.x - b.x) < .5 && Math.abs(a.y - b.y) < .5) return b; a = b; }
+    return a; };
+  let p = await still();
   for (let i = 0; i < 4 && !(await clear(p)); i++){
     const cx = box.x + box.width/2, cy = box.y + box.height*.45;
     await page.mouse.move(cx, cy); await page.mouse.down();
     await page.mouse.move(cx + (cx - p.x)/2, cy + (cy - p.y)/2, {steps: 4});
     await page.mouse.move(cx + (cx - p.x), cy + (cy - p.y), {steps: 4});
     await page.mouse.up();
-    p = await worldToPage(page, x, y);
+    p = await still();
   }
   await page.mouse.click(p.x, p.y);
 }

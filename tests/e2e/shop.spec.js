@@ -29,6 +29,9 @@ test('buy a decoration, then visit a neighbour to play a prank and send a gift',
   await expect(lane.locator('[data-shelf="prank"]')).toHaveCount(0);
   await page.evaluate(id => window.wbWatch(id), next.id);
   await expect(lane.locator('[data-shelf="prank"]')).toBeVisible();
+  // the Joke Shop's pranks wait until there is one in your own tower
+  await expect(lane.locator('button', {hasText: 'Googly Eyes'})).toContainText('Needs a Joke Shop in your tower.');
+  await expect(lane.locator('button', {hasText: 'Googly Eyes'})).toBeDisabled();
   await pick(lane.locator('button', {hasText: 'Goose Visit'}));
   await expect(page.locator('#odd-pranked')).toContainText('A prank from Shopping Sam: Goose Visit.');
   await expect(page.locator('#odd-note')).toContainText('played your prank for today');
