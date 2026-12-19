@@ -156,3 +156,18 @@ test('battles get comic book bursts, sweat, shouts, stars and focus lines, varie
   expect(r.rattledWord).toBe(true);
   expect(r.eekWord).toBe(true);
 });
+
+// Shawn read a purple "Routed!" with a dark green outline on a lime burst as mush on his phone.
+// Every ink must keep its letters apart from their outline, and the lettering apart from the burst.
+test('every comic ink is readable: letters, outlines, bubbles, captions and sky words', async ({page}) => {
+  await page.goto('/play/?db=local');
+  const r = await page.evaluate(async () => {
+    const C = await import('/js/play/comic.js');
+    return {bad: Object.entries(C.INKS).map(([k, I]) => [k, C.readable(I)]).filter(([, b]) => b.length),
+      purpleOnLime: C.readable({word: '#7a1fa8', line: '#14260c', burst: '#b6ff5a', edge: '#14260c', text: '#14260c', bubble: '#f4ffe6', caption: '#d8ff9e'}),
+      white: C.contrast('#ffffff', '#000000')};
+  });
+  expect(r.bad).toEqual([]);
+  expect(r.purpleOnLime).toContain('word melts into its outline');   // the old goblin ink fails the check
+  expect(r.white).toBeCloseTo(21, 0);
+});
