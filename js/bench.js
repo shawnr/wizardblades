@@ -77,6 +77,7 @@ export function bench({onChange = () => {}} = {}){
   function open(v){
     box.classList.toggle('hidden', !v); btn.setAttribute('aria-expanded', String(v));
     if (v){ look(); lookFounder(); }
+    else if (scrollX || scrollY) scrollTo(0, 0);   // a scroll that ran off the bench's end must not leave the page panned
   }
   async function look(){ try { render(await ask('look')); } catch (err){ $('bench-msg').textContent = err.message; } }
 

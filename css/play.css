@@ -100,7 +100,12 @@ main.wrap{padding-bottom:calc(var(--bot) + 30px)}
 body.tabs .foot{display:none}
 
 /* scene screens: the canvas fills the space between the bars, nothing scrolls */
-body.scene{overflow:hidden;height:100dvh}
+body.scene{overflow:hidden;height:100dvh;overscroll-behavior:none}
+/* iPhone Safari: a quick second tap (say, on a lever that is busy) zooms the page, and a
+   scroll that runs off the end of a panel pans it; either one slides the tab bar under
+   Safari's own toolbar. Taps never zoom, and the page itself never scrolls. */
+html{touch-action:manipulation}
+html:has(body.scene){overflow:hidden;overscroll-behavior:none}
 body.scene .frame{position:fixed;top:var(--top);bottom:var(--bot);left:0;right:0;width:auto;max-width:none;aspect-ratio:auto;margin:0;border-radius:0;touch-action:none}
 body.scene main.wrap{padding:0}
 .tl{left:12px;top:10px}.tr{right:12px;top:10px}
@@ -276,7 +281,7 @@ button.big .small{display:block;font-weight:600;font-size:12px;opacity:.75;line-
 .td.hidden-yet{opacity:.55}
 .sb-plan{display:grid;gap:6px;margin:6px 0}
 .sb-plan label{display:grid;grid-template-columns:70px 1fr;align-items:center;gap:8px;font-size:14px}
-.sb-plan select{min-height:44px;font-size:15px;border-radius:10px;padding:0 8px;background:#1d1748;color:#e8f4ff;border:1px solid rgba(255,255,255,.2)}
+.sb-plan select{min-height:44px;font-size:16px;border-radius:10px;padding:0 8px;background:#1d1748;color:#e8f4ff;border:1px solid rgba(255,255,255,.2)}
 /* the siege, while the Big Bad is here */
 .siege{border-top:1px solid rgba(255,255,255,.15);margin-top:8px;padding-top:6px}
 /* the siege command menu: spells as a grid of RPG buttons */
@@ -303,7 +308,7 @@ button.big .small{display:block;font-weight:600;font-size:12px;opacity:.75;line-
 .codex-link{margin-left:12px;display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 12px;border:1px solid var(--trim,#c9a24a);border-radius:10px;font:700 15px var(--head);color:var(--gold);text-decoration:none;background:rgba(255,211,110,.08)}
 .codex-link img{image-rendering:pixelated}
 .bench-btn{margin-left:12px;min-height:32px;padding:0 12px;font-size:14px;font-weight:700;border-color:#6a5a2a;color:var(--gold);background:rgba(255,211,110,.08)}
-.bench{position:fixed;z-index:30;top:calc(var(--top) + 8px);right:8px;left:8px;max-width:420px;margin-left:auto;max-height:calc(100dvh - var(--top) - var(--bot) - 16px);overflow:auto;
+.bench{position:fixed;z-index:30;top:calc(var(--top) + 8px);right:8px;left:8px;max-width:420px;margin-left:auto;max-height:calc(100dvh - var(--top) - var(--bot) - 16px);overflow:auto;overscroll-behavior:contain;
   padding:12px 14px;border-radius:14px;background:rgba(23,18,58,.97);border:1px solid rgba(255,211,110,.45);box-shadow:0 12px 30px rgba(0,0,0,.5)}
 .bench-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .bench-top h2{margin:0;font-size:18px}
@@ -316,7 +321,7 @@ button.big .small{display:block;font-weight:600;font-size:12px;opacity:.75;line-
 .bench-flags{margin:6px 0 0;padding-left:18px}
 .bench-flags li{margin:6px 0}
 .bench-flags p{margin:0;overflow-wrap:anywhere}
-.bench textarea,.bench input{width:100%;box-sizing:border-box;font:inherit;font-size:15px}
+.bench textarea,.bench input{width:100%;box-sizing:border-box;font:inherit;font-size:16px}   /* under 16px, iPhone Safari zooms in on focus */
 .bench form.bench-row input{flex:1 1 160px;width:auto;min-height:38px}
 #fd-link{overflow-wrap:anywhere;user-select:all}
 /* lost-spell help and the email nudge */
@@ -381,3 +386,13 @@ button.cooling:disabled{opacity:.85;font-variant-numeric:tabular-nums;border-sty
 .picks button .star{color:var(--gold);text-shadow:0 0 8px rgba(255,211,110,.6)}
 .picks button .why{display:block;margin-top:4px;font-style:normal;font-size:13px;color:#ffe9a8}
 .picks button.suggest{border-color:rgba(255,211,110,.75)}
+
+/* sound: the speaker in the top bar, and the sliders in Settings */
+.snd{margin-left:auto;min-height:36px;min-width:44px;padding:0 10px;font-size:18px;line-height:1;border:none;background:none}
+.snd[aria-pressed=true]{opacity:.6}
+.snd + .bench-btn{margin-left:4px}
+.sliders{display:grid;gap:10px;margin:8px 0 4px}
+.sliders label{display:grid;grid-template-columns:6.5em 1fr;align-items:center;gap:10px;font-weight:600}
+.sliders input[type=range]{width:100%;min-height:32px;accent-color:var(--gold)}
+/* wide screens: the tabs fill the right of the top bar, so the speaker sits by the title */
+@media (min-width: 900px){ .snd{margin-left:10px} }

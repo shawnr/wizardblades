@@ -3,6 +3,7 @@ import { stage, coverCamera, bind, c, dusk, fireflies, stepParts } from './art.j
 import { DRAWERS, drawPiece } from './pieces.js';
 import { store, unseal, gate, whenOpen } from './api.js';
 import { SEALED } from './sealed.js';
+import { sfx, setScene, muteButton, taps } from './sound.js';
 
 const $ = id => document.getElementById(id);
 if (store.cfg) $('back').classList.remove('hidden');
@@ -89,7 +90,7 @@ function remove(item){ placed[item.side] = placed[item.side].filter(p => p !== i
 // tap-to-place
 for (const s of slabs()) s.addEventListener('click', e => {
   if (!armed || e.target !== s && !e.target.classList.contains('halfline')) return;
-  const r = s.getBoundingClientRect(); place(s.dataset.side, armed, (e.clientX - r.left)/r.width, (e.clientY - r.top)/r.height);
+  const r = s.getBoundingClientRect(); sfx('gate_snap'); place(s.dataset.side, armed, (e.clientX - r.left)/r.width, (e.clientY - r.top)/r.height);
   armed = null; buildTray(); markArmed();
 });
 
@@ -123,7 +124,7 @@ function endDrag(e){
   if (d.ghost) d.ghost.remove();
   if (d.from && d.from.kind === 'text') return;
   const s = slabAt(e.clientX, e.clientY);
-  if (s){ const r = s.getBoundingClientRect(); const it = place(s.dataset.side, d.id, (e.clientX - r.left)/r.width, (e.clientY - r.top)/r.height, d.from); it.el.style.opacity = ''; }
+  if (s){ sfx('gate_snap'); const r = s.getBoundingClientRect(); const it = place(s.dataset.side, d.id, (e.clientX - r.left)/r.width, (e.clientY - r.top)/r.height, d.from); it.el.style.opacity = ''; }
   else if (d.from) remove(d.from);
   setTimeout(() => dragMoved = false, 0);
 }
@@ -166,7 +167,7 @@ function letter(){
 $('file').onclick = async () => {
   const all = [...placed.A, ...placed.B];
   const done = NEED.every(([k]) => { const n = all.filter(p => p.kind === k && (k !== 'text' || p.input.value.trim())).length; return k === 'fx' ? n >= 4 : n >= 1; });
-  if (!done){ $('err').textContent = 'The form is incomplete. The committee has noticed, and is disappointed in a supportive way.'; return; }
+  if (!done){ sfx('ui_error'); $('err').textContent = 'The form is incomplete. The committee has noticed, and is disappointed in a supportive way.'; return; }
   const card = cardString();
   const L = $('letter'); L.classList.remove('hidden', 'ok');
   try {
@@ -183,9 +184,11 @@ $('file').onclick = async () => {
     }
     store.cfg = cfg; store.card = card;
     L.classList.add('ok');
+    sfx('gate_unlock');
     L.innerHTML = '<h3>The committee is satisfied.</h3><p>Welcome back, member. Your tower is this way.</p>';
     setTimeout(() => location.href = '../play/' + location.search, 1600);
   } catch {
+    sfx('ui_error');
     L.innerHTML = '<h3>From the desk of the Committee</h3><p></p><p><em>Regards, the Committee (acting)</em></p>';
     L.querySelector('p').textContent = letter();
   }
@@ -194,3 +197,6 @@ $('file').onclick = async () => {
 
 buildTray(); update();
 console.log('%cThe Hourglass is watching the console. It is not angry. It is an hourglass.', 'color:#ffd36e;font:16px Georgia');
+
+// the grim threshold music, from the first tap; the speaker in the corner mutes it
+setScene({music:'threshold'}); taps(); muteButton($('snd'));

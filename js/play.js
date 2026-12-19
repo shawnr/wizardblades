@@ -14,6 +14,8 @@ import { drawPixelMaker, hatThumb, SKIN_SWATCH, HAIR_SWATCH, SKIN_NAMES, HAIR_NA
 import { loadTower, renderTower, closeCard, closeWiz, openWiz, drawTowerScreen, visit, pixelTower } from './play/tower.js';
 import { renderBoard, badge } from './play/board.js';
 import { renderSettings } from './play/settings.js';
+import { sfx, muteButton } from './sound.js';
+import { scene } from './play/sounds.js';
 
 // The game: make a wizard, raise a tower, look around the map, use the Notice Board.
 
@@ -45,6 +47,7 @@ export function show(name){
   $('frame').classList.toggle('hidden', !DRAWN[name]);
   $('nav').classList.toggle('hidden', !S.me);
   document.body.classList.toggle('scene', SCENES.includes(name));
+  if (SCENES.includes(name) && (scrollX || scrollY)) scrollTo(0, 0);   // a scene never scrolls; undo any drift so the tab bar is back on screen
   document.body.classList.toggle('tabs', !!S.me);
   document.body.dataset.screen = name;
   $('tw-ctl').classList.toggle('hidden', name !== 'tower');
@@ -57,7 +60,7 @@ export function show(name){
   if (name === 'map') renderMapNote();
   if (name === 'tower') loadTower().catch(err => { $('e-tower').textContent = err.message; });
   else S.watching = null;
-  chips();
+  chips(); scene();
 }
 for (const b of document.querySelectorAll('[data-go]')) b.addEventListener('click', () => show(b.dataset.go));
 
@@ -313,7 +316,7 @@ $('f-make').onsubmit = async e => {
   e.preventDefault(); const btn = e.submitter; btn.disabled = true; $('e-make').textContent = '';
   try {
     const r = await rpc('wb_join', {card:store.card, name:$('name-in').value, look, hold:rolled.hold, early:store.early || null}); rolled = {title:'', hold:null};
-    store.spell = r.spell; await loadMe(); await refresh(); showSpell(r.spell);
+    store.spell = r.spell; await loadMe(); await refresh(); sfx('floor_built'); showSpell(r.spell);
   } catch (err){ $('e-make').textContent = err.message; }
   btn.disabled = false;
 };
@@ -355,7 +358,7 @@ function renderMapNote(){
 function startPlacing(){ placing = !(S.me && S.me.tower); chosen = null; show('map'); }
 $('place-btn').onclick = async () => {
   if (!chosen) return; $('place-btn').disabled = true;
-  try { await rpc('wb_place', {spell:store.spell, x:chosen.x, y:chosen.y}); placing = false; chosen = null; await loadMe(); await refresh(); show('tower'); }
+  try { await rpc('wb_place', {spell:store.spell, x:chosen.x, y:chosen.y}); placing = false; chosen = null; await loadMe(); await refresh(); sfx('floor_built'); show('tower'); }
   catch (err){ $('e-place').textContent = err.message; }
   $('place-btn').disabled = false;
 };
@@ -415,3 +418,6 @@ function alertMsg(m){ $('e-return').textContent = m; }
 // the name on the tower scene opens the character sheet
 $('chipL').addEventListener('click', () => { if ($('chipL').classList.contains('tap')) openWiz(); });
 $('chipL').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && $('chipL').classList.contains('tap')){ e.preventDefault(); openWiz(); } });
+
+// the speaker in the top bar mutes everything
+muteButton($('snd'));

@@ -8,6 +8,7 @@ import { follow } from '../towerart.js';
 import { S, $ } from './state.js';
 import { SK, show, loadMe, refresh, benchCheck } from '../play.js';
 import { pend, closeCard, closeWiz } from './tower.js';
+import { prefs, setPref, onPrefs, sfx } from '../sound.js';
 
 // ---------------------------------------------------------------- settings
 export function renderSettings(){
@@ -47,6 +48,17 @@ $('f-forget').onsubmit = async ev => {
   try { await rpc('wb_forget', {spell:store.spell, name:$('forget-in').value}); $('forget-in').value = ''; logout(); $('e-return').className = 'ok'; $('e-return').textContent = 'Your wizard has wandered off. Make a new one whenever you like.'; }
   catch (err){ $('e-forget').textContent = err.message; }
 };
+
+// ---------------------------------------------------------------- sound: on/off, three volumes, the iPhone silent switch
+function showSound(){
+  $('snd-on').checked = prefs.on; $('snd-silent').checked = prefs.silent;
+  for (const k of ['music', 'fx', 'amb']) $('snd-' + k).value = prefs[k];
+}
+$('snd-on').onchange = () => { setPref('on', $('snd-on').checked); if (prefs.on) sfx('ui_toggle_on'); };
+$('snd-silent').onchange = () => setPref('silent', $('snd-silent').checked);
+for (const k of ['music', 'fx', 'amb']) $('snd-' + k).oninput = e => setPref(k, +e.target.value);
+$('snd-fx').onchange = () => sfx('gain_mana');   // a sample at the new level
+onPrefs(showSound); showSound();
 
 // ---------------------------------------------------------------- the Wardrobe
 const PARTS_UI = ['school', 'hat', 'beard', 'robe', 'staff'], TONES = {skin:SKIN_NAMES, hair:HAIR_NAMES};

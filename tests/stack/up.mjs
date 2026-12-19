@@ -48,7 +48,7 @@ for (let i = 0; ; i++){
 }
 
 const TYPES = {'.html':'text/html; charset=utf-8', '.js':'text/javascript', '.mjs':'text/javascript', '.css':'text/css',
-  '.json':'application/json', '.svg':'image/svg+xml', '.png':'image/png', '.ico':'image/x-icon', '.txt':'text/plain'};
+  '.json':'application/json', '.svg':'image/svg+xml', '.png':'image/png', '.ico':'image/x-icon', '.txt':'text/plain', '.mp3':'audio/mpeg'};
 http.createServer((req, res) => {
   if (req.url.startsWith('/rest/v1/')){
     // like the Supabase gateway: forward to PostgREST, keep the caller's x-forwarded-for
