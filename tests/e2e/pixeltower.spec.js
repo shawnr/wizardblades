@@ -4,17 +4,24 @@ import { test, expect } from './fixtures.js';
 import { asWizard, visible, sql, resetLimits, makeWizard, call, frames } from './util.js';
 
 test.describe.configure({mode: 'serial'});
-test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.towers'); });
+test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.towers'); await sql('delete from wb.invasions'); });
 
 const KINDS = ['kitchen', 'library', 'observatory', 'forge', 'garden', 'hall', 'bathhouse', 'scriptorium', 'music', 'alchemy', 'tearoom'];
 async function tallTower(page, request, name){
   const w = await makeWizard(request, name);
   await call(request, 'wb_place', {spell: w.spell, x: 800, y: 470});
+  // a far-off band headed for a neighbour fills the island's one band slot, so no band picks this
+  // tower and gathers at its foot, over the patch of grass and sky the first test reads (an attacker
+  // standing there is what made that test fail now and then)
+  const n = await makeWizard(request, `${name} Next Door`);
+  await call(request, 'wb_place', {spell: n.spell, x: 1000, y: 520});
+  await sql(`insert into wb.invasions (foe, warned_at, arrives_at, targets, x, y) values ('knights', now() + interval '5 hours', now() + interval '6 hours', array[$1::uuid], 1000, 520)`, [n.id]);
   for (const [i, k] of KINDS.entries()) await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, $2, $3)`, [w.id, i + 1, k]);
   await asWizard(page, w.spell);
   await page.goto('/play/?db=local&art=pixel');
   await visible(page, 'tower');
   await expect.poll(() => page.evaluate(() => (window.wbTowerHits() || []).length)).toBe(12);
+  expect((await sql(`select count(*)::int n from wb.invasions where outcome is null and $1 = any(targets)`, [w.id]))[0].n).toBe(0);
   return w;
 }
 // wait until a floor's hit box holds still, then tap a clear part of it
