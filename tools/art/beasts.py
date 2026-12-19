@@ -12,83 +12,86 @@ M['gold_far'] = ramp('#3a2408', '#6e4a14', '#a07020', '#c89838', '#e8c060')
 M['brown_far'] = ramp('#140c08', '#2a1a0e', '#442c18', '#5e4026', '#7e5a38')
 M['green_far'] = ramp('#08200f', '#12361c', '#1e5a2a', '#327c38', '#56a04e')
 M['orange_far'] = ramp('#2a1206', '#58260a', '#8c4612', '#b86c20', '#e09a44')
+M['axo'] = ramp('#6a4660', '#b07c9c', '#e0b0c8', '#f6d6e4', '#fff4fa')       # pastel axolotl pink-white
+M['axo_far'] = ramp('#4a2c44', '#86587a', '#b888a4', '#d8b0c6', '#eed2e0')
+M['gill'] = ramp('#5a1838', '#a03060', '#d85a8a', '#f08cb0', '#ffc4da')
+M['fin'] = ramp('#6a5070', '#a88aac', '#d4bcd6', '#ecdcee', '#fffaff')
+M['shim'] = ramp('#3a5a70', '#6a9ab0', '#9ad0d8', '#c4ecec', '#eefffc')       # a pearly blue-green sheen
 M['teal_far'] = ramp('#061e24', '#0c3a42', '#165a64', '#26808a', '#4aaaa8')
 
 
 def dragon(f):
-    """One big, embarrassed red dragon reading its epic poem through tiny spectacles."""
+    """One big, embarrassed red dragon, sitting up on its haunches and holding out its epic poem
+    in both front claws, reading it through tiny spectacles. Four legs and two wings, like a dragon."""
     up = -9 if f else 0
-    p = Sculpt(122, 84)
-    # far wing, behind everything
+    p = Sculpt(112, 88)
+    # far wing, raised behind the back
     p.part('far_wing', 2)
-    p.wing((48, 34), [(40, -6 + up), (22, -4 + up), (8, 8 + up), (0, 24 + up), (14, 38)], 'W')
-    # far legs
-    p.part('far_legs', 3)
-    p.limb([(40, 56, 6), (36, 66, 4), (38, 76, 3)], 'r')
-    p.limb([(68, 54, 5), (72, 64, 3.5), (70, 76, 3)], 'r')
-    p.poly([(33, 76), (44, 76), (45, 79), (32, 79)], 'r'); p.poly([(65, 76), (76, 76), (77, 79), (64, 79)], 'r')
-    # tail, sweeping back and up into a spade
+    p.wing((50, 32), [(40, -6 + up), (22, -6 + up), (8, 6 + up), (2, 22 + up), (18, 38)], 'W')
+    # tail, curled along the ground behind
     p.part('tail', 4)
-    p.limb([(36, 58, 8), (22, 64, 6), (10, 62, 4), (3, 52, 2.5), (3, 44, 1.5)], 'R')
-    p.poly([(3, 46), (-1, 38), (3, 31), (7, 39)], 'S')
-    # body
-    p.part('body', 10)
-    p.ell([28, 32, 80, 68], 'R')
-    p.ell([58, 28, 86, 58], 'R')          # chest
-    p.scales([32, 36, 60, 54], -1, 5, 4)
-    # back spines
-    p.part('spines', 2)
-    for x, y in ((34, 34), (42, 31), (50, 29), (58, 28)):
-        p.poly([(x - 3, y + 3), (x + 1, y - 5), (x + 4, y + 3)], 'S')
-    # neck: an S-curve up to the head
+    p.limb([(40, 74, 8), (24, 80, 6), (10, 80, 4), (2, 72, 2.5), (2, 64, 1.5)], 'R')
+    p.poly([(2, 66), (-2, 58), (2, 51), (6, 59)], 'S')
+    # far hind leg, its foot showing in front of the body
+    p.part('far_hind', 3)
+    p.limb([(60, 70, 6), (70, 78, 4), (78, 80, 3)], 'r')
+    p.poly([(72, 78), (84, 78), (85, 84), (71, 84)], 'r')
+    # body, sitting upright
+    p.part('body', 11)
+    p.limb([(46, 66, 16), (54, 48, 13), (60, 34, 10)], 'R')
+    p.scales([34, 40, 54, 70], -1, 5, 4)
+    for x, y in ((40, 40), (44, 32), (50, 25)):
+        p.poly([(x - 4, y + 2), (x - 3, y - 6), (x + 3, y)], 'S')   # back spines
+    # belly plates down the front
+    p.poly([(60, 30), (68, 34), (66, 52), (62, 66), (54, 80), (46, 80), (54, 64), (58, 48)], 'B')
+    for y in range(36, 80, 6): p.mark([(54 + (80 - y)*.2, y), (66 - (y - 36)*.25, y + 1)], -1)
+    # neck curving forward and down to look at the poem
     p.part('neck', 6)
-    p.limb([(74, 40, 9), (80, 28, 7), (80, 18, 6), (84, 12, 6)], 'R')
-    # belly plates, from the throat down the chest to the belly
-    p.poly([(84, 18), (88, 18), (91, 32), (88, 48), (80, 60), (64, 68), (60, 64), (76, 54), (83, 42), (85, 30)], 'B')
-    for k, (x, y) in enumerate(((84, 24), (86, 30), (86, 36), (85, 42), (82, 48), (78, 54), (72, 59), (66, 63))):
-        p.mark([(x - 2, y - 1), (x + 4, y + 2)], -1)
-    for x, y in ((72, 26), (73, 18)): p.poly([(x, y + 3), (x - 5, y - 1), (x + 1, y - 2)], 'S')
+    p.limb([(58, 34, 8), (62, 22, 7), (70, 14, 6)], 'R')
+    for x, y in ((56, 22), (60, 13)): p.poly([(x, y + 3), (x - 5, y - 1), (x + 1, y - 2)], 'S')
     # head
     p.part('head', 5)
-    p.ell([76, 2, 98, 22], 'R')                              # skull
-    p.poly([(92, 6), (110, 10), (113, 16), (94, 19)], 'R')   # snout
-    p.poly([(92, 17), (110, 17), (106, 23), (92, 23)], 'R')  # jaw
-    p.mark([(95, 18), (110, 17)], -3)                        # the mouth line
-    p.pt([(100, 19), (105, 19)], 'X')                        # two little fangs
-    p.pt([(110, 11)], 'K')                                   # nostril
-    p.mark([(82, 6), (92, 7)], 2)                            # brow ridge catching the light
+    p.ell([64, 0, 86, 20], 'R')
+    p.poly([(80, 6), (98, 10), (101, 17), (82, 18)], 'R')    # snout
+    p.poly([(80, 16), (98, 17), (94, 22), (80, 22)], 'R')    # jaw
+    p.mark([(83, 17), (98, 17)], -3)
+    p.pt([(88, 18), (93, 18)], 'X')                           # two little fangs
+    p.pt([(98, 11)], 'K')
+    p.mark([(70, 4), (80, 5)], 2)                             # brow ridge
     p.part('horns', 2)
-    p.limb([(82, 4, 2.5), (74, -2, 1.6), (64, -3, .6)], 'H')
-    p.limb([(88, 3, 2), (84, -3, 1.2), (78, -6, .5)], 'H')
-    p.poly([(78, 16), (70, 14), (76, 21)], 'H')              # cheek frill
-    # eye behind round spectacles, and a blush
-    p.ell([87, 7, 95, 15], 'g'); p.ell([88, 8, 94, 14], 'X'); p.pt([(92, 10), (92, 11)], 'K')
-    p.line([(95, 11), (100, 10)], 'g')
-    p.pt([(92, 17), (94, 17), (93, 16)], 'P')
-    # near legs
-    p.part('near_hind', 5)
-    p.ell([30, 46, 52, 68], 'R')
-    p.limb([(42, 62, 5), (45, 70, 4), (43, 76, 3)], 'R')
-    p.poly([(36 - f, 75), (49 - f, 75), (51 - f, 79), (35 - f, 79)], 'R')
-    p.dots([(37 - f, 78), (42 - f, 78), (47 - f, 78)], 3)
-    p.part('near_fore', 3)
-    p.limb([(72, 56, 5), (76, 66, 4), (74, 76, 3)], 'R')
-    p.poly([(68 + f, 75), (80 + f, 75), (82 + f, 79), (66 + f, 79)], 'R')
-    p.dots([(70 + f, 78), (75 + f, 78), (80 + f, 78)], 3)
-    # the poem: a long scroll held out in front
+    p.limb([(70, 2, 2.5), (62, -4, 1.6), (52, -5, .6)], 'H')
+    p.limb([(76, 1, 2), (72, -5, 1.2), (66, -8, .5)], 'H')
+    p.poly([(66, 14), (58, 12), (64, 19)], 'H')               # cheek frill
+    p.ell([75, 6, 83, 14], 'g'); p.ell([76, 7, 82, 13], 'X'); p.pt([(80, 10), (80, 11)], 'K')   # spectacles
+    p.line([(83, 10), (88, 9)], 'g')
+    p.pt([(80, 16), (82, 16), (81, 15)], 'P')                 # a blush
+    # far front leg reaching to the top of the poem
+    p.part('far_fore', 3)
+    p.limb([(60, 40, 5), (72, 36, 3.5), (80, 30, 3)], 'r')
+    # the poem, held out in front
     p.part('poem', 1)
-    p.poly([(96, 28), (116, 30), (114, 70), (92, 66)], 'X2')
-    p.limb([(95, 27, 2.5), (117, 29, 2.5)], 'Y'); p.limb([(91, 66, 2.5), (115, 70, 2.5)], 'Y')
-    for y in range(34, 64, 4): p.mark([(97, y), (110, y + 1.5)], -2)
-    p.part('arm', 3)
-    p.limb([(76, 40, 5), (86, 46, 4), (96, 44, 3)], 'R')
-    for i in range(3): p.limb([(96, 44, 1.6), (99, 40 + i*3, .8)], 'H')
+    p.poly([(82, 28), (104, 30), (102, 72), (80, 68)], 'X2')
+    p.limb([(81, 27, 2.5), (105, 29, 2.5)], 'Y'); p.limb([(79, 68, 2.5), (103, 72, 2.5)], 'Y')
+    for y in range(34, 66, 4): p.mark([(84, y), (99, y + 1.5)], -2)
+    p.part('far_claw', 1)
+    for i in range(3): p.limb([(80, 30, 1.6), (83 + i, 26 + i*3, .8)], 'H')
+    # near hind leg: a big haunch with the foot planted forward
+    p.part('near_hind', 6)
+    p.ell([32, 52, 62, 80], 'R')
+    p.limb([(50, 74, 6), (60, 80, 4)], 'R')
+    p.poly([(52 - f, 79), (68 - f, 79), (70 - f, 85), (50 - f, 85)], 'R')
+    p.dots([(55 - f, 84), (60 - f, 84), (65 - f, 84)], 3)
+    # near front leg holding the bottom of the poem
+    p.part('near_fore', 3)
+    p.limb([(58, 46, 5.5), (70, 54, 4), (80, 52, 3)], 'R')
+    for i in range(3): p.limb([(80, 52, 1.6), (84, 48 + i*3, .8)], 'H')
     return p.render({'R': 'red', 'r': 'red_far', 'W': 'plum', 'H': 'cream', 'S': 'gold', 'B': 'gold', 'X2': 'paper',
                      'Y': 'paper', 'P': 'plum', 'g': 'gold'})
 
 
 def griffin(f):
-    """A griffin, eagle in front and lion behind, with a library book sixteen years overdue."""
+    """A griffin, eagle in front and lion behind, carrying a library book sixteen years overdue in its beak.
+    Four legs: two lion legs behind, two taloned legs in front."""
     up = -9 if f else 0
     p = Sculpt(104, 80)
     p.part('far_wing', 2)
@@ -121,16 +124,17 @@ def griffin(f):
     p.mark([(88, 15), (96, 15)], -3)
     p.mark([(76, 6), (86, 7)], -3)                     # a stern brow
     p.ell([79, 8, 85, 14], 'E'); p.pt([(83, 10), (83, 11)], 'K')
-    p.part('book', 2)
-    p.poly([(80, 30), (100, 28), (102, 48), (82, 50)], 'U')     # a blue library book
-    p.limb([(80, 30, 1.5), (82, 50, 1.5)], 'Y')
-    p.rect([94, 22, 98, 32], 'X2')                        # the date-due card sticking out
-    p.mark([(86, 38), (96, 37)], 2); p.mark([(86, 42), (94, 41)], 2)
     p.part('near_fore', 3)
-    p.limb([(64, 44, 5), (76, 44, 3.5), (82, 40, 2.5)], 't')    # a talon holding the book
-    for dy in (-3, 0, 3): p.limb([(82, 40, 1.6), (85, 40 + dy, .8)], 't')
-    p.limb([(56, 56, 5), (58, 68, 3), (56, 76, 2.5)], 't')
-    for dx in (-3, 0, 3): p.limb([(56 + f, 76, 1.5), (56 + f + dx*1.4, 79, .7)], 't')
+    p.limb([(60, 54, 5), (62, 66, 3), (60, 76, 2.5)], 't')
+    for dx in (-3, 0, 3): p.limb([(60 + f, 76, 1.5), (60 + f + dx*1.4, 79, .7)], 't')
+    # the library book, held by one corner in the beak, with its date-due card sticking out
+    p.part('book', 2)
+    p.poly([(88, 18), (102, 16), (106, 38), (92, 42)], 'U')
+    p.limb([(88, 18, 1.5), (92, 42, 1.5)], 'Y')
+    p.rect([100, 10, 104, 20], 'X2')
+    p.mark([(94, 26), (103, 24)], 2); p.mark([(95, 30), (102, 29)], 2)
+    p.part('beak_tip', 2)
+    p.poly([(92, 14), (98, 16), (96, 21), (92, 20)], 'B')
     p.part('near_wing', 2)
     p.feathers([(48, 36), (40, 14 + up), (26, 4 + up), (10, 0 + up)], (-.7, 1), 'Q', 8, 26)
     return p.render({'L': 'gold', 'l': 'gold_far', 'T': 'brown', 'F': 'white', 'B': 'gold', 't': 'orange', 'Q': 'brown',
@@ -188,40 +192,51 @@ def wyvern(f):
 
 
 def eagle(f):
-    """A very large eagle with a twig in its beak, looking for somewhere to nest."""
+    """A Very Large Eagle that is really more of a roc: a huge fantasy bird of no particular kind,
+    blue-black plumes, a gold crest, long tail streamers, big talons, and a twig for its nest."""
     up = -10 if f else 0
-    p = Sculpt(100, 82)
+    p = Sculpt(110, 86)
     p.part('far_wing', 2)
-    p.feathers([(54, 26), (44, 4 + up), (30, -6 + up), (14, -12 + up)], (-.75, 1), 'q', 6, 24)
+    p.feathers([(50, 34), (44, 10 + up), (30, -4 + up), (14, -12 + up)], (-.8, 1), 'q', 6, 24)
+    # long tail streamers trailing behind
     p.part('tail', 2)
-    for i in range(5):
-        p.limb([(36, 56, 3), (16 + i*3, 74 - i*2, 2), (12 + i*3, 77 - i*2, .7)], 'T')
+    w = 2 if f else 0
+    for i, (dx, dy) in enumerate(((-40, 24), (-46, 10), (-36, 32))):
+        p.limb([(30, 50, 3), (30 + dx*.5, 50 + dy*.3 + w, 2), (30 + dx, 50 + dy - w, 1.2)], 'T' if i != 1 else 'G')
+    for x, y in ((-10, 59 - w), (-2, 73 - w)): p.ell([x, y, x + 5, y + 5], 'R')   # an eye-spot at each streamer's tip
+    p.part('far_leg', 3)
+    p.limb([(46, 60, 5), (44, 70, 3), (42, 80, 2.2)], 'y')
+    for dx in (-5, 0, 5): p.limb([(42, 80, 1.6), (42 + dx, 84, .8)], 'y')
     p.part('body', 10)
-    p.ell([30, 18, 74, 68], 'D')
-    p.ell([52, 26, 76, 64], 'C')                       # pale speckled breast
-    for y in range(32, 60, 5):
-        for x in range(55 + (y % 2)*3, 72, 6): p.mark([(x, y), (x + 1, y + 1)], -2)
-    p.part('legs', 3)
-    for x in (52, 64):
-        p.limb([(x, 60, 5.5), (x + 1, 68, 4)], 'C')
-        p.limb([(x + 1, 68, 2), (x + 1, 75, 1.8)], 'Y')
-    for x in (52, 64):
-        o = f if x > 55 else -f
-        for dx in (-4, 0, 4): p.limb([(x + 1 + o, 75, 1.6), (x + 1 + o + dx, 79, .7)], 'Y')
-    p.part('folded_wing', 3)
-    p.feathers([(62, 24), (48, 36), (40, 50)], (-.4, 1), 'W', 6, 12, 2.6)
-    p.part('head', 6)
-    p.ell([56, 0, 82, 26], 'H')                         # a white head
-    p.limb([(58, 20, 6), (62, 26, 6), (68, 28, 4)], 'H')
-    p.poly([(78, 6), (92, 8), (97, 14), (94, 22), (90, 17), (80, 18)], 'Y')   # hooked beak
-    p.mark([(82, 14), (92, 14)], -3)
-    p.mark([(68, 6), (71, 5), (79, 6)], -3); p.mark([(68, 7), (78, 8)], -2)   # a stern brow
-    p.ell([71, 8, 76, 13], 'E'); p.pt([(74, 10), (74, 11)], 'K')
+    p.ell([24, 30, 74, 66], 'D')
+    p.ell([50, 38, 78, 66], 'C')                       # a pale scaled breast
+    for y in range(42, 64, 4):
+        for x in range(54 + (y % 8 == 2)*3, 76, 6): p.mark([(x - 2, y), (x, y + 2), (x + 2, y)], -1)
+    p.part('near_leg', 3)
+    p.limb([(60, 60, 6), (62, 70, 3.5), (60 + f, 80, 2.4)], 'Y')
+    for i in range(4): p.mark([(59, 70 + i*2), (64, 70 + i*2)], -1)
+    for dx in (-6, 0, 6): p.limb([(60 + f, 80, 1.8), (60 + f + dx, 84, .9)], 'Y')
+    p.limb([(60 + f, 80, 1.4), (55 + f, 82, .8)], 'Y')
+    p.part('neck', 6)
+    p.limb([(66, 40, 9), (74, 26, 8), (80, 18, 7.5)], 'D')
+    for y in (24, 30, 36): p.mark([(70, y), (73, y + 2), (76, y)], -1)
+    p.part('crest', 2)
+    for i, (tx, ty) in enumerate(((60, -6), (54, 2), (64, -12))):
+        p.limb([(78, 8, 2.5), ((78 + tx)/2, (8 + ty)/2 - 2, 2), (tx, ty, .8)], 'S' if i != 2 else 'R')
+    p.part('head', 5)
+    p.ell([72, 4, 94, 26], 'D')
+    p.poly([(88, 8), (104, 10), (110, 18), (106, 28), (100, 22), (90, 22)], 'Y')   # a big hooked beak
+    p.mark([(92, 17), (104, 18)], -3)
+    p.poly([(78, 10), (92, 11), (92, 16), (80, 17)], 'K')   # a dark mask round the eye
+    p.ell([83, 11, 89, 16], 'R'); p.pt([(87, 13), (87, 14)], 'K'); p.pt([(84, 12)], 'X')
+    p.mark([(78, 9), (92, 9)], 2)
     p.part('twig', 1)
-    p.limb([(76, 17, 1.1), (104, 22, .9)], 'w'); p.limb([(92, 19, .8), (98, 12, .6)], 'w')
-    p.pt([(98, 11), (99, 12), (97, 10)], 'n')
-    return p.render({'D': 'brown', 'C': 'cream', 'T': 'brown', 'Y': 'gold', 'H': 'white', 'W': 'brown', 'q': 'brown_far',
-                     'w': 'wood', 'n': 'green'})
+    p.limb([(92, 20, 1.1), (112, 28, .9)], 'w'); p.limb([(104, 24, .8), (108, 17, .6)], 'w')
+    p.pt([(108, 16), (109, 17), (107, 15)], 'n')
+    p.part('near_wing', 2)
+    p.feathers([(48, 38), (40, 16 + up), (26, 4 + up), (8, -2 + up)], (-.8, 1), 'W', 8, 28)
+    return p.render({'D': 'navy', 'C': 'cream', 'T': 'teal', 'G': 'gold', 'S': 'gold', 'R': 'red', 'Y': 'gold', 'y': 'gold_far',
+                     'W': 'blue', 'q': 'navy', 'w': 'wood', 'n': 'green'})
 
 
 # ---------------------------------------------------------------- bands (several walk together)
@@ -387,54 +402,65 @@ def goose(f):
 
 # ---------------------------------------------------------------- giants (Big Bads that come as one creature)
 def newt(f):
-    """The Enormous Newt, up on its hind legs looking for a warm rock; frilly gills, one hand waving."""
+    """The Enormous Newt, really an axolotl: pastel pink-white with a pearly sheen, big frilly gills
+    fanning from its head, a soft fin down its back and tail. Up on its hind legs, one hand waving."""
     import math
     p = Sculpt(150, 134)
     w = -8 if f else 0
+
+    def gills(stalks, mat, r=2.6):
+        # each stalk (root x, root y, angle, length), fringed with filaments both sides
+        for x0, y0, a, length in stalks:
+            a += .07*f   # the gills sway
+            ca, sa = math.cos(a), math.sin(a)
+            p.limb([(x0, y0, r + 1), (x0 + ca*length, y0 + sa*length, r*.5)], mat)
+            for k in range(2, 9):
+                bx, by = x0 + ca*length*k/9, y0 + sa*length*k/9
+                for side in (-1, 1):
+                    nx, ny = -sa*side, ca*side
+                    p.limb([(bx, by, 1), (bx + nx*6 + ca*3, by + ny*6 + sa*3, .5)], mat)
+    p.part('far_gills', 2)
+    gills([(74, 10, -2.0, 30), (70, 14, -2.45, 32)], 'g')
     p.part('far_arm', 3)
-    p.limb([(66, 66, 6), (56, 78, 5), (54, 88, 4)], 'n')
-    for dx in (-4, 0, 4): p.limb([(54, 88, 2), (54 + dx, 94, 1.5)], 'n')
+    p.limb([(66, 66, 6), (56, 78, 5), (54, 88, 4)], 'a')
+    for dx in (-4, 0, 4): p.limb([(54, 88, 2), (54 + dx, 94, 1.5)], 'a')
     p.part('tail', 8)
-    p.limb([(54, 104, 14), (32, 116, 11), (14, 120, 8), (2, 112, 5), (0, 100, 3)], 'O')
-    p.mark([(50, 96), (30, 108), (12, 112)], 1)
+    p.limb([(54, 104, 14), (32, 116, 11), (14, 120, 8), (2, 112, 5), (0, 100, 3)], 'A')
+    p.part('tail_fin', 2)
+    p.limb([(42, 98, 2), (24, 104, 4), (8, 104, 4), (-4, 94, 2)], 'F')
     p.part('far_leg', 5)
-    p.limb([(84, 108, 10), (88, 122, 7)], 'n'); p.ell([80, 120, 100, 130], 'n')
-    p.part('gills', 3)
-    for i, a in enumerate((-.75, -.25, .25)):
-        x0, y0 = 66, 30 + i*10
-        tip = (x0 - 24*math.cos(a), y0 + 24*math.sin(a))
-        p.limb([(x0, y0, 3.5), (tip[0], tip[1], 2)], 'P')
-        for k in range(1, 4):
-            bx, by = x0 - k*6*math.cos(a), y0 + k*6*math.sin(a)
-            p.limb([(bx, by, 1.4), (bx - 2, by - 5, .7)], 'P'); p.limb([(bx, by, 1.4), (bx - 4, by + 3, .7)], 'P')
+    p.limb([(84, 108, 10), (88, 122, 7)], 'a'); p.ell([80, 120, 100, 130], 'a')
+    p.part('back_fin', 3)
+    p.limb([(54, 40, 2), (44, 56, 5), (42, 76, 5), (46, 96, 3)], 'F')
+    for y in range(50, 94, 6): p.mark([(40, y), (48, y + 2)], -1)
     p.part('body', 14)
-    p.ell([44, 44, 104, 122], 'O')
-    p.ell([66, 54, 104, 118], 'B')           # a pale belly
-    p.part('crest', 3)
-    for i in range(7):
-        y = 52 + i*9
-        p.poly([(48 - i*.8, y), (40 - i*.8, y + 4), (48 - i*.8, y + 8)], 'C')
+    p.ell([44, 44, 104, 122], 'A')
+    p.ell([66, 56, 104, 118], 'B')           # a paler belly
+    for y in range(66, 116, 8): p.mark([(68, y), (98, y + 2)], -1)
     p.part('near_leg', 6)
-    p.ell([48, 88, 80, 122], 'O')
-    p.limb([(62, 114, 8), (62, 124, 6)], 'O'); p.ell([50 - f*2, 122, 76 - f*2, 132], 'O')
-    for x in (52, 59, 66, 73): p.ell([x - f*2 - 2, 128, x - f*2 + 3, 133], 'O')
+    p.ell([48, 88, 80, 122], 'A')
+    p.limb([(62, 114, 8), (62, 124, 6)], 'A'); p.ell([50 - f*2, 122, 76 - f*2, 132], 'A')
+    for x in (52, 59, 66, 73): p.ell([x - f*2 - 2, 128, x - f*2 + 3, 133], 'A')
     p.part('head', 12)
-    p.ell([60, 2, 124, 54], 'O')
-    p.ell([92, 16, 144, 50], 'O')            # a broad, flat snout
-    p.mark([(102, 42), (116, 47), (130, 45), (142, 38)], -3)   # a wide content smile
-    p.dots([(134, 28), (138, 28)], -3)
-    p.dots([(120, 40), (121, 40), (122, 41)], 1)
-    p.part('eye', 4)
-    p.ell([88, 6, 110, 28], 'X'); p.ell([95, 10 - f, 108, 25 - f], 'K'); p.pt([(98, 13 - f), (99, 13 - f), (98, 14 - f)], 'X')
-    p.part('spots', 1)
-    for x, y in ((70, 16), (78, 38), (114, 12), (126, 22), (54, 70), (58, 98), (90, 60), (50, 84)):
-        p.ell([x, y, x + 6, y + 5], 'S')
+    p.ell([58, 4, 126, 56], 'A')
+    p.ell([92, 18, 144, 50], 'A')            # a broad, flat face
+    p.mark([(100, 42), (114, 48), (130, 46), (142, 38)], -3)   # a wide, content smile
+    p.dots([(136, 28), (140, 28)], -2)
+    p.ell([110, 34, 118, 40], 'P'); p.ell([111, 35, 117, 39], 'P')   # rosy cheek
+    p.part('eye', 3)
+    p.ell([96, 12, 110, 26], 'K'); p.pt([(99, 15), (100, 15), (99, 16)], 'X'); p.pt([(106, 22 - f)], 'X')
+    p.part('near_gills', 2)
+    gills([(66, 18, -2.55, 34), (62, 30, -3.0, 36), (64, 42, 2.75, 32)], 'G')
     p.part('near_arm', 4)
-    p.limb([(92, 70, 7), (112, 76, 6), (130, 68 + w, 5)], 'O')
+    p.limb([(92, 70, 7), (112, 76, 6), (130, 68 + w, 5)], 'A')
     for i in range(4):
         a = -2.1 + i*.5
-        p.limb([(130, 68 + w, 2.4), (130 + 10*math.cos(a), 68 + w + 10*math.sin(a), 1.6)], 'O')
-    return p.render({'O': 'orange', 'n': 'orange_far', 'B': 'gold', 'C': 'red', 'S': 'red', 'P': 'plum'})
+        p.limb([(130, 68 + w, 2.4), (130 + 10*math.cos(a), 68 + w + 10*math.sin(a), 1.6)], 'A')
+    # a pearly sheen: soft blue-green glints over the skin
+    p.part('sheen', 1)
+    for x, y in ((64, 20), (84, 8), (118, 10), (52, 62), (58, 82), (90, 100), (76, 112), (30, 112), (14, 116)):
+        p.limb([(x, y, .8), (x + 4, y - 1, .8)], 'S')
+    return p.render({'A': 'axo', 'a': 'axo_far', 'B': 'fin', 'F': 'fin', 'G': 'gill', 'g': 'gill', 'S': 'shim', 'P': 'gill'})
 
 
 def moth(f):
