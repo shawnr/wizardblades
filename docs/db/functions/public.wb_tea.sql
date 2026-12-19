@@ -16,7 +16,9 @@ begin
     -- the wizard puts the kettle on: a pot every half a minute, a little Tea right away
     if t.kettle_at > now() - make_interval(secs => (tc->>'kettle_secs')::int) then perform wb.fail('The kettle is still boiling. Give it a moment.'); end if;
     if t.tea >= 0.999 then perform wb.fail('Everyone already has a full cup.'); end if;
-    update wb.towers set tea = least(1, tea + (tc->>'kettle')::float), kettle_at = now() where wizard_id = w.id;
+    -- a cup before the storm: the kettle does more while trouble is on the way
+    update wb.towers set tea = least(1, tea + case when wb.dread(w.id, now()) > 0 then (tc->>'kettle_dread')::float else (tc->>'kettle')::float end),
+      kettle_at = now() where wizard_id = w.id;
   elsif act = 'pot' then
     -- send a pot of Tea to a neighbour within your reach
     if tower is null or tower = w.id then perform wb.fail('Send a pot to a neighbour. Your own kettle is on the Hearth.'); end if;
@@ -39,7 +41,9 @@ begin
     update wb.towers set party_day = today where wizard_id = w.id;
     for o in select tw.wizard_id, wz.name from wb.towers tw join wb.wizards wz on wz.id = tw.wizard_id
              where sqrt(power(tw.x - t.x, 2) + power(tw.y - t.y, 2)) <= wb.reach(w.id) loop
-      update wb.towers set tea = least(1, tea + (tc->>'party')::float) where wizard_id = o.wizard_id;
+      -- the host's own apprentices get twice the cheer while they are dreading something
+      update wb.towers set tea = least(1, tea + (tc->>'party')::float
+        * case when o.wizard_id = w.id and wb.dread(w.id, now()) > 0 then (tc->>'party_dread')::float else 1 end) where wizard_id = o.wizard_id;
       insert into wb.tea_notes (apprentice_id, day, text)
         select a.id, today, case when o.wizard_id = w.id
           then 'We threw a tea party in the Tea Room. Tiny sandwiches, and nobody fought over the last one. Almost nobody.'

@@ -17,7 +17,8 @@ begin
       exit when last_slot is null or mins / slot_m <> last_slot or tries > 50;
     end loop;
     arrive := (wk + make_interval(days => floor(random() * 7)::int, mins => mins)) at time zone 'America/Los_Angeles';
-    exit when arrive > now() + interval '12 hours';
+    -- always forecast more than a day ahead, so the Dread (econ.mood.bigbad_h) builds from nothing
+    exit when arrive > now() + make_interval(hours => (wb.cfg('econ')#>>'{mood,bigbad_h}')::int + 1);
     wk := wk + interval '7 days';
   end loop;
   select * into v from wb.bigbad_variants x

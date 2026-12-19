@@ -9,9 +9,10 @@ declare e jsonb := wb.cfg('econ'); k double precision := (e->>'stat_k')::float; 
         cap int := (e->>'floor_staff')::int; workers double precision := t.minions + here;
         aff text := wb.affinity(school); left_ double precision := workers;
         staff double precision[] := '{}'; s double precision; a double precision; i int;
-        mood double precision; mess_pts int := 0; threat text := wb.mood_threat(t.wizard_id, upto); roof double precision := 1; tinker double precision := 1; lv jsonb := coalesce(t.levels, '{}'); pages double precision := 0;
+        mood double precision; mess_pts int := 0; threat text := wb.mood_threat(t.wizard_id, upto);
+        comfort double precision := wb.comfort(kinds); dread double precision := wb.dread(t.wizard_id, upto); relief double precision := wb.relief(t.wizard_id, upto); roof double precision := 1; tinker double precision := 1; lv jsonb := coalesce(t.levels, '{}'); pages double precision := 0;
         mana double precision := 0; lore double precision := 0; odd double precision := 0; blades double precision := 0;
-        brew double precision := 0; drink double precision; calm double precision := 0; target double precision; recruit double precision := 0; idle double precision;
+        brew double precision := 0; drink double precision; target double precision; recruit double precision := 0; idle double precision;
         wis double precision := 1 + k*(st->>'wisdom')::float; men double precision := 1 + k*(st->>'mending')::float;
         mig double precision := 1 + k*(st->>'might')::float; mis double precision := 1 + k*(st->>'mischief')::float;
         lvls int[] := coalesce(nullif(current_setting('wb.lvls', true), '')::int[],   -- wb.settle works these out once for all its steps
@@ -36,8 +37,8 @@ begin
     works := works || (e->'mess_work'->>wb.mess_level(mus[i], upto, fade))::float;
     mess_pts := mess_pts + wb.mess_level(mus[i], upto, fade);
   end loop;
-  -- Mood: mostly the Tea, partly a tidy tower and no trouble on the way. Happy apprentices work faster.
-  mood := 0.6 + 0.6 * wb.mood_level(t.tea, mess_pts, threat);
+  -- Mood: mostly the Tea, partly cosy floors and a tidy tower, less any Dread of trouble on the way. Happy apprentices work faster.
+  mood := 0.6 + 0.6 * wb.mood_level(t.tea, mess_pts, comfort, dread, relief);
   for i in 1..coalesce(array_length(kinds, 1), 0) loop
     s := least(cap, greatest(0, left_)); staff := staff || s; left_ := left_ - s;
   end loop;
@@ -46,16 +47,11 @@ begin
   for i in 1..coalesce(array_length(kinds, 1), 0) loop
     if kinds[i] = 'rooftop' then roof := roof + (e->>'rooftop')::float * staff[i] * works[i] * (case when aff = 'rooftop' then (e->>'affinity')::float else 1 end); end if;
   end loop;
-  -- the Music Room lifts everyone's mood
-  for i in 1..coalesce(array_length(kinds, 1), 0) loop
-    if kinds[i] = 'music' then mood := mood + (e->>'music')::float * staff[i] * works[i]; end if;
-  end loop;
   for i in 1..coalesce(array_length(kinds, 1), 0) loop
     s := staff[i]; a := (case when kinds[i] = aff then (e->>'affinity')::float else 1 end) * (1 + grow * (coalesce(lvls[i], 1) - 1)) * works[i] * (1 + coalesce((kx->>kinds[i])::float, 0));   -- older floors work better, messy ones worse, pranked ones better
     mana := mana + s * (e->>'mana_per_minion')::float * a * mood * roof;
     if e->'lore' ? kinds[i] then lore := lore + s * (e->'lore'->>kinds[i])::float * a * mood * roof * wis; end if;
     if tc->'brew' ? kinds[i] then brew := brew + s * (tc->'brew'->>kinds[i])::float * a * men; end if;
-    if tc->'calm_floors' ? kinds[i] then calm := calm + (tc->'calm_floors'->>kinds[i])::float; end if;   -- Bathhouse, Sauna, Game Room, Workout Room, Ballroom
     if e->'blades' ? kinds[i] then blades := blades + s * (e->'blades'->>kinds[i])::float * a * mood * roof * mig; end if;
     if e->'odd' ? kinds[i] then odd := odd + s * (e->'odd'->>kinds[i])::float * a * mood * roof * mis; end if;
     if e->'extra_mana' ? kinds[i] then mana := mana + s * (e->'extra_mana'->>kinds[i])::float * a * mood * roof; end if;
@@ -76,15 +72,18 @@ begin
   odd := odd * (1 + 0.15 * coalesce((lv->>'charms')::int, 0));
   tinker := tinker * (1 + 0.15 * coalesce((lv->>'scaffolds')::int, 0));
   if t.conjuring then recruit := recruit + (e->>'conjure_rate')::float * named * mood * wis; end if;
-  -- Tea: whoever is on the kettle today, against everyone's thirst
+  -- Tea: whoever is on the kettle today, against everyone's thirst. Every floor makes everyone a little
+  -- thirstier (more stairs, more chores, more gossip), so a growing tower needs more brewing floors.
   brew := brew * coalesce(t.duty_mult, 1);
   drink := (t.minions * (tc->>'drink_minion')::float + here * (tc->>'drink_named')::float)
-           * (1 - least((tc->>'bath_calm_max')::float, calm))
+           * (1 + (tc->>'thirst_per_floor')::float * coalesce(array_length(kinds, 1), 0))
            * greatest(0, 1 - (tc->>'teapot_cut')::float * coalesce((lv->>'teapot')::int, 0));
   target := case when drink <= 0 then 1 else least(1, brew / drink) end;
+  -- towers built before thirst grew with height get a couple of days to catch up
+  if upto < t.tea_grace_until then target := greatest(target, (tc->>'grace_floor')::float); end if;
   return jsonb_build_object('mana', mana, 'lore', lore, 'odd', odd, 'blades', blades,
     'tea', sign(target - t.tea) * least(abs(target - t.tea), (tc->>'drift')::float / 60), 'tea_target', target, 'brew', brew, 'drink', drink, 'minions', recruit,
     'stones', case when t.building is not null and coalesce(array_length(kinds, 1), 0) >= (e->>'builders_after')::int
                    then idle * (e->>'builder_rate')::float * mood * tinker else 0 end, 'tinker', tinker, 'pages', case when t.research is not null then pages else 0 end, 'scribes', pages,
-    'staff', to_jsonb(staff), 'idle', idle, 'mood', mood, 'mess_pts', mess_pts, 'threat', threat, 'works', to_jsonb(works), 'feast', fe > 1);
+    'staff', to_jsonb(staff), 'idle', idle, 'mood', mood, 'mess_pts', mess_pts, 'threat', threat, 'comfort', comfort, 'dread', dread, 'relief', relief, 'works', to_jsonb(works), 'feast', fe > 1);
 end $function$;

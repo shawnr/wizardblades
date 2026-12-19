@@ -40,9 +40,10 @@ begin
                                          else greatest(tgt, t.tea - dt * (tc->>'drift')::float / 60) end));
       t.tea_low_since := case when t.tea < (tc->>'jittery')::float then coalesce(t.tea_low_since, step_at) end;
       t.tea_ok_since := case when t.tea >= (tc->>'home_at')::float then coalesce(t.tea_ok_since, step_at) end;
-      -- a Frazzled tower has an accident now and then, about once in six hours (Frazzled is the Mood: Tea, mess and trouble)
+      -- a tower out of Tea has an accident now and then, about once in six hours. This reads the Tea itself,
+      -- not the Mood, so Dread of a coming fight never causes one.
       h := floor(extract(epoch from step_at) / 3600);
-      if awake and wb.mood_level(t.tea, (r->>'mess_pts')::int, r->>'threat') < (tc->>'jittery')::float and h is distinct from t.chaos_hour then
+      if awake and t.tea < (tc->>'jittery')::float and h is distinct from t.chaos_hour then
         t.chaos_hour := h;
         if wb.pick(wid::text || ':' || h || ':chaos', (tc->>'chaos')::int) = 0 then perform wb.tea_chaos_event(wid, step_at); end if;
       end if;

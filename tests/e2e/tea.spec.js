@@ -1,9 +1,9 @@
-// Tea and Mood in the browser: the Mood lane (mostly Tea, partly mess and trouble coming), the kettle, a Tea Room party, sending a neighbour a pot,
+// Tea and Mood in the browser: the Mood lane (mostly Tea, partly Comfort and mess, less Dread of trouble coming), the kettle, a Tea Room party, sending a neighbour a pot,
 // apprentices away for tea, and a Frazzled tower's accidents drawn on the floor.
 import { test, expect } from './fixtures.js';
 import { asWizard, visible, sql, resetLimits, makeWizard, call, frames } from './util.js';
 
-test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.invasions'); await sql('delete from wb.towers'); });
+test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.invasions'); await sql('delete from wb.bigbads'); await sql('delete from wb.towers'); });
 test.afterAll(async () => { await sql('delete from wb.invasions'); });
 
 async function wizardWithTower(request, name, x, y){
@@ -27,9 +27,9 @@ test('the Tea lane: brewing against drinking, the kettle, and a tea party', asyn
   await expect(page.locator('#lane-tea h3')).toContainText('Mood');
   await expect(page.locator('#ln-tea')).toContainText('Fine · 70%');
   await expect(page.locator('#tea-hint')).toHaveText('Brew plenty of Tea to keep your apprentices in a good mood.');
-  await expect(page.locator('#tea-note')).toContainText('Tea is at 50%: brewing 8 cups an hour, drinking 16');
+  await expect(page.locator('#tea-note')).toContainText('Tea is at 50%: brewing 8 cups an hour, drinking 17');
   await expect(page.locator('#tea-note')).not.toContainText('nerves');
-  await expect(page.locator('#tea-note')).toContainText('A Kitchen, a Garden or a Tea Room would brew more');
+  await expect(page.locator('#tea-note')).toContainText('A bigger tower is a thirstier one: a Kitchen, a Garden or a Tea Room would brew more.');
   await expect(page.locator('#pot')).toBeHidden();
   await expect(page.locator('#party')).toBeHidden();
   // put the kettle on: five points now, then it boils for a bit
@@ -52,15 +52,15 @@ test('the Tea lane: brewing against drinking, the kettle, and a tea party', asyn
   await page.locator('#party').click();
   await expect(page.locator('#party')).toContainText(/^Tea party thrown today · next in \d+h \d+m$|^Tea party thrown today · next in \d+:\d\d$/);
   await expect(page.locator('#party')).toBeDisabled();
-  // the Tea Room draws cleanly, and so does a Frazzled tower: no Tea, cups left about, and a band on the way
+  // the Tea Room draws cleanly, and so does a Frazzled tower: no Tea, cups left about, and a band nearly here
   await sql(`update wb.towers set tea = 0.05, minions = 60, settled_at = now() where wizard_id = $1`, [w.id]);
   await sql(`update wb.floors set mess = 'teacups', mess_until = now() + interval '1 day' where wizard_id = $1 and idx = 1`, [w.id]);
-  await sql(`insert into wb.invasions (foe, warned_at, arrives_at, targets, x, y) values ('geese', now() - interval '1 minute', now() + interval '30 minutes', array[$1::uuid], 800, 470)`, [w.id]);
+  await sql(`insert into wb.invasions (foe, warned_at, arrives_at, targets, x, y) values ('geese', now() - interval '118 minutes', now() + interval '2 minutes', array[$1::uuid], 800, 470)`, [w.id]);
   await page.reload();
   await visible(page, 'tower');
   await expect(page.locator('#res .stat.tea')).toContainText('Frazzled');
   await expect(page.locator('#tea-note')).toContainText('The mess is getting on everyone\'s nerves.');
-  await expect(page.locator('#tea-note')).toContainText('a band of attackers is on the way');
+  await expect(page.locator('#tea-note')).toContainText(/A band is (a minute|2 minutes) away\. The apprentices keep peeking out of the windows\. A pledge to the fight and a cup of Tea would steady everyone\./);
   await page.evaluate(() => window.wbDebugFloor(1));
   await expect(page.locator('#tw-where')).toContainText('Tea Room');
   await frames(page, 30);
@@ -71,9 +71,9 @@ test('a visitor sees the mood, sends a pot, and sees who is away for tea', async
   const me = await wizardWithTower(request, 'Pourer Pell', 800, 470);
   const them = await wizardWithTower(request, 'Thirsty Thea', 930, 470);
   await sql(`update wb.towers set mana = 100 where wizard_id = $1`, [me.id]);
-  // low Tea and a band on the way: Jittery
+  // low Tea and a band nearly at the door: Jittery
   await sql(`update wb.towers set tea = 0.3, settled_at = now() where wizard_id = $1`, [them.id]);
-  await sql(`insert into wb.invasions (foe, warned_at, arrives_at, targets, x, y) values ('geese', now() - interval '1 minute', now() + interval '30 minutes', array[$1::uuid], 930, 470)`, [them.id]);
+  await sql(`insert into wb.invasions (foe, warned_at, arrives_at, targets, x, y) values ('geese', now() - interval '118 minutes', now() + interval '2 minutes', array[$1::uuid], 930, 470)`, [them.id]);
   // one of theirs has gone to the Crossroads Teahouse for a cup
   const [gone] = await sql(`update wb.apprentices set away_since = now() where id = (select min(id) from wb.apprentices where wizard_id = $1) returning id, name`, [them.id]);
   await asWizard(page, me.spell);
@@ -94,4 +94,33 @@ test('a visitor sees the mood, sends a pot, and sees who is away for tea', async
   await expect(page.locator('#named')).toContainText('Away for tea at the Crossroads Teahouse');
   await page.locator(`#named button[data-app="${gone.id}"]`).click();
   await expect(page.locator('#ap-about')).toContainText('Away for tea at the Crossroads Teahouse');
+});
+
+test('a tall tower wants cosy floors, and Dread builds as the Big Bad draws near', async ({page, request}) => {
+  const errors = []; page.on('pageerror', e => errors.push(e.message));
+  const w = await wizardWithTower(request, 'Fretful Fen', 800, 470);
+  // the world's one band is far off and hours away, so no other comes for this tower
+  const far = await wizardWithTower(request, 'Faraway Fay', 930, 470);
+  await sql(`insert into wb.invasions (foe, warned_at, arrives_at, targets, x, y) values ('geese', now() + interval '2 hours', now() + interval '3 hours', array[$1::uuid], 930, 470)`, [far.id]);
+  for (let i = 1; i < 10; i++) await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, $2, 'library')`, [w.id, i]);
+  await sql(`update wb.towers set tea = 1, settled_at = now() where wizard_id = $1`, [w.id]);
+  await sql('delete from wb.bigbads');
+  await sql(`insert into wb.bigbads (variant, forecast_at, arrives_at) values ((select key from wb.bigbad_variants limit 1), now() - interval '1 day', now() + interval '5 hours 10 minutes')`);
+  await asWizard(page, w.spell);
+  await page.goto('/play/?db=local');
+  await visible(page, 'tower');
+  // ten floors want 2 points of Comfort and the Hearth gives 1: 60 + 10 + 20, less 17.5 of Dread
+  await expect(page.locator('#tea-note')).toContainText('The tower feels a bit cramped and cheerless for its size.');
+  await expect(page.locator('#tea-note')).toContainText('The Big Bad is 5 hours off, and everyone is dreading it. A pledge to the fight and a cup of Tea would steady everyone.');
+  await expect(page.locator('#ln-tea')).toContainText(/Fine · 7[23]%/);
+  await expect(page.locator('#kettle')).toHaveText('The pot is full: no kettle needed');
+  // a Bathhouse makes it cosy again, and the kettle does twice as much before the storm
+  await sql(`update wb.floors set kind = 'bathhouse' where wizard_id = $1 and idx = 9`, [w.id]);
+  await sql(`update wb.towers set tea = 0.5, settled_at = now() where wizard_id = $1`, [w.id]);
+  await page.reload();
+  await visible(page, 'tower');
+  await expect(page.locator('#tea-note')).not.toContainText('cramped');
+  await expect(page.locator('#kettle')).toHaveText('Put the kettle on (+10%)');
+  await sql('delete from wb.bigbads');
+  expect(errors).toEqual([]);
 });
