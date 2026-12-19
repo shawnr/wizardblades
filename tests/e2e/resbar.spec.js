@@ -23,6 +23,8 @@ test(`the resource tiles fit the bar, nothing spills, and Mood says how the appr
   await page.goto('/play/?db=local');
   await visible(page, 'tower');
   if (fonts) await page.evaluate(() => document.fonts.ready);
+  // without the web fonts, try a wide one (DejaVu Sans, Linux's usual fallback) as a worst case
+  else await page.addStyleTag({content: '.tower .stat, .tower .stat *{font-family:"DejaVu Sans", system-ui, sans-serif !important}'});
   await expect(page.locator('#res .stat')).toHaveCount(5);
   await expect(page.locator('#res .stat.tea span')).toHaveText('Mood');
   await expect(page.locator('#res .stat.tea .feel')).toHaveText('Calm');

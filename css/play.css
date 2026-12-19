@@ -149,10 +149,10 @@ body.scene main.wrap{padding:0}
    (name, number, rate), every line one row tall so nothing grows, wraps or spills */
 .tower .res{flex:1;min-width:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px;margin:0;cursor:pointer}
 .tower .stat{position:relative;min-width:0;background:var(--panel2);border:1px solid #2f2668;border-radius:12px;padding:5px 4px 7px 6px;display:grid;grid-template-rows:auto auto auto;line-height:1.15;overflow:hidden;container-type:inline-size}
-.tower .stat span{font-size:clamp(9px,20cqi,10.5px);color:var(--soft);letter-spacing:.02em;font-weight:700;white-space:nowrap;overflow:hidden}
+.tower .stat span{font-size:clamp(8.5px,19cqi,10.5px);color:var(--soft);letter-spacing:.02em;font-weight:700;white-space:nowrap;overflow:hidden}
 /* the label's icon only shows when the tile has room for it, whatever font has loaded; narrow tiles use the word alone */
 .tower .stat span img.ico{display:none}
-@container (min-width:52px){.tower .stat span img.ico{display:block}}
+@container (min-width:60px){.tower .stat span img.ico{display:block}}
 .tower .stat b{font:700 17px var(--head);color:var(--gold);white-space:nowrap}
 .tower .stat i{font-style:normal;font-size:clamp(8.5px,19cqi,10.5px);color:#a6f28a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:1.15em}
 .tower .stat.tea i.feel{font-weight:700;color:#a6f28a}
