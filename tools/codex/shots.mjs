@@ -25,7 +25,7 @@ await call(api, 'wb_place', {spell: pal.spell, x: 1000, y: 520});
 const kinds = ['kitchen', 'library', 'garden', 'forge', 'observatory', 'mirrors', 'workshop', 'belfry', 'tearoom'];
 for (const [i, k] of kinds.entries()) await sql('insert into wb.floors (wizard_id, idx, kind) values ($1, $2, $3)', [me.id, i + 1, k]);
 for (const [i, k] of ['kitchen', 'garden', 'library', 'forge'].entries()) await sql('insert into wb.floors (wizard_id, idx, kind) values ($1, $2, $3)', [pal.id, i + 1, k]);
-await sql(`update wb.towers set minions = 170, mana = 312, lore = 96, odd = 7, blades = 41, tea = .82, foreman = true, queue = '{menagerie,alchemy}' where wizard_id = $1`, [me.id]);
+await sql(`update wb.towers set minions = 170, mana = 312, lore = 96, odd = 7, blades = 41, gear = '{"swordstaff": 22, "wandsword": 9, "tea": 6, "broom": 4}', tea = .82, foreman = true, queue = '{menagerie,alchemy}' where wizard_id = $1`, [me.id]);
 await sql(`update wb.towers set minions = 40, mana = 80 where wizard_id = $1`, [pal.id]);
 await call(api, 'wb_tower', {spell: me.spell});
 await call(api, 'wb_tower', {spell: pal.spell});
