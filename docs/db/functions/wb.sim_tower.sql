@@ -121,7 +121,7 @@ begin
         order by wb.ahash((s || 'f1' || c.aid)) limit 1;
       select c.aid into mate from sim_crew c where c.aid <> who
         and not exists (select 1 from wb.life_marks x where x.apprentice_id = c.aid and x.day = d and x.kind = 'feud')
-        and not exists (select 1 from wb.bonds b where b.kind = 'sweetheart' and b.a = least(who, c.aid) and b.b = greatest(who, c.aid))
+        and not exists (select 1 from wb.bonds b where b.kind in ('crush', 'courting', 'sweetheart', 'steady') and b.a = least(who, c.aid) and b.b = greatest(who, c.aid))
         and not exists (select 1 from wb.life_marks x where x.apprentice_id = c.aid and x.kind = 'feud' and x.other = who and x.day > d - 20)
         order by (c.kind <> fl), wb.ahash((s || 'f2' || c.aid)) limit 1;
       select e.key into k from wb.life_events e where e.grp = 'feud' and (e.floor is null or e.floor = fl)
@@ -165,22 +165,8 @@ begin
         and wb.pick(s || m.apprentice_id || 'mates', 100) < (r->>'feud_friends')::int
       on conflict do nothing;
 
-    -- new friends, usually floor-mates (both of them write about it)
-    insert into wb.bonds (a, b, kind, since)
-      select distinct on (least(c.aid, p.aid), greatest(c.aid, p.aid)) least(c.aid, p.aid), greatest(c.aid, p.aid), 'friend', d
-      from sim_crew c cross join lateral (
-        select c2.aid from sim_crew c2 where c2.aid <> c.aid and not wb.bonded(c.aid, c2.aid)
-        order by (c2.kind <> c.kind), wb.ahash((s || c.aid || 'nf' || c2.aid)) limit 1) p
-      where wb.pick(c.aid || s || 'friend', 100) < (r->>'friend')::int
-        and (select count(*) from wb.bonds b where c.aid in (b.a, b.b)) < 6
-      on conflict do nothing;
-    -- and now and then two friends fall in love; one sweetheart each
-    for who, mate in select b.a, b.b from wb.bonds b join sim_crew c on c.aid = b.a join sim_crew c2 on c2.aid = b.b
-                     where b.kind = 'friend' and b.since < d and wb.pick(b.a || ':' || b.b || s || 'love', 1000) < (r->>'love')::int loop
-      if not exists (select 1 from wb.bonds z where z.kind = 'sweetheart' and (who in (z.a, z.b) or mate in (z.a, z.b))) then
-        update wb.bonds set kind = 'sweetheart', since = d where a = who and b = mate;
-      end if;
-    end loop;
+    -- who they crossed paths with today, new friends, best friends, mentors and love (wb.sim_hearts)
+    perform wb.sim_hearts(wid, d, r);
 
     -- a craze a quarter of the tower is caught up in leads somewhere: the whole tower writes about it and
     -- the world Chronicle hears of it (once per craze per tower in 20 days)

@@ -28,9 +28,13 @@ begin
                                                  when 'fad' then 'into ' || (e.extra->>'name')
                                                  else 'not speaking to ' || o.name end order by m.kind), '[]')
             from wb.life_marks m join wb.life_events e on e.key = m.key left join wb.apprentices o on o.id = m.other
-            where m.apprentice_id = a.id and m.day = today and m.kind <> 'rival' and (m.step < m.len or m.kind = 'sick')),
-    'people', (select coalesce(json_agg(json_build_object('id', o.id, 'name', o.name, 'kind', b.kind, 'since', b.since) order by b.kind desc, o.name), '[]')
-               from wb.bonds b join wb.apprentices o on o.id = case when b.a = a.id then b.b else b.a end where a.id in (b.a, b.b)),
+            where m.apprentice_id = a.id and m.day = today and m.kind in ('sick', 'fad', 'feud') and (m.step < m.len or m.kind = 'sick')),
+    -- a crush shows only on the card of the one who has it; mentors show from both sides
+    'people', (select coalesce(json_agg(json_build_object('id', o.id, 'name', o.name, 'since', b.since, 'met_at', p.met_at,
+                 'kind', case when b.kind = 'crush' and b.by_id <> a.id then 'friend' when b.kind = 'steady' then 'sweetheart'
+                              when b.kind = 'mentor' and b.by_id = a.id then 'mentee' else b.kind end) order by b.kind desc, o.name), '[]')
+               from wb.bonds b join wb.apprentices o on o.id = case when b.a = a.id then b.b else b.a end
+               left join wb.pairs p on p.a = b.a and p.b = b.b where a.id in (b.a, b.b)),
     'diary', (select coalesce(json_agg(json_build_object('day', d.day, 'n', wb.game_day_n(d.day), 'text', d.text || coalesce(' ' || (select string_agg(n.text, ' ' order by n.id) from wb.tea_notes n where n.apprentice_id = a.id and n.day = d.day), '')) order by d.day desc), '[]') from (select * from wb.diary x where x.apprentice_id = a.id order by x.day desc limit 14) d),
     'pets', (select coalesce(json_agg(json_build_object('kind', p.kind, 'name', p.name, 'from', z.name, 'at', p.at) order by p.at), '[]')
              from wb.pets p left join wb.wizards z on z.id = p.from_id where p.apprentice_id = a.id),

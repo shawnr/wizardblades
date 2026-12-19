@@ -23,16 +23,18 @@ begin
   while d < today loop   -- only finished days get a page
     s := aid::text || ':' || d::text; parts := '{}'; ks := '{}'; good := 0; bad := 0; v_memo := null; wx := 0;
     select count(*) into crew from wb.crew(a.wizard_id, d);
+    -- a friend for the day's story: their best friend more often than not
     select * into friend from wb.apprentices x where x.id = (select case when b.a = aid then b.b else b.a end from wb.bonds b
-      where aid in (b.a, b.b) and b.kind = 'friend' and b.since <= d order by wb.ahash((s || b.a || b.b)) limit 1);
+      where aid in (b.a, b.b) and b.kind in ('friend', 'best', 'mentor') and b.since <= d
+      order by (b.kind = 'best' and wb.pick(s || 'bf', 3) > 0) desc, wb.ahash((s || b.a || b.b)) limit 1);
     select * into heart from wb.apprentices x where x.id = (select case when b.a = aid then b.b else b.a end from wb.bonds b
-      where aid in (b.a, b.b) and b.kind = 'sweetheart' and b.since <= d limit 1);
+      where aid in (b.a, b.b) and b.kind in ('sweetheart', 'steady') and b.since <= d limit 1);
     -- someone else in the day's story: a friend half the time, else anyone
     select * into other from wb.apprentices x where x.wizard_id = a.wizard_id and x.id <> aid and wb.game_day(x.joined_at) <= d
       order by (friend.id is not null and x.id = friend.id and wb.pick(s || 'pal', 2) = 0) desc, wb.ahash((s || 'o' || x.id)) limit 1;
     ctx := jsonb_build_object('like', a.likes[1 + wb.pick(s || 'which', 2)], 'fear', a.fear, 'goal', cur_goal, 'floor', wb.floor_name(f.kind),
       'wizard', coalesce(wiz, 'the wizard'), 'other', other.name, 'otherlike', coalesce(other.likes[1], 'nothing much'),
-      'friend', friend.name, 'sweetheart', heart.name);
+      'friend', friend.name, 'sweetheart', heart.name, 'gift', (select text from wb.life_lines where kind = 'gift' order by wb.ahash((s || 'gift' || n)) limit 1));
 
     -- the weather, the same all over the island
     if wb.pick(d::text || 'wx', 100) < (r->>'weather')::int then
@@ -91,7 +93,7 @@ begin
     for m in select lm.*, ev.say, ev.extra, o.name as oname, case when o.wizard_id <> a.wizard_id then ow.name end as otower
              from wb.life_marks lm join wb.life_events ev on ev.key = lm.key
              left join wb.apprentices o on o.id = lm.other left join wb.wizards ow on ow.id = o.wizard_id
-             where lm.apprentice_id = aid and lm.day = d order by lm.kind loop
+             where lm.apprentice_id = aid and lm.day = d and lm.kind in ('sick', 'fad', 'feud', 'rival') order by lm.kind loop
       ctx := ctx || jsonb_build_object('other', m.oname, 'ailment', m.extra->>'name', 'fad', m.extra->>'name', 'cause', m.extra->>'cause', 'tower', m.otower);
       if m.kind = 'sick' then
         if m.step = 1 then
@@ -225,17 +227,25 @@ begin
     for bond in select * from wb.bonds b where aid in (b.a, b.b) and b.since = d loop
       ctx := ctx || jsonb_build_object('other', (select x.name from wb.apprentices x where x.id = case when bond.a = aid then bond.b else bond.a end),
                                        'otherlike', (select x.likes[1] from wb.apprentices x where x.id = case when bond.a = aid then bond.b else bond.a end));
-      if bond.kind = 'sweetheart' then
-        l := wb.fresh_line('in_love', s, aid, d, 60); good := good + 2;
-        v_story := v_story || jsonb_build_array(jsonb_build_object('day', d, 'text', 'Fell in love with ' || (ctx->>'other')));
-        v_memo := coalesce(v_memo, ctx->>'other');
-      elsif bond.kind = 'rival' or exists (select 1 from wb.life_marks lm where lm.apprentice_id = aid and lm.day = d and lm.kind in ('feud', 'rival') and lm.other in (bond.a, bond.b)) then
-        continue;   -- told with the squabble or the rivalry
+      if bond.kind <> 'friend'
+         or exists (select 1 from wb.life_marks lm where lm.apprentice_id = aid and lm.day = d and lm.kind = 'heart' and lm.other in (bond.a, bond.b)) or exists (select 1 from wb.life_marks lm where lm.apprentice_id = aid and lm.day = d and lm.kind in ('feud', 'rival') and lm.other in (bond.a, bond.b)) then
+        continue;   -- told with the squabble or the rivalry, or by a heart mark (wb.heart_page)
       else
         l := wb.fresh_line('new_friend', s, aid, d, 14); good := good + 1;
       end if;
       ks := ks || (l.kind || ':' || l.n); parts := parts || wb.fill(l.text, ctx);
     end loop;
+    -- who they bumped into, and how love and friendship moved along today (both sides tell it)
+    rt := wb.heart_page(aid, d, s, ctx);
+    if rt is not null then
+      parts := parts || array(select jsonb_array_elements_text(rt->'parts')); ks := ks || array(select jsonb_array_elements_text(rt->'keys'));
+      good := good + (rt->>'good')::int; bad := bad + (rt->>'bad')::int;
+      v_story := v_story || coalesce(rt->'story', '[]'); v_memo := coalesce(v_memo, rt->>'memo');
+    end if;
+    -- some apprentices never fall for anyone, and are happy that way
+    if wb.single(aid) and wb.pick(s || 'solo', 100) < (r->>'solo')::int and cardinality(parts) < 5 then
+      l := wb.fresh_line('single', s, aid, d, 40); ks := ks || (l.kind || ':' || l.n); parts := parts || l.text;
+    end if;
     if wb.pick(s || 'bond', 100) < (r->>'bond')::int and cardinality(parts) < 5 and (heart.id is not null or friend.id is not null) then
       if heart.id is not null and (friend.id is null or wb.pick(s || 'hf', 2) = 0) then
         if not exists (select 1 from wb.bonds b where b.a = least(aid, heart.id) and b.b = greatest(aid, heart.id) and b.since = d) then
@@ -243,7 +253,8 @@ begin
           ks := ks || (l.kind || ':' || l.n); parts := parts || (heart.name || ' and I ' || l.text || '.');
         end if;
       elsif not exists (select 1 from wb.bonds b where b.a = least(aid, friend.id) and b.b = greatest(aid, friend.id) and b.since = d) then
-        l := wb.fresh_line('friend_time', s, aid, d, 10);
+        l := wb.fresh_line(case when exists (select 1 from wb.bonds b where b.a = least(aid, friend.id) and b.b = greatest(aid, friend.id) and b.kind = 'best')
+                                and wb.pick(s || 'bt', 2) = 0 then 'best_time' else 'friend_time' end, s, aid, d, 10);
         ks := ks || (l.kind || ':' || l.n); parts := parts || wb.fill(l.text, ctx || jsonb_build_object('other', friend.name));
       end if;
     end if;
