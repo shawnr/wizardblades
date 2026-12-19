@@ -7,6 +7,7 @@ CREATE OR REPLACE FUNCTION public.wb_outbox_take(n integer DEFAULT 20)
 AS $function$
 declare room int;
 begin
+  perform wb.build_digests();
   select 95 - count(*) into room from wb.outbox o where o.sent_at > now() - interval '1 day';
   return query
     update wb.outbox o set claimed_at = now(), attempts = o.attempts + 1

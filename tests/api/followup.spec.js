@@ -62,7 +62,7 @@ test('help sent to a band that wanders off goes home', async ({request}) => {
 });
 
 test('a wizard locked out of their tower gets their mail first', async () => {
-  await sql('delete from wb.outbox');
+  await sql('delete from wb.outbox'); await sql('delete from wb.mailbag');
   await sql(`insert into wb.outbox (to_email, subject, body, kind) values ('a@example.com', 'x', 'x', 'confirm'), ('b@example.com', 'x', 'x', 'confirm'), ('c@example.com', 'x', 'x', 'lost')`);
   const rows = await sql(`select kind from public.wb_outbox_take(1)`);
   expect(rows.map(r => r.kind)).toEqual(['lost']);
