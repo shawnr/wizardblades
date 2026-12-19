@@ -83,7 +83,7 @@ button.danger:hover{background:rgba(255,154,138,.12)}
 #f-make input{width:100%}
 
 /* ---------------- the app shell (phone first) ----------------
-   A slim header on top, a tab bar at the bottom, and on the tower, map and plot
+   A slim header on top, a tab bar at the bottom, and on the tower and map
    screens the scene fills everything in between. Controls slide over the scene. */
 :root{--top:calc(48px + env(safe-area-inset-top));--tabs:calc(62px + env(safe-area-inset-bottom));--bot:0px}
 body.tabs{--bot:var(--tabs)}
@@ -106,7 +106,7 @@ body.scene main.wrap{padding:0}
 .tl{left:12px;top:10px}.tr{right:12px;top:10px}
 .chip{font-size:13px}
 
-/* a small card floating over the scene (map and plot) */
+/* a small card floating over the scene (the map) */
 .float{position:fixed;left:12px;right:12px;bottom:calc(var(--bot) + 12px);z-index:5;padding:10px 14px;border-radius:14px;background:rgba(23,18,58,.9);border:1px solid #2f2668;backdrop-filter:blur(8px)}
 .float p{margin:0}
 .float .primary{width:100%;margin-top:10px}
@@ -131,6 +131,10 @@ body.scene main.wrap{padding:0}
 .onscene .side{position:absolute;top:calc((100% - var(--ib,0px))/2 - 32px);width:44px;height:64px;min-height:0;padding:0;font-size:30px;line-height:1;border-radius:14px;background:rgba(23,18,58,.7)}
 .onscene .side.l{left:8px}.onscene .side.r{right:calc(8px + var(--ir,0px))}
 .onscene .side:disabled{opacity:.25}
+/* zoom in and out on the whole tower (pinch and ctrl+scroll work too) */
+.onscene .zoom{position:absolute;left:8px;top:calc((100% - var(--ib,0px))/2 - 46px);display:flex;flex-direction:column;gap:6px}
+.onscene .zoom button{width:44px;height:44px;min-height:0;padding:0;font-size:26px;line-height:1;border-radius:14px;background:rgba(23,18,58,.7)}
+.onscene .zoom button:disabled{opacity:.3}
 
 /* the tower's control panel: a sheet over the bottom of the scene on phones,
    a column on the right on wide screens. It slides away to a slim bar. */
@@ -273,7 +277,6 @@ button.big .small{display:block;font-weight:600;font-size:12px;opacity:.75;line-
 .sb-plan{display:grid;gap:6px;margin:6px 0}
 .sb-plan label{display:grid;grid-template-columns:70px 1fr;align-items:center;gap:8px;font-size:14px}
 .sb-plan select{min-height:44px;font-size:15px;border-radius:10px;padding:0 8px;background:#1d1748;color:#e8f4ff;border:1px solid rgba(255,255,255,.2)}
-#sb-all summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
 /* the siege, while the Big Bad is here */
 .siege{border-top:1px solid rgba(255,255,255,.15);margin-top:8px;padding-top:6px}
 /* the siege command menu: spells as a grid of RPG buttons */
@@ -287,7 +290,6 @@ button.big .small{display:block;font-weight:600;font-size:12px;opacity:.75;line-
 .cmds .cmd.fav small::after{content:" · this wave likes it";color:#ffd36e}
 .cmds .cmd:disabled{opacity:.5}
 #sg-cast{grid-template-columns:1fr auto;align-items:center}
-#sg-go{min-height:44px;padding:0 16px}
 /* siege chat */
 .chat{border-top:1px solid rgba(255,255,255,.15);margin-top:10px;padding-top:6px}
 .ch-list{max-height:220px;overflow-y:auto;display:grid;gap:4px;margin:6px 0}
@@ -353,8 +355,16 @@ button.linkish:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 
 /* tap once to pick, tap again to do it (js/play/confirm.js) */
 button.armed{background:linear-gradient(180deg,#3a3f9a,#22266a) !important;color:var(--ink) !important;border-color:var(--gold) !important;box-shadow:0 0 0 2px var(--gold),0 0 14px rgba(255,211,110,.35)}
-button .confirm{display:block;margin-top:4px;font-style:normal;font-weight:800;color:var(--gold)}
+/* one word floats over the middle of the picked card; the card keeps its size */
+button.armed{position:relative}
+button.armed > :not(.confirm){opacity:.35}
+button .confirm{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:6px 16px;border-radius:999px;background:var(--gold);color:#241a10;font:800 17px var(--body);font-style:normal;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.45);pointer-events:none}
 .said{margin:0 0 8px;padding:6px 10px;border-radius:8px;background:rgba(166,242,138,.12);border:1px solid rgba(166,242,138,.45);color:#d8ffc8}
 .said.bad{background:rgba(255,122,106,.12);border-color:rgba(255,122,106,.5);color:#ffd2cc}
 /* a button waiting out its cooldown shows the time left, and looks resting rather than broken */
 button.cooling:disabled{opacity:.85;font-variant-numeric:tabular-nums;border-style:dashed}
+
+/* suggested next floor or study (js/play/suggest.js): a gold star and a one-line reason */
+.picks button .star{color:var(--gold);text-shadow:0 0 8px rgba(255,211,110,.6)}
+.picks button .why{display:block;margin-top:4px;font-style:normal;font-size:13px;color:#ffe9a8}
+.picks button.suggest{border-color:rgba(255,211,110,.75)}

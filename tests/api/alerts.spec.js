@@ -6,7 +6,7 @@ import { call, makeWizard, sql, resetLimits, clearTowers } from '../helpers.js';
 test.describe.configure({mode: 'serial'});
 test.beforeEach(async () => {
   await resetLimits(); await clearTowers(); await sql('delete from wb.bigbads'); await sql('delete from wb.invasions');
-  await sql(`update wb.config set value = 'true' where key = 'towers_open'`);
+
   await sql(`delete from wb.outbox where kind = 'alert'`);
 });
 test.afterAll(async () => { await sql('delete from wb.bigbads'); await sql(`delete from wb.outbox where kind = 'alert'`); });

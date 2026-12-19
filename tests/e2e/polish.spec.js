@@ -1,9 +1,9 @@
 // Phone and keyboard polish: the apprentice card and focus, tap sizes, a resting canvas,
 // the offline screen, and the stats and floor levels on the tower screen.
 import { test, expect } from './fixtures.js';
-import { asWizard, nav, visible, sql, resetLimits, makeWizard, call, towersOpen, frames } from './util.js';
+import { asWizard, nav, visible, sql, resetLimits, makeWizard, call, frames } from './util.js';
 
-test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.towers'); await towersOpen(true); });
+test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.towers'); });
 
 async function enter(page, request, name){
   const w = await makeWizard(request, name);
@@ -39,7 +39,7 @@ test('the canvas rests on the Notice Board and wakes again on the tower', async 
   const a = await page.evaluate(() => window.wbStage.frames);
   await page.waitForTimeout(700);   // checking that nothing happens takes a little time
   expect(await page.evaluate(() => window.wbStage.frames)).toBeLessThanOrEqual(a + 1);
-  await nav(page, 'plot');
+  await nav(page, 'tower');
   await visible(page, 'tower');
   await frames(page, 10);
 });

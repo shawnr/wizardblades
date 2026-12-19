@@ -1,74 +1,70 @@
-// The battle clock: a cron job ticks battles every minute and works out the odds,
-// so player requests stay light. (CI has no cron, so these tests turn the clock by hand.)
+// The game clock: one game day every 3 real hours, so eight a real day. Apprentice life runs on
+// it (routines, diaries, the life sim); floor levels, the daily prank, kettle duty and the Big Bad
+// stay on real Pacific days. Game days are stored as dates counting up from clock.base.
 import { test, expect } from '@playwright/test';
 import { call, makeWizard, sql, resetLimits, clearTowers, freeSpot } from '../helpers.js';
 
-test.describe.configure({mode: 'serial'});
-const stopClock = () => sql(`update wb.config set value = 'null' where key = 'clock_at'`);
-test.beforeEach(async () => {
-  await resetLimits(); await clearTowers(); await sql('delete from wb.invasions'); await stopClock();
-  await sql(`update wb.config set value = 'true' where key = 'towers_open'`);
-});
-test.afterEach(async () => { await stopClock(); await sql('delete from wb.odds_cache'); });
-test.afterAll(async () => { await sql('delete from wb.invasions'); });
+let clock;
+test.beforeAll(async () => { clock = (await sql(`select value from wb.config where key = 'clock'`))[0].value; });
+test.beforeEach(async () => { await resetLimits(); await clearTowers(); });
+test.afterEach(async () => { await sql(`update wb.config set value = $1 where key = 'clock'`, [clock]); });
+// start the clock a few real days ago, so there are numbered game days behind us
+const clockFrom = h => sql(`update wb.config set value = value || jsonb_build_object('epoch', now() - make_interval(hours => $1)) where key = 'clock'`, [h]);
+const one = async (q, args = []) => Object.values((await sql(q, args))[0])[0];
 
-async function towerFor(request, spot = freeSpot()){
+test('a game day lasts three real hours, and its clock face runs midnight to midnight', async () => {
+  const c = await one(`select value from wb.config where key = 'clock'`);
+  expect(c.day_s).toBe(10800);
+  const at = (h) => `('${c.epoch}'::timestamptz + interval '${h} hours')`;
+  expect(await one(`select wb.game_day(${at(0)})::text`)).toBe(c.base);
+  expect(await one(`select wb.game_day(${at(2.999)})::text`)).toBe(c.base);
+  expect(await one(`select (wb.game_day(${at(3)}) - $1::date)`, [c.base])).toBe(1);
+  expect(await one(`select (wb.game_day(${at(24)}) - $1::date)`, [c.base])).toBe(8);   // eight a real day
+  expect(await one(`select wb.game_minute(${at(1.5)})`)).toBe(720);                   // noon, halfway through
+  expect(await one(`select wb.game_minute(${at(3 - 0.001)})`)).toBe(1439);
+  // a routine's minute m happens m/1440 of the way through the game day
+  expect(await one(`select extract(epoch from wb.routine_at(wb.game_day(${at(7)}), 720) - ${at(7.5)})::int`)).toBe(0);
+  // players see Day 1, Day 2...; days from before the clock have no number
+  expect(await one(`select wb.game_day_n($1::date + 11)`, [c.base])).toBe(12);
+  expect(await one(`select wb.game_day_n('2026-12-01')`)).toBeNull();
+});
+
+test('a day in real life is eight diary pages, each numbered by its game day', async ({request}) => {
+  await clockFrom(100);
   const w = await makeWizard(request);
-  await call(request, 'wb_place', {spell: w.spell, ...spot});
-  return w;
-}
-const band = async (targets, arriveIn) => (await sql(`insert into wb.invasions (foe, warned_at, arrives_at, targets, x, y)
-  values ('geese', now() - interval '40 minutes', now() + make_interval(mins => $2), $1::uuid[], 400, 400) returning *`, [targets, arriveIn]))[0];
-
-test('while the clock runs, a page load leaves the battles to it', async ({request}) => {
-  const w = await towerFor(request);
-  await call(request, 'wb_tower', {spell: w.spell});
-  await sql('delete from wb.invasions');
-  await sql('select wb.clock_tick()');   // the clock is now running
-  const v = await band([w.id], -1);       // a band that has already arrived
-  await call(request, 'wb_tower', {spell: w.spell});
-  expect((await sql('select outcome from wb.invasions where id = $1', [v.id]))[0].outcome).toBeNull();
-  await sql('select wb.clock_tick()');
-  expect((await sql('select outcome from wb.invasions where id = $1', [v.id]))[0].outcome).not.toBeNull();
-  // once the clock stops, page loads tick again
-  await stopClock();
-  const v2 = await band([w.id], -1);
-  await call(request, 'wb_tower', {spell: w.spell});
-  expect((await sql('select outcome from wb.invasions where id = $1', [v2.id]))[0].outcome).not.toBeNull();
-});
-
-test('the clock works out the odds once; help clears them so the next look is fresh', async ({request}) => {
-  const w = await towerFor(request, {x: 400, y: 400});
-  const far = await towerFor(request, {x: 1240, y: 590});
-  await call(request, 'wb_tower', {spell: w.spell});
-  await sql('delete from wb.invasions');
-  const v = await band([w.id], 29);
-  await sql('select wb.clock_tick()');
-  const [c] = await sql(`select odds from wb.odds_cache where kind = 'attack' and id = $1`, [v.id]);
-  expect(c.odds.ratio).toBeGreaterThan(0);
-  // the view reads the clock's numbers while they are fresh
-  await sql(`update wb.odds_cache set odds = odds || '{"ratio": 42}' where kind = 'attack' and id = $1`, [v.id]);
-  let t = await call(request, 'wb_tower', {spell: w.spell});
-  expect(t.attacks.find(a => a.id === Number(v.id)).ratio).toBe(42);
-  // sending help changes the Ward, which clears that band's odds
-  await sql('update wb.towers set mana = 100 where wizard_id = $1', [far.id]);
-  await call(request, 'wb_help', {spell: far.spell, attack: v.id, mana: 50});
-  expect(await sql(`select 1 from wb.odds_cache where kind = 'attack' and id = $1`, [v.id])).toEqual([]);
-  t = await call(request, 'wb_tower', {spell: w.spell});
-  expect(t.attacks.find(a => a.id === Number(v.id)).ratio).not.toBe(42);
-  // and stale numbers are never used
-  await sql('select wb.clock_tick()');
-  await sql(`update wb.odds_cache set odds = odds || '{"ratio": 42}', at = now() - interval '10 minutes'`);
-  t = await call(request, 'wb_tower', {spell: w.spell});
-  expect(t.attacks.find(a => a.id === Number(v.id)).ratio).not.toBe(42);
-});
-
-test('the apprentice card brings two weeks of diary at most', async ({request}) => {
-  const w = await towerFor(request);
+  await call(request, 'wb_place', {spell: w.spell, ...freeSpot()});
   const t = await call(request, 'wb_tower', {spell: w.spell});
   const id = t.apprentices[0].id;
-  await sql(`update wb.apprentices set joined_at = now() - interval '40 days' where id = $1`, [id]);
-  await sql(`insert into wb.diary (apprentice_id, day, text, keys) select $1, current_date - g, 'An old page.', '{}' from generate_series(20, 35) g on conflict do nothing`, [id]);
-  const a = await call(request, 'wb_apprentice', {spell: w.spell, id});
-  expect(a.diary.length).toBe(14);
+  await sql(`update wb.apprentices set joined_at = now() - interval '24 hours' where id = $1`, [id]);
+  const p = await call(request, 'wb_apprentice', {spell: w.spell, id});
+  expect(p.diary.length).toBeGreaterThanOrEqual(8);
+  expect(p.diary.length).toBeLessThanOrEqual(9);
+  const today = await one(`select wb.game_day_n(wb.game_day(now()))`);
+  expect(p.today.n).toBe(today);
+  expect(p.diary[0].n).toBe(today - 1);   // yesterday's page, newest first
+  for (let i = 1; i < p.diary.length; i++) expect(p.diary[i].n).toBe(p.diary[i - 1].n - 1);
+});
+
+test('the tower and the card tell the time by the game clock', async ({request}) => {
+  const w = await makeWizard(request);
+  await call(request, 'wb_place', {spell: w.spell, ...freeSpot()});
+  const t = await call(request, 'wb_tower', {spell: w.spell});
+  expect(t.rules.clock).toMatchObject({day_s: 10800});
+  const m = await one(`select wb.game_minute(now())`);
+  const a = t.apprentices[0];
+  // until: the game minute the block ends, and the real moment that is
+  expect(a.until_m).toBeGreaterThan(m - 1);
+  expect(a.until_m).toBeLessThanOrEqual(1440);
+  const start = Date.parse(await one(`select wb.game_start(wb.game_day(now()))`));
+  expect(Math.abs(Date.parse(a.until) - (start + a.until_m * 10800e3 / 1440))).toBeLessThan(1000);
+  // a game hour is 7.5 real minutes, so nothing on the card is more than 3 hours old
+  const card = await call(request, 'wb_apprentice', {spell: w.spell, id: a.id});
+  for (const b of card.today.blocks) expect(Date.parse(b.start)).toBeGreaterThanOrEqual(start - 1000);
+  expect(card.today.now).toMatchObject({what: a.what, doing: a.doing});
+});
+
+test('floor levels, the daily prank and kettle duty stay on real days', async () => {
+  for (const f of ['wb.who', 'wb.prank_ready', 'wb.floor_days', 'wb.active_at'])
+    expect(await one(`select pg_get_functiondef($1::regproc) like '%pacific_day%'`, [f])).toBe(true);
+  expect(await one(`select pg_get_functiondef('wb.tea_duty'::regproc) like '%game_day(now())%'`)).toBe(true);   // only its diary note moves
 });

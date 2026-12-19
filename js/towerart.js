@@ -24,6 +24,21 @@ export const KINDS = {
   menagerie:   {name:'Menagerie',       wall:'#2a3420', warm:'#ffe08a', does:'Strange creatures turn up Odd Things. Mischief helps.'},
   music:       {name:'Music Room',      wall:'#38203a', warm:'#ffa8d8', does:'The apprentices practise, and every floor works a little happier.'},
   tearoom:     {name:'Tea Room',        wall:'#3a2430', warm:'#ffc8a0', does:'Brews the most Tea of any floor, and throws a tea party once a day for every tower in reach.'},
+  // later floors: something new to build once the first ones are levelling up
+  nooks:       {name:'Minion Nooks',     wall:'#2a2236', warm:'#c8b0ff', does:'Rows of cosy round nooks: room for 40 more minions.'},
+  gameroom:    {name:'Game Room',        wall:'#22302a', warm:'#b8ff9a', does:'Knucklebones and wizard chess. Apprentices unwind here, so the tower drinks less Tea.'},
+  sauna:       {name:'Sauna',            wall:'#3a2a1e', warm:'#ffb080', does:'A long sweat calms everyone down, so the tower drinks less Tea.'},
+  gym:         {name:'Workout Room',     wall:'#2e2a30', warm:'#ffd0a0', does:'Very small dumbbells. A little calmer, a little stronger.'},
+  laundry:     {name:'Laundry',          wall:'#1e2e3a', warm:'#bfe6ff', does:'Clean sheets for everyone. Messes clear up a bit quicker.'},
+  pantry:      {name:'Pantry',           wall:'#33281c', warm:'#ffd890', does:'Tea and biscuits: brews a little Tea.'},
+  jokeshop:    {name:'Joke Shop',        wall:'#3a1e34', warm:'#ff9ee8', does:'Whoopee cushions and custard pies. Opens new pranks in the Odd Things shop.'},
+  lostfound:   {name:'Lost and Found',   wall:'#2a2a22', warm:'#e8d8a0', does:'Odd socks, lost wands, a goose\'s umbrella: turns up Odd Things.'},
+  gallery:     {name:'Portrait Gallery', wall:'#2e1e2a', warm:'#ffd8a8', does:'The portraits gossip and remember everything: a little Lore.'},
+  ballroom:    {name:'Ballroom',         wall:'#2a1e3a', warm:'#ffe0f0', does:'The calmest floor of all. Dancing keeps the Tea from running low.'},
+  hatroom:     {name:'Hat Room',         wall:'#26203a', warm:'#d8b8ff', does:'Every hat a wizard ever wore. Each holds a little magic: extra Mana.'},
+  trophy:      {name:'Trophy Room',      wall:'#2e2a1a', warm:'#ffe070', does:'Shiny cups for every win. A few Blades, and the tower feels mighty.'},
+  owlery:      {name:'Owlery',           wall:'#2a2418', warm:'#f0d0a0', does:'Owls carry letters and help further afield.'},
+  maze:        {name:'Hedge Maze',       wall:'#16301c', warm:'#9cff9a', does:'An indoor maze. Wonderful for mischief, and for hiding.'},
 };
 
 // ---------------------------------------------------------------- camera
@@ -40,7 +55,7 @@ export function view(floor = false){
   return {z, W, H, B:inset.b*u/z, R:inset.r*u/z};
 }
 
-// what an invasion can leave on a floor after Shenanigans
+// every mark a mess can leave on a floor (wb.floors.mess); tests/e2e/attacks.spec.js draws each one
 export const MESS = ['puddle', 'stamp', 'cones', 'scrolls', 'weeds', 'notes', 'graffiti', 'goose', 'teacups'];
 
 export const crews = new Map();   // floor index -> its window figures
@@ -146,6 +161,20 @@ export const JOBS = {
   menagerie:   [{carry:'bucket', from:.05, to:.38}, {work:'feed', at:.4}, {work:'feed', at:.76}, {work:'sweep', at:.58, span:.3}, {carry:'pot', from:.95, to:.72}],
   music:       [{work:'drum', at:.28}, {work:'horn', at:.56}, {work:'drum', at:.76}, {work:'dust', at:.12}, {work:'horn', at:.44}],
   tearoom:     [{work:'pour', at:.3}, {carry:'plate', from:.12, to:.62}, {work:'pour', at:.56}, {carry:'plate', from:.9, to:.36}, {work:'sweep', at:.5, span:.4}, {work:'dust', at:.86}],
+  nooks:       [{work:'tuck', at:.18}, {work:'tuck', at:.5}, {work:'tuck', at:.82}, {carry:'pillow', from:.34, to:.66}, {work:'sweep', at:.5, span:.5}],
+  gameroom:    [{work:'deal', at:.3}, {work:'deal', at:.66}, {carry:'plate', from:.92, to:.3}, {work:'sweep', at:.5, span:.4}, {carry:'book', from:.08, to:.66}],
+  sauna:       [{work:'stoke', at:.3}, {carry:'bucket', from:.86, to:.34}, {work:'fan', at:.6}, {carry:'towel', from:.08, to:.7}, {work:'scrub', at:.7}],
+  gym:         [{work:'lift', at:.25}, {work:'lift', at:.6}, {carry:'towel', from:.9, to:.25}, {work:'sweep', at:.45, span:.4}],
+  laundry:     [{work:'wash', at:.3}, {carry:'towel', from:.3, to:.8}, {work:'wash', at:.36}, {carry:'towel', from:.8, to:.3}, {work:'fold', at:.8}],
+  pantry:      [{carry:'jar', from:.15, to:.6}, {carry:'plate', from:.6, to:.9}, {work:'pour', at:.6}, {carry:'jar', from:.15, to:.4}, {work:'sweep', at:.5, span:.4}],
+  jokeshop:    [{work:'wind', at:.3}, {carry:'plate', from:.3, to:.75}, {work:'polish', at:.75}, {work:'sweep', at:.55, span:.3}],
+  lostfound:   [{carry:'gear', from:.12, to:.5}, {carry:'jar', from:.88, to:.5}, {work:'sort', at:.5}, {carry:'book', from:.5, to:.12}, {work:'sweep', at:.7, span:.3}],
+  gallery:     [{work:'dust', at:.2}, {work:'dust', at:.5}, {work:'dust', at:.8}, {carry:'bucket', from:.05, to:.65}],
+  ballroom:    [{work:'drum', at:.15}, {work:'horn', at:.3}, {work:'sweep', at:.55, span:.6}, {work:'sweep', at:.7, span:.5}, {work:'polish', at:.88}],
+  hatroom:     [{work:'brush', at:.2}, {work:'brush', at:.52}, {carry:'towel', from:.86, to:.2}, {work:'brush', at:.84}],
+  trophy:      [{work:'shine', at:.22}, {work:'shine', at:.5}, {work:'shine', at:.78}, {carry:'bucket', from:.04, to:.5}],
+  owlery:      [{work:'feed', at:.28}, {carry:'chart', from:.28, to:.78}, {work:'feed', at:.56}, {work:'sort', at:.78}, {work:'sweep', at:.5, span:.4}],
+  maze:        [{work:'trim', at:.2}, {work:'trim', at:.5}, {work:'trim', at:.8}, {work:'water', at:.35}, {carry:'pot', from:.05, to:.65}],
 };
 const SHOWN = 12;
 const PACE = {calm:.85, fine:1, jittery:1.35, frazzled:1.8};   // how fast figures move, by the Tea   // minions drawn per floor; the rest are counted on a badge

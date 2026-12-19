@@ -1,10 +1,11 @@
 // The game: make a wizard, raise a tower, look around the map, use the Notice Board.
 // The tower, its battles, the Board and Settings live in js/play/; shared state is in js/play/state.js.
-import { stage, coverCamera, c, VW, VH, SCH, OPT, glow, lin, wizard, scaffold, miniScaffold, plotOk, dusk, fireflies, foreground, stepParts, spawn, parts, goose } from './art.js';
+import { stage, coverCamera, c, VW, VH, SCH, OPT, glow, lin, miniScaffold, plotOk, spawn, parts } from './art.js';
 import { store, rpc } from './api.js';
 import { TRAITS, STATS, describe } from './traits.js';
 import { bench } from './bench.js';
 import { cam } from './towerart.js';
+import { resetZoom } from './play/pixeltower.js';
 import { S, $, frame, esc, day, until } from './play/state.js';
 import { loadAtlas, ready as atlasReady } from './pixel.js';
 import { mapPicture, isLand, worldSprite, U as MAP_U } from './pixelmap.js';
@@ -24,19 +25,19 @@ const heroHit = {box:null, until:0};
 function randomLook(){ const r = a => a[Math.floor(Math.random()*a.length)], n = k => Math.floor(Math.random()*k); return {school:r(SK), hat:r(OPT.hat), beard:r(OPT.beard), robe:r(OPT.robe), staff:r(OPT.staff), skin:n(5), hair:n(5), face:'lit'}; }
 
 // ---------------------------------------------------------------- screens
-const SCREENS = ['door', 'offline', 'welcome', 'maker', 'spell', 'plot', 'tower', 'map', 'board', 'settings'];
-const DRAWN = {maker:'maker', plot:'plot', map:'map', tower:'tower'};
-const SCENES = ['plot', 'tower', 'map'];   // these fill the screen between the header and the tab bar
+const SCREENS = ['door', 'offline', 'welcome', 'maker', 'spell', 'tower', 'map', 'board', 'settings'];
+const DRAWN = {maker:'maker', map:'map', tower:'tower'};
+const SCENES = ['tower', 'map'];   // these fill the screen between the header and the tab bar
 export function show(name){
-  // once the towers are open, "your plot" is your tower
-  if (name === 'plot' && S.world && S.world.towers_open && S.me && S.me.tower) name = 'tower';
+  // a wizard with no tower yet chooses where it will stand first
+  if (name === 'tower' && S.me && !S.me.tower && !S.watching){ startPlacing(); return; }
   // the Tower tab again, while on the tower: zoom back out to the whole tower (your own)
   if (name === 'tower' && S.view === 'tower' && !$('s-tower').classList.contains('hidden')){
-    const away = !!S.watching; S.floorIdx = null; cam.y = 0;
+    const away = !!S.watching; S.floorIdx = null; cam.y = 0; resetZoom();
     if (away){ S.watching = null; S.tw = null; loadTower().catch(() => {}); }
     renderTower(); return;
   }
-  if (name === 'tower' && $('s-tower').classList.contains('hidden')) { if (!S.watching) S.floorIdx = null; cam.y = 0; }
+  if (name === 'tower' && $('s-tower').classList.contains('hidden')) { if (!S.watching) S.floorIdx = null; cam.y = 0; resetZoom(); }
   if (name !== 'tower') { closeCard(); closeWiz(false); }
   for (const s of SCREENS) $('s-' + s).classList.toggle('hidden', s !== name);
   S.view = DRAWN[name] || 'none';
@@ -56,14 +57,13 @@ export function show(name){
   if (name === 'map') renderMapNote();
   if (name === 'tower') loadTower().catch(err => { $('e-tower').textContent = err.message; });
   else S.watching = null;
-  if (name === 'plot' || name === 'tower') for (const b of document.querySelectorAll('#nav [data-go=plot]')) b.setAttribute('aria-pressed', 'true');
   chips();
 }
 for (const b of document.querySelectorAll('[data-go]')) b.addEventListener('click', () => show(b.dataset.go));
 
 // ---------------------------------------------------------------- the canvas
 
-// how each screen frames the 1600x900 world: the map pans and zooms, the plot and the maker
+// how each screen frames the 1600x900 world: the map pans and zooms, the maker
 // keep their subject in the middle of a tall phone screen, the tower draws its own camera
 const mapCam = {x:800, y:470, zoom:1};
 function camera(cw, ch){
@@ -75,7 +75,6 @@ function camera(cw, ch){
     mapCam.x = (cw/2 - k.ox)/k.s; mapCam.y = (ch/2 - k.oy)/k.s;
     return k;
   }
-  if (S.view === 'plot') return coverCamera(cw, ch, 760, 700);
   if (S.view === 'maker' && !sheetOver) return coverCamera(cw, ch, 800, 600);
   return null;
 }
@@ -96,35 +95,24 @@ window.wbStage = st;   // tests use st.toScreen to click on world spots
 function draw(t, dt){
   S.nowT = t;
   if (S.view === 'maker') drawMaker();
-  else if (S.view === 'plot') drawPlot(t, dt);
   else if (S.view === 'map') drawMap();
   else if (S.view === 'tower') drawTowerScreen(t, dt);
   else { c.fillStyle = '#0b0920'; c.fillRect(0, 0, VW, VH); }
 }
 // until the pixel art has loaded, the maker is just its dusk
 function drawMaker(){ c.fillStyle = lin(0, 0, 0, VH, ['#140f34', '#0b0920']); c.fillRect(0, 0, VW, VH); }
-function drawPlot(t, dt){
-  dusk(t);
-  const L = S.me.look;
-  scaffold(640, 790, L.school, t);
-  c.save(); c.globalCompositeOperation = 'lighter'; c.translate(640, 800); c.scale(1, .2); glow(0, 0, 340, '#ff9a50', .35 + .04*Math.sin(t*7)); c.restore();
-  wizard(920, 860, 120, L, t, {hit:heroHit, mood:t < heroHit.until ? 'surprised' : undefined, light:{x:700, y:600, r:420, col:'#ff9a50', a:.25}});
-  if (S.world && S.world.posts.some(p => p.pinned)) goose(1180, 850, 80, t);
-  foreground(t); fireflies(t); stepParts(dt);
-}
 function towers(){ return (S.world && S.world.towers) || []; }
 function plotFree(x, y){ return plotOk(x, y) && !towers().some(p => Math.hypot(p.x - x, p.y - y) < 120); }
 // until the pixel art has loaded, the map is just sea
 function drawMap(){ c.fillStyle = '#0a1430'; c.fillRect(0, 0, VW, VH); }
-// what sits on top of the island, in world units: scaffolds before the towers open, names, the
+// what sits on top of the island, in world units: names, the
 // bands' dashed lines, and the placement rings. The pixel map paints towers and foes itself.
 function mapMarks(t){
-  const T = towers(), open = S.world && S.world.towers_open;
+  const T = towers();
   if (placing){
     for (const p of T){ c.strokeStyle = 'rgba(255,255,255,.12)'; c.lineWidth = 2; c.setLineDash([6, 8]); c.beginPath(); c.ellipse(p.x, p.y, 60, 20, 0, 0, 7); c.stroke(); c.setLineDash([]); }
   }
   [...T].sort((a, b) => a.y - b.y).forEach(p => {
-    if (!open) miniScaffold(p.x, p.y, p.look.school, t, p.you);
     c.font = '600 20px "Alegreya Sans", sans-serif'; c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = 'rgba(10,8,30,.7)'; c.strokeText(p.name, p.x, p.y + 32, 220);
     c.fillStyle = p.you ? '#ffd36e' : 'rgba(240,232,255,.92)'; c.fillText(p.name, p.x, p.y + 32, 220);
   });
@@ -144,7 +132,7 @@ function mapMarks(t){
 // the map in pixel art: the island picture under the map camera, soft lights for lit towers and
 // bands, pixel foes, then the smooth marks (names, rings) on top at full resolution
 function pixelMapDraw(P, t){
-  const open = S.world && S.world.towers_open, pic = mapPicture(open ? towers() : []), k = P.cam;
+  const pic = mapPicture(towers()), k = P.cam;
   P.vignette = .4; P.bloomK = 0;
   P.under.push(cv => {
     cv.setTransform(1, 0, 0, 1, 0, 0); cv.fillStyle = '#0a1430'; cv.fillRect(0, 0, cv.canvas.width, cv.canvas.height);
@@ -207,31 +195,23 @@ frame.addEventListener('pointerup', e => {
     else $('e-place').textContent = plotOk(p.x, p.y) ? 'Too close to a neighbour. Everyone needs a little garden.' : 'That spot is in the sea or the mountains.';
     return;
   }
-  if (S.view === 'map' && S.world && S.world.towers_open){
+  if (S.view === 'map' && S.world){
     let best = null, bd = 60; for (const tw2 of towers()){ const d = Math.hypot(tw2.x - p.x, tw2.y - 25 - p.y); if (d < bd){ bd = d; best = tw2; } }
     if (best){ visit(best.you ? null : best.id); return; }
   }
 });
 // tap your wizard for a little surprise
 frame.addEventListener('pointerdown', e => {
-  if (S.view !== 'maker' && S.view !== 'plot') return;
+  if (S.view !== 'maker') return;
   const p = st.toWorld(e);
   const b = heroHit.box;
   if (b && p.x > b.x && p.x < b.x + b.w && p.y > b.y && p.y < b.y + b.h){
-    heroHit.until = S.nowT + 1.4; const P = SCH[(S.view === 'maker' ? look : S.me.look).school];
+    heroHit.until = S.nowT + 1.4; const P = SCH[look.school];
     for (let i = 0; i < 24; i++){ const a = Math.random()*7; spawn({x:b.x + b.w/2, y:b.y + b.h*.3, vx:Math.cos(a)*120, vy:Math.sin(a)*120 - 40, life:1, r:3, col:P.light}); }
   }
 });
 
-// ---------------------------------------------------------------- chips and countdown
-function countdown(){
-  if (!S.world) return '';
-  const ms = Date.parse(S.world.launch_at) - (Date.now() + S.clockSkew);
-  if (S.world.towers_open) return '';
-  if (ms <= 0) return 'The towers are rising';
-  const d = Math.floor(ms/864e5), h = Math.floor(ms%864e5/36e5), m = Math.floor(ms%36e5/6e4);
-  return `Towers rise in <i>${d}d ${h}h ${m}m</i>`;
-}
+// ---------------------------------------------------------------- chips
 export function chips(){
   const L = $('chipL'), R = $('chipR');
   if (S.view === 'maker'){ L.textContent = 'The wizard maker · click your wizard'; R.textContent = ''; return; }
@@ -242,17 +222,17 @@ export function chips(){
   else { L.removeAttribute('role'); L.removeAttribute('tabindex'); L.removeAttribute('aria-label'); }
   if (S.view === 'tower'){ L.innerHTML = S.tw ? `${esc(S.tw.name + (S.tw.title ? ' ' + S.tw.title : ''))} · <i>${SCH[S.tw.look.school].name}</i> <span class="more" aria-hidden="true">›</span>` : ''; R.innerHTML = S.tw && !S.tw.you ? 'Visiting' : ''; return; }
   L.innerHTML = S.view === 'map' ? `<i>${S.world.wizards}</i> ${S.world.wizards === 1 ? 'wizard' : 'wizards'} on the map` : `${esc(S.me.name + (S.me.title ? ' ' + S.me.title : ''))} · <i>${SCH[S.me.look.school].name}</i>`;
-  R.innerHTML = countdown();
+  R.textContent = '';
 }
 setInterval(chips, 20000);
 
-// ---------------------------------------------------------------- the chronicle line under the plot
+// ---------------------------------------------------------------- the chronicle line on the tower
 let ci = 0;
 
 function chronTick(){
   if (!S.world || !S.world.chronicle.length) return;
   const e = S.world.chronicle[ci % S.world.chronicle.length]; ci++;
-  for (const el of [$('plot-chron'), $('tower-chron')]){ el.innerHTML = ''; const b = document.createElement('b'); b.textContent = 'The Chronicle, ' + day(e.at) + '. '; el.append(b, document.createTextNode(e.text)); }
+  for (const el of [$('tower-chron')]){ el.innerHTML = ''; const b = document.createElement('b'); b.textContent = 'The Chronicle, ' + day(e.at) + '. '; el.append(b, document.createTextNode(e.text)); }
 }
 setInterval(chronTick, 9000);
 
@@ -340,7 +320,7 @@ $('f-make').onsubmit = async e => {
 function showSpell(sp){ $('spell-out').textContent = sp; $('wrote').checked = false; $('go-place').disabled = true; show('spell'); }
 $('copy').onclick = async () => { try { await navigator.clipboard.writeText($('spell-out').textContent); $('copied').textContent = 'Copied. Now put it somewhere safe.'; } catch { $('copied').textContent = 'Copy did not work here. Select the words and copy them yourself.'; } };
 $('wrote').onchange = () => $('go-place').disabled = !$('wrote').checked;
-$('go-place').onclick = () => { S.me && S.me.tower ? show('plot') : startPlacing(); };
+$('go-place').onclick = () => { S.me && S.me.tower ? show('tower') : startPlacing(); };
 
 // ---------------------------------------------------------------- returning
 $('f-return').onsubmit = async e => {
@@ -359,14 +339,14 @@ function renderMapNote(){
   $('place-btn').classList.toggle('hidden', !(placing && chosen));
   $('map-note').textContent = placing
     ? 'Choose where your tower will stand. Click an open spot on the island. Each tower keeps a garden around it, and once raised, a tower does not move.'
-    : (S.world && S.world.towers_open ? `${S.world.towers.length} ${S.world.towers.length === 1 ? 'tower' : 'towers'} on the map. Tap one to look inside.` : `${S.world ? S.world.towers.length : 0} ${S.world && S.world.towers.length === 1 ? 'tower is' : 'towers are'} going up. Tap one to see whose it is.`)
+    : (S.world ? `${S.world.towers.length} ${S.world.towers.length === 1 ? 'tower' : 'towers'} on the map. Tap one to look inside.` : '')
       + (S.world && S.world.attacks && S.world.attacks.length ? ` ${S.world.attacks.length === 1 ? 'A band of marauders is' : `${S.world.attacks.length} bands of marauders are`} on the move.` : '')
       + (S.world && S.world.bigbad ? (new Date(S.world.bigbad.arrives_at) <= Date.now() ? ` The Big Bad, ${S.world.bigbad.name}, is here. Every tower is in the fight.` : ` The Big Bad, ${S.world.bigbad.name}, comes in ${until(S.world.bigbad.arrives_at)}.`) : '');
 }
 function startPlacing(){ placing = !(S.me && S.me.tower); chosen = null; show('map'); }
 $('place-btn').onclick = async () => {
   if (!chosen) return; $('place-btn').disabled = true;
-  try { await rpc('wb_place', {spell:store.spell, x:chosen.x, y:chosen.y}); placing = false; chosen = null; await loadMe(); await refresh(); show('plot'); }
+  try { await rpc('wb_place', {spell:store.spell, x:chosen.x, y:chosen.y}); placing = false; chosen = null; await loadMe(); await refresh(); show('tower'); }
   catch (err){ $('e-place').textContent = err.message; }
   $('place-btn').disabled = false;
 };
@@ -378,18 +358,17 @@ export async function refresh(){
   S.world = await rpc('wb_world', {spell:store.spell});
   S.clockSkew = Date.parse(S.world.now) - Date.now();
   if (S.me){ const mine = S.world.towers.find(t => t.you); if (mine) S.me.tower = {x:mine.x, y:mine.y}; }
-  chips(); badge(); homeLabel();
+  chips(); badge();
   if (S.view === 'map') renderMapNote();
   if (!$('s-board').classList.contains('hidden') && document.activeElement?.closest('#f-post') == null) renderBoard();
-  if (!$('plot-chron').textContent) chronTick();
+  if (!$('tower-chron').textContent) chronTick();
 }
 setInterval(() => { if (S.me && !document.hidden) refresh().catch(() => {}); }, 30000);
 document.addEventListener('visibilitychange', () => { if (S.me && !document.hidden) refresh().catch(() => {}); });
 
-async function enter(){ await refresh(); if (S.me.tower) show('plot'); else startPlacing(); benchCheck(); }
+async function enter(){ await refresh(); if (S.me.tower) show('tower'); else startPlacing(); benchCheck(); }
 // the founder's bench: after a drill, look again at the world and the tower on screen
 export const benchCheck = bench({onChange: async () => { await refresh(); if (!$('s-tower').classList.contains('hidden')) await loadTower(); }});
-function homeLabel(){ $('nav-home').querySelector('.lbl').textContent = S.world && S.world.towers_open ? 'Tower' : 'Plot'; }
 
 (async function init(){
   const q = new URLSearchParams(location.search);

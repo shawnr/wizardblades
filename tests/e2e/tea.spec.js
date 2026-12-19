@@ -1,9 +1,9 @@
 // Tea and Mood in the browser: the Mood lane (mostly Tea, partly mess and trouble coming), the kettle, a Tea Room party, sending a neighbour a pot,
 // apprentices away for tea, and a Frazzled tower's accidents drawn on the floor.
 import { test, expect } from './fixtures.js';
-import { asWizard, visible, sql, resetLimits, makeWizard, call, towersOpen, frames } from './util.js';
+import { asWizard, visible, sql, resetLimits, makeWizard, call, frames } from './util.js';
 
-test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.invasions'); await sql('delete from wb.towers'); await towersOpen(true); });
+test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.invasions'); await sql('delete from wb.towers'); });
 test.afterAll(async () => { await sql('delete from wb.invasions'); });
 
 async function wizardWithTower(request, name, x, y){

@@ -6,7 +6,7 @@ import { call, rpc, makeWizard, sql, resetLimits, clearTowers, freeSpot } from '
 test.describe.configure({mode: 'serial'});
 test.beforeEach(async () => {
   await resetLimits(); await clearTowers();
-  await sql(`update wb.config set value = 'true' where key = 'towers_open'`);
+
 });
 
 async function towerFor(request, odd = 500){

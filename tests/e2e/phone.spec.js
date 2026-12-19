@@ -2,9 +2,9 @@
 // card gate and the map work with a thumb. Runs on desktop and on a Pixel 7.
 import { test, expect } from './fixtures.js';
 import { testSealedJs } from '../stack/testcard.mjs';
-import { asWizard, nav, visible, sql, resetLimits, makeWizard, call, towersOpen, worldToPage, frames } from './util.js';
+import { asWizard, nav, visible, sql, resetLimits, makeWizard, call, worldToPage, frames } from './util.js';
 
-test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.towers'); await towersOpen(true); });
+test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.towers'); });
 
 async function towerOf(request, page, name, x = 800, y = 470){
   const w = await makeWizard(request, name);
@@ -19,7 +19,7 @@ async function enter(page, w){
 
 test('the scene fills the screen; the tab bar is along the bottom on phones and in the top bar on desktop', async ({page, request}) => {
   await enter(page, await towerOf(request, page, 'Roomy Rhea'));
-  for (const s of ['plot', 'map']){
+  for (const s of ['tower', 'map']){
     await nav(page, s);
     const frame = await page.locator('#frame').boundingBox(), tabs = await page.locator('#nav').boundingBox(), bar = await page.locator('.appbar').boundingBox();
     const vh = await page.evaluate(() => innerHeight);
@@ -80,11 +80,11 @@ test('zoom into a floor and back out without leaving the tower', async ({page, r
   // the on-scene button zooms out
   await page.locator('#tw-up').click();
   await expect(page.locator('#tw-up')).toBeHidden();
-  await expect(page.locator('#tw-where')).toBeEmpty();
+  await expect(page.locator('#tw-where')).toHaveText(/^Day \d+ · /);   // the whole tower: just the game clock
   // so does tapping the Tower tab again
   await tap(1);
   await expect(page.locator('#tw-where')).toContainText('Kitchen');
-  await nav(page, 'plot');
+  await nav(page, 'tower');
   await expect(page.locator('#tw-up')).toBeHidden();
   await visible(page, 'tower');
   // and Escape, on a keyboard
@@ -98,7 +98,8 @@ test('every kind of floor gives its minions jobs, and every room draws cleanly',
   const errors = []; page.on('pageerror', e => errors.push(e.message));
   const w = await towerOf(request, page, 'Busy Bea');
   const kinds = ['kitchen', 'library', 'garden', 'observatory', 'forge', 'mirrors', 'rooftop', 'hall',
-    'workshop', 'bathhouse', 'armory', 'scriptorium', 'belfry', 'alchemy', 'dormitory', 'menagerie', 'music', 'tearoom'];
+    'workshop', 'bathhouse', 'armory', 'scriptorium', 'belfry', 'alchemy', 'dormitory', 'menagerie', 'music', 'tearoom',
+    'nooks', 'gameroom', 'sauna', 'gym', 'laundry', 'pantry', 'jokeshop', 'lostfound', 'gallery', 'ballroom', 'hatroom', 'trophy', 'owlery', 'maze'];
   for (let i = 0; i < kinds.length; i++) await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, $2, $3)`, [w.id, i + 1, kinds[i]]);
   await sql(`update wb.towers set minions = 200 where wizard_id = $1`, [w.id]);
   await enter(page, w);

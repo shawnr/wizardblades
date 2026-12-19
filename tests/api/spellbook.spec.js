@@ -3,7 +3,7 @@
 import { test, expect } from '@playwright/test';
 import { call, rpc, makeWizard, sql, resetLimits, clearTowers, freeSpot } from '../helpers.js';
 
-test.beforeEach(async () => { await resetLimits(); await clearTowers(); await sql(`update wb.config set value = 'true' where key = 'towers_open'`); });
+test.beforeEach(async () => { await resetLimits(); await clearTowers(); });
 
 async function towerFor(request){
   const w = await makeWizard(request);

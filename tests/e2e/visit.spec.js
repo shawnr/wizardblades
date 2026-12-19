@@ -1,9 +1,9 @@
 // Visiting someone else's tower: the drawer looks different from home (teal, not navy), the peek says
 // whose tower it is, and the lanes are named and ordered for what a guest can do. Going home puts it all back.
 import { test, expect } from './fixtures.js';
-import { asWizard, visible, sql, resetLimits, makeWizard, call, towersOpen } from './util.js';
+import { asWizard, visible, sql, resetLimits, makeWizard, call } from './util.js';
 
-test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.invasions'); await sql('delete from wb.towers'); await towersOpen(true); });
+test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.invasions'); await sql('delete from wb.towers'); });
 
 test('a visit gets its own drawer: whose tower, what you can do, and a different colour', async ({page, request}) => {
   const errors = []; page.on('pageerror', e => errors.push(e.message));

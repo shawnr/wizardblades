@@ -58,7 +58,7 @@ test('a wrong spell opens no door, and too many wrong spells lock the door', asy
 });
 
 test('joins are capped at 60 an hour across the whole world', async ({request}) => {
-  await sql(`insert into wb.actions (who, action) select 'all', 'join' from generate_series(1, 60)`);
+  await sql(`insert into wb.limits (who, action, slot, n) values ('all', 'join', wb.limit_slot('1 hour'), 60)`);
   expect((await rpc(request, 'wb_join', {card: CARD, name: 'Late', look: LOOK})).error).toMatch(/Too many new wizards/);
 });
 

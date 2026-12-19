@@ -7,7 +7,7 @@ import { rpc, call, makeWizard, sql, resetLimits, clearTowers, freeSpot, CARD, n
 test.describe.configure({mode: 'serial'});
 test.beforeEach(async () => {
   await resetLimits(); await clearTowers(); await sql('delete from wb.invasions'); await sql('delete from wb.bigbads');
-  await sql(`update wb.config set value = 'true' where key = 'towers_open'`);
+
 });
 // leave a Big Bad on the way, as the other files expect
 test.afterAll(async () => { await sql('delete from wb.invasions'); await sql('delete from wb.bigbads'); await sql('select wb.schedule_bigbad()'); });
@@ -38,9 +38,10 @@ test('rolling a title takes the card', async ({request}) => {
 test('diaries are written for finished days only', async ({request}) => {
   const w = await towerFor(request);
   const t = await call(request, 'wb_tower', {spell: w.spell});
-  await sql(`update wb.apprentices set joined_at = now() - interval '3 days' where wizard_id = $1`, [w.id]);
+  // three game days back (a game day is 3 real hours)
+  await sql(`update wb.apprentices set joined_at = wb.game_start(wb.game_day(now()) - 3) + interval '1 minute' where wizard_id = $1`, [w.id]);
   const a = await call(request, 'wb_apprentice', {spell: w.spell, id: t.apprentices[0].id});
-  const [{today}] = await sql(`select (now() at time zone 'America/Los_Angeles')::date::text as today`);
+  const [{today}] = await sql(`select wb.game_day(now())::text as today`);
   expect(a.diary.length).toBe(3);
   expect(a.diary.some(d => d.day === today)).toBe(false);
 });

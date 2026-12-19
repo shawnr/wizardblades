@@ -1,0 +1,16 @@
+-- callable by: nobody but the owner
+CREATE OR REPLACE FUNCTION wb.attacks_view(viewer uuid)
+ RETURNS json
+ LANGUAGE sql
+ STABLE
+AS $function$
+  select coalesce(json_agg(x order by x->>'arrives_at'), '[]') from (
+    select json_build_object('id', v.id, 'foe', v.foe, 'name', f.name, 'solo', f.solo, 'arrives_at', v.arrives_at, 'x', v.x, 'y', v.y,
+      'targets', (select json_agg(json_build_object('id', z.id, 'name', z.name, 'x', t.x, 'y', t.y)) from unnest(v.targets) u join wb.wizards z on z.id = u join wb.towers t on t.wizard_id = u),
+      'you', viewer = any(v.targets),
+      'size', round((o->>'size')::numeric), 'scared', round((o->>'scared')::numeric), 'power', round((o->>'power')::numeric), 'ratio', o->'ratio',
+      'ward', v.ward,
+      'helped', (select json_build_object('mana', p.mana, 'blades', p.blades) from wb.pledges p where p.invasion_id = v.id and p.wizard_id = viewer)) as x
+    from wb.invasions v join wb.foes f on f.key = v.foe, lateral (select coalesce(wb.cached_odds('attack', v.id), wb.attack_odds(v)) as o) oo
+    where v.outcome is null and v.targets is not null and wb.sees_attack(viewer, v)) s
+$function$;

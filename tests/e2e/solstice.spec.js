@@ -1,9 +1,9 @@
 // The front page keeps a vigil until the solstice: the card is sealed, the spell still works,
 // and a device holding the founder's key can make wizards early.
 import { test, expect } from './fixtures.js';
-import { asMember, visible, sql, resetLimits, makeWizard, call, towersOpen, closeDoors, openDoors, setFounderKey, FOUNDER_KEY } from './util.js';
+import { asMember, visible, sql, resetLimits, makeWizard, call, closeDoors, openDoors, setFounderKey, FOUNDER_KEY } from './util.js';
 
-test.beforeEach(async () => { await resetLimits(); await towersOpen(false); });
+test.beforeEach(async () => { await resetLimits(); });
 test.afterEach(() => openDoors());
 
 test('before the solstice: a countdown, a sealed card, and the spell still works', async ({page, request}) => {
@@ -35,7 +35,7 @@ test('before the solstice: a countdown, a sealed card, and the spell still works
   await page.locator('#w1').fill(w.spell);
   await page.locator('#utter').click();
   await page.waitForURL(/\/play\/\?db=local$/);
-  await visible(page, 'plot');
+  await visible(page, 'tower');
 });
 
 test("the founder's key from the address bar unseals the card on this device", async ({page}) => {

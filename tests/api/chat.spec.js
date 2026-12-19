@@ -7,7 +7,7 @@ test.describe.configure({mode: 'serial'});
 test.afterAll(async () => { await sql('delete from wb.bigbads'); await sql('delete from wb.invasions'); });
 test.beforeEach(async () => {
   await resetLimits(); await clearTowers(); await sql('delete from wb.bigbads'); await sql('delete from wb.invasions');
-  await sql(`update wb.config set value = 'true' where key = 'towers_open'`);
+
 });
 async function towerFor(request){
   const w = await makeWizard(request);

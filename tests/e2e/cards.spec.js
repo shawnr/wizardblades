@@ -1,9 +1,9 @@
 // Cards over the tower (an apprentice's life, a replay's results) never hide under the control panel,
 // and taps on them stay on them.
 import { test, expect } from './fixtures.js';
-import { asWizard, visible, sql, resetLimits, makeWizard, call, towersOpen } from './util.js';
+import { asWizard, visible, sql, resetLimits, makeWizard, call } from './util.js';
 
-test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.towers'); await towersOpen(true); });
+test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.towers'); });
 
 async function setup(page, request, name){
   const w = await makeWizard(request, name);
@@ -53,7 +53,7 @@ test('the apprentice card sits clear of the control panel, and the panel and car
   await page.locator('#ap-close').click();
   await expect(card).toBeHidden();
   await page.waitForTimeout(300);
-  await expect(page.locator('#tw-where')).toHaveText('');
+  await expect(page.locator('#tw-where')).toHaveText(/^Day \d+ · /);   // the whole tower again, with the game clock
   if (isMobile) await expect(page.locator('#s-tower')).not.toHaveClass(/closed/);   // the panel comes back
   expect(errors).toEqual([]);
 });

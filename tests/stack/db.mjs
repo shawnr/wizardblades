@@ -7,19 +7,21 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../../', import.meta.url));
 export const ADMIN_URL = process.env.TEST_DATABASE_URL || 'postgres://postgres:postgres@localhost:5432/postgres';
 export const DB_NAME = process.env.TEST_DB_NAME || 'wbtest';
-export const dbUrl = () => { const u = new URL(ADMIN_URL); u.pathname = '/' + DB_NAME; return u.toString(); };
+export const dbUrl = (name = DB_NAME) => { const u = new URL(ADMIN_URL); u.pathname = '/' + name; return u.toString(); };
 
-// drop and recreate the test database, then apply bootstrap + every migration in order
-export async function rebuild(){
+// drop and recreate the test database, then apply bootstrap + every migration in order.
+// plain: true builds the database exactly as the migrations leave it, with none of the test
+// changes below (tools/schema.mjs uses it for docs/db/).
+export async function rebuild({name = DB_NAME, plain = false} = {}){
   const admin = new pg.Client({connectionString: ADMIN_URL});
   await admin.connect();
-  await admin.query(`select pg_terminate_backend(pid) from pg_stat_activity where datname = $1 and pid <> pg_backend_pid()`, [DB_NAME]);
-  await admin.query(`drop database if exists ${DB_NAME}`);
-  await admin.query(`create database ${DB_NAME}`);
+  await admin.query(`select pg_terminate_backend(pid) from pg_stat_activity where datname = $1 and pid <> pg_backend_pid()`, [name]);
+  await admin.query(`drop database if exists ${name}`);
+  await admin.query(`create database ${name}`);
   // count calls to every function, for the coverage gate (tests/coverage/check.mjs)
-  await admin.query(`alter database ${DB_NAME} set track_functions = 'all'`);
+  if (!plain) await admin.query(`alter database ${name} set track_functions = 'all'`);
   await admin.end();
-  const c = new pg.Client({connectionString: dbUrl()});
+  const c = new pg.Client({connectionString: dbUrl(name)});
   await c.connect();
   await c.query(readFileSync(root + 'tests/stack/bootstrap.sql', 'utf8'));
   const dir = root + 'supabase/migrations/';
@@ -27,6 +29,7 @@ export async function rebuild(){
     try { await c.query(readFileSync(dir + f, 'utf8')); }
     catch (e){ throw new Error(`migration ${f} failed: ${e.message}`); }
   }
+  if (plain){ await c.end(); return; }
   // Postgres inlines plain SQL functions into the query that calls them, so their calls go uncounted.
   // A SET clause stops the inlining (and changes nothing else), so the coverage gate can see them too.
   await c.query(`do $$ declare r record; begin
@@ -52,4 +55,4 @@ export async function sql(text, params = []){
 export async function closeSql(){ if (client){ await client.end(); client = null; } }
 
 // rate limits are per hour; tests make lots of wizards, so clear them when needed
-export const resetLimits = () => sql('delete from wb.actions');
+export const resetLimits = () => sql('delete from wb.limits');

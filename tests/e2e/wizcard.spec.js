@@ -2,9 +2,9 @@
 // to see the four stats as they stand, what each does, and the wizard's strengths and quirks.
 // It never says how much each floor adds. Works on a neighbour's tower too.
 import { test, expect } from './fixtures.js';
-import { asWizard, visible, sql, resetLimits, makeWizard, call, towersOpen } from './util.js';
+import { asWizard, visible, sql, resetLimits, makeWizard, call } from './util.js';
 
-test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.invasions'); await sql('delete from wb.towers'); await towersOpen(true); });
+test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.invasions'); await sql('delete from wb.towers'); });
 
 test('tapping your name opens a character sheet with your four stats', async ({page, request, isMobile}) => {
   const errors = []; page.on('pageerror', e => errors.push(e.message));
@@ -34,6 +34,13 @@ test('tapping your name opens a character sheet with your four stats', async ({p
   await expect(page.locator('#wz-grow')).not.toContainText(/\d/);        // no numbers on how stats grow
   await expect(page.locator('#wz-good li')).toHaveCount(5);
   await expect(page.locator('#wz-bad li')).toHaveCount(5);
+  // scrolled down, the card stays put while the tower ticks over (it used to jump to the top every second)
+  await card.evaluate(c => { c.style.maxHeight = '300px'; c.scrollTop = c.scrollHeight; });
+  const top = await card.evaluate(c => c.scrollTop);
+  expect(top).toBeGreaterThan(0);
+  await page.waitForTimeout(2500);
+  expect(await card.evaluate(c => c.scrollTop)).toBe(top);
+  await card.evaluate(c => { c.style.maxHeight = ''; });
   // the panel steps aside on phones, and comes back on close
   if (isMobile) await expect(page.locator('#s-tower')).toHaveClass(/closed/);
   await page.locator('#wz-close').click();

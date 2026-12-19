@@ -6,3 +6,8 @@
 4. The "Tests" check includes a coverage gate, `tests/coverage/check.mjs`. It fails when JavaScript or SQL coverage drops 5 or more points below `tests/coverage/baseline.json`. When coverage goes up, raise the baseline with `npm run coverage -- --update` after a full `npm test`.
 5. Run everything locally with `npm test`. Postgres must be running, and `TEST_DATABASE_URL` must point at it.
 6. Never commit the real card string, a `secret` key or a `service_role` key.
+7. `docs/db/` is the database as it is now: every function's live definition, every table, and `wb.config` (the `econ` numbers). Read it instead of hunting through old migrations. A change is a new migration (copy the function from `docs/db/functions/`), then `npm run schema` and commit both. `tests/api/schema.spec.js` fails when `docs/db/` is stale.
+8. Migration numbers are never reused, and a migration must not carry the test-only `SET wb.coverage` line (it breaks the prod deploy).
+9. Play-screen code shares mutable state through `S` in `js/play/state.js`. Never read another play module's `let` at the top level of a module (the imports are circular).
+10. The service worker's offline list (`SHELL` in `sw.js`) must name every module, stylesheet and art sheet the pages load; bump `CACHE` when it changes. `tests/api/shell.spec.js` checks the list.
+11. Game numbers live in one place: `wb.config` `econ`. When the screen prints a number (a cost, a threshold, a bonus), send it from the server (`wb.rules()` in every tower answer is the place for rules) and read it in the client. Never type the same number into `js/`.

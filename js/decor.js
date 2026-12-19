@@ -1,10 +1,11 @@
 // Decorations bought in the Odd Things shop, and pranks other wizards played, drawn on the
 // whole-tower view. Each is a few shapes: cheap to draw, easy to tell apart.
-import { c, glow, lin } from './art.js';
+import { c, glow } from './art.js';
 
 export const DECOR = ['bunting', 'teapot_flag', 'banner', 'lanterns', 'window_boxes', 'ivy', 'chimes', 'fairy_lights', 'topiary',
   'vane_rooster', 'vane_dragon', 'vane_fish', 'stained_glass', 'gargoyle', 'clock', 'balloon', 'fountain', 'moat', 'statue', 'fern'];
-export const PRANK_ART = ['goose', 'duck', 'pink', 'cloud', 'confetti', 'bubbles', 'hat', 'notes', 'snow', 'frogs', 'glitter', 'moustache', 'owls'];
+export const PRANK_ART = ['goose', 'duck', 'pink', 'cloud', 'confetti', 'bubbles', 'hat', 'notes', 'snow', 'frogs', 'glitter', 'moustache', 'owls',
+  'googly', 'chickens', 'cushion', 'ghost'];
 
 const circle = (x, y, r, col) => { c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
 const tri = (a, b, d, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(...a); c.lineTo(...b); c.lineTo(...d); c.fill(); };
@@ -69,7 +70,6 @@ export function drawDecor(keys, t, g){
 }
 
 // pranks: tw.pranks[].art; some recolour the walls (pink), the rest are drawn over the tower
-export function prankWalls(arts){ return arts.has('pink') ? ['#ff9ad0', '#e070b0', '#a04a80'] : null; }
 export function drawPranks(arts, t, g){
   const {geo, cx, ground, tip, W} = g;
   if (!geo.length) return;
@@ -83,6 +83,17 @@ export function drawPranks(arts, t, g){
   if (arts.has('frogs')){ for (let k = 0; k < 5; k++){ const x = cx - 80 + k*40, hop = Math.max(0, Math.sin(t*3 + k*1.3))*8, y = ground + 26 - hop; c.fillStyle = '#5ac05a'; c.beginPath(); c.ellipse(x, y, 10, 7, 0, 0, 7); c.fill(); circle(x - 5, y - 6, 3, '#fff'); circle(x + 5, y - 6, 3, '#fff'); } }
   if (arts.has('owls')){ for (let k = 0; k < 3; k++){ const x = topF.x0 + 20 + k*(topF.w - 40)/2, y = high - 14; c.fillStyle = '#8a6a4a'; c.beginPath(); c.ellipse(x, y, 10, 13, 0, 0, 7); c.fill(); const blink = Math.sin(t*1.3 + k*2) > .95; circle(x - 4, y - 4, 3, blink ? '#8a6a4a' : '#ffd36e'); circle(x + 4, y - 4, 3, blink ? '#8a6a4a' : '#ffd36e'); } }
   if (arts.has('moustache')){ const f = geo[0], x = cx, y = f.top + (f.bot - f.top)*.55; c.fillStyle = '#2a1a12'; for (const s of [-1, 1]){ c.beginPath(); c.ellipse(x + s*18, y, 18, 7, s*.3, 0, 7); c.fill(); circle(x + s*36, y - 6, 5, '#2a1a12'); } }
+  // the Joke Shop's pranks
+  if (arts.has('googly')) geo.forEach((f, i) => { for (const s of [-1, 1]){ const x = f.x0 + f.w/2 + s*12, y = f.top + (f.bot - f.top)*.45, a = t*2 + i + s;
+    circle(x, y, 9, '#ffffff'); circle(x + Math.cos(a)*4, y + Math.sin(a)*4, 4, '#111'); } });
+  if (arts.has('chickens')) geo.forEach((f, i) => { const x = (i % 2 ? f.x0 + f.w + 8 : f.x0 - 8), sw = Math.sin(t*2 + i)*.4, y = f.top + 6;
+    c.save(); c.translate(x, y); c.rotate(sw); c.strokeStyle = '#c8c0a0'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, 14); c.stroke();
+    c.fillStyle = '#ffe680'; c.beginPath(); c.ellipse(0, 26, 5, 12, 0, 0, 7); c.fill(); circle(0, 40, 4, '#ffe680'); tri([-3, 14], [3, 14], [0, 10], '#ff5a3a'); c.restore(); });
+  if (arts.has('cushion')){ const x = tip.x, y = tip.y - 18, puff = 1 + .06*Math.sin(t*1.5); c.fillStyle = '#ff6a9a'; c.beginPath(); c.ellipse(x, y, 60*puff, 26/puff, 0, 0, 7); c.fill();
+    c.fillStyle = '#ff9ac0'; c.beginPath(); c.ellipse(x - 14, y - 8, 22, 8, 0, 0, 7); c.fill(); c.fillStyle = '#e04a7a'; c.fillRect(x + 54*puff, y - 6, 18, 12); }
+  if (arts.has('ghost')){ const x = cx + Math.sin(t*.5)*(half + 50), y = high + 40 + Math.sin(t*1.3)*10; c.fillStyle = 'rgba(245,245,255,.85)';
+    c.beginPath(); c.arc(x, y, 18, Math.PI, 0); c.lineTo(x + 18, y + 26); for (let k = 0; k < 4; k++) c.lineTo(x + 18 - (k + .5)*9, y + 26 - (k % 2 ? 0 : 6)); c.lineTo(x - 18, y + 26); c.fill();
+    circle(x - 6, y - 2, 3, '#222'); circle(x + 6, y - 2, 3, '#222'); }
   const fall = (n, col, r, speed, drift) => { for (let k = 0; k < n; k++){ const p = (t*speed + k*.618) % 1, x = cx + ((k*97) % 400 - 200) + Math.sin(t + k)*drift; circle(x, high - 120 + p*(ground - high + 140), r, typeof col === 'function' ? col(k) : col); } };
   if (arts.has('snow')) fall(40, 'rgba(255,255,255,.85)', 2.5, .12, 12);
   if (arts.has('confetti')) fall(36, k => ['#ff6a6a', '#ffd36e', '#7ad7ff', '#9cff9a', '#ff9ae8'][k % 5], 3, .18, 20);

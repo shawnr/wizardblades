@@ -51,7 +51,7 @@
 </aside>
 <!-- the tab bar along the bottom (along the top on wide screens is fine too) -->
 <nav class="tabbar hidden" id="nav" aria-label="Screens">
-  <button data-go="plot" aria-pressed="true" id="nav-home"><img class="ico" src="../art/ui/tower.png" alt="" width="28" height="28"><span class="lbl">Tower</span></button>
+  <button data-go="tower" aria-pressed="true" id="nav-home"><img class="ico" src="../art/ui/tower.png" alt="" width="28" height="28"><span class="lbl">Tower</span></button>
   <button data-go="map" aria-pressed="false"><img class="ico" src="../art/ui/map.png" alt="" width="28" height="28"><span class="lbl">Map</span></button>
   <button data-go="board" aria-pressed="false"><img class="ico" src="../art/ui/board.png" alt="" width="28" height="28"><span class="lbl">Board</span><span id="nletters" class="badge hidden"></span></button>
   <button data-go="settings" aria-pressed="false"><img class="ico" src="../art/ui/gear.png" alt="" width="28" height="28"><span class="lbl">Settings</span></button>
@@ -80,7 +80,7 @@
       <p class="small" id="ap-now"></p>
       <div id="ap-story-wrap" class="hidden"><h4>Life so far</h4><ul class="small" id="ap-story"></ul></div>
       <div class="pledges again"><button type="button" id="ap-follow">Follow on screen</button><button type="button" id="ap-close">Close</button></div>
-      <div id="ap-day-wrap" class="hidden"><h4>Today</h4><p class="small muted" id="ap-day-note"></p><ol class="small today" id="ap-day"></ol></div>
+      <div id="ap-day-wrap" class="hidden"><h4>Today so far</h4><p class="small muted" id="ap-day-note"></p><ol class="small today" id="ap-day"></ol></div>
       <h4>Diary</h4>
       <ol class="small diary" id="ap-diary"></ol>
     </div>
@@ -114,6 +114,7 @@
       <p class="muted small" id="rc-world"></p>
       <button type="button" id="rc-ok">Carry on</button>
     </div>
+    <div id="tw-zoom" class="zoom hidden"><button type="button" id="tw-zin" aria-label="Zoom in on the tower">+</button><button type="button" id="tw-zout" aria-label="Zoom out" disabled>−</button></div>
     <button id="tw-prev" class="side l hidden" aria-label="Floor below">‹</button>
     <button id="tw-next" class="side r hidden" aria-label="Floor above">›</button>
   </div>
@@ -146,7 +147,7 @@
   </section>
   <section id="s-welcome" class="screen card narrow hidden">
     <h2>Welcome, wizard.</h2>
-    <p class="muted">Make your wizard, claim a plot, raise a tower, and leave a note on the Notice Board.</p>
+    <p class="muted">Make your wizard, raise a tower, and leave a note on the Notice Board.</p>
     <div class="row"><button class="primary" id="go-make">Make my wizard</button></div>
     <h3>Been here before?</h3>
     <form id="f-return" class="row">
@@ -197,10 +198,6 @@
     <button class="primary" id="go-place" disabled>Choose where my tower will stand</button>
   </section>
 
-  <!-- under the canvas: plot and map captions -->
-  <section id="s-plot" class="screen float hidden">
-    <div class="chron" id="plot-chron"></div>
-  </section>
   <!-- the tower: resources, the two lanes, and who works here -->
   <section id="s-tower" class="screen drawer hidden tower" aria-label="Tower controls">
     <div class="peek" id="tw-peek">

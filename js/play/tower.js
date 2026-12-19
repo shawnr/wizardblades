@@ -4,12 +4,13 @@ import { store, rpc } from '../api.js';
 import { STATS, describe } from '../traits.js';
 import { SCH } from '../art.js';
 import { KINDS, hits, cam, inset, view as towerView, replay, REPLAY_SECONDS, follow } from '../towerart.js';
-import { S, $, frame, esc, day, fmt, names, MESS, wait, toPacificMidnight } from './state.js';
+import { S, $, frame, esc, day, fmt, names, MESS, wait, toPacificMidnight, gameNow, hm, dayName } from './state.js';
 import { show, chips } from '../play.js';
 import { defenses, maybeReplay, endReplay, closeBook } from './battle.js';
 import { syncJump, reveal } from './folds.js';
 import { twoTap, say } from './confirm.js';
-import { drawPixelTower } from './pixeltower.js';
+import { suggestFloors, suggestStudy } from './suggest.js';
+import { drawPixelTower, zoomAt, panTower, zoomShown, MAX_ZOOM } from './pixeltower.js';
 import { drawPixelFloor, floorZoom } from './pixelfloor.js';
 import { drawPixelBattle } from './pixelbattle.js';
 
@@ -40,7 +41,8 @@ function teaNow(m){
   return S.tw.tea < C.target ? Math.min(C.target, S.tw.tea + step) : Math.max(C.target, S.tw.tea - step);
 }
 const MOODS = {calm:'Calm', fine:'Fine', jittery:'Jittery', frazzled:'Frazzled'};
-const teaMood = x => x >= .75 ? 'calm' : x >= .45 ? 'fine' : x >= .2 ? 'jittery' : 'frazzled';
+// the Mood words' thresholds come from the server (econ.teacups calm/fine/jittery)
+const teaMood = x => { const M = S.tw.rules.moods; return x >= M.calm ? 'calm' : x >= M.fine ? 'fine' : x >= M.jittery ? 'jittery' : 'frazzled'; };
 // Mood: mostly the Tea, partly a tidy tower and no trouble on the way (weights come from the server)
 function moodNow(tea){
   const C = S.tw.teacup; if (!C || !C.weights) return tea;
@@ -157,17 +159,20 @@ export function renderTower(){
   followStep();
   // where we are
   const f = S.floorIdx === null ? null : S.tw.floors.find(q => q.idx === S.floorIdx);
-  $('tw-where').textContent = f ? `${kname(f.kind)}${f.level ? ` · level ${f.level}` : ''} · floor ${f.idx + 1} of ${S.tw.floors.length}` : '';
+  // on the whole tower, the game clock: a game day every three hours, so a visitor sees day and night
+  const g = gameNow();
+  $('tw-where').textContent = f ? `${kname(f.kind)}${f.level ? ` · level ${f.level}` : ''} · floor ${f.idx + 1} of ${S.tw.floors.length}` : g ? `Day ${g.n} · ${hm(g.m)}` : '';
   // the four stats, as they stand now (floors grow them; how much each floor adds is for players to work out)
   $('tw-stats').textContent = `${mine ? 'Your' : 'Their'} stats: ` + STATS.map(([k, label]) => `${label} ${Math.floor(S.tw.stats[k] ?? 0)}`).join(' · ') + ' ›';
   $('tw-stats').title = STATS.map(([, label, what]) => `${label}: ${what}`).join('\n');
   if (!$('wiz-card').classList.contains('hidden')) fillWiz();
+  $('tw-zoom').classList.toggle('hidden', !!f); zoomButtons();
   $('tw-up').classList.toggle('hidden', !f); $('tw-prev').classList.toggle('hidden', !f); $('tw-next').classList.toggle('hidden', !f);
   if (f){ const ids = S.tw.floors.map(q => q.idx), i = ids.indexOf(f.idx); $('tw-prev').disabled = i <= 0; $('tw-next').disabled = i >= ids.length - 1; }
   $('tw-mine').classList.toggle('hidden', mine);
-  const feast = S.tw.feast_until ? ` Victory feast: every floor works 15% better until ${new Date(S.tw.feast_until).toLocaleTimeString(undefined, {weekday: 'short', hour: 'numeric', minute: '2-digit'})}.` : '';
+  const feast = S.tw.feast_until ? ` Victory feast: every floor works ${S.tw.rules.feast_pct}% better until ${new Date(S.tw.feast_until).toLocaleTimeString(undefined, {weekday: 'short', hour: 'numeric', minute: '2-digit'})}.` : '';
   $('tw-hint').textContent = f ? `${messLine(f)}${(KINDS[f.kind] || KINDS.hearth).does}${f.kind === S.tw.affinity ? ' Your school runs this floor half again as well.' : ''} Swipe sideways for the next floor, or tap “Whole tower” to zoom out.`
-    : 'Tap a floor to look inside. Drag to scroll up and down the tower.' + feast;
+    : 'Tap a floor to look inside. Drag to scroll up and down the tower, and pinch or tap + to look closer.' + feast;
   $('lanes').classList.toggle('hidden', !mine && !(S.me && S.me.tower));
   $('lanes').classList.toggle('visiting', !mine);   // visitors only see the Defenses lane, to help or tidy
   // minions lane
@@ -177,7 +182,7 @@ export function renderTower(){
     ? `Your ${named} apprentices are conjuring minions on their own (+${fmt(S.tw.rates.minions)} a minute).${S.tw.floors.some(q => q.kind === 'hall') ? ' The Conjuring Hall helps.' : ' A Conjuring Hall would add more.'}`
     : `Conjure minions to do the work. Your Wisdom (${wis}) makes each spell stronger. At ${S.tw.conjure_at} minions, your apprentices learn to conjure them on their own.`;
   $('conjure').disabled = full;
-  if (full) $('ln-app').textContent = `Every nook is full. Each new floor makes room for ${S.tw.nooks_per_floor} more minions.` + (S.tw.conjuring ? ' Your apprentices will keep conjuring as room opens up.' : '');
+  if (full) $('ln-app').textContent = `Every nook is full. Each new floor makes room for ${S.tw.nooks_per_floor} more minions${S.tw.nooks_floor ? `, and Minion Nooks for ${S.tw.nooks_per_floor + S.tw.nooks_floor}` : ''}.` + (S.tw.conjuring ? ' Your apprentices will keep conjuring as room opens up.' : '');
   teaLane(L);
   // floors lane
   $('ln-floors').textContent = `${S.tw.floors.length} built`;
@@ -208,21 +213,24 @@ export function renderTower(){
   // floors unlock as the tower grows; counting what is already being built or queued
   const height = S.tw.floors.length + (S.tw.foreman ? Q.length + (S.tw.building ? 1 : 0) : 0), U = S.tw.unlocks || {};
   const kinds = Object.keys(KINDS).filter(k => k !== 'hearth').sort((a, b) => (height >= (U[a] || 0)) === (height >= (U[b] || 0)) ? 0 : height >= (U[a] || 0) ? -1 : 1);
-  const bsig = picking ? JSON.stringify([kinds, height, S.tw.foreman, S.tw.affinity, S.tw.floor_cost, S.tw.floors.map(f => f.kind), kinds.map(k => L.mana >= Math.round(S.tw.floor_cost * (S.tw.kind_growth || 1) ** S.tw.floors.filter(f => f.kind === k).length))]) : '';
+  const sug = S.tw.you ? suggestFloors(S.tw) : [];
+  const bsig = picking ? JSON.stringify([sug, kinds, height, S.tw.foreman, S.tw.affinity, S.tw.floor_cost, S.tw.floors.map(f => f.kind), kinds.map(k => L.mana >= Math.round(S.tw.floor_cost * (S.tw.kind_growth || 1) ** S.tw.floors.filter(f => f.kind === k).length))]) : '';
   if (pick.dataset.sig !== bsig){ pick.dataset.sig = bsig; pick.innerHTML = ''; }
   if (picking && !pick.children.length) for (const k of kinds){
     const b = document.createElement('button'); b.type = 'button'; b.dataset.kind = k;
     const locked = height < (U[k] || 0);
     // every floor of a kind already standing makes the next one of it dearer
     const cost = Math.round(S.tw.floor_cost * (S.tw.kind_growth || 1) ** S.tw.floors.filter(f => f.kind === k).length);
-    b.innerHTML = `<b>${KINDS[k].name}${k === S.tw.affinity ? ' ✦' : ''}</b><span>${locked ? `Unlocks at ${U[k]} floors.` : `${KINDS[k].does}${S.tw.foreman ? '' : ` <i class="cost">${cost} Mana</i>`}`}</span>`;
+    const tip = sug.find(x => x.kind === k);   // a gentle star for a good next floor
+    b.innerHTML = `<b>${tip ? '<span class="star" aria-hidden="true">★</span> ' : ''}${KINDS[k].name}${k === S.tw.affinity ? ' ✦' : ''}</b><span>${locked ? `Unlocks at ${U[k]} floors.` : `${KINDS[k].does}${S.tw.foreman ? '' : ` <i class="cost">${cost} Mana</i>`}`}</span>${tip ? `<em class="why">Suggested: ${tip.why}</em>` : ''}`;
+    if (tip) b.classList.add('suggest');
     b.dataset.cost = cost;
     if (locked){ b.disabled = true; b.classList.add('locked'); }
-    else if (S.tw.foreman) twoTap(b, 'floor:' + k, "Tap again to add it to the Foreman's list", async () => {
+    else if (S.tw.foreman) twoTap(b, 'floor:' + k, 'Queue?', async () => {
       const err = await act({act:'queue', kind:k}), q = S.tw.queue || [];
       say($('build-pick'), err || `${KINDS[k].name} added to the Foreman's list (number ${q.length} of ${S.tw.queue_slots}).`, !err);
     });
-    else { b.disabled = L.mana < cost; twoTap(b, 'floor:' + k, `Tap again to build it (${cost} Mana)`, async () => {
+    else { b.disabled = L.mana < cost; twoTap(b, 'floor:' + k, 'Build?', async () => {
       const err = await act({act:'build', kind:k});
       say($('build-pick'), err || `Building a ${KINDS[k].name}. Lay stones to raise it, or wait for builders.`, !err);
     }); }
@@ -273,14 +281,17 @@ function research(L){
   } else $('rs-note').textContent = `Pick a study. It costs Lore up front, then pages to read.${S.tw.archivist ? ' Your Archivist starts the cheapest one whenever the scribes are free.' : ''}`;
   const pick = $('rs-pick');
   pick.classList.toggle('hidden', !S.tw.can_research || !!cur);
-  const rsig = S.tw.can_research && !cur ? JSON.stringify(ups.map(u => [u.key, u.level, u.cost, L.lore >= u.cost])) : '';
+  const st = S.tw.you ? suggestStudy(S.tw) : null;
+  const rsig = S.tw.can_research && !cur ? JSON.stringify([st, ups.map(u => [u.key, u.level, u.cost, L.lore >= u.cost])]) : '';
   if (pick.dataset.sig !== rsig){ pick.dataset.sig = rsig; pick.innerHTML = ''; }
   if (S.tw.can_research && !cur && !pick.children.length) for (const u of ups){
     const b = document.createElement('button'); b.type = 'button'; b.dataset.up = u.key;
     const maxed = u.level >= u.max;
-    b.innerHTML = `<b>${esc(u.name)} <span class="lv">${'●'.repeat(u.level)}${'○'.repeat(u.max - u.level)}</span></b><span>${esc(u.does)}${maxed ? ' Fully studied.' : ` ${u.cost} Lore.`}</span>`;
+    const tip = st && st.key === u.key;
+    b.innerHTML = `<b>${tip ? '<span class="star" aria-hidden="true">★</span> ' : ''}${esc(u.name)} <span class="lv">${'●'.repeat(u.level)}${'○'.repeat(u.max - u.level)}</span></b><span>${esc(u.does)}${maxed ? ' Fully studied.' : ` ${u.cost} Lore.`}</span>${tip ? `<em class="why">Suggested: ${st.why}</em>` : ''}`;
+    if (tip) b.classList.add('suggest');
     b.disabled = maxed || L.lore < u.cost;
-    twoTap(b, 'study:' + u.key, `Tap again to study it (${u.cost} Lore)`, async () => {
+    twoTap(b, 'study:' + u.key, 'Study?', async () => {
       const err = await act({act:'research', kind:u.key});
       say($('rs-pick'), err || `Studying ${u.name}. Turn pages to finish it.`, !err);
     });
@@ -308,7 +319,7 @@ export function renderShop(){
     for (const p of S.tw.pranks || []){ const li = document.createElement('li'); li.textContent = `${p.kind === 'gift' ? 'A gift' : 'A prank'} from ${p.from}: ${p.name}. ${p.does}`; pr.appendChild(li); }
   }
   const shelves = mine ? ['decoration'] : ['prank', 'gift'];
-  const sig = [mine, Math.floor(s.odd), s.prank_ready, S.tw.no_pranks, s.items.map(i => i.key + i.price + i.owned + i.active).join()].join('|');
+  const sig = [mine, Math.floor(s.odd), s.prank_ready, S.tw.no_pranks, s.items.map(i => i.key + i.price + i.owned + i.active + i.locked).join()].join('|');
   const box = $('odd-shelves');
   if (box.dataset.sig !== sig){
     box.dataset.sig = sig; box.innerHTML = '';
@@ -317,11 +328,12 @@ export function renderShop(){
       const row = document.createElement('div'); row.className = 'picks'; row.dataset.shelf = k;
       for (const i of s.items.filter(x => x.kind === k)){
         const b = document.createElement('button'); b.type = 'button'; b.dataset.item = i.key;
-        const why = i.owned ? 'On your tower.' : i.active ? 'They already have one.' : '';
+        // the Joke Shop's pranks need one in your own tower
+        const why = i.owned ? 'On your tower.' : i.active ? 'They already have one.' : i.locked ? `Needs a ${kname(i.needs)} in your tower.` : '';
         b.innerHTML = `<b>${esc(i.name)}</b><span>${esc(i.does)} ${why ? `<i>${why}</i>` : `<i class="cost">${i.price} Odd Things</i>`}</span>`;
-        b.disabled = i.owned || i.active || s.odd < i.price || (k === 'prank' && (!s.prank_ready || S.tw.no_pranks));
+        b.disabled = i.owned || i.active || i.locked || s.odd < i.price || (k === 'prank' && (!s.prank_ready || S.tw.no_pranks));
         if (i.owned) b.setAttribute('aria-pressed', 'true');
-        const ask = k === 'prank' ? `Tap again to play this prank (${i.price} Odd Things)` : k === 'gift' ? `Tap again to send it (${i.price} Odd Things)` : `Tap again to buy it (${i.price} Odd Things)`;
+        const ask = k === 'prank' ? 'Prank?' : k === 'gift' ? 'Send?' : 'Buy?';
         twoTap(b, 'shop:' + i.key, ask, async () => {
           const err = await buy(i.key, k === 'decoration' ? null : S.tw.id);
           say($('odd-shelves'), err || (k === 'prank' ? `${i.name}: prank played on ${S.tw.name}.` : k === 'gift' ? `${i.name} sent to ${S.tw.name}.` : `${i.name} is on your tower.`), !err);
@@ -364,14 +376,14 @@ async function openApprentice(id){
   $('ap-bio').textContent = app.home ? `Grew up ${app.home}. Used to be ${app.before}. Came to the tower ${app.why}.` : '';
   $('ap-now').textContent = app.now && app.now.length ? `Right now: ${app.now.join(', ')}.` : '';
   const sl = $('ap-story'); sl.innerHTML = '';
-  for (const m of app.story || []){ const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = day(m.day + 'T12:00:00') + ': '; li.append(b, m.text); sl.appendChild(li); }
+  for (const m of app.story || []){ const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = dayName(m.day) + ': '; li.append(b, m.text); sl.appendChild(li); }
   $('ap-story-wrap').classList.toggle('hidden', !sl.children.length);
   const hearts = app.people.filter(p => p.kind === 'sweetheart'), friends = app.people.filter(p => p.kind === 'friend'), rivals = app.people.filter(p => p.kind === 'rival');
   $('ap-people').textContent = [hearts.length && `Sweetheart: ${names(hearts.map(p => p.name))}.`, friends.length && `Friends: ${names(friends.map(p => p.name))}.`, rivals.length && `Rival: ${names(rivals.map(p => p.name))}.`,
     (app.pets || []).length && `${app.pets.length > 1 ? 'Pets' : 'Pet'}: ${names(app.pets.map(p => p.kind === 'stick' ? `${p.name}, a very good stick` : `${p.name} the ${p.kind}`))}.`].filter(Boolean).join(' ')
     || 'Still getting to know everyone.';
   const dl = $('ap-diary'); dl.innerHTML = '';
-  for (const d of app.diary){ const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = day(d.day + 'T12:00:00'); li.append(b, d.text); dl.appendChild(li); }
+  for (const d of app.diary){ const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = dayName(d.day); li.append(b, d.text); dl.appendChild(li); }
   closeWiz(false);
   if (!wideUI.matches && $('app-card').classList.contains('hidden')){ cardDrawer = !$('s-tower').classList.contains('closed'); setDrawer(false, false); }
   if ($('app-card').classList.contains('hidden')) cardFrom = document.activeElement;
@@ -383,7 +395,11 @@ let cardDrawer = false, cardFrom = null;
 // the wizard's character sheet: tap the name on the scene (or the stats line in the panel).
 // It shows the four stats as they stand and what each does, never how much a floor adds.
 let wizDrawer = false, wizFrom = null;
-function fillWiz(){
+let wizSig = '';
+function fillWiz(force = false){
+  // redraw only when something changed: emptying the lists every second made the card jump to the top
+  const sig = JSON.stringify([S.tw.id, S.tw.you, S.tw.name, S.tw.title, S.tw.look, STATS.map(([k]) => Math.floor(S.tw.stats[k] ?? 0))]);
+  if (!force && sig === wizSig) return; wizSig = sig;
   const t = S.tw, mine = t.you, sch = SCH[t.look.school] || {name: t.look.school}, d = describe(t.look, t.name, sch.name, t.title || '');
   $('wz-school').textContent = `${sch.name} wizard`;
   $('wz-name').textContent = d.title;
@@ -405,7 +421,7 @@ export function openWiz(){
     wizFrom = document.activeElement;
     if (!wideUI.matches){ wizDrawer = !$('s-tower').classList.contains('closed'); setDrawer(false, false); }
   }
-  fillWiz();
+  fillWiz(true);
   $('wiz-card').classList.remove('hidden'); $('wiz-card').scrollTop = 0;
   $('wz-close').focus({preventScroll:true});
 }
@@ -440,7 +456,6 @@ $('ap-follow').onclick = () => {
   closeCard(); renderTower();
 };
 export function unfollow(){ follow.name = null; follow.id = null; follow.at = null; follow.moved = ''; }
-const clock = iso => new Date(iso).toLocaleTimeString(undefined, {hour:'numeric', minute:'2-digit'});
 // keep the view on the apprentice being followed, and say what they are up to
 let followLoad = 0;
 function followStep(){
@@ -453,7 +468,7 @@ function followStep(){
   if (follow.moved && Date.now() - follow.movedAt > 20000) follow.moved = '';
   if (follow.at !== a.at && S.floorIdx !== null) S.floorIdx = a.at;
   follow.at = a.at;
-  line.textContent = `${follow.moved}Following ${a.name}: ${a.doing}${a.until ? `, until ${clock(a.until)}` : ''}.`;
+  line.textContent = `${follow.moved}Following ${a.name}: ${a.doing}${a.until_m != null ? `, until ${hm(a.until_m % 1440)}` : ''}.`;
   line.classList.remove('hidden');
   // their next thing starts: ask the tower where they went
   if (a.until && Date.now() > Date.parse(a.until) + 2000 && Date.now() - followLoad > 10000){ followLoad = Date.now(); loadTower().catch(() => {}); }
@@ -467,12 +482,13 @@ function dayList(app){
   $('ap-day-note').textContent = [T.off ? 'Today is their day off.' : '', ['An early bird.', '', 'A night owl.'][T.owl] || '',
     T.dorm ? '' : 'Sleeps by the Hearth: the tower has no Dormitory.'].filter(Boolean).join(' ');
   const t = Date.now();
-  for (const b of T.blocks){
+  // only what has happened so far: the rest of their day is theirs to find out
+  for (const b of T.blocks.filter(b => Date.parse(b.start) <= t)){
     const li = document.createElement('li'), tm = document.createElement('b');
     const end = Date.parse(b.end), start = Date.parse(b.start);
     li.className = end <= t ? 'done' : start <= t ? 'now' : '';
     if (li.className === 'now') li.setAttribute('aria-current', 'time');
-    tm.textContent = clock(b.start);
+    tm.textContent = hm(b.from);
     li.append(tm, ' ', b.doing[0].toUpperCase() + b.doing.slice(1));
     ol.appendChild(li);
   }
@@ -517,7 +533,7 @@ function teaLane(L){
 }
 async function teaAct(args){
   $('e-tower').textContent = '';
-  try { await flush(); S.tw = await rpc('wb_tea', {spell:store.spell, ...args}); twAt = Date.now(); renderTower(); }
+  try { await flush(); took(await rpc('wb_tea', {spell:store.spell, ...args})); renderTower(); }
   catch (err){ $('e-tower').textContent = err.message; }
 }
 $('kettle').onclick = () => teaAct({act:'kettle'});
@@ -570,15 +586,36 @@ export const pixelTower = () => !S.tw ? null : replay.r ? pixelBattleDraw : S.fl
 let drag = null;
 // a tap or scroll that starts on a card or a button over the scene belongs to it, not to the tower behind
 const onTop = e => e.target instanceof Element && !!e.target.closest('.replay-card, button, .onscene a');
-frame.addEventListener('pointerdown', e => { if (S.view === 'tower' && !onTop(e)) drag = {x:e.clientX, y:e.clientY, moved:0, t:performance.now()}; });
+// fingers on the whole tower: one drags, two pinch to zoom (js/play/pixeltower.js keeps the zoom)
+const fingers = new Map();
+const spread = () => { const [a, b] = [...fingers.values()]; return {d:Math.hypot(a.x - b.x, a.y - b.y), x:(a.x + b.x)/2, y:(a.y + b.y)/2}; };
+const inFrame = (x, y) => { const r = frame.getBoundingClientRect(); return [x - r.left, y - r.top]; };
+frame.addEventListener('pointerdown', e => {
+  if (S.view !== 'tower' || onTop(e)) return;
+  fingers.set(e.pointerId, {x:e.clientX, y:e.clientY});
+  if (fingers.size === 2 && S.floorIdx === null){ drag = {pinch:spread(), moved:99, x:e.clientX, y:e.clientY}; return; }
+  drag = {x:e.clientX, y:e.clientY, moved:0, t:performance.now()};
+});
 frame.addEventListener('pointermove', e => {
   if (S.view !== 'tower' || !drag || !(e.buttons & 1) && e.pointerType === 'mouse') return;
-  const dy = e.clientY - drag.y; drag.moved += Math.abs(dy) + Math.abs(e.clientX - drag.x);
-  if (S.floorIdx === null){ const r = frame.getBoundingClientRect(); cam.y += dy*VW/r.width/towerView().z; }
+  if (fingers.has(e.pointerId)) fingers.set(e.pointerId, {x:e.clientX, y:e.clientY});
+  if (drag.pinch){
+    if (fingers.size < 2) return;
+    const now = spread(), [fx, fy] = inFrame(now.x, now.y);
+    zoomAt(now.d/Math.max(1, drag.pinch.d), fx, fy); panTower(now.x - drag.pinch.x, now.y - drag.pinch.y); zoomButtons();
+    drag.pinch = now; return;
+  }
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.moved += Math.abs(dy) + Math.abs(dx);
+  if (S.floorIdx === null) panTower(dx, dy);
   drag.y = e.clientY; if (S.floorIdx === null) drag.x = e.clientX;
 });
+const lift = e => { fingers.delete(e.pointerId); };
+frame.addEventListener('pointercancel', e => { lift(e); drag = null; });
 frame.addEventListener('pointerup', e => {
+  lift(e);
   if (S.view !== 'tower' || !drag) return;
+  // one finger still down after a pinch: let go of the pinch, and don't count it as a tap
+  if (drag.pinch){ if (!fingers.size) drag = null; else { const [f] = fingers.values(); drag = {x:f.x, y:f.y, moved:99}; } return; }
   const dx = e.clientX - drag.x;
   if (S.floorIdx !== null && Math.abs(dx) > 50 && drag.moved > 40){ stepFloor(dx < 0 ? 1 : -1); drag = null; return; }
   if (drag.moved < 10 && S.floorIdx === null){
@@ -587,9 +624,22 @@ frame.addEventListener('pointerup', e => {
   }
   drag = null;
 });
-frame.addEventListener('wheel', e => { if (S.view === 'tower' && S.floorIdx === null && !onTop(e)){ e.preventDefault(); cam.y -= e.deltaY*.8; } }, {passive:false});
+// scrolling climbs the tower (or pans it, zoomed in); ctrl+scroll and a trackpad pinch zoom
+frame.addEventListener('wheel', e => {
+  if (S.view !== 'tower' || S.floorIdx !== null || onTop(e)) return;
+  e.preventDefault();
+  if (e.ctrlKey){ const [fx, fy] = inFrame(e.clientX, e.clientY); zoomAt(Math.exp(-e.deltaY*.01), fx, fy); zoomButtons(); return; }
+  const r = frame.getBoundingClientRect(), u = r.width*towerView().z/VW;   // CSS px per scene unit
+  panTower(-e.deltaX*.8*u, -e.deltaY*.8*u);
+}, {passive:false});
+// the + and - buttons zoom on the middle of the part of the scene you can see
+const zoomBy = f => { const r = frame.getBoundingClientRect(); zoomAt(f, (r.width - inset.r)/2, (r.height - inset.b)/2); zoomButtons(); };
+$('tw-zin').onclick = () => zoomBy(1.5);
+$('tw-zout').onclick = () => zoomBy(1/1.5);
+function zoomButtons(){ const z = zoomShown(); $('tw-zin').disabled = z >= MAX_ZOOM - .01; $('tw-zout').disabled = z <= 1; }
 export function visit(id){ closeCard(); closeWiz(); unfollow(); S.watching = id; S.floorIdx = null; S.tw = null; S.view = 'none'; show('tower'); }
 window.wbDebugFloor = i => { S.floorIdx = i; renderTower(); };   // for screenshot tours
 window.wbWatch = visit;   // look in on another tower, for tests
 window.wbTowerHits = () => hits;   // where each floor is drawn, for tests
+window.wbTowerZoom = () => zoomShown();   // how close the whole tower is drawn, for tests
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.view === 'tower' && S.floorIdx !== null){ S.floorIdx = null; renderTower(); } });

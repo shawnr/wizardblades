@@ -1,18 +1,21 @@
 // Tap a named apprentice to read their life and diary, then follow them on screen.
 import { test, expect } from './fixtures.js';
-import { asWizard, visible, sql, resetLimits, makeWizard, call, towersOpen } from './util.js';
+import { asWizard, visible, sql, resetLimits, makeWizard, call } from './util.js';
 
-test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.towers'); await towersOpen(true); });
+test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.towers'); });
 
 test('an apprentice\'s life, diary, and following them on screen', async ({page, request}) => {
   const errors = []; page.on('pageerror', e => errors.push(e.message));
   const w = await makeWizard(request, 'Diary Dee');
   await call(request, 'wb_place', {spell: w.spell, x: 800, y: 470});
   const t = await call(request, 'wb_tower', {spell: w.spell});
-  await sql(`update wb.apprentices set joined_at = now() - interval '3 days' where wizard_id = $1`, [w.id]);
+  // the game clock started a few days ago (a game day is 3 real hours), and they came 3 game days back
+  const [{value: clock}] = await sql(`select value from wb.config where key = 'clock'`);
+  await sql(`update wb.config set value = value || jsonb_build_object('epoch', now() - interval '100 hours') where key = 'clock'`);
+  await sql(`update wb.apprentices set joined_at = wb.game_start(wb.game_day(now()) - 3) + interval '1 minute' where wizard_id = $1`, [w.id]);
   // a life story so far, and a cold today
   await sql(`update wb.apprentices set story = '[{"day": "2026-12-10", "text": "Got a new wand"}]' where wizard_id = $1`, [w.id]);
-  await sql(`insert into wb.life_marks (apprentice_id, day, kind, key, step, len) values ($1, (now() at time zone 'America/Los_Angeles')::date, 'sick', 'hiccups', 1, 2)`, [t.apprentices[0].id]);
+  await sql(`insert into wb.life_marks (apprentice_id, day, kind, key, step, len) values ($1, wb.game_day(now()), 'sick', 'hiccups', 1, 2)`, [t.apprentices[0].id]);
   // and a long-running rival
   const [riv] = await sql(`insert into wb.apprentices (wizard_id, name, quirk) values ($1, 'Bramble Rook', 'hums') returning id`, [w.id]);
   await sql(`insert into wb.bonds (a, b, kind, since) values ($1, $2, 'rival', current_date - 5)`, [t.apprentices[0].id, riv.id]);
@@ -33,6 +36,10 @@ test('an apprentice\'s life, diary, and following them on screen', async ({page,
   await expect(page.locator('#ap-people')).toContainText('Rival: Bramble Rook.');
   await expect(page.locator('#ap-diary li')).toHaveCount(3);   // three finished days; today's page comes tomorrow
   await expect(page.locator('#ap-diary li').first()).toContainText(/hearth/i);
+  // pages are headed by game day, yesterday's on top; the old story line keeps its real date
+  const today = (await sql(`select wb.game_day_n(wb.game_day(now())) n`))[0].n;
+  await expect(page.locator('#ap-diary li b').first()).toHaveText(`Day ${today - 1}`);
+  await expect(page.locator('#ap-story')).toContainText('December 10: Got a new wand');
   await page.locator('#ap-follow').click();
   await expect(card).toBeHidden();
   await expect(page.locator('#tw-where')).toContainText('Hearth');
@@ -44,6 +51,9 @@ test('an apprentice\'s life, diary, and following them on screen', async ({page,
   await page.waitForTimeout(500);
   await page.locator('#tw-up').click();
   expect(await page.evaluate(() => window.wbFollowing())).toBeNull();
+  // the whole tower shows the game clock
+  await expect(page.locator('#tw-where')).toHaveText(new RegExp(`^Day ${today} · \\d{1,2}:\\d\\d (am|pm)$`));
+  await sql(`update wb.config set value = $1 where key = 'clock'`, [clock]);
   expect(errors).toEqual([]);
 });
 
@@ -64,7 +74,7 @@ test('following an apprentice through their day, floor to floor', async ({page, 
     const res = await route.fetch(), body = await res.json();
     if (body && body.apprentices) for (const a of body.apprentices){
       if (a.id === me.id) Object.assign(a, moved
-        ? {at: 1, what: 'meal', doing: 'having supper in the Kitchen', until: new Date(Date.now() + 3600e3).toISOString()}
+        ? {at: 1, what: 'meal', doing: 'having supper in the Kitchen', until: new Date(Date.now() + 3600e3).toISOString(), until_m: 1200}
         : {at: 2, what: 'work', doing: 'at work in the Library', until: new Date(Date.now() - 5e3).toISOString()});
       if (a.id === sleeper.id) Object.assign(a, {at: 2, what: 'sleep', doing: 'asleep by the Hearth', until: new Date(Date.now() + 3600e3).toISOString()});
     }
@@ -76,17 +86,18 @@ test('following an apprentice through their day, floor to floor', async ({page, 
   await page.locator('#named-wrap summary').click();
   await expect(page.locator('#named')).toContainText('Now at work in the Library.');
   await page.locator(`#named button[data-app="${me.id}"]`).click();
-  // the card: today's timetable, with the block they are in now picked out
+  // the card: their day so far, ending with what they are doing now, and nothing later
   await expect(page.locator('#ap-day-wrap')).toBeVisible();
-  expect(await page.locator('#ap-day li').count()).toBeGreaterThanOrEqual(10);
   await expect(page.locator('#ap-day li.now')).toHaveCount(1);
+  await expect(page.locator('#ap-day li').last()).toHaveClass('now');
   await expect(page.locator('#ap-day li').first()).toContainText(/asleep/i);
+  await expect(page.locator('#ap-day li b').first()).toHaveText('12:00 am');   // game times: the day starts at midnight
   await expect(page.locator('#ap-day-note')).toContainText('no Dormitory');
   moved = true;
   await page.locator('#ap-follow').click();
   // their shift was over, so the page asks where they went, and the view goes down with them
   await expect(page.locator('#tw-where')).toContainText('Kitchen');
-  await expect(page.locator('#tw-follow')).toContainText(`Down to the Kitchen. Following ${me.name}: having supper in the Kitchen, until`);
+  await expect(page.locator('#tw-follow')).toContainText(`Down to the Kitchen. Following ${me.name}: having supper in the Kitchen, until 8:00 pm.`);
   await expect.poll(() => page.evaluate(() => window.wbFloorView && window.wbFloorView.followed && window.wbFloorView.followed.name)).toBe(me.name);
   // tapping the line opens their card again
   await page.locator('#tw-follow').click();

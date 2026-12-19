@@ -2,9 +2,9 @@
 // device), chips at the top jump to any part, and the full list of spells lives in a
 // Spellbook you open, with each spell marked known or not found yet.
 import { test, expect } from './fixtures.js';
-import { asWizard, visible, sql, resetLimits, makeWizard, call, towersOpen } from './util.js';
+import { asWizard, visible, sql, resetLimits, makeWizard, call } from './util.js';
 
-test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.towers'); await towersOpen(true); });
+test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.towers'); });
 
 async function enter(page, request, name){
   const w = await makeWizard(request, name);
