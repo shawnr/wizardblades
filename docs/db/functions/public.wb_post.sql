@@ -6,7 +6,7 @@ CREATE OR REPLACE FUNCTION public.wb_post(spell text, courier text, heading text
  SET search_path TO ''
 AS $function$
 declare w wb.wizards := wb.who(spell); h text := wb.clean(heading, 80); b text := wb.clean(body, 1000); s text := wb.clean(signature, 40);
-        deliver timestamptz := now(); pin timestamptz; rcpt uuid; pid bigint;
+        deliver timestamptz := now(); pin timestamptz; rcpt uuid; pid bigint; tagged uuid[];
 begin
   if w.id is null then return wb.denied(); end if;
   if courier not in ('raven','snail','goose','dragon') then perform wb.fail('That courier is not taking messages.'); end if;
@@ -32,5 +32,16 @@ begin
       select e.wizard_id, 'letter', 'A paper dragon has landed on your tower', 'A sealed letter is waiting for you at your tower.'
       from wb.emails e where e.wizard_id = rcpt and e.confirmed and e.level = 'letters';
   end if;
-  return json_build_object('id', pid, 'deliver_at', deliver);
+  -- @Name on the open board tags that wizard: a mark in their game, and a line in their daily bundle
+  if rcpt is null then
+    tagged := array(select t from unnest(wb.tags_in(h || ' ' || b)) t where t <> w.id);
+    if cardinality(tagged) > (wb.cfg('econ')->>'tag_max')::int then
+      perform wb.fail(format('A notice can tag at most %s wizards.', wb.cfg('econ')->>'tag_max'));
+    end if;
+    insert into wb.post_tags (post_id, wizard_id) select pid, t from unnest(tagged) t;
+    insert into wb.mailbag (wizard_id, kind, subject, body, post_id, ready_at)
+      select e.wizard_id, 'tag', coalesce(nullif(s, ''), 'a wizard'), wb.snippet(h, b), pid, deliver
+      from wb.emails e where e.wizard_id = any(tagged) and e.confirmed and e.level = 'letters';
+  end if;
+  return json_build_object('id', pid, 'deliver_at', deliver, 'tagged', coalesce(cardinality(tagged), 0));
 end $function$;

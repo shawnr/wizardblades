@@ -1,4 +1,5 @@
 // State and small helpers shared by the play screens. Imports nothing from them, so it is safe to load first.
+import { light } from '../daylight.js';
 
 // what every screen reads and writes: who you are, the world, which screen, the tower on screen
 export const S = {me: null, world: null, view: 'none', clockSkew: 0, nowT: 0, tw: null, watching: null, floorIdx: null, flushT: null};
@@ -8,11 +9,20 @@ export const esc = s => s.replace(/[&<>"']/g, ch => ({'&':'&amp;', '<':'&lt;', '
 export function day(iso){ const d = new Date(iso); return d.toLocaleDateString('en-US', {month:'long', day:'numeric'}); }
 // the game clock (wb.rules().clock): one game day every day_s real seconds, Day 1 starting at epoch.
 // Apprentice life runs on it; dates from clock.base on are game days, older ones real dates.
+// The map has no tower answer, so the world answer carries the clock too.
+const theClock = () => (S.tw && S.tw.rules && S.tw.rules.clock) || (S.world && S.world.clock) || null;
+// ?hour=13.5 on the address sets the clock face (and so the light) to that hour, to look at a time
+// of day without waiting for it; the day number stays the real one. The browser tests pin the hour
+// the same way (localStorage wb.hour), so colours they sample don't depend on when they run.
+const askedHour = (() => { let v = new URLSearchParams(location.search).get('hour'); try { v ??= localStorage.getItem('wb.hour'); } catch {}
+  const h = parseFloat(v); return h >= 0 && h < 24 ? h : null; })();
 export function gameNow(ms = Date.now() + S.clockSkew){
-  const c = S.tw && S.tw.rules && S.tw.rules.clock; if (!c) return null;
+  const c = theClock(); if (!c) return null;
   const s = (ms - Date.parse(c.epoch))/1000, k = Math.floor(s/c.day_s);
-  return {n: k + 1, m: Math.min(1439, Math.floor((s - k*c.day_s)/c.day_s*1440))};
+  return {n: k + 1, m: askedHour !== null ? Math.floor(askedHour*60) : Math.min(1439, Math.floor((s - k*c.day_s)/c.day_s*1440))};
 }
+// how the scenes are lit right now (js/daylight.js). No clock yet: night, as it always was.
+export function sky(){ const g = gameNow(); return light(g ? g.m : 0); }
 // minutes past game midnight as a clock face: 570 -> "9:30 am"
 export const hm = m => { const h = Math.floor(m/60) % 24; return `${h % 12 || 12}:${String(m % 60).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`; };
 // a diary or story date: "Day 12" for game days, the real date for days from before the clock
