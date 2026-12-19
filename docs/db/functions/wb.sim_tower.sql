@@ -21,6 +21,8 @@ begin
     truncate sim_crew;
     insert into sim_crew select * from wb.crew(wid, d);
     select count(*) into crew from sim_crew;
+    -- every tower's visits for the day are settled first, so both sides of a visit agree
+    perform wb.plan_visits(o.wizard_id, d) from wb.towers o where exists (select 1 from wb.apprentices z where z.wizard_id = o.wizard_id);
 
     -- something happens to the whole tower
     hap := null;
@@ -64,28 +66,21 @@ begin
       end if;
     end if;
 
-    -- now and then a cold or a craze hops over from another tower: one that helped or was
-    -- helped lately, else the nearest
-    if wb.pick(s || 'visit', 100) < (r->>'visit')::int then
-      select m.apprentice_id, m.kind, m.key, m.len into vis from wb.life_marks m join wb.apprentices x on x.id = m.apprentice_id
-        join wb.towers ot on ot.wizard_id = x.wizard_id
-        where m.day = d - 1 and m.kind in ('sick', 'fad') and x.wizard_id <> wid and (m.kind = 'sick' or m.step < m.len)
-        order by exists (select 1 from wb.pledges p join wb.invasions v on v.id = p.invasion_id where v.arrives_at > now() - interval '3 days'
-                         and ((p.wizard_id = x.wizard_id and wid = any(v.targets)) or (p.wizard_id = wid and x.wizard_id = any(v.targets)))) desc,
-                 (ot.x - tx) ^ 2 + (ot.y - ty) ^ 2, wb.ahash((s || m.apprentice_id))
-        limit 1;
-      if vis.apprentice_id is not null then
-        select c.aid into who from sim_crew c
-          where not exists (select 1 from wb.life_marks x where x.apprentice_id = c.aid and x.day = d and x.kind = vis.kind)
-            and not exists (select 1 from wb.life_marks x where x.apprentice_id = c.aid and x.kind = vis.kind and x.key = vis.key and (vis.kind = 'fad' or x.day > d - 12))
-          order by wb.ahash((s || 'vw' || c.aid)) limit 1;
-        if who is not null then
-          insert into wb.life_marks (apprentice_id, day, kind, key, step, len, other)
-            values (who, d, vis.kind, vis.key, 1, case when vis.kind = 'fad' then 3 + wb.pick(s || 'vlen', 5) else vis.len end, vis.apprentice_id)
-            on conflict do nothing;
-        end if;
-      end if;
-    end if;
+    -- colds and crazes travel with visitors: someone who spent the evening with an apprentice
+    -- from another tower (either way round) may come away with what that apprentice had yesterday
+    for vis in select x.me, x.them, m.kind, m.key, m.len from (
+                 select v.met me, v.apprentice_id them from wb.app_visits v join sim_crew c on c.aid = v.met where v.host = wid and v.day = d
+                 union all
+                 select v.apprentice_id, v.met from wb.app_visits v join sim_crew c on c.aid = v.apprentice_id where v.day = d and v.met is not null) x
+               join wb.life_marks m on m.apprentice_id = x.them and m.day = d - 1 and m.kind in ('sick', 'fad') and (m.kind = 'sick' or m.step < m.len)
+               where wb.pick(s || x.me || m.key || 'visit', 100) < (r->>'visit')::int
+                 and not exists (select 1 from wb.life_marks y where y.apprentice_id = x.me and y.day = d and y.kind = m.kind)
+                 and not exists (select 1 from wb.life_marks y where y.apprentice_id = x.me and y.kind = m.kind and y.key = m.key and (m.kind = 'fad' or y.day > d - 12))
+               order by x.me, m.kind loop
+      insert into wb.life_marks (apprentice_id, day, kind, key, step, len, other)
+        values (vis.me, d, vis.kind, vis.key, 1, case when vis.kind = 'fad' then 3 + wb.pick(s || 'vlen', 5) else vis.len end, vis.them)
+        on conflict do nothing;
+    end loop;
 
     -- crazes spread from yesterday's fans to their friends (likely) and floor-mates (less so); nobody takes one up twice
     insert into wb.life_marks (apprentice_id, day, kind, key, step, len, other)

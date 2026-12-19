@@ -256,8 +256,8 @@ test('a big craze spills over: the whole tower writes about it and the Chronicle
   expect(world.chronicle.map(c => c.text)).toEqual(expect.arrayContaining(news.map(n => n.text)));
 });
 
-test('now and then a cold or a craze hops over from another tower', async ({request}) => {
-  await setLife({sick: 100, catch: 0, fad: 100, fad_floor: 0, fad_friend: 0, visit: 100});
+test('now and then a cold or a craze comes home with someone who visited another tower', async ({request}) => {
+  await setLife({sick: 100, catch: 0, fad: 100, fad_floor: 0, fad_friend: 0, visit: 100, errand: 100, visit_gap: 1});
   const a = await crowd(request, 3);
   for (const id of a.ids) await life(request, a.w, id);
   await setLife({sick: 0, fad: 0});

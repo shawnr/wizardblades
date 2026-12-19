@@ -245,14 +245,20 @@ export function renderTower(){
   defenses(L);
   // named apprentices
   $('named-sum').textContent = `${mine ? 'Your' : 'Their'} named apprentices (${named})`;
-  const ul = $('named'), away = (C.away || []), nsig = JSON.stringify([S.tw.id, S.tw.apprentices.map(a => [a.id, a.name, a.away, a.work, a.doing]), S.tw.floors.map(f => f.kind), away]);
+  const ul = $('named'), away = (C.away || []), guests = S.tw.visitors || [],
+        nsig = JSON.stringify([S.tw.id, S.tw.apprentices.map(a => [a.id, a.name, a.away, a.work, a.doing]), S.tw.floors.map(f => f.kind), away, guests.map(g => g.id)]);
   if (ul.dataset.sig !== nsig){ ul.dataset.sig = nsig; ul.innerHTML = '';
   let here = 0;
   S.tw.apprentices.forEach(a => { const li = document.createElement('li'); const b = document.createElement('button'); b.type = 'button'; b.className = 'who'; b.textContent = a.name;
     b.dataset.app = a.id; b.onclick = () => openApprentice(a.id);
     const gone = a.away && away.find(x => x.id === a.id);
     const work = a.work != null ? S.tw.floors.find(q => q.idx === a.work) : S.tw.floors[here++ % S.tw.floors.length];
-    li.append(b, ` ${a.quirk}. ${gone ? `Away for tea at ${gone.at}.` : `${worksIn(work.kind)}.${a.doing ? ` Now ${a.doing}.` : ''}`}`); ul.appendChild(li); }); }
+    li.append(b, ` ${a.quirk}. ${gone ? `Away for tea at ${gone.at}.` : `${worksIn(work.kind)}.${a.doing ? ` Now ${a.doing}.` : ''}`}`); ul.appendChild(li); });
+  // apprentices from other towers spending the evening here: tap to read their card
+  guests.forEach(g => { const li = document.createElement('li'); li.className = 'guest'; const b = document.createElement('button'); b.type = 'button'; b.className = 'who'; b.textContent = g.name;
+    b.dataset.app = g.id; b.onclick = () => openApprentice(g.id);
+    const fl = S.tw.floors.find(q => q.idx === g.at);
+    li.append(b, ` Visiting from ${g.from}'s tower${fl ? `, in the ${(KINDS[fl.kind] || {}).name || fl.kind}` : ''}.`); ul.appendChild(li); }); }
   // the tower's own small news; the chronicle keeps to world history
   const log = S.tw.log || [], lsig = log.length + (log[0] ? log[0].at + log[0].text : '');
   $('log-wrap').classList.toggle('hidden', !log.length);
