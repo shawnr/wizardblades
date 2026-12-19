@@ -67,7 +67,7 @@ export let hits = [];   // floor hit boxes in screen (1600-wide) units, for taps
 export const setHits = h => { hits = h; };
 // ---------------------------------------------------------------- replays
 // The last attack (or Big Bad) acted out at the foot of the tower; see js/play/pixelbattle.js.
-export const follow = {name:null};   // a named apprentice the player is following on screen
+export const follow = {name:null, id:null};   // a named apprentice the player is following on screen
 export const REPLAY_SECONDS = 15;
 export const replay = {r:null, kind:'attack', start:0};
 // What happened in the fight, in plain words. The words say what happened (spotted early, some
@@ -150,14 +150,26 @@ export const JOBS = {
 const SHOWN = 12;
 const PACE = {calm:.85, fine:1, jittery:1.35, frazzled:1.8};   // how fast figures move, by the Tea   // minions drawn per floor; the rest are counted on a badge
 let agents = [], agentKey = '';
+// Who is on this floor right now: the server's daily routine says where each apprentice is
+// (at work, at a meal, asleep, off doing something fun). Older answers without it fall back to
+// everyone standing on their own floor.
+export function hereNow(tw, f){
+  const all = (tw.apprentices || []).filter(a => !a.away);
+  if (all.some(a => a.at != null)) return all.filter(a => a.at === f.idx);
+  return all.filter((_, i) => i % tw.floors.length === tw.floors.indexOf(f));
+}
 function setupAgents(tw, f, W){
-  const named = (tw.apprentices || []).filter(a => !a.away).filter((_, i) => i % tw.floors.length === tw.floors.indexOf(f));
+  const named = hereNow(tw, f);
   const mins = Math.max(0, Math.round(f.staff || 0) - named.length);
   const jobs = JOBS[f.kind] || JOBS.hearth;
   const R = rng((tw.id || 'x').split('').reduce((h, ch) => h*31 + ch.charCodeAt(0) | 0, 7) + f.idx*97);
   agents = [];
-  for (const nm of named) agents.push({x:80 + R()*(W - 160), tx:0, wait:R()*3, sp:40 + R()*50, named:nm.name, quirk:nm.quirk, dir:1,
-    bob:R()*6, back:true});
+  for (const nm of named){
+    // sleepers lie still in a row at the back; everyone else strolls about
+    const asleep = nm.what === 'sleep' || nm.what === 'rest';
+    agents.push({x:80 + R()*(W - 160), tx:0, wait:asleep ? Infinity : R()*3, sp:40 + R()*50, named:nm.name, id:nm.id, quirk:nm.quirk, dir:1,
+      bob:R()*6, back:true, what:nm.what || 'work', asleep, z:R()*6});
+  }
   const n = Math.min(SHOWN, mins);
   for (let i = 0; i < n; i++){
     const job = jobs[i % jobs.length], lap = Math.floor(i / jobs.length);
@@ -190,7 +202,7 @@ function stepMinion(a, dt, W){
 // jobs (a.atWork, a.moving). Shared by the old drawing and the pixel art floor (js/play/pixelfloor.js).
 export function floorScene(tw, idx, W, dt){
   const f = (tw.floors || []).find(q => q.idx === idx) || tw.floors[0];
-  const key = `${tw.id}:${f.idx}:${Math.round(f.staff)}:${(tw.apprentices || []).filter(a => !a.away).length}:${Math.round(W)}`;
+  const key = `${tw.id}:${f.idx}:${Math.round(f.staff)}:${hereNow(tw, f).map(a => `${a.id}${a.what || ''}`).join(',')}:${Math.round(W)}`;
   if (key !== agentKey){ agents.extra = 0; agents.extra = setupAgents(tw, f, W); agentKey = key; }
   // the Tea sets the pace: calm towers stroll, jittery ones scurry, frazzled ones dart about
   const mood = (tw.teacup && tw.teacup.mood) || 'fine', pace = PACE[mood] || 1;

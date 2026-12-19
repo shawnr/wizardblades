@@ -49,7 +49,7 @@ test('conjure minions, raise a Kitchen stone by stone, and look inside a floor',
   await expect(page.locator('#chipL')).toContainText('Tess Tower');
   // the named apprentices are listed
   await page.locator('#named-sum').click();
-  await expect(page.locator('#named li').first()).toContainText('Works in the');
+  await expect(page.locator('#named li').first()).toContainText(/Works (in|at) the/);
 });
 
 test('visit a neighbour from the map, then come home', async ({page, request}) => {
