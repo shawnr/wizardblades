@@ -4,12 +4,14 @@ CREATE OR REPLACE FUNCTION wb.tower_view(wid uuid, viewer uuid)
  LANGUAGE plpgsql
  STABLE
 AS $function$
-declare e jsonb := wb.cfg('econ'); t wb.towers; w wb.wizards; kinds text[]; named int; st jsonb; r jsonb; nf int; tc jsonb := e->'teacups'; tgt double precision;
+declare e jsonb := wb.cfg('econ'); t wb.towers; w wb.wizards; kinds text[]; named int; st jsonb; r jsonb; nf int; tc jsonb := e->'teacups'; tgt double precision; fl jsonb; today date := wb.pacific_day(now());
+        mnow int := (extract(hour from now() at time zone 'America/Los_Angeles') * 60 + extract(minute from now() at time zone 'America/Los_Angeles'))::int;
 begin
   select * into t from wb.towers where wizard_id = wid;
   select * into w from wb.wizards where id = wid;
   select array_agg(kind order by idx) into kinds from wb.floors where wizard_id = wid;
   kinds := coalesce(kinds, '{}'); nf := coalesce(array_length(kinds, 1), 0);
+  select coalesce(jsonb_agg(jsonb_build_object('idx', f.idx, 'kind', f.kind) order by f.idx), '[]') into fl from wb.floors f where f.wizard_id = wid;
   select count(*) into named from wb.apprentices where wizard_id = wid;
   t.tea_away := (select count(*) from wb.apprentices a where a.wizard_id = wid and a.away_since is not null);
   t.tea_guests := (select count(*) from wb.apprentices a where a.away_to = wid and a.away_since is not null);
@@ -34,7 +36,13 @@ begin
     'can_research', exists (select 1 from wb.floors f where f.wizard_id = wid and f.kind in ('library', 'scriptorium')),
     'upgrades', (select json_agg(json_build_object('key', u.key, 'name', u.name, 'does', u.does, 'max', u.max,
         'level', coalesce((t.levels->>u.key)::int, 0), 'cost', wb.research_cost(coalesce((t.levels->>u.key)::int, 0))) order by u.ord) from wb.upgrades u), 'last_raid', wb.last_raid(wid),
-    'apprentices', (select coalesce(json_agg(json_build_object('id', a.id, 'name', a.name, 'quirk', a.quirk, 'away', a.away_since is not null) order by a.id), '[]') from wb.apprentices a where a.wizard_id = wid),
+    'apprentices', (select coalesce(json_agg(json_build_object('id', a.id, 'name', a.name, 'quirk', a.quirk, 'away', a.away_since is not null,
+        -- their own floor, and where today's routine has them right now (wb.routine)
+        'work', case when nf > 0 then (fl->((a.n % nf)::int)->>'idx')::int end, 'at', (rt.b->>'idx')::int, 'what', rt.b->>'what', 'doing', rt.b->>'doing',
+        'until', wb.routine_at(today, (rt.b->>'to')::int)) order by a.id), '[]')
+      from (select x.*, row_number() over (order by x.id) - 1 as n from wb.apprentices x where x.wizard_id = wid) a
+      left join lateral (select case when a.away_since is null and nf > 0 then wb.routine_now(wb.routine(a.id, today, fl, (fl->((a.n % nf)::int)->>'idx')::int,
+          exists (select 1 from wb.life_marks m where m.apprentice_id = a.id and m.day = today and m.kind = 'sick'), mnow)) end as b) rt on true),
     'building', t.building, 'floor_cost', wb.floor_cost(nf), 'kind_growth', (e->>'same_kind_growth')::float,
     'conjuring', t.conjuring, 'conjure_at', (e->>'conjure_at')::int,
     'builders', nf >= (e->>'builders_after')::int, 'builders_after', (e->>'builders_after')::int,

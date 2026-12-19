@@ -6,7 +6,7 @@ AS $function$
 declare a wb.apprentices; today date := (now() at time zone 'America/Los_Angeles')::date; d date; s text; r jsonb := wb.cfg('life');
         f wb.floors; kinds text[]; wiz text; parts text[]; ks text[]; good int; bad int; ctx jsonb; l wb.life_lines;
         e wb.life_events; m record; other wb.apprentices; bond wb.bonds; raid record; bb record; hap text; t text;
-        nxt jsonb; friend wb.apprentices; heart wb.apprentices; cnt int; v_story jsonb; v_life jsonb; cur_goal text; crew int; v_tone text; v_memo text; wx int;  -- wx: how many lines are not their own (weather, work, the tower's day)
+        nxt jsonb; friend wb.apprentices; heart wb.apprentices; cnt int; v_story jsonb; v_life jsonb; cur_goal text; crew int; rt jsonb; v_tone text; v_memo text; wx int;  -- wx: how many lines are not their own (weather, work, the tower's day)
 begin
   select * into a from wb.apprentices where id = aid;
   if a.id is null then return; end if;
@@ -39,10 +39,19 @@ begin
       select text into t from wb.life_lines where kind = 'weather' order by wb.ahash((d::text || 'weather' || wb.life_lines.n)) limit 1;
       parts := parts || t; wx := 1;
     end if;
-    -- the day's work
-    l := wb.fresh_line('frame', s, aid, d, 4); ks := ks || (l.kind || ':' || l.n); t := l.text;
-    l := wb.fresh_line('work_' || coalesce(f.kind, 'hearth'), s, aid, d, 2); ks := ks || (l.kind || ':' || l.n);
-    parts := parts || wb.fill(format(t, coalesce(l.text, 'worked hard')), ctx);
+    -- the day's work (unless it was their day off), then how they spent the evening (wb.routine)
+    rt := wb.routine_of(aid, d);
+    if not coalesce((rt->>'off')::boolean, false) then
+      l := wb.fresh_line('frame', s, aid, d, 4); ks := ks || (l.kind || ':' || l.n); t := l.text;
+      l := wb.fresh_line('work_' || coalesce(f.kind, 'hearth'), s, aid, d, 2); ks := ks || (l.kind || ':' || l.n);
+      parts := parts || wb.fill(format(t, coalesce(l.text, 'worked hard')), ctx);
+    end if;
+    t := wb.routine_line(rt, s);
+    if t is not null and (coalesce((rt->>'off')::boolean, false) or wb.pick(s || 'rt', 100) < (r->>'evening')::int) then parts := parts || t; end if;
+    -- nowhere proper to sleep: a hint, once the tower is tall enough to build a Dormitory
+    if not coalesce((rt->>'dorm')::boolean, true) and cardinality(kinds) >= wb.floor_unlock('dormitory') and wb.pick(s || 'nodorm', 100) < (r->>'no_dorm')::int then
+      l := wb.fresh_line('no_dorm', s, aid, d, 4); ks := ks || (l.kind || ':' || l.n); parts := parts || l.text;
+    end if;
 
     -- an attack or the Big Bad that day
     select v.outcome, fo.name into raid from wb.raids rd join wb.invasions v on v.id = rd.invasion_id join wb.foes fo on fo.key = v.foe

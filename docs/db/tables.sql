@@ -370,6 +370,14 @@ create table wb.outbox (
   PRIMARY KEY (id)
 );
 
+create table wb.pastimes (
+  kind text not null,
+  n integer not null,
+  doing text not null,
+  did text not null,
+  PRIMARY KEY (kind, n)
+);
+
 create table wb.pets (
   id bigint generated always as identity not null,
   apprentice_id bigint not null,
