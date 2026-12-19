@@ -32,6 +32,11 @@ test('getting started comes first, with the server\'s numbers and the game\'s ar
     return {w: cv.width, n};
   });
   expect(lit.w).toBe(960); expect(lit.n).toBeGreaterThan(500);
+  // the Codex nudges players to experiment, but never promises they can't fail (Shawn, Dec 19)
+  const book = await page.locator('main').evaluate(m => m.textContent);
+  // readers are past the card gate already, so the Codex never explains it (Shawn, Dec 19)
+  expect(book).not.toMatch(/card gate|rebuild your card|pieces back together/i);
+  expect(book).not.toMatch(/knock your tower down|nobody (ever )?gets hurt|can(no|')t fail|never more than everyone can handle/i);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
   expect(errors).toEqual([]);
 });
