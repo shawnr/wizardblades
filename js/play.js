@@ -157,7 +157,7 @@ function pixelMapDraw(P, t){
   const foes = !placing && S.world && S.world.attacks ? S.world.attacks : [];
   for (const a of foes) light(a.x - 80, a.y + 20, 60, a.you ? [255, 122, 106] : [255, 176, 112], .16 + .06*Math.sin(t*3));
   P.post.push(cv => {
-    for (const a of foes) for (let i = 0; i < 3; i++)
+    for (const a of foes) for (let i = 0; i < (a.solo ? 1 : 3); i++)
       worldSprite(cv, `foe_${FOES.includes(a.foe) ? a.foe : 'geese'}_${Math.floor(t*3 + i) & 1}`, a.x - 100 + i*20, a.y + 34 + (i % 2)*6, k, {scale:.7, flip:foeFlip(a.foe, i === 1)});
     cv.setTransform(k.s, 0, 0, k.s, k.ox, k.oy);
     mapMarks(t);

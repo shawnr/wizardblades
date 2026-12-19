@@ -131,8 +131,8 @@ export function drawPixelTower(P, t, dt, tw){
   const inv = (tw.attacks || []).find(a => a.targets && a.targets.some(x => x.id === tw.id));
   if (inv && !scroll){
     const left = (new Date(inv.arrives_at).getTime() - Date.now())/6e4, p = Math.max(0, Math.min(1, 1 - left/45));
-    const n = Math.max(3, Math.min(10, Math.round((inv.size || 20)/6)));
-    for (let i = 0; i < n; i++){ const side = i % 2 ? 1 : -1, rank = Math.floor(i/2), far = side < 0 ? -20 : freeW + 20, near = cx + side*(40 + rank*12);
+    const n = inv.solo ? 1 : Math.max(3, Math.min(10, Math.round((inv.size || 20)/6)));
+    for (let i = 0; i < n; i++){ const side = i % 2 ? 1 : -1, rank = Math.floor(i/2), far = side < 0 ? -20 : freeW + 20, near = cx + side*(inv.solo ? 72 : 40 + rank*12);
       drawFoe(P.layer, inv.foe, far + (near - far)*p*.9, ground + 4 + (rank % 2)*3, {frame:Math.floor(t*3 + i) % 2, flip:side > 0}); }
   }
   return {scrollable:maxUp > 0};

@@ -70,23 +70,55 @@ export const setHits = h => { hits = h; };
 export const follow = {name:null};   // a named apprentice the player is following on screen
 export const REPLAY_SECONDS = 15;
 export const replay = {r:null, kind:'attack', start:0};
-// one beat per round of the fight, in words above the ground: Wisdom, Mischief, Might, then Mending
-const STAT = {might:'Might', wisdom:'Wisdom', mending:'Mending', mischief:'Mischief'};
-export function replayBeats(kind, r){
-  const R = r.rounds || {}, out = [];
+// What happened in the fight, in plain words. The words say what happened (spotted early, some
+// overslept, some ran home) and never name the stat behind it: players learn the links by playing.
+// One big beast (r.solo) is "it"; a band is "they".
+const FEAR = {might:'a good fight', wisdom:'clever magic', mending:'a good mopping-up', mischief:'being tricked'};
+const odds = x => Number(x) >= 1 ? `${Number(x).toFixed(1).replace(/\.0$/, '')} to 1` : `1 to ${(1/Math.max(.01, Number(x))).toFixed(1).replace(/\.0$/, '')}`;
+// the band before luck had its say: how many overslept, or how many cousins came along
+function luckCount(R){
+  const size = (R.mischief && R.mischief.size) || 0, luck = Number(R.luck) || 1;
+  return Math.max(1, Math.round(Math.abs(size - size/luck)));
+}
+export function battleLines(kind, r){
+  const R = r.rounds || {}, solo = !!r.solo, it = solo ? 'it' : 'they', them = solo ? 'it' : 'them';
   if (kind === 'bigbad'){
-    if (R.ward) out.push([0.04, .3, `Wisdom · the Ward held ${R.ward}`]);
-    if (R.stat) out.push([.3, .55, `It feared ${STAT[R.stat] || R.stat}`]);
     const pct = Math.round(Math.abs((R.luck || 1) - 1)*100);
-    if (R.luck > 1.03 || R.luck < .97) out.push([.55, .75, `Luck · it came ${pct}% ${R.luck > 1 ? 'bigger' : 'smaller'} than foretold`]);
-  } else {
-    if (R.wisdom) out.push([0.03, .2, `Wisdom · seen ${R.wisdom.warned} min ahead${R.wisdom.ward ? `, Ward ${Math.round(R.wisdom.ward)}` : ''}`]);
-    if (R.mischief) out.push([.2, .38, R.mischief.scared ? `Mischief · ${R.mischief.scared} of ${R.mischief.size} ran home` : 'Mischief · nobody ran home']);
-    if (R.luck > 1.03) out.push([.38, .5, 'Luck · they brought cousins']);
-    else if (R.luck < .97) out.push([.38, .5, 'Luck · some of them overslept']);
-    if (R.might) out.push([.5, .72, `Might · odds ${R.might.odds} to 1`]);
+    return {
+      ward: R.ward > 0 ? [`The Ward held ${R.ward}.`, `The Ward held ${R.ward}`] : null,
+      fear: R.stat ? [`It feared ${FEAR[R.stat] || R.stat} most of all, and everything else helped a little.`, `It feared ${FEAR[R.stat] || R.stat}`] : null,
+      luck: R.luck > 1.03 || R.luck < .97 ? [`It came ${pct}% ${R.luck > 1 ? 'bigger' : 'smaller'} than foretold.`, `It came ${pct}% ${R.luck > 1 ? 'bigger' : 'smaller'} than foretold`] : null,
+    };
   }
-  if (r.mess_hours) out.push([.86, 1.01, `Mending · a level of mess fades every ${Math.round(r.mess_hours)} h`]);
+  const w = R.wisdom, m = R.mischief, n = R.luck > 1.03 || R.luck < .97 ? luckCount(R) : 0;
+  const ward = w && w.ward > 0 ? Math.round(w.ward) : 0;
+  return {
+    seen: w ? [`You spotted ${them} ${w.warned} minutes before ${it} arrived${ward ? `, and your Ward held ${ward}` : ''}.`,
+               `Spotted ${w.warned} min ahead${ward ? ` · Ward ${ward}` : ''}`] : null,
+    luck: !n ? null : solo
+      ? (R.luck < 1 ? ['It had a very big lunch first, and arrived sleepy.', 'It arrived sleepy'] : ['It got out of the wrong side of the nest this morning.', 'It is in a foul mood'])
+      : (R.luck < 1 ? [`${n} of them overslept and missed it.`, `${n} overslept`] : [`They brought ${n} cousins along.`, `${n} cousins tagged along`]),
+    scared: !m ? null : solo
+      ? (m.scared > 0 ? [`It got rattled, and fought at ${Math.max(1, 100 - Math.round(m.scared/Math.max(1, m.size)*100))}% of its fury.`, 'It is rattled'] : ['It was not the least bit spooked.', 'It is not spooked'])
+      : (m.scared > 0 ? [`${m.scared} of the ${m.size} lost their nerve and ran home.`, `${m.scared} of ${m.size} ran home`] : ['Nobody ran home this time.', 'Nobody ran home']),
+    fight: R.might ? [Number(R.might.odds) >= 1 ? `When it came to it, your side outmatched ${them} ${odds(R.might.odds)}.` : `When it came to it, ${it} outmatched your side ${odds(1/Number(R.might.odds))}.`,
+                      `Odds ${odds(R.might.odds)}`] : null,
+  };
+}
+// one beat per round of the fight, in words above the ground, timed to what the replay shows
+export function replayBeats(kind, r){
+  const L = battleLines(kind, r), out = [];
+  if (kind === 'bigbad'){
+    if (L.ward) out.push([0.04, .3, L.ward[1]]);
+    if (L.fear) out.push([.3, .55, L.fear[1]]);
+    if (L.luck) out.push([.55, .75, L.luck[1]]);
+  } else {
+    if (L.seen) out.push([0.03, .2, L.seen[1]]);
+    if (L.scared) out.push([.2, .38, L.scared[1]]);
+    if (L.luck) out.push([.38, .5, L.luck[1]]);
+    if (L.fight) out.push([.5, .72, L.fight[1]]);
+  }
+  if (r.mess_hours) out.push([.86, 1.01, `Mess fades a level every ${Math.round(r.mess_hours)} h`]);
   return out;
 }
 // ---------------------------------------------------------------- one floor, up close

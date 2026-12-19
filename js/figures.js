@@ -9,7 +9,9 @@ export const LOOK = {hat:['cone', 'bent', 'wide', 'hood', 'crown'], beard:['long
 export const SKIN_TONES = 5, HAIR_COLOURS = 5, TUNICS = 6, MINION_TINTS = 5;
 export const HAIR_STYLES = ['short', 'long', 'bun', 'curly'];
 export const PROPS = ['book', 'scroll', 'cup', 'broom', 'ladle', 'hammer', 'bellows', 'quill', 'pot', 'basket', 'watering', 'telescope'];
-export const FOES = ['auditors', 'choir', 'damp', 'dragon', 'geese', 'knights', 'rivals', 'weeds'];
+export const FOES = ['auditors', 'choir', 'damp', 'dragon', 'eagle', 'geese', 'griffin', 'knights', 'rivals', 'weeds', 'wyvern'];
+// Big Bads that come as one enormous creature
+export const GIANTS = ['moth', 'newt'];
 // each school's light, for staff orbs and eyes
 export const LIGHT = {fire:[255, 177, 90], hedge:[166, 242, 138], seeing:[156, 198, 255], trickery:[255, 158, 232], weather:[143, 246, 238]};
 
@@ -69,6 +71,10 @@ export function drawFoe(layer, key, x, y, o = {}){
   layer.spr(`foe_${FOES.includes(key) ? key : 'geese'}_${(o.frame || 0) & 1}`, x, y, {flip:foeFlip(key, o.flip)});
   return [];
 }
+export function drawGiant(layer, key, x, y, o = {}){
+  layer.spr(`giant_${GIANTS.includes(key) ? key : 'newt'}_${(o.frame || 0) & 1}`, x, y, {flip:!!o.flip});
+  return [];
+}
 export function drawGoose(layer, x, y, o = {}){ layer.spr(`goose_${(o.frame || 0) & 1}`, x, y, {flip:!o.flip}); return []; }
 
 // every sprite name the characters can ask for (tests check the atlas has them all)
@@ -83,6 +89,7 @@ export function allCharacterSprites(){
   for (const p of PROPS) out.add(`app_prop_${p}`);
   for (let t = 0; t < MINION_TINTS; t++) for (let f = 0; f < 3; f++) out.add(`minion_${t}_${f}`);
   for (const k of FOES) for (let f = 0; f < 2; f++) out.add(`foe_${k}_${f}`);
+  for (const k of GIANTS) for (let f = 0; f < 2; f++) out.add(`giant_${k}_${f}`);
   out.add('goose_0'); out.add('goose_1');
   return [...out];
 }
