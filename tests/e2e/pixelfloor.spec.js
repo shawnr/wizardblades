@@ -21,6 +21,32 @@ async function tower(page, request, name, kinds){
   return w;
 }
 
+// js/roomart.js: each kind of room dresses its walls its own way (books, pans, star charts...),
+// so no two kinds come out the same picture, and a room draws fast enough to open on a phone
+test('each kind of room has its own walls and dressing', async ({page}) => {
+  await page.goto('/play/art.html');
+  const r = await page.evaluate(async kinds => {
+    const { drawRoom } = await import('/js/roomart.js');
+    const pics = {}, slow = [];
+    for (const k of ['hearth', ...kinds]){
+      const t = performance.now(), room = drawRoom(k, 200, 140, 98, 7);
+      if (performance.now() - t > 60) slow.push(k);
+      let h = 0; for (let i = 0; i < room.pix.d.length; i += 4) h = (Math.imul(h, 31) + room.pix.d[i] + room.pix.d[i + 1]*3 + room.pix.d[i + 2]*7) | 0;
+      const colours = new Set(); for (let i = 0; i < room.pix.d.length; i += 4) colours.add(room.pix.d[i] << 16 | room.pix.d[i + 1] << 8 | room.pix.d[i + 2]);
+      pics[k] = {h, colours: colours.size, lights: room.lights.length, blank: room.pix.d.some((v, i) => i % 4 === 3 && v === 0)};
+    }
+    return {pics, slow};
+  }, ALL);
+  const hashes = Object.values(r.pics).map(p => p.h);
+  expect(new Set(hashes).size).toBe(hashes.length);
+  for (const [k, p] of Object.entries(r.pics)){
+    expect(p.colours, `${k} colours`).toBeGreaterThan(40);
+    expect(p.lights, `${k} lights`).toBeGreaterThanOrEqual(2);
+    expect(p.blank, `${k} has holes`).toBe(false);
+  }
+  expect(r.slow).toEqual([]);
+});
+
 test('every floor kind opens in pixel art with furniture for its jobs', async ({page, request}) => {
   const errors = []; page.on('pageerror', e => errors.push(e.message));
   await tower(page, request, 'Roomy Rae', ALL);
