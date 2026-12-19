@@ -27,6 +27,10 @@ test('email, gnome, show spell, and leaving the device', async ({page, request})
 
   await page.locator('#gnome').check();
   await expect.poll(async () => (await sql('select no_pranks from wb.wizards where id = $1', [w.id]))[0].no_pranks).toBe(true);
+  // gentle diaries: hard times off for this tower, and the gnome stays out
+  await expect(page.locator('#gentle')).not.toBeChecked();
+  await page.locator('#gentle').check();
+  await expect.poll(async () => (await sql('select gentle, no_pranks from wb.wizards where id = $1', [w.id]))[0]).toEqual({gentle: true, no_pranks: true});
 
   await page.locator('#show-spell').click();
   await expect(page.locator('#my-spell')).toHaveText(w.spell);

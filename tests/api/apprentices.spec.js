@@ -7,7 +7,9 @@ import { rpc, call, makeWizard, sql, resetLimits, clearTowers, freeSpot } from '
 
 let rates;
 test.beforeAll(async () => { rates = (await sql(`select value from wb.config where key = 'life'`))[0].value; });
-test.beforeEach(async () => { await resetLimits(); await clearTowers(); });
+// hard times (tests/api/hard.spec.js) start at random; these tests are about other things
+test.beforeEach(async () => { await resetLimits(); await clearTowers();
+  await sql(`update wb.config set value = value || '{"hard": 0}'::jsonb where key = 'life'`); });
 test.afterEach(async () => { await sql(`update wb.config set value = $1 where key = 'life'`, [rates]); });
 const setLife = o => sql(`update wb.config set value = value || $1::jsonb where key = 'life'`, [JSON.stringify(o)]);
 
@@ -27,7 +29,8 @@ async function crowd(request, n, floors = []){
   return {w, ids};
 }
 const pages = async (w) => sql(`select a.id, a.name, d.day::text as day, d.text, d.keys from wb.diary d join wb.apprentices a on a.id = d.apprentice_id where a.wizard_id = $1 order by a.id, d.day`, [w.id]);
-const GRIM = /\b(died|dead|death|baby|babies|pregnant|funeral|killed|blood)\b/i;
+// hard times may speak of loss (a gran, a goldfish), but never of babies or violence; no apprentice ever dies (tests/api/hard.spec.js)
+const GRIM = /\b(baby|babies|pregnant|killed|blood)\b/i;
 
 test('every apprentice has a life: likes, a fear, a goal, a strength, a weakness and a background', async ({request}) => {
   const w = await towerFor(request);
@@ -90,7 +93,8 @@ test('diaries do not repeat: no page twice, no event twice, fresh wording day to
     // the same work wording never two days running, the same framing never within four days
     for (let i = 1; i < mine.length; i++){
       const work = k => k.startsWith('work_');
-      expect(mine[i].keys.filter(work)).not.toEqual(mine[i - 1].keys.filter(work));
+      // (laid up in bed is a day without work)
+      if (mine[i].keys.some(work) && mine[i - 1].keys.some(work)) expect(mine[i].keys.filter(work)).not.toEqual(mine[i - 1].keys.filter(work));
       const frame = mine[i].keys.find(k => k.startsWith('frame:'));
       for (let j = Math.max(0, i - 4); j < i; j++) expect(mine[j].keys).not.toContain(frame);
     }

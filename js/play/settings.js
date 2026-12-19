@@ -18,6 +18,7 @@ export function renderSettings(){
   showAlerts();
   $('e-mail').textContent = e ? (e.confirmed ? 'Confirmed.' : 'Waiting for you to confirm. Check your inbox.') : '';
   $('gnome').checked = !!S.me.no_pranks;
+  $('gentle').checked = !!S.me.gentle;
   $('my-spell').classList.add('hidden'); $('show-spell').textContent = 'Show it';
   renderWardrobe();
 }
@@ -31,6 +32,7 @@ $('f-mail').onsubmit = async ev => {
   catch (err){ $('e-mail').textContent = err.message; }
 };
 $('gnome').onchange = async () => { try { const r = await rpc('wb_prefs', {spell:store.spell, no_pranks:$('gnome').checked}); S.me.no_pranks = r.no_pranks; } catch { $('gnome').checked = !$('gnome').checked; } };
+$('gentle').onchange = async () => { try { const r = await rpc('wb_prefs', {spell:store.spell, gentle:$('gentle').checked}); S.me.gentle = r.gentle; } catch { $('gentle').checked = !$('gentle').checked; } };
 $('show-spell').onclick = () => { const s = $('my-spell'); s.textContent = store.spell; s.classList.toggle('hidden'); $('show-spell').textContent = s.classList.contains('hidden') ? 'Show it' : 'Hide it'; };
 function logout(){
   clearTimeout(S.flushT); pend.conjure = pend.stone = pend.page = 0;

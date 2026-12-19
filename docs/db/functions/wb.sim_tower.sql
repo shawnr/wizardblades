@@ -73,7 +73,7 @@ begin
                  select v.met me, v.apprentice_id them from wb.app_visits v join sim_crew c on c.aid = v.met where v.host = wid and v.day = d
                  union all
                  select v.apprentice_id, v.met from wb.app_visits v join sim_crew c on c.aid = v.apprentice_id where v.day = d and v.met is not null) x
-               join wb.life_marks m on m.apprentice_id = x.them and m.day = d - 1 and m.kind in ('sick', 'fad') and (m.kind = 'sick' or m.step < m.len)
+               join wb.life_marks m on m.apprentice_id = x.them and m.day = d - 1 and m.kind in ('sick', 'fad') and (m.kind = 'sick' or m.step < m.len) and m.key not like 'hd\_%'
                where wb.pick(s || x.me || m.key || 'visit', 100) < (r->>'visit')::int
                  and not exists (select 1 from wb.life_marks y where y.apprentice_id = x.me and y.day = d and y.kind = m.kind)
                  and not exists (select 1 from wb.life_marks y where y.apprentice_id = x.me and y.kind = m.kind and y.key = m.key and (m.kind = 'fad' or y.day > d - 12))
@@ -164,6 +164,8 @@ begin
     -- who they crossed paths with today, new friends, best friends, mentors and love (wb.sim_hearts)
     perform wb.sim_hearts(wid, d, r);
     perform wb.sim_letters(wid, d, r);
+    perform wb.sim_hard(wid, d, r);
+    perform wb.sim_pets(wid, d, r);
 
     -- a craze a quarter of the tower is caught up in leads somewhere: the whole tower writes about it and
     -- the world Chronicle hears of it (once per craze per tower in 20 days)

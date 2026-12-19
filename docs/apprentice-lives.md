@@ -1843,6 +1843,129 @@ Missing someone far away:
 - Looked out at {sweetheart}'s tower from the window. Waved, just in case.
 - Only six more days until the next dance night. Not that I am counting. Six.
 
+## Small pets
+
+Now and then an apprentice finds a small pet (a goldfish, a beetle, a tiny lizard and so on). Pets from the wizard's shop never die. A found pet grows old after a couple of months and dies quietly, or now and then runs off. Towers with gentle diaries keep their found pets for good.
+
+Kinds: goldfish (Bubbles, Captain, Sir Fin, Marmalade); beetle (Clicky, Duchess, Bertram, Jewel); tiny lizard (Flick, Pebble, Dragon (aspiring), Lady Scales); snail (Slowpoke, Thunder, Shelly, Professor); newt (Newton, Wiggle, Ember, Puddle); cricket (Chirp, Fiddle, Mister Hop, Tuneful); mouse (Crumb, Whisker, Button, Nibs); spider (Eight, Lacey, Spindle, Doris)
+
+Finding one:
+- Got a {petkind}! Called it {pet}. It lives in a jar by my bed and judges me gently.
+- Found a {petkind} in the Garden and it would not leave. {pet} lives with me now.
+- Traded a biscuit for a {petkind}. Named it {pet}. Best biscuit I ever spent.
+
+Days with it:
+- {pet} the {petkind} did something new today. I think. Very hard to tell with a {petkind}.
+- Told {pet} all about my day. Good listener.
+- Built {pet} a little house out of a matchbox. Moved in at once.
+- {pet} escaped for an hour. Found on the cheese. Of course.
+- Introduced {pet} to {friend}. They got on, I think.
+- Fed {pet} a crumb of something special. Pleased, in a {petkind} sort of way.
+
+Growing old:
+- {pet} is slowing down. Spends most of the day in the sun spot. I sit with them.
+- {pet} did not eat much today. I think {pet} is getting old.
+
+Gone:
+- {pet} died in the night, quietly, in the sun spot. I knew it was coming. It does not help.
+- My {petkind}, {pet}, is gone. Old age, the Menagerie keeper said. I keep looking at the empty jar.
+- {pet} got out and did not come back. I looked everywhere. I left the jar open by the window, just in case.
+- No sign of {pet}. Everyone helped look. Maybe {pet} wanted an adventure.
+
+After:
+- Buried {pet} in the Garden under the bean rows. {friend} came and stood with me.
+- Did not feel like supper. {friend} brought me some anyway and sat with me while I did not eat it.
+- Kept {pet}'s little house. Cannot throw it out. Not yet.
+- Everyone was very kind today. I wish I did not need them to be.
+- Saw a {petkind} in the Garden and thought of {pet}. Smiled, mostly.
+- Told a new apprentice about {pet}. Funny how it gets easier to say.
+
+## Hard times
+
+Rare, sincere, and never caused by a wizard or a player. Nobody is a villain and no apprentice ever dies. A wizard can turn them off for their tower with the gentle diaries switch in Settings. Someone going through one dips the tower's Mood a little, and their friends write about worrying.
+
+**A serious illness** (a terrible fever, the grey sickness, a chest that will not clear, a fever that came back twice): 7 to 12 days in bed. About 1 in 10 leaves something that lasts.
+- Woke up burning hot and could not stand. They have put me to bed and called the Bathhouse healer.
+- Very ill. Writing this lying down. Writing is hard.
+- Still very ill.
+- Bad night. Could not keep anything down.
+- Slept most of the day. Dreamt of home.
+- Too tired to write much.
+- Worse today. Everyone is talking quietly outside my door. I can hear them.
+- The healer stayed all night. I do not remember most of it.
+- {friend} sat with me all afternoon and read aloud. I did not follow the story. I followed their voice.
+- {sweetheart} came and held my hand and did not say anything. It was exactly right.
+- The whole floor sent a card. Even the minions signed it, with soot.
+- A little better. Ate some soup. The soup was a triumph.
+- Sat up today. The room spun, then stopped.
+- Walked to the window and back. Small, but it counts.
+- Back on my feet. Wobbly, slow, but here. Thank you, everyone. Really.
+- Went back to work today, just a little. The {floor} has never looked so good.
+- The healer says the cough will come back every winter now. I will keep a scarf handy.
+- I tire much faster than before. I take the stairs slowly now, and I am learning that is all right.
+
+**An accident** (fell from the Rooftop ladder, slipped on the wet Bathhouse steps, had a bad burn at the Forge, fell down the tower stairs carrying too much, was caught when a shelf came down in the Library): 4 to 8 days. About 1 in 10 leaves a cane, a stiff hand or a weak eye, and they keep working their way.
+- I {cause}. Everything hurts. They carried me to bed.
+- Had an accident: I {cause}. The healer says I must not move for days.
+- Still in bed. My leg is in a splint and very itchy.
+- Bored and sore. Sore and bored.
+- Tried to get up. Should not have tried to get up.
+- {friend} brought me my work so I would not feel left out. I fell asleep on it.
+- {sweetheart} drew funny pictures on my splint.
+- Walking again! Slowly. Like a very careful heron.
+- Splint off today. My leg looks pale and surprised. So am I.
+- The healer says my leg will not be quite right again. I have a cane now. I have decided it is a wizard's staff.
+- My hand will stay stiff. I am learning to do my work the other way round. Slower. Still mine.
+- I cannot see much out of my left eye now. I bump into the door on that side. The door is getting used to it.
+- Took the stairs at my own pace today. Got there.
+- Someone tried to carry my things. I said thank you, I have got it. I had got it.
+- Showed the new apprentice how I do the job my way. They copied it. Ha.
+- A long day. My leg aches when it rains. It rained. I did it anyway.
+
+**Heartbreak**: a sweetheart's feelings change.
+- {other} told me tonight that their feelings have changed. They were gentle about it. It does not hurt less.
+- It is over between {other} and me. I did not see it coming. I do not know what to do with my evenings.
+- I told {other} my feelings have changed. It was the hardest thing I have ever said. I hope one day they will understand.
+- Did not sleep. Kept thinking of things I should have said.
+- Saw {other} on the stairs. We both looked at our feet.
+- Our Thursday walk. Walked it alone. Bad idea.
+- Could not face supper with everyone. {friend} brought me a bowl and stayed.
+- Cried in the Bathhouse where nobody could tell.
+- Laughed today, properly, for the first time in a while. It felt strange. Good strange.
+- Said hello to {other} and meant it. Getting there.
+- I think, one day, I will be glad for {other}. Not yet. But one day.
+
+**News from home** (my gran, my grandad, my old aunt, my great-uncle):
+- A letter from home. {kin} died last week. I did not get to say goodbye. I keep reading the letter in case it says something different.
+- Bad news from home. {kin} has passed away. They taught me to whistle. I tried, tonight. Could not.
+- A letter from home: the river flooded the farm. Everyone is safe, but the house is ruined. I wish I could help.
+- A worried letter from home. Things are hard there. I sent my savings. It was not much.
+- Homesick today. Everything here feels a long way from everything there.
+- {friend} covered my shift so I could write home. I will not forget it.
+- Lit a candle in the window for {kin}.
+
+**A dream that will not happen**:
+- It is over: {goal} is not going to happen. I gave it everything. It was not enough. I do not know who I am without it.
+- Got the answer today. No. After all that work, no.
+- Took down the note about {goal} from over my bed. Left the pin.
+- {friend} said I was brave for trying. I do not feel brave. I feel tired.
+- {friend} helped me think about what is next. Maybe {goal}. Maybe. I wrote it on a scrap of paper. Just in case.
+
+**A falling-out for good**:
+- {other} said something I cannot forgive, and I said something back I cannot take back. We are not friends any more.
+- Sat at the other end of the table from {other}. The table felt long.
+- Heard {other} laughing in the corridor. Used to be me making them laugh.
+- Someone asked if {other} and I will make up. I do not think so. I wish I did.
+
+**A lost keepsake** (my mother's shawl, the wooden bird my brother carved, my first spellbook, the quilt from home, my grandad's compass):
+- The damp got into the chest by my bed. {keepsake} is ruined. It is only a thing, they say. It was not only a thing.
+- {friend} made me something to replace {keepsake}. It is not the same. It is something new, and it is from {friend}, and I love it.
+
+**Friends worry**:
+- Worried about {other}. Took them some soup and sat a while.
+- Everyone on the floor is doing {other}'s chores until they are well. Nobody had to be asked.
+- {other} is having a hard time. I do not know what to say, so I just stay near.
+
 ## The everyday frame
 
 Every page starts with the day's work (never the same wording two days running).

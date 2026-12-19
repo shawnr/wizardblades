@@ -27,6 +27,10 @@ export async function call(request, name, args = {}, ip){
 }
 let n = 0;
 export async function makeWizard(request, name = `Testwiz ${++n}`, look = LOOK){
+  // the whole suite makes more wizards than the Hourglass has titles (580), so the test database
+  // hands old ones round again once it is nearly out
+  await sql(`update wb.titles set used_by = null, used_at = null where used_at is not null
+             and (select count(*) from wb.titles t where t.used_at is null and (t.held_until is null or t.held_until < now())) < 20`);
   const r = await call(request, 'wb_join', {card: CARD, name, look});
   return {...r, name};  // r has id, spell and title
 }

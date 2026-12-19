@@ -18,7 +18,7 @@ test('an apprentice\'s life, diary, and following them on screen', async ({page,
   await sql(`insert into wb.life_marks (apprentice_id, day, kind, key, step, len) values ($1, wb.game_day(now()), 'sick', 'hiccups', 1, 2)`, [t.apprentices[0].id]);
   // and a long-running rival
   const [riv] = await sql(`insert into wb.apprentices (wizard_id, name, quirk) values ($1, 'Bramble Rook', 'hums') returning id`, [w.id]);
-  await sql(`insert into wb.bonds (a, b, kind, since) values ($1, $2, 'rival', current_date - 5)`, [t.apprentices[0].id, riv.id]);
+  await sql(`insert into wb.bonds (a, b, kind, since) values ($1, $2, 'rival', wb.game_day(now()) - 5)`, [t.apprentices[0].id, riv.id]);
   // a best friend, and a secret crush (only this card shows it)
   const [bf] = await sql(`insert into wb.apprentices (wizard_id, name, quirk) values ($1, 'Moss Wren', 'hums') returning id`, [w.id]);
   const [cr] = await sql(`insert into wb.apprentices (wizard_id, name, quirk) values ($1, 'Juniper Vale', 'hums') returning id`, [w.id]);

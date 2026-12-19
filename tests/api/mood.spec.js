@@ -24,7 +24,7 @@ const bigbad = arrives => sql(`insert into wb.bigbads (variant, forecast_at, arr
 test('a tidy tower with no trouble coming: Mood is 60% of the Tea plus 40%', async ({request}) => {
   const w = await towerAt(request, 330, 330);
   const t = await tower(request, w);
-  expect(t.teacup.weights).toEqual({tea: 0.6, mess: 0.2, threat: 0.2, mess_full: 6, bigbad_h: 6});
+  expect(t.teacup.weights).toEqual({tea: 0.6, mess: 0.2, threat: 0.2, mess_full: 6, bigbad_h: 6, hard: 0.03, hard_max: 0.09});
   expect(t.teacup.level).toBeCloseTo(0.7, 3);
   expect(t.teacup.tidy).toBe(1);
   expect(t.teacup.threat).toBeNull();
