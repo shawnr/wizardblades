@@ -31,5 +31,7 @@ begin
     returning id into wid;
   update wb.titles set used_by = wid, used_at = now(), hold = null, held_until = null where title = ttl;
   insert into wb.chronicle (text, kind) values (format('In this year the wizard %s %s came into the world, wearing a hat of the %s kind.', nm, ttl, look->>'hat'), 'join');
+  perform wb.tell_founder(format('A new wizard: %s %s', nm, ttl),
+    format(E'%s %s just came through the gate. They are in the Chronicle now.\n\nIf you do not know who this is, the Founder''s bench can tell you more.', nm, ttl));
   return json_build_object('id', wid, 'spell', sp, 'title', ttl);
 end $function$;
