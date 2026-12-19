@@ -1,6 +1,7 @@
 // The threshold (front page): a cold vista of crags, a broken spire and a field of
 // old blades, with fog and embers; and the two ways in: the card, or the Spell of Return.
 import { store, rpc, gate, whenOpen, SOLSTICE } from './api.js';
+import { sfx, setScene, muteButton, taps } from './sound.js';
 
 const $ = id => document.getElementById(id);
 const q = new URLSearchParams(location.search);
@@ -75,16 +76,16 @@ form.onsubmit = async e => {
   e.preventDefault();
   const spell = words.map(w => w.value.trim()).filter(Boolean).join(' ');
   omen.className = 'omen'; form.classList.remove('shake');
-  if (spell.split(' ').length < 4){ omen.textContent = 'The spell is four words. Fewer, and the stone does not stir.'; shake(); return; }
+  if (spell.split(' ').length < 4){ sfx('ui_error'); omen.textContent = 'The spell is four words. Fewer, and the stone does not stir.'; shake(); return; }
   $('utter').disabled = true; omen.textContent = '';
   try {
     await rpc('wb_me', {spell});
     store.spell = spell;
-    omen.className = 'omen ok'; omen.textContent = 'The stone remembers you. Go.';
+    omen.className = 'omen ok'; omen.textContent = 'The stone remembers you. Go.'; sfx('gate_unlock');
     flare = 1;
     setTimeout(() => location.href = 'play/' + location.search, 1200);
   } catch (err){
-    omen.textContent = err.message; shake();
+    omen.textContent = err.message; shake(); sfx('ui_error');
     $('utter').disabled = false;
   }
 };
@@ -234,3 +235,6 @@ build(); frame(0);
 if (still) for (let i = 0; i < 3; i++) frame(i * 400);
 let rs; addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(() => { build(); if (still) frame(0); }, 120); });
 window.wbThreshold = {embers};   // for tests
+
+// the grim threshold music, from the first tap; the speaker in the corner mutes it
+setScene({music:'threshold'}); taps(); muteButton($('snd'));

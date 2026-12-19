@@ -107,3 +107,7 @@ h1{margin:.18em 0 .12em;font:400 clamp(38px,9vw,104px)/1 Cinzel,serif;letter-spa
   .clock{gap:8px}.clock span+span{padding-left:8px}.clock i{letter-spacing:.18em}
 }
 @media(max-height:640px){.sigil{width:96px;margin-bottom:6px}.oath{margin-bottom:18px}}
+
+/* the speaker in the corner: mutes the music */
+.snd-corner{position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:30;min-width:44px;min-height:44px;padding:0;font-size:18px;line-height:1;border:none;border-radius:50%;background:rgba(0,0,0,.35);color:inherit;cursor:pointer}
+.snd-corner[aria-pressed=true]{opacity:.55}
