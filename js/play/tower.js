@@ -21,6 +21,7 @@ export const pend = {conjure:0, stone:0, page:0}; let busy = false;
 
 const k8 = s => 1 + .08*s;
 const kname = k => (KINDS[k] || KINDS.hearth).name;
+const worksIn = k => k === 'hearth' ? 'Works at the Hearth' : `Works in the ${kname(k)}`;
 const knack = () => 1 + .25*((S.tw && S.tw.levels && S.tw.levels.knack) || 0);
 let twSeq = 0;   // bumps whenever a newer answer about the tower arrives or is asked for
 export function took(r){ twSeq++; S.tw = r; twAt = Date.now(); }
@@ -106,9 +107,10 @@ async function act(args){
 $('hire').onclick = () => act({act:'foreman'});
 $('clipboard').onclick = () => act({act:'clipboard'});
 $('archivist').onclick = () => act({act:'archivist'});
-$('tw-up').onclick = () => { S.floorIdx = null; follow.name = null; renderTower(); };
-$('tw-mine').onclick = () => { closeCard(); closeWiz(); follow.name = null; S.watching = null; S.floorIdx = null; S.tw = null; loadTower().catch(() => {}); };
-const stepFloor = d => { if (!S.tw || S.floorIdx === null) return; const ids = S.tw.floors.map(f => f.idx); const i = ids.indexOf(S.floorIdx) + d; if (i >= 0 && i < ids.length){ S.floorIdx = ids[i]; renderTower(); } };
+$('tw-up').onclick = () => { S.floorIdx = null; unfollow(); renderTower(); };
+$('tw-mine').onclick = () => { closeCard(); closeWiz(); unfollow(); S.watching = null; S.floorIdx = null; S.tw = null; loadTower().catch(() => {}); };
+// looking at another floor by hand stops following
+const stepFloor = d => { if (!S.tw || S.floorIdx === null) return; const ids = S.tw.floors.map(f => f.idx); const i = ids.indexOf(S.floorIdx) + d; if (i >= 0 && i < ids.length){ unfollow(); S.floorIdx = ids[i]; renderTower(); } };
 $('tw-prev').onclick = () => stepFloor(-1); $('tw-next').onclick = () => stepFloor(1);
 setInterval(() => { if (S.view === 'tower' && !document.hidden) loadTower().catch(() => {}); }, 15000);
 setInterval(() => { if (S.view === 'tower' && S.tw && !document.hidden) renderTower(); }, 1000);
@@ -152,6 +154,7 @@ export function renderTower(){
   t.setAttribute('aria-label', `Mood: ${mood}, ${md}%`);
   t.innerHTML = `<span>${ico('tea')}Mood</span><b>${md}%</b><i class="feel">${mood}</i><meter min="0" max="100" low="45" high="75" optimum="90" value="${md}"></meter>`; $('res').appendChild(t);
   visitLook(mine, mood, md);
+  followStep();
   // where we are
   const f = S.floorIdx === null ? null : S.tw.floors.find(q => q.idx === S.floorIdx);
   $('tw-where').textContent = f ? `${kname(f.kind)}${f.level ? ` · level ${f.level}` : ''} · floor ${f.idx + 1} of ${S.tw.floors.length}` : '';
@@ -234,13 +237,14 @@ export function renderTower(){
   defenses(L);
   // named apprentices
   $('named-sum').textContent = `${mine ? 'Your' : 'Their'} named apprentices (${named})`;
-  const ul = $('named'), away = (C.away || []), nsig = JSON.stringify([S.tw.id, S.tw.apprentices, S.tw.floors.map(f => f.kind), away]);
+  const ul = $('named'), away = (C.away || []), nsig = JSON.stringify([S.tw.id, S.tw.apprentices.map(a => [a.id, a.name, a.away, a.work, a.doing]), S.tw.floors.map(f => f.kind), away]);
   if (ul.dataset.sig !== nsig){ ul.dataset.sig = nsig; ul.innerHTML = '';
   let here = 0;
   S.tw.apprentices.forEach(a => { const li = document.createElement('li'); const b = document.createElement('button'); b.type = 'button'; b.className = 'who'; b.textContent = a.name;
     b.dataset.app = a.id; b.onclick = () => openApprentice(a.id);
     const gone = a.away && away.find(x => x.id === a.id);
-    li.append(b, ` ${a.quirk}. ${gone ? `Away for tea at ${gone.at}.` : `Works in the ${kname(S.tw.floors[here++ % S.tw.floors.length].kind)}.`}`); ul.appendChild(li); }); }
+    const work = a.work != null ? S.tw.floors.find(q => q.idx === a.work) : S.tw.floors[here++ % S.tw.floors.length];
+    li.append(b, ` ${a.quirk}. ${gone ? `Away for tea at ${gone.at}.` : `${worksIn(work.kind)}.${a.doing ? ` Now ${a.doing}.` : ''}`}`); ul.appendChild(li); }); }
   // the tower's own small news; the chronicle keeps to world history
   const log = S.tw.log || [], lsig = log.length + (log[0] ? log[0].at + log[0].text : '');
   $('log-wrap').classList.toggle('hidden', !log.length);
@@ -349,7 +353,10 @@ async function openApprentice(id){
   catch (err){ $('e-tower').textContent = err.message; return; }
   closeBook();   // the two cards sit in the same spot
   $('ap-name').textContent = app.name;
-  $('ap-about').textContent = `${app.name} ${app.quirk}. ${app.away ? `Away for tea at ${app.away.at}, until the kettle is on again at home.` : `Works in the ${(KINDS[app.floor.kind] || KINDS.hearth).name}.`}`;
+  const now = app.today && app.today.now;
+  $('ap-about').textContent = `${app.name} ${app.quirk}. ${app.away ? `Away for tea at ${app.away.at}, until the kettle is on again at home.` : `${worksIn(app.floor.kind)}.`}`
+    + (now && !app.away ? ` Now ${now.doing}.` : '');
+  dayList(app);
   const tl = $('ap-traits'); tl.innerHTML = '';
   for (const [k, v] of [['Likes', app.likes.join(' and ')], ['Afraid of', app.fear], ['Dreams of', app.goal], ['Strength', app.strength], ['Weakness', app.weakness]]){
     const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = k + ': '; li.append(b, v); tl.appendChild(li);
@@ -423,12 +430,53 @@ export function closeCard(){
 }
 $('app-card').addEventListener('keydown', e => { if (e.key === 'Escape'){ e.preventDefault(); closeCard(); } });
 $('ap-close').onclick = closeCard;
-// follow them: open the floor they work on and keep a light on them
+// follow them: open the floor they are on now and keep a light on them. As their day goes on
+// (work, lunch, a soak in the Bathhouse, bed) the view goes with them from floor to floor.
 $('ap-follow').onclick = () => {
   if (!app) return;
-  follow.name = app.name; S.floorIdx = app.floor.idx;
+  follow.name = app.name; follow.id = app.id; follow.at = null; follow.moved = '';
+  const now = app.today && app.today.now;
+  S.floorIdx = now ? now.idx : app.floor.idx;
   closeCard(); renderTower();
 };
+export function unfollow(){ follow.name = null; follow.id = null; follow.at = null; follow.moved = ''; }
+const clock = iso => new Date(iso).toLocaleTimeString(undefined, {hour:'numeric', minute:'2-digit'});
+// keep the view on the apprentice being followed, and say what they are up to
+let followLoad = 0;
+function followStep(){
+  const line = $('tw-follow'), a = follow.id && S.tw && S.tw.apprentices.find(x => x.id === follow.id);
+  if (!a || a.away || a.at == null){ line.classList.add('hidden'); return; }
+  if (follow.at !== null && a.at !== follow.at){
+    const to = S.tw.floors.find(q => q.idx === a.at);
+    follow.moved = to ? `${a.at > follow.at ? 'Up' : 'Down'} to the ${kname(to.kind)}. ` : ''; follow.movedAt = Date.now();
+  }
+  if (follow.moved && Date.now() - follow.movedAt > 20000) follow.moved = '';
+  if (follow.at !== a.at && S.floorIdx !== null) S.floorIdx = a.at;
+  follow.at = a.at;
+  line.textContent = `${follow.moved}Following ${a.name}: ${a.doing}${a.until ? `, until ${clock(a.until)}` : ''}.`;
+  line.classList.remove('hidden');
+  // their next thing starts: ask the tower where they went
+  if (a.until && Date.now() > Date.parse(a.until) + 2000 && Date.now() - followLoad > 10000){ followLoad = Date.now(); loadTower().catch(() => {}); }
+}
+$('tw-follow').onclick = () => { if (follow.id) openApprentice(follow.id); };
+// the card's "Today": the whole day's timetable, with now picked out
+function dayList(app){
+  const ol = $('ap-day'), T = app.today; ol.innerHTML = '';
+  $('ap-day-wrap').classList.toggle('hidden', !T || !T.blocks || !!app.away);
+  if (!T || !T.blocks) return;
+  $('ap-day-note').textContent = [T.off ? 'Today is their day off.' : '', ['An early bird.', '', 'A night owl.'][T.owl] || '',
+    T.dorm ? '' : 'Sleeps by the Hearth: the tower has no Dormitory.'].filter(Boolean).join(' ');
+  const t = Date.now();
+  for (const b of T.blocks){
+    const li = document.createElement('li'), tm = document.createElement('b');
+    const end = Date.parse(b.end), start = Date.parse(b.start);
+    li.className = end <= t ? 'done' : start <= t ? 'now' : '';
+    if (li.className === 'now') li.setAttribute('aria-current', 'time');
+    tm.textContent = clock(b.start);
+    li.append(tm, ' ', b.doing[0].toUpperCase() + b.doing.slice(1));
+    ol.appendChild(li);
+  }
+}
 window.wbFollowing = () => follow.name;   // for tests
 export async function help(attack, args){
   $('e-tower').textContent = '';
@@ -540,7 +588,7 @@ frame.addEventListener('pointerup', e => {
   drag = null;
 });
 frame.addEventListener('wheel', e => { if (S.view === 'tower' && S.floorIdx === null && !onTop(e)){ e.preventDefault(); cam.y -= e.deltaY*.8; } }, {passive:false});
-export function visit(id){ closeCard(); closeWiz(); follow.name = null; S.watching = id; S.floorIdx = null; S.tw = null; S.view = 'none'; show('tower'); }
+export function visit(id){ closeCard(); closeWiz(); unfollow(); S.watching = id; S.floorIdx = null; S.tw = null; S.view = 'none'; show('tower'); }
 window.wbDebugFloor = i => { S.floorIdx = i; renderTower(); };   // for screenshot tours
 window.wbWatch = visit;   // look in on another tower, for tests
 window.wbTowerHits = () => hits;   // where each floor is drawn, for tests

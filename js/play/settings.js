@@ -34,7 +34,7 @@ $('gnome').onchange = async () => { try { const r = await rpc('wb_prefs', {spell
 $('show-spell').onclick = () => { const s = $('my-spell'); s.textContent = store.spell; s.classList.toggle('hidden'); $('show-spell').textContent = s.classList.contains('hidden') ? 'Show it' : 'Hide it'; };
 function logout(){
   clearTimeout(S.flushT); pend.conjure = pend.stone = pend.page = 0;
-  store.spell = null; S.me = null; S.world = null; S.tw = null; S.watching = null; S.floorIdx = null; follow.name = null; closeCard(); closeWiz(false);
+  store.spell = null; S.me = null; S.world = null; S.tw = null; S.watching = null; S.floorIdx = null; follow.name = null; follow.id = null; closeCard(); closeWiz(false);
   benchCheck();
   show(store.cfg ? 'welcome' : 'door');
 }
