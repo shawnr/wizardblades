@@ -5,7 +5,7 @@
 import { test, expect } from '@playwright/test';
 import { rpc, call, makeWizard, sql, resetLimits, clearTowers, freeSpot } from '../helpers.js';
 
-test.beforeEach(async () => { await resetLimits(); await clearTowers(); await sql(`update wb.config set value = 'true' where key = 'towers_open'`); });
+test.beforeEach(async () => { await resetLimits(); await clearTowers(); });
 
 const LATE = {nooks: 4, gameroom: 10, sauna: 10, gym: 11, laundry: 12, pantry: 12, jokeshop: 13, lostfound: 14, gallery: 15,
   ballroom: 16, hatroom: 17, trophy: 18, owlery: 19, maze: 20};
