@@ -2,9 +2,9 @@
 // without sideways scrolling or text spilling out, Mood reads as a word, and the Lay a stone button
 // stays put (and keeps laying) while the numbers above it grow.
 import { test, expect } from './fixtures.js';
-import { asWizard, visible, sql, resetLimits, makeWizard, call, towersOpen, pick } from './util.js';
+import { asWizard, visible, sql, resetLimits, makeWizard, call, pick } from './util.js';
 
-test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.invasions'); await sql('delete from wb.towers'); await towersOpen(true); });
+test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.invasions'); await sql('delete from wb.towers'); });
 
 async function enter(page, request, name){
   const w = await makeWizard(request, name);

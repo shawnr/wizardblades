@@ -1,10 +1,10 @@
 // The last attack is acted out at the tower once, then a results card says what it did.
 import { test, expect } from './fixtures.js';
-import { asWizard, visible, sql, resetLimits, makeWizard, call, towersOpen, frames } from './util.js';
+import { asWizard, visible, sql, resetLimits, makeWizard, call, frames } from './util.js';
 
 test.describe.configure({mode: 'serial'});
 test.afterAll(async () => { await sql('delete from wb.invasions'); await sql('delete from wb.bigbads'); await sql(`update wb.config set value = '1.0' where key = 'threat'`); });
-test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.towers'); await sql('delete from wb.invasions'); await sql('delete from wb.bigbads'); await towersOpen(true); });
+test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.towers'); await sql('delete from wb.invasions'); await sql('delete from wb.bigbads'); });
 
 async function attacked(request, name, foe = 'geese', luck = 1, look){
   const w = await makeWizard(request, name, look);

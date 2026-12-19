@@ -7,7 +7,7 @@ test.describe.configure({mode: 'serial'});
 const stopClock = () => sql(`update wb.config set value = 'null' where key = 'clock_at'`);
 test.beforeEach(async () => {
   await resetLimits(); await clearTowers(); await sql('delete from wb.invasions'); await stopClock();
-  await sql(`update wb.config set value = 'true' where key = 'towers_open'`);
+
 });
 test.afterEach(async () => { await stopClock(); await sql('delete from wb.odds_cache'); });
 test.afterAll(async () => { await sql('delete from wb.invasions'); });

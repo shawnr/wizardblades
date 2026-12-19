@@ -1,7 +1,7 @@
 // The founder's bench in the browser: only a device holding the founder's key sees
 // it; its levers start drill attacks and drill Big Bads, and the tower replays them.
 import { test, expect } from './fixtures.js';
-import { asWizard, visible, sql, resetLimits, makeWizard, call, towersOpen, setFounderKey, FOUNDER_KEY } from './util.js';
+import { asWizard, visible, sql, resetLimits, makeWizard, call, setFounderKey, FOUNDER_KEY } from './util.js';
 
 test.describe.configure({mode: 'serial'});
 const clean = async () => {
@@ -9,7 +9,7 @@ const clean = async () => {
   await sql(`update wb.config set value = '1.0' where key in ('threat', 'bb_threat')`);
 };
 test.afterAll(async () => { await clean(); await sql(`delete from wb.config where key = 'early_hash'`); });
-test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.towers'); await clean(); await towersOpen(true); await setFounderKey(); });
+test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.towers'); await clean(); await setFounderKey(); });
 
 async function enter(page, request, name, key, x = 800){
   const w = await makeWizard(request, name);

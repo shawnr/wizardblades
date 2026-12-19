@@ -18,7 +18,6 @@ begin
     insert into wb.actions (who, action) values (w.id::text, 'badbench'), (wb.client(), 'badbench');
     return json_build_object('error', 'Only the founder may use the bench.');
   end if;
-  if not wb.towers_open() and act <> 'look' then perform wb.fail('The towers have not risen yet.'); end if;
   select * into t from wb.towers where wizard_id = w.id;
   if t.wizard_id is null and act <> 'look' then perform wb.fail('Choose where your tower will stand first.'); end if;
 

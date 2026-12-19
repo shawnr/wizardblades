@@ -5,7 +5,6 @@ CREATE OR REPLACE FUNCTION wb.invasion_tick(force boolean DEFAULT false)
 AS $function$
 declare v wb.invasions; b wb.bigbads; slots int; pending int; e jsonb := wb.cfg('econ'); i int; nwaves int := (wb.cfg('econ')->>'siege_waves')::int;
 begin
-  if not wb.towers_open() then return; end if;
   if not force and wb.clock_alive() then return; end if;   -- the clock has it
   -- one tick at a time; if another request is already ticking, this one doesn't wait for it
   if not pg_try_advisory_xact_lock(4242) then return; end if;

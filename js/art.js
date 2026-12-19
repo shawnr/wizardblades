@@ -184,7 +184,7 @@ export function ridge(base, amp, f, seed, col, t, drift){
   c.lineTo(VW, VH); c.closePath(); c.fill();
 }
 
-// ---------- depth: light shafts, haze, foreground ----------
+// ---------- depth: light shafts and haze ----------
 export function shafts(t){
   c.save(); c.globalCompositeOperation = 'lighter';
   const sx = 1180, sy = 560;
@@ -203,24 +203,6 @@ export function haze(y, h, rgb, a, t){
   c.fillStyle = rgb + (a*.5) + ')';
   for (let i = 0; i < 4; i++){ const x = ((i*430 + t*(6 + i*2)) % (VW + 600)) - 300; c.beginPath(); c.ellipse(x, y + 10 - i*6, 260, 14, 0, 0, 7); c.fill(); }
 }
-export function foreground(t){
-  const sway = reduce ? 0 : Math.sin(t*.7)*6;
-  c.fillStyle = '#07051a';
-  // branch reaching in from the top left
-  c.beginPath(); c.moveTo(-20, -20); c.quadraticCurveTo(160, 40 + sway*.3, 330 + sway, 30 + sway*.5); c.quadraticCurveTo(170, 70 + sway*.3, -20, 120); c.fill();
-  const leaves = [[60,70],[120,60],[180,52],[240,44],[300,36],[95,95],[160,82],[220,70],[40,110]];
-  leaves.forEach(([lx, ly], i) => { const k = lx/330; c.beginPath(); c.ellipse(lx + sway*k, ly + 14 + sway*k*.5, 26, 11, .5 + (i % 3)*.4 + Math.sin(t*1.1 + i)*.05, 0, 7); c.fill(); });
-  // grass and stones along the bottom edge
-  c.beginPath(); c.moveTo(0, VH);
-  for (let x = 0; x <= VW; x += 18){ const r = Math.sin(x*12.9898)*43758.5453; const h = 20 + (r - Math.floor(r))*46; const lean = reduce ? 0 : Math.sin(t*1.2 + x*.01)*5; c.lineTo(x - 6, VH - 6); c.lineTo(x + lean, VH - h); c.lineTo(x + 6, VH - 6); }
-  c.lineTo(VW, VH); c.fill();
-  c.beginPath(); c.ellipse(1520, VH, 140, 42, 0, 0, 7); c.ellipse(60, VH + 10, 120, 40, 0, 0, 7); c.fill();
-  // a thin rim of sunset on the leaves
-  c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = 'rgba(255,150,120,.12)'; c.lineWidth = 2; c.beginPath(); c.moveTo(-20, 118); c.quadraticCurveTo(170, 68 + sway*.3, 330 + sway, 30 + sway*.5); c.stroke(); c.restore();
-}
-
-// ---------- tower ----------
-
 // ---------- goose ----------
 export function goose(x, y, s, t){
   const step = reduce ? 0 : Math.sin(t*4)*s*.05;
@@ -258,35 +240,7 @@ export function bloom(k = 1){
 }
 
 
-// ---------- pre-launch: a tower under scaffolding ----------
-export function scaffold(x, base, school, t){
-  const P = SCH[school];
-  // the ground floor is real: the hearthstone glows already
-  const w = 190, h = 120, top = base - h;
-  c.beginPath(); c.moveTo(x - w/2, base); c.lineTo(x - w/2 + 8, top); c.lineTo(x + w/2 - 8, top); c.lineTo(x + w/2, base); c.closePath();
-  c.fillStyle = lin(x - w/2, 0, x + w/2, 0, ['#3b3168', '#2a2250', '#1a1436']); c.fill();
-  c.fillStyle = '#120e2c'; c.beginPath(); c.moveTo(x - 30, base); c.lineTo(x - 30, base - 60); c.arc(x, base - 60, 30, Math.PI, 0); c.lineTo(x + 30, base); c.fill();
-  c.save(); c.globalCompositeOperation = 'lighter'; glow(x, base - 40, 90, '#ffb060', .3 + .05*Math.sin(t*7)); glow(x, base - 100, 26, P.light, .8); c.restore();
-  c.fillStyle = P.light; c.beginPath(); c.moveTo(x, base - 114); c.lineTo(x + 9, base - 100); c.lineTo(x, base - 86); c.lineTo(x - 9, base - 100); c.fill();
-  // scaffold poles and planks going up into the dusk
-  c.strokeStyle = '#6b5236'; c.lineWidth = 7; c.lineCap = 'round';
-  const H = 420;
-  for (const px of [x - 110, x - 40, x + 40, x + 110]){ c.beginPath(); c.moveTo(px, base); c.lineTo(px + (px - x)*.05, base - H); c.stroke(); }
-  c.lineWidth = 5;
-  for (let k = 1; k <= 4; k++){ const yy = base - k*100; c.beginPath(); c.moveTo(x - 118, yy); c.lineTo(x + 118, yy); c.stroke(); c.beginPath(); c.moveTo(x - 110, yy + 100); c.lineTo(x - 40, yy); c.moveTo(x + 40, yy + 100); c.lineTo(x + 110, yy); c.stroke(); }
-  // a lantern hung on the top plank, swaying
-  const sw = reduce ? 0 : Math.sin(t*1.3)*6, lx = x + 70 + sw, ly = base - 380;
-  c.strokeStyle = '#2a1c14'; c.lineWidth = 2; c.beginPath(); c.moveTo(x + 70, base - 400); c.lineTo(lx, ly); c.stroke();
-  c.fillStyle = '#ffcf7a'; c.fillRect(lx - 7, ly, 14, 18);
-  c.save(); c.globalCompositeOperation = 'lighter'; glow(lx, ly + 9, 70, '#ff9a40', .35); c.restore();
-  // a pile of stones and a rolled-up roof waiting
-  c.fillStyle = '#2a2250'; for (let i = 0; i < 6; i++){ c.beginPath(); c.ellipse(x - 190 + i*16, base - 8 - (i % 2)*10, 14, 10, 0, 0, 7); c.fill(); }
-  c.fillStyle = lin(x + 150, 0, x + 240, 0, [P.deep, P.mid]); c.beginPath(); c.ellipse(x + 195, base - 18, 50, 18, -.1, 0, 7); c.fill();
-  // the sign
-  c.fillStyle = '#5a3d2a'; c.fillRect(x - 196, base - 70, 6, 70);
-  c.fillStyle = '#e9dcc0'; c.save(); c.translate(x - 193, base - 92); c.rotate(-.04); c.fillRect(-70, -24, 140, 44);
-  c.fillStyle = '#3a2616'; c.font = '700 13px Almendra, serif'; c.textAlign = 'center'; c.fillText('OPENING JAN 1', 0, -4); c.font = 'italic 600 12px "Alegreya Sans", sans-serif'; c.fillText('probably', 0, 13); c.restore();
-}
+// ---------- placing a tower: a little scaffold on the chosen spot ----------
 export function miniScaffold(x, y, school, t, you){
   const P = SCH[school];
   c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(x, y, 26, 7, 0, 0, 7); c.fill();
@@ -377,7 +331,7 @@ export function coverCamera(cw, ch, cx, cy, zoom = 1, minS = 0){
 // ---------- the world map ----------
 // Where a tower may stand: the island ellipse, minus the mountains. The server checks the same.
 export function plotOk(x, y){ const dx = (x - 800)/620, dy = (y - 470)/340; return dx*dx + dy*dy <= .82 && !(y < 260 && x > 500 && x < 1160); }
-// a dusk backdrop for the plot view and the gate
+// a dusk backdrop for the gate
 export function dusk(t){
   sky(t); shafts(t);
   ridge(560, 90, .004, 1, '#3a2560', t, 0); haze(560, 120, 'rgba(190,90,140,', .35, t);

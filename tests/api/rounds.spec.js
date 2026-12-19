@@ -14,7 +14,7 @@ test.afterAll(async () => {
 });
 test.beforeEach(async () => {
   await resetLimits(); await clearTowers(); await sql('delete from wb.invasions'); await sql('delete from wb.bigbads');
-  await sql(`update wb.config set value = 'true' where key = 'towers_open'`);
+
   await sql(`update wb.config set value = '1.0' where key in ('threat', 'bb_threat')`);
 });
 

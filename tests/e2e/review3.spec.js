@@ -1,8 +1,8 @@
 // Fixes from the Dec 19 code review, in the browser.
 import { test, expect } from './fixtures.js';
-import { asWizard, visible, sql, resetLimits, makeWizard, call, towersOpen, nav } from './util.js';
+import { asWizard, visible, sql, resetLimits, makeWizard, call, nav } from './util.js';
 
-test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.invasions'); await sql('delete from wb.towers'); await towersOpen(true); });
+test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.invasions'); await sql('delete from wb.towers'); });
 
 test('a tower poll that set out before the kettle went on does not undo it', async ({page, request}) => {
   const w = await makeWizard(request, 'Slow Crow');
@@ -20,7 +20,7 @@ test('a tower poll that set out before the kettle went on does not undo it', asy
     const stale = await route.fetch();
     await gate; await route.fulfill({response: stale});
   });
-  await nav(page, 'map'); await nav(page, 'plot');
+  await nav(page, 'map'); await nav(page, 'tower');
   await expect.poll(() => held).toBe(true);
   await page.locator('#kettle').click();
   await expect(page.locator('#kettle')).toContainText('boiling');

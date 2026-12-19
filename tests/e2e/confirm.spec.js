@@ -2,9 +2,9 @@
 // does it, and a line right above the list says what happened. Tapping elsewhere lets the pick go.
 // Buttons with a cooldown say how long is left.
 import { test, expect } from './fixtures.js';
-import { asWizard, visible, sql, resetLimits, makeWizard, call, towersOpen } from './util.js';
+import { asWizard, visible, sql, resetLimits, makeWizard, call } from './util.js';
 
-test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.invasions'); await sql('delete from wb.towers'); await towersOpen(true); });
+test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.invasions'); await sql('delete from wb.towers'); });
 
 async function tower(page, request, name, set = ''){
   const w = await makeWizard(request, name);

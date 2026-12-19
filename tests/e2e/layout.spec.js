@@ -1,6 +1,6 @@
 // Nothing important should spill off screen or throw errors, on desktop or phone.
 import { test, expect } from './fixtures.js';
-import { asWizard, nav, visible, sql, resetLimits, makeWizard, call, towersOpen } from './util.js';
+import { asWizard, nav, visible, sql, resetLimits, makeWizard, call } from './util.js';
 
 test('no page errors and no sideways scrolling on any screen', async ({page, request}) => {
   await resetLimits();
@@ -17,16 +17,12 @@ test('no page errors and no sideways scrolling on any screen', async ({page, req
   await noSideScroll();
 
   await asWizard(page, w.spell);
-  for (const open of [false, true]){
-    await towersOpen(open);
-    await page.goto('/play/?db=local');
-    const home = open ? 'tower' : 'plot';
-    await visible(page, home);
-    for (const s of ['map', 'board', 'settings', 'plot']){
-      await nav(page, s);
-      await visible(page, s === 'plot' ? home : s);
-      await noSideScroll();
-    }
+  await page.goto('/play/?db=local');
+  await visible(page, 'tower');
+  for (const s of ['map', 'board', 'settings', 'tower']){
+    await nav(page, s);
+    await visible(page, s);
+    await noSideScroll();
   }
   await expect(page.locator('#frame canvas')).toBeVisible();
   expect(errors).toEqual([]);

@@ -8,7 +8,6 @@ AS $function$
 declare w wb.wizards := wb.who(spell); t wb.towers; dk wb.defense_kinds; nf int; cost int;
 begin
   if w.id is null then return wb.denied(); end if;
-  if not wb.towers_open() then perform wb.fail('The towers have not risen yet.'); end if;
   if not wb.allow(w.id::text, 'act', 600, interval '10 minutes') then perform wb.fail('Your apprentices need a breather. Try again in a minute.'); end if;
   t := wb.settle(w.id);
   if t.wizard_id is null then perform wb.fail('Choose where your tower will stand first.'); end if;

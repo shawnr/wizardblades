@@ -40,7 +40,7 @@ test('flags only reach notices you can see', async ({request}) => {
 
 test('Duet needs a second wizard; casting it twice yourself does not count', async ({request}) => {
   await clearTowers(); await sql('delete from wb.bigbads'); await sql('delete from wb.invasions');
-  await sql(`update wb.config set value = 'true' where key = 'towers_open'`);
+
   const solo = await makeWizard(request), x = await makeWizard(request), y = await makeWizard(request);
   for (const w of [solo, x, y]) await call(request, 'wb_place', {spell: w.spell, ...freeSpot()});
   await call(request, 'wb_tower', {spell: solo.spell});

@@ -1,9 +1,9 @@
 // Cards over the tower (an apprentice's life, a replay's results) never hide under the control panel,
 // and taps on them stay on them.
 import { test, expect } from './fixtures.js';
-import { asWizard, visible, sql, resetLimits, makeWizard, call, towersOpen } from './util.js';
+import { asWizard, visible, sql, resetLimits, makeWizard, call } from './util.js';
 
-test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.towers'); await towersOpen(true); });
+test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.towers'); });
 
 async function setup(page, request, name){
   const w = await makeWizard(request, name);

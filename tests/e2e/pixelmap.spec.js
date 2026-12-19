@@ -2,10 +2,10 @@
 // the picture, each wizard's mini tower stands on it, tapping one opens it, bands show up as
 // pixel foes, and placing a new plot still works.
 import { test, expect } from './fixtures.js';
-import { asWizard, clickWorld, nav, visible, sql, resetLimits, makeWizard, call, towersOpen, frames } from './util.js';
+import { asWizard, clickWorld, nav, visible, sql, resetLimits, makeWizard, call, frames } from './util.js';
 
 test.describe.configure({mode: 'serial'});
-test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.invasions'); await sql('delete from wb.towers'); await towersOpen(true); });
+test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.invasions'); await sql('delete from wb.towers'); });
 test.afterAll(async () => { await sql('delete from wb.invasions'); });
 
 const SPOTS = [[800, 470, 'Middling Meg'], [420, 560, 'Westerly Wil'], [1180, 600, 'Easterly Ed'], [700, 760, 'Southerly Sal']];
