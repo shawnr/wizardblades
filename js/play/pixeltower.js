@@ -6,6 +6,7 @@ import { drawTower as hodgeTower, WARM } from '../hodge.js';
 import { drawWizard, drawMinion, drawFoe } from '../figures.js';
 import { KINDS, cam, inset, view, mill, stepMill, setHits } from '../towerart.js';
 import { frame } from './state.js';
+import { Layer } from '../pixel.js';
 
 // ---------------------------------------------------------------- zoom
 // Pinch, ctrl+scroll or the +/- buttons bring the whole tower up to MAX_ZOOM times closer, so
@@ -88,12 +89,22 @@ function sky(L, W, H, ground){
     L.rect(0, i*bh, W, bh, col);
     if (i) for (let y = i*bh - 2; y < i*bh + 2; y++) for (let x = y & 1; x < W; x += 2) L.rect(x, y, 1, 1, bands[i - 1]);
   });
+  L.rect(0, bands.length*bh, W, H, bands[bands.length - 1]);   // more dusk below, shown as the land slides down
   let s = 7; const R = () => (s = (s*1664525 + 1013904223) >>> 0)/4294967296;
-  for (let i = 0; i < W*H/220; i++){ const x = R()*W, y = R()*ground*.85; L.rect(x, y, 1, 1, R() > .85 ? '#fff6c8' : '#8f86c8'); }
-  L.x.fillStyle = '#1b1640'; L.x.beginPath(); L.x.moveTo(0, ground);
-  for (let x = 0; x <= W; x += 4) L.x.lineTo(x, Math.round(ground - 16 - 9*Math.sin(x/37) - 5*Math.sin(x/11)));
-  L.x.lineTo(W, ground); L.x.fill();
+  for (let i = 0; i < W*H*H/(187*ground); i++){ const x = R()*W, y = R()*H; L.rect(x, y, 1, 1, R() > .85 ? '#fff6c8' : '#8f86c8'); }
 }
+// the hills, the grass and the trees, on their own layer: LAND_TOP art pixels of hill above the
+// ground line, then the ground down to the bottom of the screen. It slides down as you climb the tower.
+const LAND_TOP = 40;
+function land(L, W, freeW){
+  const g = LAND_TOP;
+  L.x.fillStyle = '#1b1640'; L.x.beginPath(); L.x.moveTo(0, g);
+  for (let x = 0; x <= W; x += 4) L.x.lineTo(x, Math.round(g - 16 - 9*Math.sin(x/37) - 5*Math.sin(x/11)));
+  L.x.lineTo(W, g); L.x.fill();
+  L.rect(0, g, W, L.h - g, '#18241c'); L.rect(0, g, W, 2, '#2c4a2a');
+  for (const [x, n] of [[.08, 1], [.2, 3], [.86, 2], [.95, 1]]) L.spr(`tree${n}`, x*freeW, g + 2);
+}
+const landLayer = new Layer();
 
 export function drawPixelTower(P, t, dt, tw){
   const W = P.w, H = P.h, ps = P.scale, k = P.k;
@@ -110,21 +121,19 @@ export function drawPixelTower(P, t, dt, tw){
   const maxUp = Math.max(0, T.h - ground - 10);
   cam.y = Math.min(maxUp*perArt, Math.max(0, cam.y + cam.vy*dt)); cam.vy *= .9;
   const scroll = Math.round(cam.y/perArt);
-  // the sky and hills don't move: cached in the static layer, which bloom also reads
-  P.static.cached(`${W}x${H}:${ground}`, L => {
-    sky(L, W, H, ground);
-    L.rect(0, ground, W, H - ground, '#18241c'); L.rect(0, ground, W, 2, '#2c4a2a');
-    for (const [x, n] of [[.08, 1], [.2, 3], [.86, 2], [.95, 1]]) L.spr(`tree${n}`, x*freeW, ground + 2);
-  });
+  // the sky doesn't move: cached in the static layer, which bloom also reads
+  P.static.cached(`${W}x${H}:${ground}`, L => sky(L, W, H, ground));
   P.layer.blit(P.static);
+  // the hills, grass and trees move with the tower when you climb it
+  landLayer.size(W, H - ground + LAND_TOP);
+  landLayer.cached(`${W}x${H}:${ground}:${freeW}`, L => land(L, W, freeW));
+  if (ground + scroll - LAND_TOP < H) P.layer.blit(landLayer, 0, ground + scroll - LAND_TOP);
   const cx = Math.floor(freeW/2), ox = cx - T.cx, oy = ground - T.ground + scroll;
-  // the ground moves with the tower when you scroll up
-  if (scroll) P.layer.rect(0, ground + 2, W, H, '#0e1610');
   P.layer.x.drawImage(canvas, ox, oy);
   // decorations bought in the shop and pranks played by visitors (js/decor.js), drawn in art pixels
   const arts = new Set((tw.pranks || []).map(p => p.art).filter(Boolean));
   if (arts.size || (tw.decor || []).length) trimmings(P.layer, T, ox, oy, ground + 1, tw, arts, t, scroll);
-  if (!scroll) P.layer.rect(0, ground + 1, W, 1, '#2c4a2a');
+  P.layer.rect(0, ground + 1 + scroll, W, 1, '#2c4a2a');
   // hit boxes in screen (1600-wide) units, zoom included, so a tap needs no unzooming
   const hits = [], unit = toArt*VW/cssW*Z, hx = zx/k*VW/cssW, hy = zy/k*VW/cssW;
   // floors: hit boxes, lit windows, figures inside, labels
@@ -158,7 +167,8 @@ export function drawPixelTower(P, t, dt, tw){
   setHits(hits);
   // the wizard waits by the door
   const door = T.floors[0];
-  if (door && !scroll) P.lights.push(...drawWizard(P.layer, tw.look, door.x0 + ox - 14, ground + 1, {frame:Math.floor(t*1.5) % 2}));
+  const wizard = !!door && ground + scroll < H + 40;
+  if (wizard) P.lights.push(...drawWizard(P.layer, tw.look, door.x0 + ox - 14, ground + 1 + scroll, {frame:Math.floor(t*1.5) % 2}));
   // building: minions haul stone up the scaffold, and the new stones glow a little
   if (T.scaffold){
     const s = T.scaffold, n = Math.min(6, Math.ceil((tw.rates || {}).idle || 0));
@@ -168,11 +178,13 @@ export function drawPixelTower(P, t, dt, tw){
   } else P.lights.push({x:T.roofTip.x + ox, y:T.roofTip.y + oy, r:22, col:[255, 230, 160], a:.35 + .1*Math.sin(t*2)});
   // a band in sight gathers at the foot, closer as it nears
   const inv = (tw.attacks || []).find(a => a.targets && a.targets.some(x => x.id === tw.id));
-  if (inv && !scroll){
+  if (inv && ground + scroll < H + 40){
     const left = (new Date(inv.arrives_at).getTime() - Date.now())/6e4, p = Math.max(0, Math.min(1, 1 - left/45));
     const n = inv.solo ? 1 : Math.max(3, Math.min(10, Math.round((inv.size || 20)/6)));
     for (let i = 0; i < n; i++){ const side = i % 2 ? 1 : -1, rank = Math.floor(i/2), far = side < 0 ? -20 : freeW + 20, near = cx + side*(inv.solo ? 72 : 40 + rank*12);
-      drawFoe(P.layer, inv.foe, far + (near - far)*p*.9, ground + 4 + (rank % 2)*3, {frame:Math.floor(t*3 + i) % 2, flip:side > 0}); }
+      drawFoe(P.layer, inv.foe, far + (near - far)*p*.9, ground + scroll + 4 + (rank % 2)*3, {frame:Math.floor(t*3 + i) % 2, flip:side > 0}); }
   }
+  // where the ground line is (screen units, like the hit boxes) and whether the wizard is drawn, for tests
+  window.wbTowerScene = {ground:hy + (ground + 1 + scroll)*unit, wizard};
   return {scrollable:maxUp > 0 || Z > 1};
 }
