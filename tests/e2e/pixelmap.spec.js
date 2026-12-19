@@ -2,7 +2,7 @@
 // the picture, each wizard's mini tower stands on it, tapping one opens it, bands show up as
 // pixel foes, and placing a new plot still works.
 import { test, expect } from './fixtures.js';
-import { asWizard, clickWorld, nav, visible, sql, resetLimits, makeWizard, call, towersOpen, frames, worldToPage } from './util.js';
+import { asWizard, clickWorld, nav, visible, sql, resetLimits, makeWizard, call, towersOpen, frames } from './util.js';
 
 test.describe.configure({mode: 'serial'});
 test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.invasions'); await sql('delete from wb.towers'); await towersOpen(true); });
@@ -80,9 +80,6 @@ test('a new wizard places a plot on the pixel map', async ({page, request}) => {
   await clickWorld(page, 200, 150);
   await expect(page.locator('#e-place')).toContainText('sea');
   await clickWorld(page, 830, 480);
-  const at = await worldToPage(page, 830, 480);
-  console.log('too-close tap', JSON.stringify(at), await page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return e && (e.id || e.className || e.tagName); }, [at.x, at.y]),
-    await page.evaluate(() => JSON.stringify((window.wbMap?.marks || []).slice(0, 12))));
   await expect(page.locator('#e-place')).toContainText('Too close');
   await clickWorld(page, 600, 560);
   await expect(page.locator('#place-btn')).toBeVisible();
