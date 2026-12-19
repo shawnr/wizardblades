@@ -5,6 +5,11 @@ import { call, rpc, makeWizard, sql, resetLimits, newIp } from '../helpers.js';
 
 test.describe.configure({mode: 'serial'});
 test.beforeEach(() => resetLimits());
+// the battle clock also puts bands and a Big Bad on the calendar: leave none behind for other files
+test.afterAll(async () => {
+  await sql('delete from wb.invasions'); await sql('delete from wb.bigbads');
+  await sql(`update wb.config set value = 'null' where key = 'clock_at'`);   // other files expect the clock stopped
+});
 
 test('a hundred tower polls make one counter row, not a hundred', async ({request}) => {
   const ip = newIp(), w = await makeWizard(request);
