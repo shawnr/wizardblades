@@ -41,7 +41,9 @@ test('a 12-floor pixel tower stacks up, scrolls, and opens a floor on tap', asyn
   const scene0 = await page.evaluate(() => window.wbTowerScene), k0 = fr.width/1600;
   // a spot just under the ground line, at the left edge (clear of the trees): dark grass, not purple sky
   const spot = [4, Math.round(scene0.ground*k0 + 6)];
-  const tint = () => page.evaluate(([x, y]) => { const c = document.getElementById('cv'), r = c.getBoundingClientRect(), s = c.width/r.width, d = c.getContext('2d').getImageData(Math.round(x*s), Math.round(y*s), 1, 1).data; return d[1] - d[2]; }, spot);
+  // averaged over a small patch, so one twinkling star or firefly can't tip it
+  const tint = () => page.evaluate(([x, y]) => { const c = document.getElementById('cv'), r = c.getBoundingClientRect(), s = c.width/r.width, n = 6, d = c.getContext('2d').getImageData(Math.round(x*s), Math.round(y*s), n, n).data;
+    let g = 0; for (let i = 0; i < d.length; i += 4) g += d[i + 1] - d[i + 2]; return g/(n*n); }, spot);
   const grass = await tint();
   expect(grass).toBeGreaterThan(-20);
   await page.mouse.wheel(0, -900);
@@ -50,7 +52,9 @@ test('a 12-floor pixel tower stacks up, scrolls, and opens a floor on tap', asyn
   // the ground, the hills and the wizard climb down the screen with the tower, so the same spot is sky now
   await expect.poll(async () => { const h = (await page.evaluate(() => window.wbTowerHits()))[0], s = await page.evaluate(() => window.wbTowerScene); return Math.round(s.ground - (h.y + h.h)); }).toBe(Math.round(scene0.ground - before - hits[0].h));
   expect((await page.evaluate(() => window.wbTowerScene)).wizard).toBe(true);
-  expect(await tint()).toBeLessThan(grass - 25);
+  // the frame after the scroll may not be drawn yet, so wait for it. Near the horizon the sky is
+  // sometimes only a little bluer than the grass (it failed 1 run in 6 on main), so ask only that it is no longer green
+  await expect.poll(tint).toBeLessThan(Math.min(0, grass - 12));
   await page.mouse.wheel(0, 1800);
   await expect.poll(async () => (await page.evaluate(() => window.wbTowerHits()))[0].y).toBeCloseTo(before, 0);
   await tapFloor(page, 1);
