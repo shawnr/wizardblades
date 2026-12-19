@@ -3,13 +3,13 @@ CREATE OR REPLACE FUNCTION wb.sim_tower(wid uuid)
  RETURNS void
  LANGUAGE plpgsql
 AS $function$
-declare today date := (now() at time zone 'America/Los_Angeles')::date; d date; r jsonb := wb.life_odds(wid); kinds text[];
+declare today date := wb.game_day(now()); d date; r jsonb := wb.life_odds(wid); kinds text[];
         bath boolean; s text; hap text; who bigint; mate bigint; k text; fl text; n int;
         tx int; ty int; vis record; crew int; ff text; fn int; wname text; ev wb.life_events;
 begin
   if not exists (select 1 from wb.apprentices where wizard_id = wid) then return; end if;
   perform pg_advisory_xact_lock(hashtext('sim:' || wid::text));
-  d := greatest(today - 13, (select min((joined_at at time zone 'America/Los_Angeles')::date) from wb.apprentices where wizard_id = wid),
+  d := greatest(today - 13, (select min(wb.game_day(joined_at)) from wb.apprentices where wizard_id = wid),
                 coalesce((select max(day) + 1 from wb.tower_days where wizard_id = wid), '-infinity'::date));
   select array_agg(kind) into kinds from wb.floors where wizard_id = wid;
   kinds := coalesce(kinds, '{}'); bath := 'bathhouse' = any(kinds) or wb.tea_mood(wb.mood_now(wid)) = 'calm';
@@ -195,10 +195,10 @@ begin
       select g.i into fn from generate_series(0, jsonb_array_length(ev.extra->'fallout') - 1) g(i)
         order by exists (select 1 from wb.tower_days t where t.wizard_id = wid and t.fallout = ff and t.fallout_n = g.i), wb.ahash((s || 'fo' || g.i)) limit 1;
       insert into wb.chronicle (at, text, kind, wizard_id)
-        values (least(now(), (d + time '12:00') at time zone 'America/Los_Angeles'), wb.fill(ev.extra->'fallout'->fn->>'c', jsonb_build_object('wizard', wname)), 'craze', wid);
+        values (least(now(), wb.routine_at(d, 720)), wb.fill(ev.extra->'fallout'->fn->>'c', jsonb_build_object('wizard', wname)), 'craze', wid);
       -- and the tower is left a little untidy
       perform wb.add_mess(wid, (select fx.idx from wb.floors fx where fx.wizard_id = wid and fx.idx > 0 order by wb.ahash(s || 'fm' || fx.idx) limit 1), 1, 'teacups',
-        least(now(), (d + time '12:00') at time zone 'America/Los_Angeles'));
+        least(now(), wb.routine_at(d, 720)));
     end if;
 
     insert into wb.tower_days (wizard_id, day, happening, fallout, fallout_n) values (wid, d, hap, ff, fn) on conflict do nothing;

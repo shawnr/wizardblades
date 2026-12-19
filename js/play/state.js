@@ -6,6 +6,20 @@ export const $ = id => document.getElementById(id);
 export const frame = $('frame');
 export const esc = s => s.replace(/[&<>"']/g, ch => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[ch]));
 export function day(iso){ const d = new Date(iso); return d.toLocaleDateString('en-US', {month:'long', day:'numeric'}); }
+// the game clock (wb.rules().clock): one game day every day_s real seconds, Day 1 starting at epoch.
+// Apprentice life runs on it; dates from clock.base on are game days, older ones real dates.
+export function gameNow(ms = Date.now() + S.clockSkew){
+  const c = S.tw && S.tw.rules && S.tw.rules.clock; if (!c) return null;
+  const s = (ms - Date.parse(c.epoch))/1000, k = Math.floor(s/c.day_s);
+  return {n: k + 1, m: Math.min(1439, Math.floor((s - k*c.day_s)/c.day_s*1440))};
+}
+// minutes past game midnight as a clock face: 570 -> "9:30 am"
+export const hm = m => { const h = Math.floor(m/60) % 24; return `${h % 12 || 12}:${String(m % 60).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`; };
+// a diary or story date: "Day 12" for game days, the real date for days from before the clock
+export function dayName(d){
+  const c = S.tw && S.tw.rules && S.tw.rules.clock, n = c ? Math.round((Date.parse(d) - Date.parse(c.base))/864e5) + 1 : 0;
+  return n >= 1 ? `Day ${n}` : day(d + 'T12:00:00');
+}
 export const fmt = n => n >= 1e6 ? (n/1e6).toFixed(1) + 'M' : n >= 1e4 ? (n/1e3).toFixed(1) + 'k' : n >= 100 ? Math.floor(n).toString() : (Math.floor(n*10)/10).toString();
 export const until = iso => { const m = Math.round((new Date(iso) - Date.now())/6e4); return m <= 0 ? 'any moment' : m < 60 ? `${m}m` : m < 2880 ? `${Math.floor(m/60)}h ${m % 60}m` : `${Math.round(m/1440)} days`; };
 export const names = list => list.length < 2 ? list.join('') : `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}`;
