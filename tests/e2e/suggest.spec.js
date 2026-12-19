@@ -1,9 +1,9 @@
 // Gentle suggestions: a star on the floors and the study that would help most right now.
 // New towers see Kitchen and Library; the stars move on as floors go up (or onto the list).
 import { test, expect } from './fixtures.js';
-import { asWizard, visible, sql, resetLimits, makeWizard, call, towersOpen } from './util.js';
+import { asWizard, visible, sql, resetLimits, makeWizard, call } from './util.js';
 
-test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.invasions'); await sql('delete from wb.towers'); await towersOpen(true); });
+test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.invasions'); await sql('delete from wb.towers'); });
 
 const starred = page => page.locator('#build-pick button.suggest').evaluateAll(bs => bs.map(b => b.dataset.kind).sort());
 
