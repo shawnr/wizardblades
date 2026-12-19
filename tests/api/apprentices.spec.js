@@ -335,6 +335,8 @@ test('skill toy crazes: knucklebones, begleri, chetki, dubulo, yoyo and kendama,
     const said = [...r.say.start, ...r.say.doing, ...r.say.over].join(' ');
     expect(said).toMatch(TRICKS[r.key]);
     expect(said).not.toMatch(/\b(won|lost|game)\b/i);
+    // a craze's own lines are written with nobody else named: the one who starts it may have no one to name
+    expect(said).not.toMatch(/\{\w+\}/);
     expect(r.extra.fallout.length).toBeGreaterThanOrEqual(4);
     for (const f of r.extra.fallout) { expect(f.c).toContain('{wizard}'); expect(f.d.length).toBeGreaterThan(10); }
   }
