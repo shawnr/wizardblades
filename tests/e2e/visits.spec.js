@@ -32,3 +32,21 @@ test('a visitor from another tower is listed, drawn on their floor, and their ca
   await expect.poll(() => page.evaluate(() => (window.wbFloorView && window.wbFloorView.named || []).map(a => a.name))).toContain(guest.name);
   expect(errors).toEqual([]);
 });
+
+test('a promise to someone in another tower reads on the card, with where they live', async ({page, request}) => {
+  const errors = []; page.on('pageerror', e => errors.push(e.message));
+  const home = await makeWizard(request, 'Pledge Home');
+  await call(request, 'wb_place', {spell: home.spell, x: 300, y: 470});
+  const far = await makeWizard(request, 'Faraway Fen');
+  await call(request, 'wb_place', {spell: far.spell, x: 800, y: 470});
+  const [me] = await sql(`select id, name from wb.apprentices where wizard_id = $1 order by id limit 1`, [home.id]);
+  const [them] = await sql(`select id, name from wb.apprentices where wizard_id = $1 order by id limit 1`, [far.id]);
+  await sql(`insert into wb.bonds (a, b, kind, since, promised) values (least($1::bigint, $2::bigint), greatest($1::bigint, $2::bigint), 'steady', wb.game_day(now()) - 60, wb.game_day(now()) - 2)`, [me.id, them.id]);
+  await asWizard(page, home.spell);
+  await page.goto('/play/?db=local');
+  await visible(page, 'tower');
+  await page.locator('#named-wrap summary').click();
+  await page.locator('#named button', {hasText: me.name}).first().click();
+  await expect(page.locator('#ap-people')).toContainText(`Promised to: ${them.name} of Faraway Fen's tower.`);
+  expect(errors).toEqual([]);
+});

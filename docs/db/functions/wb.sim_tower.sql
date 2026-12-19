@@ -22,6 +22,7 @@ begin
     insert into sim_crew select * from wb.crew(wid, d);
     select count(*) into crew from sim_crew;
     -- every tower's visits for the day are settled first, so both sides of a visit agree
+    perform wb.plan_dance(f.wizard_id, d) from (select distinct x.wizard_id from wb.floors x where x.kind = 'ballroom') f;
     perform wb.plan_visits(o.wizard_id, d) from wb.towers o where exists (select 1 from wb.apprentices z where z.wizard_id = o.wizard_id);
 
     -- something happens to the whole tower
@@ -162,6 +163,7 @@ begin
 
     -- who they crossed paths with today, new friends, best friends, mentors and love (wb.sim_hearts)
     perform wb.sim_hearts(wid, d, r);
+    perform wb.sim_letters(wid, d, r);
 
     -- a craze a quarter of the tower is caught up in leads somewhere: the whole tower writes about it and
     -- the world Chronicle hears of it (once per craze per tower in 20 days)

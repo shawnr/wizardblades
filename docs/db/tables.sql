@@ -27,7 +27,7 @@ create table wb.app_visits (
   FOREIGN KEY (apprentice_id) REFERENCES wb.apprentices(id) ON DELETE CASCADE,
   FOREIGN KEY (host) REFERENCES wb.wizards(id) ON DELETE CASCADE,
   FOREIGN KEY (met) REFERENCES wb.apprentices(id) ON DELETE SET NULL,
-  CHECK ((reason = ANY (ARRAY['help'::text, 'tidy'::text, 'errand'::text, 'tournament'::text])))
+  CHECK ((reason = ANY (ARRAY['help'::text, 'tidy'::text, 'errand'::text, 'tournament'::text, 'dance'::text])))
 );
 CREATE INDEX app_visits_host_idx ON wb.app_visits USING btree (host, day);
 
@@ -150,6 +150,7 @@ create table wb.bonds (
   kind text not null,
   since date not null,
   by_id bigint,
+  promised date,
   PRIMARY KEY (a, b),
   FOREIGN KEY (a) REFERENCES wb.apprentices(id) ON DELETE CASCADE,
   FOREIGN KEY (b) REFERENCES wb.apprentices(id) ON DELETE CASCADE,
@@ -173,6 +174,15 @@ create table wb.config (
   key text not null,
   value jsonb not null,
   PRIMARY KEY (key)
+);
+
+create table wb.dances (
+  host uuid not null,
+  day date not null,
+  towers integer default 1 not null,
+  guests integer default 0 not null,
+  PRIMARY KEY (host, day),
+  FOREIGN KEY (host) REFERENCES wb.wizards(id) ON DELETE CASCADE
 );
 
 create table wb.decor (
@@ -325,7 +335,7 @@ create table wb.life_events (
   cool integer default 60 not null,
   extra jsonb,
   PRIMARY KEY (key),
-  CHECK ((grp = ANY (ARRAY['day'::text, 'happening'::text, 'ailment'::text, 'fad'::text, 'feud'::text, 'rivalry'::text, 'meet'::text, 'heart'::text, 'visit'::text])))
+  CHECK ((grp = ANY (ARRAY['day'::text, 'happening'::text, 'ailment'::text, 'fad'::text, 'feud'::text, 'rivalry'::text, 'meet'::text, 'heart'::text, 'visit'::text, 'letter'::text])))
 );
 
 create table wb.life_lines (
@@ -347,7 +357,7 @@ create table wb.life_marks (
   place text,
   PRIMARY KEY (apprentice_id, day, kind),
   FOREIGN KEY (apprentice_id) REFERENCES wb.apprentices(id) ON DELETE CASCADE,
-  CHECK ((kind = ANY (ARRAY['sick'::text, 'fad'::text, 'feud'::text, 'rival'::text, 'meet'::text, 'heart'::text, 'visit'::text])))
+  CHECK ((kind = ANY (ARRAY['sick'::text, 'fad'::text, 'feud'::text, 'rival'::text, 'meet'::text, 'heart'::text, 'visit'::text, 'letter'::text])))
 );
 CREATE INDEX life_marks_day_kind_idx ON wb.life_marks USING btree (day, kind);
 
@@ -407,6 +417,7 @@ create table wb.pairs (
   met_at text not null,
   last date not null,
   faded date,
+  letters integer default 0 not null,
   PRIMARY KEY (a, b),
   FOREIGN KEY (a) REFERENCES wb.apprentices(id) ON DELETE CASCADE,
   FOREIGN KEY (b) REFERENCES wb.apprentices(id) ON DELETE CASCADE,

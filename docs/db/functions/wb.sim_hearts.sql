@@ -73,8 +73,10 @@ begin
 
   -- love, step by step. Courting turns into sweethearts or fades; a crush turns into courting
   -- (only the one with the crush knows until then); sweethearts go steady after a few weeks.
-  for bd in select z.* from wb.bonds z join sim_crew c on c.aid = z.a join sim_crew c2 on c2.aid = z.b
-           where z.kind in ('crush', 'courting', 'sweetheart', 'steady') and z.since < d order by z.a, z.b loop
+  -- (a pair in two towers is looked after by the tower of a, so it moves on once a day)
+  for bd in select z.* from wb.bonds z join sim_crew c on c.aid = z.a join wb.apprentices yb on yb.id = z.b
+           where z.kind in ('crush', 'courting', 'sweetheart', 'steady') and z.since < d
+             and (yb.wizard_id <> wid or exists (select 1 from sim_crew c2 where c2.aid = z.b)) order by z.a, z.b loop
     mate := case when bd.by_id = bd.a then bd.b else bd.a end;   -- the one being courted
     ch := wb.chem(bd.a, bd.b); n := d - bd.since;
     if bd.kind = 'courting' and n >= 3 and wb.pick(s || bd.a || ':' || bd.b || 'res', 100) < (r->>'resolve')::int then
@@ -95,7 +97,12 @@ begin
                               (select m.place from sim_meet m where m.a = bd.a and m.b = bd.b));
       end if;
     elsif bd.kind in ('sweetheart', 'steady') then
-      if n % 30 = 0 then
+      -- rarely, and kindly, a pair who have not made a promise agree to be friends instead
+      if bd.promised is null and n >= 20 and n % 30 <> 0 and wb.pick(s || bd.a || ':' || bd.b || 'part', 1000) < (r->>'part')::int then
+        update wb.bonds set kind = 'friend', by_id = null, since = d where a = bd.a and b = bd.b;
+        update wb.pairs set faded = d where a = bd.a and b = bd.b;
+        perform wb.heart_mark(bd.a, d, 'h_part', bd.b, 'a'); perform wb.heart_mark(bd.b, d, 'h_part', bd.a, 'b');
+      elsif n % 30 = 0 then
         perform wb.heart_mark(bd.a, d, 'h_anniv', bd.b, 'a'); perform wb.heart_mark(bd.b, d, 'h_anniv', bd.a, 'b');
       elsif (bd.kind = 'sweetheart' and n >= (r->>'steady_days')::int and wb.pick(s || bd.a || ':' || bd.b || 'st', 100) < (r->>'steady')::int)
          or (bd.kind = 'steady' and wb.pick(s || bd.a || ':' || bd.b || 'rit', 100) < (r->>'ritual')::int) then
@@ -109,8 +116,15 @@ begin
     where m.kind = 'heart' and m.key = 'h_fade' and m.role = 'a' and m.day = d - 4;
 
   -- a new crush: friends who met today and click. One love each; never someone already taken.
-  for bd in select z.* from wb.bonds z join sim_meet m on m.a = z.a and m.b = z.b join wb.pairs p on p.a = z.a and p.b = z.b
-           where z.kind in ('friend', 'best') and p.seen >= 4 and p.faded is null and wb.chem(z.a, z.b) >= 1
+  -- Friends in two towers meet less, so fewer meetings will do, and their letters count too.
+  for bd in select z.* from wb.bonds z
+           join (select m.a, m.b from sim_meet m
+                 union select least(v.apprentice_id, v.met), greatest(v.apprentice_id, v.met) from wb.app_visits v
+                   where v.day = d and v.met is not null and (v.host = wid or exists (select 1 from sim_crew c where c.aid = v.apprentice_id))) m
+             on m.a = z.a and m.b = z.b
+           join wb.pairs p on p.a = z.a and p.b = z.b join wb.apprentices ya on ya.id = z.a join wb.apprentices yb on yb.id = z.b
+           where z.kind in ('friend', 'best') and p.faded is null and wb.chem(z.a, z.b) >= 1
+             and p.seen + p.letters / 3 >= case when ya.wizard_id = yb.wizard_id then 4 else 2 end
              and wb.pick(s || z.a || ':' || z.b || 'love', 1000) < (r->>'love')::int * wb.chem(z.a, z.b) order by z.a, z.b loop
     -- the bolder of the two falls first
     who := case when wb.shy(bd.a) and not wb.shy(bd.b) then bd.b when wb.shy(bd.b) and not wb.shy(bd.a) then bd.a
