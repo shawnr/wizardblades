@@ -13,13 +13,17 @@ import { reduce } from '../art.js';
 const ease = x => x < 0 ? 0 : x > 1 ? 1 : x*x*(3 - 2*x);
 
 // burst: the starburst behind a sound word; edge: its outline; word/line: the lettering and its
-// outline; dots: the halftone dots printed on the burst; bubble: speech bubbles; caption: the box
+// outline; dots: the halftone dots printed on the burst; bubble: speech bubbles; caption: the box.
+// Contrast rules (checked by tests/e2e/pixelbattle.spec.js, see readable() below): a word and its
+// outline differ by 4.5 to 1 or more, and the outline stands out from the burst by 3 to 1 (or the
+// word itself does by 7 to 1). Dark letters with a dark outline melt together: Shawn found a purple
+// Routed! on lime unreadable on a phone.
 export const INKS = {
-  pulp:      {burst:'#ffd23e', edge:'#1a0e08', word:'#e0301c', line:'#1a0e08', dots:'rgba(224,48,28,.32)', bubble:'#fff8e6', caption:'#ffe27a', text:'#1a0e08'},
+  pulp:      {burst:'#ffd23e', edge:'#1a0e08', word:'#ff4a2a', line:'#1a0e08', dots:'rgba(224,48,28,.32)', bubble:'#fff8e6', caption:'#ffe27a', text:'#1a0e08'},
   inkwash:   {burst:'#fdfbf2', edge:'#14121c', word:'#14121c', line:'#fdfbf2', dots:'rgba(20,18,28,.22)', bubble:'#fdfbf2', caption:'#e8e4d4', text:'#14121c'},
   moonlight: {burst:'#7ef0ff', edge:'#1c1060', word:'#ff3fae', line:'#1c1060', dots:'rgba(28,16,96,.3)', bubble:'#f2ecff', caption:'#c8b8ff', text:'#1c1060'},
-  vellum:    {burst:'#f2dfae', edge:'#4a2810', word:'#9a2414', line:'#4a2810', dots:'rgba(110,60,20,.28)', bubble:'#fbf1d6', caption:'#e9cf8e', text:'#3a1e0a'},
-  goblin:    {burst:'#b6ff5a', edge:'#14260c', word:'#7a1fa8', line:'#14260c', dots:'rgba(20,38,12,.28)', bubble:'#f4ffe6', caption:'#d8ff9e', text:'#14260c'},
+  vellum:    {burst:'#f2dfae', edge:'#4a2810', word:'#ff6a3a', line:'#2a1206', dots:'rgba(110,60,20,.28)', bubble:'#fbf1d6', caption:'#e9cf8e', text:'#3a1e0a'},
+  goblin:    {burst:'#b6ff5a', edge:'#14260c', word:'#f2d4ff', line:'#2a0a3a', dots:'rgba(20,38,12,.28)', bubble:'#f4ffe6', caption:'#d8ff9e', text:'#14260c'},
 };
 export const WORDS = {
   // where a spell lands, by the caster's school
@@ -51,6 +55,23 @@ export const WORDS = {
   meanwhile: ['Meanwhile, at the foot of the tower...', 'Suddenly...', 'Later that same hour...', 'It began, as these things do, with a knock.', 'Elsewhere, a kettle was boiling...'],
 };
 const INK_KEYS = Object.keys(INKS);
+// WCAG contrast ratio of two #rrggbb colours, 1 to 21
+export function contrast(a, b){
+  const lum = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)/255).map(v => v <= .03928 ? v/12.92 : ((v + .055)/1.055)**2.4)
+    .reduce((s, v, i) => s + v*[.2126, .7152, .0722][i], 0);
+  const x = lum(a), y = lum(b);
+  return (Math.max(x, y) + .05)/(Math.min(x, y) + .05);
+}
+// every ink's lettering against what it sits on: the reasons any of them fall short (none, we hope)
+export function readable(I){
+  const bad = [];
+  if (contrast(I.word, I.line) < 4.5) bad.push('word melts into its outline');
+  if (contrast(I.line, I.burst) < 3 && contrast(I.word, I.burst) < 7) bad.push('word lost on its burst');
+  if (contrast(I.text, I.bubble) < 7) bad.push('bubble text');
+  if (contrast(I.text, I.caption) < 7) bad.push('caption text');
+  if (contrast(I.burst, I.edge) < 4.5) bad.push('sky words');
+  return bad;
+}
 const pick = (list, seed) => list[seed % list.length];
 
 // the battle's ink and words: the same every time this battle plays
@@ -149,8 +170,11 @@ export function burst(c, x, y, text, ink, o = {}){
   c.closePath(); c.fillStyle = I.burst; c.fill();
   c.fillStyle = dots(c, ink); c.fill();
   c.lineWidth = 2.5; c.strokeStyle = I.edge; c.lineJoin = 'round'; c.stroke();
-  c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = Math.max(3, size/5);
-  c.strokeStyle = I.line; c.strokeText(text, 0, 1); c.fillStyle = I.word; c.fillText(text, 0, 1);
+  // a hard drop shadow, then a thick outline, then the letters: they read on any burst
+  c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = Math.max(3.5, size/4.5);
+  const sh = Math.max(1.5, size/14);
+  c.strokeStyle = I.line; c.fillStyle = I.line; c.strokeText(text, sh, 1 + sh); c.fillText(text, sh, 1 + sh);
+  c.strokeText(text, 0, 1); c.fillStyle = I.word; c.fillText(text, 0, 1);
   c.restore();
   return {w:rx*2*sc, h:ry*2*sc};
 }
