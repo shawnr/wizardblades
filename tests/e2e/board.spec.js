@@ -93,3 +93,32 @@ test('flagging a notice', async ({page, request}) => {
   const [{flags}] = await sql(`select flags from wb.posts where heading = 'Questionable'`);
   expect(flags).toBe(1);
 });
+
+test('notice text is dark ink on parchment, readable in every kind of note', async ({page, request}) => {
+  const w = await wizardWithTower(request, 'Ink Ivy', 600);
+  await call(request, 'wb_post', {spell: w.spell, heading: 'Readable heading', body: 'Readable body', signature: 'Ivy', courier: 'raven'});
+  await asWizard(page, w.spell);
+  await page.goto('/play/?db=local');
+  await visible(page, 'tower');
+  await nav(page, 'board');
+  const post = page.locator('#posts li.post').first();
+  await expect(post.locator('h3')).toHaveText('Readable heading');
+  await post.locator('.meta button').click();
+  await expect(post.locator('.meta button')).toHaveText('Flagged');
+  // WCAG contrast of each piece of text against the note's own paper
+  const ratios = await post.evaluate(li => {
+    const rgb = c => c.match(/[\d.]+/g).map(Number);
+    const lum = ([r, g, b]) => [r, g, b].map(v => { v /= 255; return v <= .03928 ? v/12.92 : ((v + .055)/1.055) ** 2.4; })
+      .reduce((a, v, i) => a + v*[.2126, .7152, .0722][i], 0);
+    const paper = rgb(getComputedStyle(li).backgroundColor);
+    const out = {};
+    for (const [k, sel] of Object.entries({heading:'h3', body:'p', meta:'.meta span', flag:'.meta button'})){
+      const el = li.querySelector(sel), cs = getComputedStyle(el);
+      const a = Number(cs.opacity), ink = rgb(cs.color).slice(0, 3).map((v, i) => v*a + paper[i]*(1 - a));
+      const [hi, lo] = [lum(ink), lum(paper)].sort((x, y) => y - x);
+      out[k] = (hi + .05)/(lo + .05);
+    }
+    return out;
+  });
+  for (const [k, r] of Object.entries(ratios)) expect(r, k).toBeGreaterThanOrEqual(4.5);
+});
