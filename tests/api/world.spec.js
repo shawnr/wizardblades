@@ -18,6 +18,17 @@ test('the world shows towers, marks yours, and counts wizards', async ({request}
   expect(w.chronicle.length).toBeGreaterThan(0);
 });
 
+test('each tower on the world lists its floor kinds bottom to top, for the map', async ({request}) => {
+  const a = await makeWizard(request, 'Kinds Kit');
+  await call(request, 'wb_place', {spell: a.spell, x: 600, y: 450});
+  await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, 2, 'forge'), ($1, 1, 'library')`, [a.id]);
+  const w = await call(request, 'wb_world', {spell: a.spell});
+  const kinds = w.towers.find(t => t.name === 'Kinds Kit').kinds;
+  const [{k}] = await sql('select json_agg(kind order by idx) k from wb.floors where wizard_id = $1', [a.id]);
+  expect(kinds).toEqual(k);
+  expect(kinds.slice(-2)).toEqual(['library', 'forge']);
+});
+
 test('the world never leaks spells, emails or hidden things', async ({request}) => {
   const a = await makeWizard(request);
   await call(request, 'wb_email_set', {spell: a.spell, email: 'leak@example.com', level: 'bigbad'});
