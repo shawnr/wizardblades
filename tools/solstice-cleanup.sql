@@ -22,8 +22,8 @@ delete from wb.wizards where lower(name) <> 'shawnrah';
 -- test notices, test history and test threats
 delete from wb.posts where wizard_id is null or wizard_id not in (select id from wb.wizards);
 delete from wb.chronicle where wizard_id is null or wizard_id not in (select id from wb.wizards);
-delete from wb.invasions;
-delete from wb.bigbads;
+delete from wb.invasions where true;
+delete from wb.bigbads where true;
 delete from wb.limits where true;   -- rate-limit counters
 
 select name, title from wb.wizards;   -- should list only shawnrah
