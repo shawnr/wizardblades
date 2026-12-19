@@ -21,8 +21,20 @@ test('wb_codex answers without a spell, straight from econ', async ({request}) =
   expect(c.rules.tidy_mana).toBe(e.tidy_mana);
   expect(c.rules.waves).toBe(e.siege_waves);
   expect(c.rules.clock.day_s).toBeGreaterThan(0);
+  // the game's lists, straight from its own tables
+  const n = async t => (await sql(`select count(*)::int n from ${t}`))[0].n;
+  expect(c.studies.length).toBe(await n('wb.upgrades'));
+  expect(c.defenses.length).toBe(await n('wb.defense_kinds'));
+  expect(c.spells.length).toBe(await n('wb.spell_kinds'));
+  expect(c.bigbads.length).toBe(await n('wb.bigbad_kinds'));
+  expect(c.foes.length).toBe(await n('wb.foes'));
+  expect(c.shop.length).toBe(await n('wb.shop_items'));
+  for (const s of c.spells){ expect(s.name).toBeTruthy(); expect(Array.isArray(s.kinds)).toBe(true); expect(['might', 'wisdom', 'mending', 'mischief', 'luck', 'any']).toContain(s.stat); }
+  for (const i of c.shop){ expect(['decoration', 'prank', 'gift']).toContain(i.kind); expect(i.price).toBeGreaterThan(0); }
   // nothing about anyone
-  expect(JSON.stringify(c)).not.toMatch(/spell|email|wizard_id|card/i);
+  expect(JSON.stringify(c)).not.toMatch(/email|wizard_id|"spell"|"card"/i);
+  expect(Object.keys(c).sort()).toEqual(['affinity_pct', 'bigbads', 'builders_after', 'cap_hours', 'conjure_at', 'defenses', 'floor_cost',
+    'floors_per_defense', 'foes', 'foreman_lore', 'named_at', 'queue_slots', 'rules', 'schools', 'shop', 'spells', 'start_mana', 'studies', 'unlock']);
 });
 
 test('a change to econ shows up in the Codex at once', async ({request}) => {
