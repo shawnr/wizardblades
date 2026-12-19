@@ -40,7 +40,7 @@ export function view(floor = false){
   return {z, W, H, B:inset.b*u/z, R:inset.r*u/z};
 }
 
-// what an invasion can leave on a floor after Shenanigans
+// every mark a mess can leave on a floor (wb.floors.mess); tests/e2e/attacks.spec.js draws each one
 export const MESS = ['puddle', 'stamp', 'cones', 'scrolls', 'weeds', 'notes', 'graffiti', 'goose', 'teacups'];
 
 export const crews = new Map();   // floor index -> its window figures

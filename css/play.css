@@ -265,7 +265,6 @@ button.big .small{display:block;font-weight:600;font-size:12px;opacity:.75;line-
 .sb-plan{display:grid;gap:6px;margin:6px 0}
 .sb-plan label{display:grid;grid-template-columns:70px 1fr;align-items:center;gap:8px;font-size:14px}
 .sb-plan select{min-height:44px;font-size:15px;border-radius:10px;padding:0 8px;background:#1d1748;color:#e8f4ff;border:1px solid rgba(255,255,255,.2)}
-#sb-all summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
 /* the siege, while the Big Bad is here */
 .siege{border-top:1px solid rgba(255,255,255,.15);margin-top:8px;padding-top:6px}
 /* the siege command menu: spells as a grid of RPG buttons */
@@ -279,7 +278,6 @@ button.big .small{display:block;font-weight:600;font-size:12px;opacity:.75;line-
 .cmds .cmd.fav small::after{content:" · this wave likes it";color:#ffd36e}
 .cmds .cmd:disabled{opacity:.5}
 #sg-cast{grid-template-columns:1fr auto;align-items:center}
-#sg-go{min-height:44px;padding:0 16px}
 /* siege chat */
 .chat{border-top:1px solid rgba(255,255,255,.15);margin-top:10px;padding-top:6px}
 .ch-list{max-height:220px;overflow-y:auto;display:grid;gap:4px;margin:6px 0}

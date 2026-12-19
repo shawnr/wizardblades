@@ -1,6 +1,6 @@
 // Decorations bought in the Odd Things shop, and pranks other wizards played, drawn on the
 // whole-tower view. Each is a few shapes: cheap to draw, easy to tell apart.
-import { c, glow, lin } from './art.js';
+import { c, glow } from './art.js';
 
 export const DECOR = ['bunting', 'teapot_flag', 'banner', 'lanterns', 'window_boxes', 'ivy', 'chimes', 'fairy_lights', 'topiary',
   'vane_rooster', 'vane_dragon', 'vane_fish', 'stained_glass', 'gargoyle', 'clock', 'balloon', 'fountain', 'moat', 'statue', 'fern'];
@@ -69,7 +69,6 @@ export function drawDecor(keys, t, g){
 }
 
 // pranks: tw.pranks[].art; some recolour the walls (pink), the rest are drawn over the tower
-export function prankWalls(arts){ return arts.has('pink') ? ['#ff9ad0', '#e070b0', '#a04a80'] : null; }
 export function drawPranks(arts, t, g){
   const {geo, cx, ground, tip, W} = g;
   if (!geo.length) return;

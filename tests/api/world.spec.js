@@ -1,6 +1,6 @@
 // The world read used for polling, and the wizard's own settings.
 import { test, expect } from '@playwright/test';
-import { rpc, call, makeWizard, sql, resetLimits, clearTowers } from '../helpers.js';
+import { call, makeWizard, sql, resetLimits, clearTowers } from '../helpers.js';
 
 test.beforeEach(async () => { await resetLimits(); await clearTowers(); });
 

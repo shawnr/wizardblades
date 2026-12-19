@@ -8,6 +8,7 @@ Website for Wizard Blades Secret Society of Magickal Nerds.
   - `index.html` is the threshold (front page: card or Spell of Return). `card/` is the card gate. `play/` is the game. `js/art.js` draws everything on a canvas in code.
 - **Supabase** holds the world. Tables live in a private `wb` schema; the browser can only call the `wb_*` functions in `supabase/migrations/`, and those check the player's Spell of Return.
   - Push to `staging` → the staging project gets the migrations. Merge to `main` → production gets them.
+  - `docs/db/` is the database as it is now (every function, table and config value), written from the migrations by `npm run schema`. Read it there; change it with a new migration.
 - **Connection details** are sealed with the card (`js/sealed.js`, made by `tools/seal.mjs`). Publishable keys only, never the secret key.
 
 ## Try it locally

@@ -7,6 +7,7 @@
     "stack": "node tests/stack/up.mjs",
     "test": "rm -rf .coverage && playwright test && node tests/coverage/check.mjs",
     "coverage": "node tests/coverage/check.mjs",
+    "schema": "node tools/schema.mjs",
     "test:api": "playwright test --project=api",
     "test:e2e": "playwright test --project=desktop --project=phone"
   },
