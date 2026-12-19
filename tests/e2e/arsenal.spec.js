@@ -56,6 +56,7 @@ test('Shenanigans: the result card names the gear that got dented', async ({page
   await asWizard(page, w.spell);
   await page.goto('/play/?db=local');
   await visible(page, 'tower');
+  await expect(page.locator('#tw-skip')).toBeVisible();   // the replay has started; skip to its card
   await page.evaluate(() => window.wbReplayEnd());
   await expect(page.locator('#replay-card')).toBeVisible();
   await expect(page.locator('#rc-tower')).toContainText('6 sword-staffs got bent and 2 flying war carpets flew off to sulk on the roof');
