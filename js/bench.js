@@ -34,9 +34,49 @@ export function bench({onChange = () => {}} = {}){
     const ul = $('bench-now'); ul.replaceChildren();
     for (const t of li){ const el = document.createElement('li'); el.textContent = t; ul.append(el); }
   }
+  // ------------------------------------------------ the founder's other levers: crows, notices, the Chronicle, new spells
+  const tell = (act, extra = {}) => rpc('wb_founder', {spell:store.spell, early:store.early, act, ...extra});
+  const say = (text, cls = 'ok') => { const m = $('bench-msg'); m.className = 'small ' + cls; m.textContent = text; };
+  function renderFounder(f){
+    $('fd-mail').textContent = f.mail_to ? `Flags, new wizards and distress beacons send a crow to ${f.mail_to}.` : 'No crows yet: flags, new wizards and distress beacons will reach you once you pick an address (your confirmed Settings email).';
+    const ul = $('fd-flags'); ul.replaceChildren();
+    if (!f.flagged.length){ const li = document.createElement('li'); li.className = 'muted'; li.textContent = 'No flagged notices.'; ul.append(li); }
+    for (const p of f.flagged){
+      const li = document.createElement('li'), txt = document.createElement('p'), row = document.createElement('div');
+      txt.textContent = `${p.heading || '(no heading)'}: ${p.body} (${p.signature || 'unsigned'}; posted by ${p.by || 'a departed wizard'}${p.letter ? ', a letter' : ''}). ${p.flags} flag${p.flags === 1 ? '' : 's'}${p.hidden ? ', hidden' : ''}.`;
+      row.className = 'bench-row';
+      for (const [act, label] of [['keep', 'Keep it'], ['remove', 'Remove it']]){
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.dataset.post = p.id; if (act === 'remove') b.className = 'danger';
+        b.onclick = async () => { try { renderFounder(await tell(act, {post:p.id})); say(act === 'keep' ? 'Kept. Its flags are cleared.' : 'Removed from the board.'); } catch (err){ say(err.message, 'err'); } };
+        row.append(b);
+      }
+      li.append(txt, row); ul.append(li);
+    }
+    if (f.link){ $('fd-link').classList.remove('hidden'); $('fd-link').textContent = `Send this to ${f.for}. It works once, for a day: ${f.link}`; }
+  }
+  async function lookFounder(){ try { renderFounder(await tell('look')); } catch (err){ say(err.message, 'err'); } }
+  for (const b of box.querySelectorAll('[data-founder]')) b.onclick = async () => {
+    if (b.dataset.confirm && !b.dataset.armed){
+      b.dataset.label = b.textContent; b.textContent = b.dataset.confirm; b.dataset.armed = '1';
+      setTimeout(() => { if (b.dataset.armed){ delete b.dataset.armed; b.textContent = b.dataset.label; } }, 5000);
+      return;
+    }
+    if (b.dataset.armed){ delete b.dataset.armed; b.textContent = b.dataset.label; }
+    const act = b.dataset.founder;
+    try {
+      renderFounder(await tell(act, act === 'announce' ? {words:$('fd-words').value} : {}));
+      if (act === 'announce'){ $('fd-words').value = ''; say('Written in the Chronicle.'); await onChange(); }
+      else say('The crows know where to find you.');
+    } catch (err){ say(err.message, 'err'); }
+  };
+  $('fd-respell').onsubmit = async ev => {
+    ev.preventDefault();
+    try { renderFounder(await tell('respell', {words:$('fd-name').value})); say('A new-spell link is ready below.'); } catch (err){ say(err.message, 'err'); }
+  };
+
   function open(v){
     box.classList.toggle('hidden', !v); btn.setAttribute('aria-expanded', String(v));
-    if (v) look();
+    if (v){ look(); lookFounder(); }
   }
   async function look(){ try { render(await ask('look')); } catch (err){ $('bench-msg').textContent = err.message; } }
 
