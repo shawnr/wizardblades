@@ -38,9 +38,20 @@ test('a 12-floor pixel tower stacks up, scrolls, and opens a floor on tap', asyn
   const before = hits[0].y;
   const fr = await page.locator('#frame').boundingBox();
   await page.mouse.move(fr.x + fr.width*.3, fr.y + 40);
-  await page.mouse.wheel(0, -300);
-  await expect.poll(async () => (await page.evaluate(() => window.wbTowerHits()))[0].y).toBeGreaterThan(before);
-  await page.mouse.wheel(0, 600);
+  const scene0 = await page.evaluate(() => window.wbTowerScene), k0 = fr.width/1600;
+  // a spot just under the ground line, at the left edge (clear of the trees): dark grass, not purple sky
+  const spot = [4, Math.round(scene0.ground*k0 + 6)];
+  const tint = () => page.evaluate(([x, y]) => { const c = document.getElementById('cv'), r = c.getBoundingClientRect(), s = c.width/r.width, d = c.getContext('2d').getImageData(Math.round(x*s), Math.round(y*s), 1, 1).data; return d[1] - d[2]; }, spot);
+  const grass = await tint();
+  expect(grass).toBeGreaterThan(-20);
+  await page.mouse.wheel(0, -900);
+  // far enough that the old spot is above the grass line (hills and sky are both purple)
+  await expect.poll(async () => (await page.evaluate(() => window.wbTowerHits()))[0].y).toBeGreaterThan(before + 20/k0);
+  // the ground, the hills and the wizard climb down the screen with the tower, so the same spot is sky now
+  await expect.poll(async () => { const h = (await page.evaluate(() => window.wbTowerHits()))[0], s = await page.evaluate(() => window.wbTowerScene); return Math.round(s.ground - (h.y + h.h)); }).toBe(Math.round(scene0.ground - before - hits[0].h));
+  expect((await page.evaluate(() => window.wbTowerScene)).wizard).toBe(true);
+  expect(await tint()).toBeLessThan(grass - 25);
+  await page.mouse.wheel(0, 1800);
   await expect.poll(async () => (await page.evaluate(() => window.wbTowerHits()))[0].y).toBeCloseTo(before, 0);
   await tapFloor(page, 1);
   await expect(page.locator('#tw-where')).toContainText('Kitchen');
