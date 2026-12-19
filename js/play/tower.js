@@ -110,6 +110,29 @@ $('tw-prev').onclick = () => stepFloor(-1); $('tw-next').onclick = () => stepFlo
 setInterval(() => { if (S.view === 'tower' && !document.hidden) loadTower().catch(() => {}); }, 15000);
 setInterval(() => { if (S.view === 'tower' && S.tw && !document.hidden) renderTower(); }, 1000);
 
+// visiting someone else: the drawer changes colour, the peek says whose tower this is instead of
+// showing their numbers, and the lanes are named for what a guest can do (help, send Tea, prank or gift)
+const GUEST = {'lane-def': ['Help defend', 'Help'], 'lane-tea': ['Send Tea', 'Tea'], 'lane-odd': ['Pranks and gifts', 'Pranks']};
+const HOME = {'lane-def': ['Defenses', ''], 'lane-tea': ['Mood', ''], 'lane-odd': ['Odd Things shop', 'Shop']};
+let lastMine = null;
+function visitLook(mine, mood, md){
+  $('s-tower').classList.toggle('visiting', !mine);
+  $('res').classList.toggle('hidden', !mine); $('visit-peek').classList.toggle('hidden', mine);
+  $('visit-head').classList.toggle('hidden', mine);
+  if (!mine){
+    $('vp-name').textContent = `Visiting ${S.tw.name}`;
+    $('vp-sub').textContent = `Their apprentices: ${mood} · ${md}%`;
+    $('visit-head').textContent = `What you can do at ${S.tw.name}'s tower`;
+  }
+  if (lastMine === mine) return; lastMine = mine;
+  // a guest's lanes come in the order a guest uses them: the fun first, then tea, then help
+  const order = mine ? ['lane-min', 'lane-tea', 'lane-odd', 'lane-floors', 'lane-rs', 'lane-def'] : ['lane-odd', 'lane-tea', 'lane-def'];
+  for (const id of order) $('lanes').appendChild($(id));
+  for (const [id, [name, chip]] of Object.entries(mine ? HOME : GUEST)){
+    const lane = $(id), n = lane.querySelector('.fold-name'); if (n) n.textContent = name;
+    if (chip) lane.dataset.chip = chip; else delete lane.dataset.chip;
+  }
+}
 export function renderTower(){
   if (!S.tw) return;
   const L = live(), mine = S.tw.you;
@@ -125,6 +148,7 @@ export function renderTower(){
   // three short lines like the other tiles: the word "Mood", the percent, and how the apprentices feel
   t.setAttribute('aria-label', `Mood: ${mood}, ${md}%`);
   t.innerHTML = `<span>${ico('tea')}Mood</span><b>${md}%</b><i class="feel">${mood}</i><meter min="0" max="100" low="45" high="75" optimum="90" value="${md}"></meter>`; $('res').appendChild(t);
+  visitLook(mine, mood, md);
   // where we are
   const f = S.floorIdx === null ? null : S.tw.floors.find(q => q.idx === S.floorIdx);
   $('tw-where').textContent = f ? `${kname(f.kind)}${f.level ? ` · level ${f.level}` : ''} · floor ${f.idx + 1} of ${S.tw.floors.length}` : '';
@@ -136,7 +160,7 @@ export function renderTower(){
   $('tw-mine').classList.toggle('hidden', mine);
   const feast = S.tw.feast_until ? ` Victory feast: every floor works 15% better until ${new Date(S.tw.feast_until).toLocaleTimeString(undefined, {weekday: 'short', hour: 'numeric', minute: '2-digit'})}.` : '';
   $('tw-hint').textContent = f ? `${messLine(f)}${(KINDS[f.kind] || KINDS.hearth).does}${f.kind === S.tw.affinity ? ' Your school runs this floor half again as well.' : ''} Swipe sideways for the next floor, or tap “Whole tower” to zoom out.`
-    : 'Tap a floor to look inside. Drag to scroll up and down the tower.' + (mine ? '' : ' You are visiting.') + feast;
+    : 'Tap a floor to look inside. Drag to scroll up and down the tower.' + feast;
   $('lanes').classList.toggle('hidden', !mine && !(S.me && S.me.tower));
   $('lanes').classList.toggle('visiting', !mine);   // visitors only see the Defenses lane, to help or tidy
   // minions lane
@@ -409,7 +433,7 @@ export function setDrawer(open, keep = true){
 }
 setDrawer(localStorage.getItem('wb.drawer') !== 'closed', false);
 $('tw-handle').onclick = () => setDrawer($('s-tower').classList.contains('closed'));
-$('res').onclick = () => setDrawer($('s-tower').classList.contains('closed'));
+$('res').onclick = $('visit-peek').onclick = () => setDrawer($('s-tower').classList.contains('closed'));
 // keep the tower and the room clear of whatever part of the scene the panel covers
 function measureInset(){
   const d = $('s-tower'); inset.b = 0; inset.r = 0;

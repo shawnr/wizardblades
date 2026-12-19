@@ -192,11 +192,13 @@
   <section id="s-tower" class="screen drawer hidden tower" aria-label="Tower controls">
     <div class="peek" id="tw-peek">
       <div class="res" id="res" aria-live="off"></div>
+      <div class="visit-peek hidden" id="visit-peek" aria-live="off"><b id="vp-name"></b><span class="small" id="vp-sub"></span></div>
       <button id="tw-handle" class="handle" aria-expanded="true" aria-controls="tw-body" aria-label="Hide the controls"><span aria-hidden="true">▾</span></button>
     </div>
     <div class="drawer-body" id="tw-body">
     <p class="muted small" id="tw-hint"></p>
     <p class="small tw-stats" id="tw-stats"></p>
+    <h3 class="visit-head hidden" id="visit-head"></h3>
     <nav class="jump" id="tw-jump" aria-label="Jump to a part of the tower"></nav>
     <div class="lanes" id="lanes">
       <div class="lane card" id="lane-min">
