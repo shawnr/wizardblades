@@ -294,19 +294,22 @@ export function stage(canvas, frame, draw, opts = {}){
   };
   // the pixel path: the screen draws on a small layer (P.layer, P.w x P.h art pixels) and lists its
   // lights in P.lights and full-resolution extras (text) in P.post; P.static is a second layer for the parts that rarely change (use .cached)
-  const P = {layer:new Layer(), static:new Layer(), bloom:new Bloom(), lights:[], post:[], under:[], cam:null, scale:1, k:1, w:1, h:1, bloomK:.45, vignette:.55};
+  // P.view: a screen may zoom its finished picture (z, a whole number of canvas px per art pixel
+  // times P.scale) and shift it (ox, oy canvas px); the whole tower does, for a closer look
+  const P = {layer:new Layer(), static:new Layer(), bloom:new Bloom(), lights:[], post:[], under:[], cam:null, scale:1, k:1, w:1, h:1, bloomK:.45, vignette:.55, view:{z:1, ox:0, oy:0}};
   const drawPixel = (pdraw, t, dt) => {
     // a screen can ask for bigger art pixels (pdraw.zoom(), a whole number), like the close-up floor view
     const ps = pixelScale(k)*Math.max(1, Math.round(pdraw.zoom ? pdraw.zoom() : 1)), w = Math.ceil(canvas.width/ps), h = Math.ceil(canvas.height/ps);
-    P.layer.size(w, h); P.static.size(w, h); P.scale = ps; P.k = k; P.w = w; P.h = h; P.cam = cam; P.bloomK = .45; P.vignette = .55; P.lights.length = 0; P.post.length = 0; P.under.length = 0;
+    P.layer.size(w, h); P.static.size(w, h); P.scale = ps; P.k = k; P.w = w; P.h = h; P.cam = cam; P.bloomK = .45; P.vignette = .55; P.view = {z:1, ox:0, oy:0}; P.lights.length = 0; P.post.length = 0; P.under.length = 0;
     P.layer.clear();
     pdraw(P, t, dt);
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, canvas.width, canvas.height);
     // P.under: full-resolution drawing beneath the layer (the map paints its island here under its camera)
     for (const f of P.under) f(c, ps);
-    present(c, P.layer, ps);
-    P.bloom.update(P.static).draw(c, ps, P.bloomK);
-    lights(c, P.lights, ps);
+    const V = P.view, vs = ps*V.z;
+    present(c, P.layer, vs, V.ox, V.oy);
+    P.bloom.update(P.static).draw(c, vs, P.bloomK, V.ox, V.oy);
+    lights(c, P.lights, vs, V.ox, V.oy);
     if (P.vignette) vignette(c, P.vignette);
     // P.post: smooth full-resolution drawing on top (labels), given the canvas and the art pixel size
     for (const f of P.post) f(c, ps);

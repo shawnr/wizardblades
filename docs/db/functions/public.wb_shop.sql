@@ -62,12 +62,12 @@ begin
     if who is not null and ef ? 'pet' then
       pname := ef->'pet'->'names'->>(floor(random() * jsonb_array_length(ef->'pet'->'names')))::int;
       insert into wb.pets (apprentice_id, kind, name, from_id) values (who, ef#>>'{pet,kind}', pname, w.id);
-      insert into wb.tea_notes (apprentice_id, day, text) values (who, wb.pacific_day(now()),
+      insert into wb.tea_notes (apprentice_id, day, text) values (who, wb.game_day(now()),
         format('A present came from %s today: %s. I have called it %s.', w.name,
           case ef#>>'{pet,kind}' when 'frog' then 'a frog' when 'cat' then 'a cat, or rather I came with the cat' else 'a very good stick' end, pname));
       extra := whon;
     elsif who is not null then
-      insert into wb.tea_notes (apprentice_id, day, text) values (who, wb.pacific_day(now()), ef->>'diary');
+      insert into wb.tea_notes (apprentice_id, day, text) values (who, wb.game_day(now()), ef->>'diary');
     end if;
     if extra = '' then extra := 'somebody'; end if;
   end if;

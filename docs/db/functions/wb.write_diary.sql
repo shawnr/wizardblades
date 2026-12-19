@@ -3,7 +3,7 @@ CREATE OR REPLACE FUNCTION wb.write_diary(aid bigint)
  RETURNS void
  LANGUAGE plpgsql
 AS $function$
-declare a wb.apprentices; today date := (now() at time zone 'America/Los_Angeles')::date; d date; s text; r jsonb := wb.cfg('life');
+declare a wb.apprentices; today date := wb.game_day(now()); d date; s text; r jsonb := wb.cfg('life');
         f wb.floors; kinds text[]; wiz text; parts text[]; ks text[]; good int; bad int; ctx jsonb; l wb.life_lines;
         e wb.life_events; m record; other wb.apprentices; bond wb.bonds; raid record; bb record; hap text; t text;
         nxt jsonb; friend wb.apprentices; heart wb.apprentices; cnt int; v_story jsonb; v_life jsonb; cur_goal text; crew int; rt jsonb; v_tone text; v_memo text; wx int;  -- wx: how many lines are not their own (weather, work, the tower's day)
@@ -13,7 +13,7 @@ begin
   perform wb.sim_tower(a.wizard_id);
   -- read them again, locked: another request may have written pages while this one waited
   select * into a from wb.apprentices where id = aid for update;
-  d := greatest((a.joined_at at time zone 'America/Los_Angeles')::date, today - 13,
+  d := greatest(wb.game_day(a.joined_at), today - 13,
                 coalesce((select max(day) + 1 from wb.diary where apprentice_id = aid), '-infinity'::date));
   select array_agg(kind) into kinds from wb.floors where wizard_id = a.wizard_id;
   kinds := coalesce(kinds, '{}');
@@ -28,7 +28,7 @@ begin
     select * into heart from wb.apprentices x where x.id = (select case when b.a = aid then b.b else b.a end from wb.bonds b
       where aid in (b.a, b.b) and b.kind = 'sweetheart' and b.since <= d limit 1);
     -- someone else in the day's story: a friend half the time, else anyone
-    select * into other from wb.apprentices x where x.wizard_id = a.wizard_id and x.id <> aid and (x.joined_at at time zone 'America/Los_Angeles')::date <= d
+    select * into other from wb.apprentices x where x.wizard_id = a.wizard_id and x.id <> aid and wb.game_day(x.joined_at) <= d
       order by (friend.id is not null and x.id = friend.id and wb.pick(s || 'pal', 2) = 0) desc, wb.ahash((s || 'o' || x.id)) limit 1;
     ctx := jsonb_build_object('like', a.likes[1 + wb.pick(s || 'which', 2)], 'fear', a.fear, 'goal', cur_goal, 'floor', wb.floor_name(f.kind),
       'wizard', coalesce(wiz, 'the wizard'), 'other', other.name, 'otherlike', coalesce(other.likes[1], 'nothing much'),
@@ -55,7 +55,7 @@ begin
 
     -- an attack or the Big Bad that day
     select v.outcome, fo.name into raid from wb.raids rd join wb.invasions v on v.id = rd.invasion_id join wb.foes fo on fo.key = v.foe
-      where rd.wizard_id = a.wizard_id and (v.arrives_at at time zone 'America/Los_Angeles')::date = d limit 1;
+      where rd.wizard_id = a.wizard_id and wb.game_day(v.arrives_at) = d limit 1;
     if raid.outcome is not null then
       parts := parts || format('%s came to the tower. %s', raid.name,
         case raid.outcome when 'rout' then (array['We sent them packing! I cheered until I was hoarse.', 'We won! I threw a spoon at one. It helped.'])[1 + wb.pick(s || 'rv', 2)]
@@ -64,7 +64,7 @@ begin
       v_memo := coalesce(v_memo, 'the attack');
     end if;
     select v.name, b.outcome into bb from wb.bigbad_raids rd join wb.bigbads b on b.id = rd.bigbad_id join wb.bigbad_variants v on v.key = b.variant
-      where rd.wizard_id = a.wizard_id and (b.arrives_at at time zone 'America/Los_Angeles')::date = d limit 1;
+      where rd.wizard_id = a.wizard_id and wb.game_day(b.arrives_at) = d limit 1;
     if bb.outcome is not null then
       parts := parts || format('%s came upon the land! %s', bb.name,
         case bb.outcome when 'rout' then 'Everyone was splendid.' when 'standoff' then 'We muddled through.' else 'What a day. We will be finding bits of it for weeks.' end);

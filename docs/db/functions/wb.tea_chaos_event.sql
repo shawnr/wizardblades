@@ -21,6 +21,6 @@ begin
   insert into wb.chronicle (at, text, kind, wizard_id) values (ts, format('In this year the Tea ran low in the tower of %s, and %s.', wname, x.text), 'tower', wid);
   select a.id into who from wb.apprentices a where a.wizard_id = wid and a.away_since is null order by abs(hashtext(ts::text || a.id)) limit 1;
   if who is not null then
-    insert into wb.tea_notes (apprentice_id, day, text) values (who, wb.pacific_day(ts), 'No Tea again. ' || x.diary);
+    insert into wb.tea_notes (apprentice_id, day, text) values (who, wb.game_day(ts), 'No Tea again. ' || x.diary);
   end if;
 end $function$;

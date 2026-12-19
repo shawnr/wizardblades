@@ -4,13 +4,13 @@ import { store, rpc } from '../api.js';
 import { STATS, describe } from '../traits.js';
 import { SCH } from '../art.js';
 import { KINDS, hits, cam, inset, view as towerView, replay, REPLAY_SECONDS, follow } from '../towerart.js';
-import { S, $, frame, esc, day, fmt, names, MESS, wait, toPacificMidnight } from './state.js';
+import { S, $, frame, esc, day, fmt, names, MESS, wait, toPacificMidnight, gameNow, hm, dayName } from './state.js';
 import { show, chips } from '../play.js';
 import { defenses, maybeReplay, endReplay, closeBook } from './battle.js';
 import { syncJump, reveal } from './folds.js';
 import { twoTap, say } from './confirm.js';
 import { suggestFloors, suggestStudy } from './suggest.js';
-import { drawPixelTower } from './pixeltower.js';
+import { drawPixelTower, zoomAt, panTower, zoomShown, MAX_ZOOM } from './pixeltower.js';
 import { drawPixelFloor, floorZoom } from './pixelfloor.js';
 import { drawPixelBattle } from './pixelbattle.js';
 
@@ -159,17 +159,20 @@ export function renderTower(){
   followStep();
   // where we are
   const f = S.floorIdx === null ? null : S.tw.floors.find(q => q.idx === S.floorIdx);
-  $('tw-where').textContent = f ? `${kname(f.kind)}${f.level ? ` · level ${f.level}` : ''} · floor ${f.idx + 1} of ${S.tw.floors.length}` : '';
+  // on the whole tower, the game clock: a game day every three hours, so a visitor sees day and night
+  const g = gameNow();
+  $('tw-where').textContent = f ? `${kname(f.kind)}${f.level ? ` · level ${f.level}` : ''} · floor ${f.idx + 1} of ${S.tw.floors.length}` : g ? `Day ${g.n} · ${hm(g.m)}` : '';
   // the four stats, as they stand now (floors grow them; how much each floor adds is for players to work out)
   $('tw-stats').textContent = `${mine ? 'Your' : 'Their'} stats: ` + STATS.map(([k, label]) => `${label} ${Math.floor(S.tw.stats[k] ?? 0)}`).join(' · ') + ' ›';
   $('tw-stats').title = STATS.map(([, label, what]) => `${label}: ${what}`).join('\n');
   if (!$('wiz-card').classList.contains('hidden')) fillWiz();
+  $('tw-zoom').classList.toggle('hidden', !!f); zoomButtons();
   $('tw-up').classList.toggle('hidden', !f); $('tw-prev').classList.toggle('hidden', !f); $('tw-next').classList.toggle('hidden', !f);
   if (f){ const ids = S.tw.floors.map(q => q.idx), i = ids.indexOf(f.idx); $('tw-prev').disabled = i <= 0; $('tw-next').disabled = i >= ids.length - 1; }
   $('tw-mine').classList.toggle('hidden', mine);
   const feast = S.tw.feast_until ? ` Victory feast: every floor works ${S.tw.rules.feast_pct}% better until ${new Date(S.tw.feast_until).toLocaleTimeString(undefined, {weekday: 'short', hour: 'numeric', minute: '2-digit'})}.` : '';
   $('tw-hint').textContent = f ? `${messLine(f)}${(KINDS[f.kind] || KINDS.hearth).does}${f.kind === S.tw.affinity ? ' Your school runs this floor half again as well.' : ''} Swipe sideways for the next floor, or tap “Whole tower” to zoom out.`
-    : 'Tap a floor to look inside. Drag to scroll up and down the tower.' + feast;
+    : 'Tap a floor to look inside. Drag to scroll up and down the tower, and pinch or tap + to look closer.' + feast;
   $('lanes').classList.toggle('hidden', !mine && !(S.me && S.me.tower));
   $('lanes').classList.toggle('visiting', !mine);   // visitors only see the Defenses lane, to help or tidy
   // minions lane
@@ -373,14 +376,14 @@ async function openApprentice(id){
   $('ap-bio').textContent = app.home ? `Grew up ${app.home}. Used to be ${app.before}. Came to the tower ${app.why}.` : '';
   $('ap-now').textContent = app.now && app.now.length ? `Right now: ${app.now.join(', ')}.` : '';
   const sl = $('ap-story'); sl.innerHTML = '';
-  for (const m of app.story || []){ const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = day(m.day + 'T12:00:00') + ': '; li.append(b, m.text); sl.appendChild(li); }
+  for (const m of app.story || []){ const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = dayName(m.day) + ': '; li.append(b, m.text); sl.appendChild(li); }
   $('ap-story-wrap').classList.toggle('hidden', !sl.children.length);
   const hearts = app.people.filter(p => p.kind === 'sweetheart'), friends = app.people.filter(p => p.kind === 'friend'), rivals = app.people.filter(p => p.kind === 'rival');
   $('ap-people').textContent = [hearts.length && `Sweetheart: ${names(hearts.map(p => p.name))}.`, friends.length && `Friends: ${names(friends.map(p => p.name))}.`, rivals.length && `Rival: ${names(rivals.map(p => p.name))}.`,
     (app.pets || []).length && `${app.pets.length > 1 ? 'Pets' : 'Pet'}: ${names(app.pets.map(p => p.kind === 'stick' ? `${p.name}, a very good stick` : `${p.name} the ${p.kind}`))}.`].filter(Boolean).join(' ')
     || 'Still getting to know everyone.';
   const dl = $('ap-diary'); dl.innerHTML = '';
-  for (const d of app.diary){ const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = day(d.day + 'T12:00:00'); li.append(b, d.text); dl.appendChild(li); }
+  for (const d of app.diary){ const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = dayName(d.day); li.append(b, d.text); dl.appendChild(li); }
   closeWiz(false);
   if (!wideUI.matches && $('app-card').classList.contains('hidden')){ cardDrawer = !$('s-tower').classList.contains('closed'); setDrawer(false, false); }
   if ($('app-card').classList.contains('hidden')) cardFrom = document.activeElement;
@@ -453,7 +456,6 @@ $('ap-follow').onclick = () => {
   closeCard(); renderTower();
 };
 export function unfollow(){ follow.name = null; follow.id = null; follow.at = null; follow.moved = ''; }
-const clock = iso => new Date(iso).toLocaleTimeString(undefined, {hour:'numeric', minute:'2-digit'});
 // keep the view on the apprentice being followed, and say what they are up to
 let followLoad = 0;
 function followStep(){
@@ -466,7 +468,7 @@ function followStep(){
   if (follow.moved && Date.now() - follow.movedAt > 20000) follow.moved = '';
   if (follow.at !== a.at && S.floorIdx !== null) S.floorIdx = a.at;
   follow.at = a.at;
-  line.textContent = `${follow.moved}Following ${a.name}: ${a.doing}${a.until ? `, until ${clock(a.until)}` : ''}.`;
+  line.textContent = `${follow.moved}Following ${a.name}: ${a.doing}${a.until_m != null ? `, until ${hm(a.until_m % 1440)}` : ''}.`;
   line.classList.remove('hidden');
   // their next thing starts: ask the tower where they went
   if (a.until && Date.now() > Date.parse(a.until) + 2000 && Date.now() - followLoad > 10000){ followLoad = Date.now(); loadTower().catch(() => {}); }
@@ -486,7 +488,7 @@ function dayList(app){
     const end = Date.parse(b.end), start = Date.parse(b.start);
     li.className = end <= t ? 'done' : start <= t ? 'now' : '';
     if (li.className === 'now') li.setAttribute('aria-current', 'time');
-    tm.textContent = clock(b.start);
+    tm.textContent = hm(b.from);
     li.append(tm, ' ', b.doing[0].toUpperCase() + b.doing.slice(1));
     ol.appendChild(li);
   }
@@ -584,15 +586,36 @@ export const pixelTower = () => !S.tw ? null : replay.r ? pixelBattleDraw : S.fl
 let drag = null;
 // a tap or scroll that starts on a card or a button over the scene belongs to it, not to the tower behind
 const onTop = e => e.target instanceof Element && !!e.target.closest('.replay-card, button, .onscene a');
-frame.addEventListener('pointerdown', e => { if (S.view === 'tower' && !onTop(e)) drag = {x:e.clientX, y:e.clientY, moved:0, t:performance.now()}; });
+// fingers on the whole tower: one drags, two pinch to zoom (js/play/pixeltower.js keeps the zoom)
+const fingers = new Map();
+const spread = () => { const [a, b] = [...fingers.values()]; return {d:Math.hypot(a.x - b.x, a.y - b.y), x:(a.x + b.x)/2, y:(a.y + b.y)/2}; };
+const inFrame = (x, y) => { const r = frame.getBoundingClientRect(); return [x - r.left, y - r.top]; };
+frame.addEventListener('pointerdown', e => {
+  if (S.view !== 'tower' || onTop(e)) return;
+  fingers.set(e.pointerId, {x:e.clientX, y:e.clientY});
+  if (fingers.size === 2 && S.floorIdx === null){ drag = {pinch:spread(), moved:99, x:e.clientX, y:e.clientY}; return; }
+  drag = {x:e.clientX, y:e.clientY, moved:0, t:performance.now()};
+});
 frame.addEventListener('pointermove', e => {
   if (S.view !== 'tower' || !drag || !(e.buttons & 1) && e.pointerType === 'mouse') return;
-  const dy = e.clientY - drag.y; drag.moved += Math.abs(dy) + Math.abs(e.clientX - drag.x);
-  if (S.floorIdx === null){ const r = frame.getBoundingClientRect(); cam.y += dy*VW/r.width/towerView().z; }
+  if (fingers.has(e.pointerId)) fingers.set(e.pointerId, {x:e.clientX, y:e.clientY});
+  if (drag.pinch){
+    if (fingers.size < 2) return;
+    const now = spread(), [fx, fy] = inFrame(now.x, now.y);
+    zoomAt(now.d/Math.max(1, drag.pinch.d), fx, fy); panTower(now.x - drag.pinch.x, now.y - drag.pinch.y); zoomButtons();
+    drag.pinch = now; return;
+  }
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.moved += Math.abs(dy) + Math.abs(dx);
+  if (S.floorIdx === null) panTower(dx, dy);
   drag.y = e.clientY; if (S.floorIdx === null) drag.x = e.clientX;
 });
+const lift = e => { fingers.delete(e.pointerId); };
+frame.addEventListener('pointercancel', e => { lift(e); drag = null; });
 frame.addEventListener('pointerup', e => {
+  lift(e);
   if (S.view !== 'tower' || !drag) return;
+  // one finger still down after a pinch: let go of the pinch, and don't count it as a tap
+  if (drag.pinch){ if (!fingers.size) drag = null; else { const [f] = fingers.values(); drag = {x:f.x, y:f.y, moved:99}; } return; }
   const dx = e.clientX - drag.x;
   if (S.floorIdx !== null && Math.abs(dx) > 50 && drag.moved > 40){ stepFloor(dx < 0 ? 1 : -1); drag = null; return; }
   if (drag.moved < 10 && S.floorIdx === null){
@@ -601,9 +624,22 @@ frame.addEventListener('pointerup', e => {
   }
   drag = null;
 });
-frame.addEventListener('wheel', e => { if (S.view === 'tower' && S.floorIdx === null && !onTop(e)){ e.preventDefault(); cam.y -= e.deltaY*.8; } }, {passive:false});
+// scrolling climbs the tower (or pans it, zoomed in); ctrl+scroll and a trackpad pinch zoom
+frame.addEventListener('wheel', e => {
+  if (S.view !== 'tower' || S.floorIdx !== null || onTop(e)) return;
+  e.preventDefault();
+  if (e.ctrlKey){ const [fx, fy] = inFrame(e.clientX, e.clientY); zoomAt(Math.exp(-e.deltaY*.01), fx, fy); zoomButtons(); return; }
+  const r = frame.getBoundingClientRect(), u = r.width*towerView().z/VW;   // CSS px per scene unit
+  panTower(-e.deltaX*.8*u, -e.deltaY*.8*u);
+}, {passive:false});
+// the + and - buttons zoom on the middle of the part of the scene you can see
+const zoomBy = f => { const r = frame.getBoundingClientRect(); zoomAt(f, (r.width - inset.r)/2, (r.height - inset.b)/2); zoomButtons(); };
+$('tw-zin').onclick = () => zoomBy(1.5);
+$('tw-zout').onclick = () => zoomBy(1/1.5);
+function zoomButtons(){ const z = zoomShown(); $('tw-zin').disabled = z >= MAX_ZOOM - .01; $('tw-zout').disabled = z <= 1; }
 export function visit(id){ closeCard(); closeWiz(); unfollow(); S.watching = id; S.floorIdx = null; S.tw = null; S.view = 'none'; show('tower'); }
 window.wbDebugFloor = i => { S.floorIdx = i; renderTower(); };   // for screenshot tours
 window.wbWatch = visit;   // look in on another tower, for tests
 window.wbTowerHits = () => hits;   // where each floor is drawn, for tests
+window.wbTowerZoom = () => zoomShown();   // how close the whole tower is drawn, for tests
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.view === 'tower' && S.floorIdx !== null){ S.floorIdx = null; renderTower(); } });

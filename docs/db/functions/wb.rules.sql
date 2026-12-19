@@ -10,6 +10,7 @@ AS $function$
     'help', e->'help_sizes',
     'waves', (e->>'siege_waves')::int, 'wave_minutes', (e->>'wave_minutes')::int,
     'feast_pct', round((e->>'bb_feast_pct')::numeric * 100), 'feast_hours', (e->>'bb_feast_hours')::int,
-    'rally_pct', round((e->>'rally')::numeric * 100), 'rally_each_pct', round((e->>'rally_each')::numeric * 100))
+    'rally_pct', round((e->>'rally')::numeric * 100), 'rally_each_pct', round((e->>'rally_each')::numeric * 100),
+    'clock', wb.cfg('clock'))
   from (select wb.cfg('econ') e) c
 $function$;

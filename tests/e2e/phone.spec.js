@@ -80,7 +80,7 @@ test('zoom into a floor and back out without leaving the tower', async ({page, r
   // the on-scene button zooms out
   await page.locator('#tw-up').click();
   await expect(page.locator('#tw-up')).toBeHidden();
-  await expect(page.locator('#tw-where')).toBeEmpty();
+  await expect(page.locator('#tw-where')).toHaveText(/^Day \d+ · /);   // the whole tower: just the game clock
   // so does tapping the Tower tab again
   await tap(1);
   await expect(page.locator('#tw-where')).toContainText('Kitchen');

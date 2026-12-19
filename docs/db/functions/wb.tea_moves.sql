@@ -3,7 +3,7 @@ CREATE OR REPLACE FUNCTION wb.tea_moves(t wb.towers, w wb.wizards, ts timestamp 
  RETURNS wb.towers
  LANGUAGE plpgsql
 AS $function$
-declare tc jsonb := wb.cfg('econ')->'teacups'; a wb.apprentices; host wb.towers; hname text; gift text; n int; d date := wb.pacific_day(ts);
+declare tc jsonb := wb.cfg('econ')->'teacups'; a wb.apprentices; host wb.towers; hname text; gift text; n int; d date := wb.game_day(ts);
 begin
   -- home again
   if t.tea_away > 0 and t.tea_ok_since is not null and t.tea_ok_since <= ts - make_interval(hours => (tc->>'home_hours')::int) then
