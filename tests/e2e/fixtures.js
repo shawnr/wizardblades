@@ -12,7 +12,11 @@ export const test = base.extend({
   // sound starts off in browser tests, so every test doesn't fetch and decode the music;
   // tests/e2e/sound.spec.js turns it on with test.use({sound: true})
   sound: [false, {option: true}],
-  page: async ({page, sound}, use, info) => {
+  // the game clock's hour the scenes are lit for (js/daylight.js), pinned so colours a test samples
+  // don't depend on when it runs; tests/e2e/daylight.spec.js sets null to follow the real clock
+  hour: [0, {option: true}],
+  page: async ({page, sound, hour}, use, info) => {
+    if (hour !== null) await page.addInitScript(h => { if (!new URLSearchParams(location.search).has('hour')) localStorage.setItem('wb.hour', h); else localStorage.removeItem('wb.hour'); }, String(hour));
     if (!sound) await page.addInitScript(() => { if (!localStorage.getItem('wb.sound')) localStorage.setItem('wb.sound', '{"on":false}'); });
     const on = page.coverage && info.project.use.browserName !== 'firefox';
     if (on) await page.coverage.startJSCoverage({resetOnNavigation: false});

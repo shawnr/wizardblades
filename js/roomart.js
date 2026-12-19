@@ -184,7 +184,12 @@ const PIECES = {
 };
 
 // ------------------------------------------------------------------ the room
-export function drawRoom(kind, w, h, floorY, seed = 1){
+// tod: the time of day (js/daylight.js light()); the window and the rooftop's open sky follow it.
+// Left out, it is night, as it always was.
+const NIGHT = {sky:[[10, 8, 38], [17, 13, 54], [26, 20, 72], [37, 26, 88], [51, 32, 95]], stars:1, sun:null, moon:.5};
+const skyAt = (D, k) => { const b = D.sky, f = Math.max(0, Math.min(.999, k))*(b.length - 1), i = Math.floor(f), t = f - i;
+  return b[i].map((v, j) => Math.round(v + (b[Math.min(b.length - 1, i + 1)][j] - v)*t)); };
+export function drawRoom(kind, w, h, floorY, seed = 1, tod = NIGHT){
   const S = STYLE[kind] || STYLE.hearth, D = DRESS[kind] || DRESS.hearth, mat = S.mat, W0 = WALLS[mat] || WALLS.square;
   const p = new Pix(w, h), r = rand(seed), wr = ramp(W0.hex), mortar = hsramp(W0.hex, 4, .95, .05).slice(0, 2);
   const light = (x, y) => .55 + .25*vn(x, y, 18, seed & 255) - .35*Math.abs(x - w/2)/(w/2)*Math.abs(x - w/2)/(w/2) - .15*(1 - y/floorY);
@@ -231,22 +236,29 @@ export function drawRoom(kind, w, h, floorY, seed = 1){
   p.rect(0, 0, w, 4, tim[1]); p.line(0, 1, w, 1, tim[3]); p.line(0, 4, w, 4, tim[0]); p.line(0, 5, w, 5, INK);
   for (const bx of [0, w - 6]){ p.rect(bx, 0, bx + 5, floorY, tim[1]); p.line(bx + 1, 0, bx + 1, floorY, tim[3]); p.line(bx + 5, 0, bx + 5, floorY, tim[0]); }
   p.rect(0, floorY - 2, w, floorY - 1, tim[1]); p.line(0, floorY - 3, w, floorY - 3, tim[3]); p.line(0, floorY, w - 1, floorY, INK);
-  // a window onto the night sky, with a moon and a deep sill
+  // a window onto the sky outside: stars and a moon by night, blue and the sun by day; a deep sill
   const lights = [], ww = Math.max(16, Math.min(26, Math.floor(w*.11))), wh = Math.min(Math.floor(floorY*.4), Math.round(ww*1.7)), wx = Math.floor(w/2), wy = Math.floor(floorY*.14);
+  const day = tod.sun != null, starry = tod.stars;
   if (kind !== 'rooftop'){
-    const sky = hsramp('#1a1a48', 4), stars = new Set();
-    for (let i = 0; i < ww*wh/30; i++) stars.add(`${wx - (ww >> 1) + Math.floor(r()*ww)},${wy + Math.floor(r()*wh)}`);
+    const stars = new Set();
+    // (the stars use the same draws whatever the hour, so the rest of the room stays put)
+    for (let i = 0; i < ww*wh/30; i++){ const k = `${wx - (ww >> 1) + Math.floor(r()*ww)},${wy + Math.floor(r()*wh)}`; if (hv(i, 3, 17) < starry) stars.add(k); }
+    const ox = wx + 4, oy = wy + 9;
     archWindow(p, wx, wy, ww, wh, (x, y) => {
-      if ((x - (wx + 4))**2 + (y - (wy + 9))**2 <= 12) return (x - (wx + 5))**2 + (y - (wy + 8))**2 > 3 ? [255, 246, 216] : [232, 220, 176];
+      if ((x - ox)**2 + (y - oy)**2 <= 12){
+        if (day) return (x - ox)**2 + (y - oy)**2 > 4 ? [255, 236, 170] : [255, 252, 232];
+        return (x - (ox + 1))**2 + (y - (oy - 1))**2 > 3 ? [255, 246, 216] : [232, 220, 176];
+      }
       if (stars.has(`${x},${y}`)) return [220, 220, 255];
       if (x === wx || y === wy + (wh >> 1)) return tim[0];
-      return q(sky, (y - wy)/wh*.9 + .05, x, y);
+      const c = skyAt(tod, (y - wy)/wh*.9 + .05), n = (hv(x, y, 21) - .5)*10;
+      return [c[0] + n, c[1] + n, c[2] + n];
     }, ramp('#5a5462'));
     p.rect(wx - (ww >> 1) - 2, wy + wh, wx + (ww >> 1) + 2, wy + wh + 1, ramp('#5a5462')[3]); p.line(wx - (ww >> 1) - 2, wy + wh + 2, wx + (ww >> 1) + 2, wy + wh + 2, INK);
-    lights.push({x:wx, y:wy + (wh >> 1), r:ww, col:[110, 130, 220], a:.18});
+    lights.push(day ? {x:wx, y:wy + (wh >> 1), r:ww*1.6, col:[255, 240, 200], a:.22} : {x:wx, y:wy + (wh >> 1), r:ww, col:[110, 130, 220], a:.18});
   } else {
-    p.fill(6, 6, w - 6, floorY - 3, (x, y) => q(hsramp('#1a1448', 4), y/floorY, x, y, .9));
-    for (let i = 0; i < w*floorY/60; i++) p.set(6 + Math.floor(r()*(w - 12)), 6 + Math.floor(r()*(floorY*.7)), [220, 220, 255]);
+    p.fill(6, 6, w - 6, floorY - 3, (x, y) => { const c = skyAt(tod, y/floorY), n = (hv(x, y, 21) - .5)*8; return [c[0] + n, c[1] + n, c[2] + n]; });
+    for (let i = 0; i < w*floorY/60; i++){ const sx = 6 + Math.floor(r()*(w - 12)), sy = 6 + Math.floor(r()*(floorY*.7)); if (hv(i, 4, 17) < starry) p.set(sx, sy, [220, 220, 255]); }
   }
   // wall dressing: the room's pieces, left and right of the window, kept off the posts. A tall room
   // (a big screen) gets a second row lower down, of pieces that don't hang from the beam.

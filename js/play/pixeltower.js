@@ -1,12 +1,13 @@
-// The whole tower in pixel art (?art=pixel): night sky, the hodge-podge tower from js/hodge.js,
+// The whole tower in pixel art (?art=pixel): a sky that follows the game clock (js/daylight.js), the hodge-podge tower from js/hodge.js,
 // figures jostling behind lit windows, the wizard at the door, minions hauling stone up the
 // scaffold, and any band in sight gathering at the foot. Taps and scrolling work as before.
 import { VW, cv as mainCanvas, bind, SCH } from '../art.js';
 import { drawTower as hodgeTower, WARM, Pix, q, hsramp } from '../hodge.js';
 import { drawWizard, drawMinion, drawFoe } from '../figures.js';
 import { KINDS, cam, inset, view, mill, stepMill, setHits } from '../towerart.js';
-import { frame } from './state.js';
-import { Layer } from '../pixel.js';
+import { frame, sky as daylight } from './state.js';
+import { Layer, tint } from '../pixel.js';
+import { step, rgb as css } from '../daylight.js';
 
 // ---------------------------------------------------------------- zoom
 // Pinch, ctrl+scroll or the +/- buttons bring the whole tower up to MAX_ZOOM times closer, so
@@ -83,15 +84,34 @@ export function towerPicture(tw){
   return {built, canvas:towerCanvas};
 }
 
-function sky(L, W, H, ground){
-  const bands = ['#0a0826', '#110d36', '#1a1448', '#251a58', '#33205f'], bh = Math.ceil(ground/bands.length);
+// the sky at this time of day: its colour bands, stars fading out at dawn, the sun or the moon on
+// its arc across the part of the screen the tower stands in
+export function sky(L, W, H, ground, D, freeW = W){
+  const bands = D.sky.map(css), bh = Math.ceil(ground/bands.length);
   bands.forEach((col, i) => {
     L.rect(0, i*bh, W, bh, col);
     if (i) for (let y = i*bh - 2; y < i*bh + 2; y++) for (let x = y & 1; x < W; x += 2) L.rect(x, y, 1, 1, bands[i - 1]);
   });
-  L.rect(0, bands.length*bh, W, H, bands[bands.length - 1]);   // more dusk below, shown as the land slides down
+  L.rect(0, bands.length*bh, W, H, bands[bands.length - 1]);   // more of the horizon below, shown as the land slides down
   let s = 7; const R = () => (s = (s*1664525 + 1013904223) >>> 0)/4294967296;
-  for (let i = 0; i < W*H*H/(187*ground); i++){ const x = R()*W, y = R()*H; L.rect(x, y, 1, 1, R() > .85 ? '#fff6c8' : '#8f86c8'); }
+  if (D.stars > .02){
+    L.x.globalAlpha = Math.min(1, D.stars);
+    for (let i = 0; i < W*H*H/(187*ground); i++){ const x = R()*W, y = R()*H; L.rect(x, y, 1, 1, R() > .85 ? '#fff6c8' : '#8f86c8'); }
+    L.x.globalAlpha = 1;
+  }
+  const orb = sunMoon(D, freeW, ground);
+  if (orb && orb.sun){
+    L.x.fillStyle = '#fff4c4'; L.x.beginPath(); L.x.arc(orb.x, orb.y, 6, 0, 7); L.x.fill();
+    L.x.fillStyle = '#ffffff'; L.x.beginPath(); L.x.arc(orb.x - 1, orb.y - 1, 4, 0, 7); L.x.fill();
+  } else if (orb){
+    L.x.fillStyle = '#f4ecd0'; L.x.beginPath(); L.x.arc(orb.x, orb.y, 5, 0, 7); L.x.fill();
+    L.x.fillStyle = bands[0]; L.x.beginPath(); L.x.arc(orb.x + 2, orb.y - 1, 4, 0, 7); L.x.fill();   // a crescent
+  }
+}
+// where the sun (by day) or the moon (by night) is, in art pixels: low at the edges, high at noon or midnight
+export function sunMoon(D, freeW, ground){
+  const k = D.sun ?? D.moon; if (k == null) return null;
+  return {sun:D.sun != null, x:Math.round(8 + k*(freeW - 16)), y:Math.round(ground*(.7 - .42*Math.sin(k*Math.PI)))};
 }
 // the hills, the grass and the trees, on their own layer: LAND_TOP art pixels of hill above the
 // ground line, then the ground down to the bottom of the screen. It slides down as you climb the tower.
@@ -143,9 +163,11 @@ export function drawPixelTower(P, t, dt, tw){
   const maxUp = Math.max(0, T.h - ground - 10);
   cam.y = Math.min(maxUp*perArt, Math.max(0, cam.y + cam.vy*dt)); cam.vy *= .9;
   const scroll = Math.round(cam.y/perArt);
-  // the sky doesn't move: cached in the static layer, which bloom also reads
-  P.static.cached(`${W}x${H}:${ground}`, L => sky(L, W, H, ground));
-  P.layer.blit(P.static);
+  // the sky moves only with the clock: cached in the static layer (a step every ten game minutes),
+  // which bloom also reads. It goes in behind everything else once the land and tower are tinted.
+  const D = daylight();
+  P.static.cached(`${W}x${H}:${ground}:${freeW}:${step(D.m)}`, L => sky(L, W, H, ground, D, freeW));
+  P.bloomK = D.bloom; P.vignette = D.vignette;
   // the hills, grass and trees move with the tower when you climb it
   landLayer.size(W, H - ground + LAND_TOP);
   landLayer.cached(`${W}x${H}:${ground}:${freeW}`, L => land(L, W, freeW));
@@ -166,7 +188,7 @@ export function drawPixelTower(P, t, dt, tw){
     const busy = Math.min(1, (data.staff || 0)/8);
     const big = f.windows.filter(w => !w.small);
     big.forEach((w, j) => {
-      P.lights.push({x:w.x + ox, y:w.y + oy, r:12 + 6*busy, col:warm, a:.18 + .3*busy + .04*Math.sin(t*3 + i + j)});
+      P.lights.push({x:w.x + ox, y:w.y + oy, r:12 + 6*busy, col:warm, a:(.18 + .3*busy + .04*Math.sin(t*3 + i + j))*D.glow});
       // figures pass behind the glass, each on its own errand
       const crew = mill(f.idx*4 + j, Math.min(3, Math.ceil((data.staff || 0)/3)));
       for (const m of crew){ stepMill(m, dt); const fx = Math.round(w.x + ox - w.w/2 + 1 + m.x*(w.w - 2)), fy = Math.round(w.y + oy + w.h/2 - 1);
@@ -196,7 +218,7 @@ export function drawPixelTower(P, t, dt, tw){
     for (let m = 0; m < n; m++){ const ph = (t*.25 + m/n) % 1, side = m % 2 ? 1 : -1, x = (side > 0 ? s.x1 + 4 : s.x0 - 4) + ox, y = door ? door.y1 + oy - ph*(door.y1 - s.top) : s.top + oy;
       drawMinion(P.layer, m, x, y, {frame:Math.floor(t*6 + m) % 3, flip:side > 0}); }
     P.lights.push({x:s.cx + ox, y:s.top - s.built + oy, r:26, col:[255, 176, 96], a:.3});
-  } else P.lights.push({x:T.roofTip.x + ox, y:T.roofTip.y + oy, r:22, col:[255, 230, 160], a:.35 + .1*Math.sin(t*2)});
+  } else P.lights.push({x:T.roofTip.x + ox, y:T.roofTip.y + oy, r:22, col:[255, 230, 160], a:(.35 + .1*Math.sin(t*2))*D.glow});
   // a band in sight gathers at the foot, closer as it nears
   const inv = (tw.attacks || []).find(a => a.targets && a.targets.some(x => x.id === tw.id));
   if (inv && ground + scroll < H + 40){
@@ -205,7 +227,13 @@ export function drawPixelTower(P, t, dt, tw){
     for (let i = 0; i < n; i++){ const side = i % 2 ? 1 : -1, rank = Math.floor(i/2), far = side < 0 ? -20 : freeW + 20, near = cx + side*(inv.solo ? 72 : 40 + rank*12);
       drawFoe(P.layer, inv.foe, far + (near - far)*p*.9, ground + scroll + 4 + (rank % 2)*3, {frame:Math.floor(t*3 + i) % 2, flip:side > 0}); }
   }
+  // the time of day: the land, the tower and everyone on it take the light's colour, then the sky
+  // goes in behind them, and the sun or moon glows
+  tint(P.layer, D.tint);
+  P.layer.x.save(); P.layer.x.globalCompositeOperation = 'destination-over'; P.layer.blit(P.static); P.layer.x.restore();
+  const orb = sunMoon(D, freeW, ground);
+  if (orb) P.lights.push(orb.sun ? {x:orb.x, y:orb.y, r:40, col:[255, 236, 180], a:.35} : {x:orb.x, y:orb.y, r:24, col:[200, 210, 255], a:.18});
   // where the ground line is (screen units, like the hit boxes) and whether the wizard is drawn, for tests
-  window.wbTowerScene = {ground:hy + (ground + 1 + scroll)*unit, wizard};
+  window.wbTowerScene = {ground:hy + (ground + 1 + scroll)*unit, wizard, sky:{phase:D.phase, m:D.m, tint:D.tint, sun:!!(orb && orb.sun), moon:!!(orb && !orb.sun)}};
   return {scrollable:maxUp > 0 || Z > 1};
 }
