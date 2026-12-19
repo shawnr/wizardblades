@@ -1,7 +1,7 @@
 // Attacks and the Big Bad in the browser: the alarm, the band cards with Help
 // buttons, tidying a neighbour's mess, the Big Bad forecast and pledging.
 import { test, expect } from './fixtures.js';
-import { asWizard, visible, sql, resetLimits, makeWizard, call, towersOpen, frames } from './util.js';
+import { asWizard, visible, sql, resetLimits, makeWizard, call, towersOpen, frames, pick } from './util.js';
 
 test.describe.configure({mode: 'serial'});
 test.afterAll(async () => { await sql('delete from wb.invasions'); await sql('delete from wb.bigbads'); await sql(`update wb.config set value = '1.0' where key = 'threat'`); });
@@ -152,7 +152,7 @@ test('tower defenses: found through floors, built with Lore, and visitors see th
   await expect(page.locator('[data-def=goose_moat]')).toContainText('Found with Garden + Menagerie.');
   await expect(page.locator('[data-def=goose_moat] button')).toHaveCount(0);
   await expect(page.locator('[data-def=polite_dragon]')).toContainText('4 kinds of floor at level 25');
-  await page.locator('[data-def=bucket] button', {hasText: 'Build'}).click();
+  await pick(page.locator('[data-def=bucket] button', {hasText: 'Build'}));
   await expect(page.locator('#td-note')).toContainText('1 of 1 built');
   await expect(page.locator('[data-def=bucket] button')).toHaveText('Take down');
   // a neighbour looking in sees only what was built

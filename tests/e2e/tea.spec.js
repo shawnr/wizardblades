@@ -50,7 +50,7 @@ test('the Tea lane: brewing against drinking, the kettle, and a tea party', asyn
   await visible(page, 'tower');
   await expect(page.locator('#party')).toBeVisible();
   await page.locator('#party').click();
-  await expect(page.locator('#party')).toHaveText('Tea party thrown today');
+  await expect(page.locator('#party')).toContainText(/^Tea party thrown today · next in \d+h \d+m$|^Tea party thrown today · next in \d+:\d\d$/);
   await expect(page.locator('#party')).toBeDisabled();
   // the Tea Room draws cleanly, and so does a Frazzled tower: no Tea, cups left about, and a band on the way
   await sql(`update wb.towers set tea = 0.05, minions = 60, settled_at = now() where wizard_id = $1`, [w.id]);

@@ -4,10 +4,11 @@ import { store, rpc } from '../api.js';
 import { STATS, describe } from '../traits.js';
 import { SCH } from '../art.js';
 import { KINDS, hits, cam, inset, view as towerView, replay, REPLAY_SECONDS, follow } from '../towerart.js';
-import { S, $, frame, esc, day, fmt, names, MESS } from './state.js';
+import { S, $, frame, esc, day, fmt, names, MESS, wait, toPacificMidnight } from './state.js';
 import { show, chips } from '../play.js';
 import { defenses, maybeReplay, endReplay, closeBook } from './battle.js';
 import { syncJump, reveal } from './folds.js';
+import { twoTap, say } from './confirm.js';
 import { drawPixelTower } from './pixeltower.js';
 import { drawPixelFloor, floorZoom } from './pixelfloor.js';
 import { drawPixelBattle } from './pixelbattle.js';
@@ -96,10 +97,11 @@ function holdable(btn, act){
   btn.addEventListener('contextmenu', e => e.preventDefault());
 }
 holdable($('conjure'), 'conjure'); holdable($('stone'), 'stone'); holdable($('page'), 'page');
+// returns null when it worked, or what went wrong
 async function act(args){
   $('e-tower').textContent = '';
-  try { await flush(); took(await rpc('wb_act', {spell:store.spell, ...args})); renderTower(); }
-  catch (err){ $('e-tower').textContent = err.message; }
+  try { await flush(); took(await rpc('wb_act', {spell:store.spell, ...args})); renderTower(); return null; }
+  catch (err){ $('e-tower').textContent = err.message; return err.message; }
 }
 $('hire').onclick = () => act({act:'foreman'});
 $('clipboard').onclick = () => act({act:'clipboard'});
@@ -213,8 +215,14 @@ export function renderTower(){
     b.innerHTML = `<b>${KINDS[k].name}${k === S.tw.affinity ? ' ✦' : ''}</b><span>${locked ? `Unlocks at ${U[k]} floors.` : `${KINDS[k].does}${S.tw.foreman ? '' : ` <i class="cost">${cost} Mana</i>`}`}</span>`;
     b.dataset.cost = cost;
     if (locked){ b.disabled = true; b.classList.add('locked'); }
-    else if (S.tw.foreman) b.onclick = () => act({act:'queue', kind:k});
-    else { b.disabled = L.mana < cost; b.onclick = () => act({act:'build', kind:k}); }
+    else if (S.tw.foreman) twoTap(b, 'floor:' + k, "Tap again to add it to the Foreman's list", async () => {
+      const err = await act({act:'queue', kind:k}), q = S.tw.queue || [];
+      say($('build-pick'), err || `${KINDS[k].name} added to the Foreman's list (number ${q.length} of ${S.tw.queue_slots}).`, !err);
+    });
+    else { b.disabled = L.mana < cost; twoTap(b, 'floor:' + k, `Tap again to build it (${cost} Mana)`, async () => {
+      const err = await act({act:'build', kind:k});
+      say($('build-pick'), err || `Building a ${KINDS[k].name}. Lay stones to raise it, or wait for builders.`, !err);
+    }); }
     pick.appendChild(b);
   }
   $('clipboard').classList.toggle('hidden', !S.tw.foreman || S.tw.clipboard_lore == null);
@@ -267,7 +275,12 @@ function research(L){
     const b = document.createElement('button'); b.type = 'button'; b.dataset.up = u.key;
     const maxed = u.level >= u.max;
     b.innerHTML = `<b>${esc(u.name)} <span class="lv">${'●'.repeat(u.level)}${'○'.repeat(u.max - u.level)}</span></b><span>${esc(u.does)}${maxed ? ' Fully studied.' : ` ${u.cost} Lore.`}</span>`;
-    b.disabled = maxed || L.lore < u.cost; b.onclick = () => act({act:'research', kind:u.key}); pick.appendChild(b);
+    b.disabled = maxed || L.lore < u.cost;
+    twoTap(b, 'study:' + u.key, `Tap again to study it (${u.cost} Lore)`, async () => {
+      const err = await act({act:'research', kind:u.key});
+      say($('rs-pick'), err || `Studying ${u.name}. Turn pages to finish it.`, !err);
+    });
+    pick.appendChild(b);
   }
   $('archivist').classList.toggle('hidden', !S.tw.can_research || S.tw.archivist);
   $('archivist').textContent = `Hire an Archivist (${S.tw.archivist_lore} Lore): starts the next study on their own`;
@@ -283,7 +296,7 @@ export function renderShop(){
   $('ln-odd').textContent = `${Math.floor(s.odd)} Odd Things${s.off ? ` · ${s.off}% off for Mischief` : ''}`;
   $('odd-note').textContent = mine ? `Decorate your tower. Visit another tower to play a prank or send a gift.${S.tw.no_pranks ? ' Your No Pranks gnome is out (Settings).' : ''}`
     : S.tw.no_pranks ? 'A No Pranks gnome stands guard here, so gifts only.'
-    : s.prank_ready ? 'One prank a day, and every prank has an upside for them.' : 'You have played your prank for today. Gifts are always welcome.';
+    : s.prank_ready ? 'One prank a day, and every prank has an upside for them.' : `You have played your prank for today. The next one is ready in ${wait(toPacificMidnight())}. Gifts are always welcome.`;
   const pr = $('odd-pranked'); pr.classList.toggle('hidden', !(S.tw.pranks || []).length);
   const sigP = (S.tw.pranks || []).map(p => p.item + p.from).join();
   if (pr.dataset.sig !== sigP){
@@ -304,7 +317,11 @@ export function renderShop(){
         b.innerHTML = `<b>${esc(i.name)}</b><span>${esc(i.does)} ${why ? `<i>${why}</i>` : `<i class="cost">${i.price} Odd Things</i>`}</span>`;
         b.disabled = i.owned || i.active || s.odd < i.price || (k === 'prank' && (!s.prank_ready || S.tw.no_pranks));
         if (i.owned) b.setAttribute('aria-pressed', 'true');
-        b.onclick = () => buy(i.key, k === 'decoration' ? null : S.tw.id);
+        const ask = k === 'prank' ? `Tap again to play this prank (${i.price} Odd Things)` : k === 'gift' ? `Tap again to send it (${i.price} Odd Things)` : `Tap again to buy it (${i.price} Odd Things)`;
+        twoTap(b, 'shop:' + i.key, ask, async () => {
+          const err = await buy(i.key, k === 'decoration' ? null : S.tw.id);
+          say($('odd-shelves'), err || (k === 'prank' ? `${i.name}: prank played on ${S.tw.name}.` : k === 'gift' ? `${i.name} sent to ${S.tw.name}.` : `${i.name} is on your tower.`), !err);
+        });
         row.appendChild(b);
       }
       box.appendChild(row);
@@ -313,8 +330,8 @@ export function renderShop(){
 }
 async function buy(item, tower){
   $('e-tower').textContent = '';
-  try { await flush(); took(await rpc('wb_shop', {spell:store.spell, item, tower})); renderTower(); }
-  catch (err){ $('e-tower').textContent = err.message; }
+  try { await flush(); took(await rpc('wb_shop', {spell:store.spell, item, tower})); renderTower(); return null; }
+  catch (err){ $('e-tower').textContent = err.message; return err.message; }
 }
 // a floor's mess, in words: "Messy: working at 40%. The cauldron is full of goose feathers."
 
@@ -433,14 +450,16 @@ function teaLane(L){
     + (mine ? (C.target < .75 ? ' A Kitchen, a Garden or a Tea Room would brew more; a Bathhouse calms the thirst.' : '') + (C.duty ? ` ${C.duty} is on kettle duty today.` : '') : '');
   const who = [...(C.away || []).map(a => `${a.name} is away for tea at ${a.at}.`), ...(C.guests || []).map(g => `${g.name} from ${g.from}'s tower is staying here for the Tea.`)];
   $('tea-away').textContent = who.join(' '); $('tea-away').classList.toggle('hidden', !who.length);
-  const boiling = C.kettle_at && new Date(C.kettle_at) > Date.now();
+  const left = C.kettle_at ? Date.parse(C.kettle_at) - (Date.now() + S.clockSkew) : 0, boiling = left > 0;
   $('kettle').classList.toggle('hidden', !mine);
   $('kettle').disabled = boiling || L.tea >= .999;
   // a full pot can't take more, so say so instead of showing a dimmed button with no reason
-  $('kettle').textContent = boiling ? 'The kettle is boiling…' : L.tea >= .999 ? 'The pot is full: no kettle needed' : `Put the kettle on (+${Math.round(C.kettle*100)}%)`;
+  $('kettle').classList.toggle('cooling', boiling);
+  $('kettle').textContent = boiling ? `The kettle is boiling… ready in ${wait(left)}` : L.tea >= .999 ? 'The pot is full: no kettle needed' : `Put the kettle on (+${Math.round(C.kettle*100)}%)`;
   $('party').classList.toggle('hidden', !mine || !C.tearoom);
   $('party').disabled = !C.party_ready;
-  $('party').textContent = C.party_ready ? `Throw a tea party (+${Math.round(C.party*100)}% for every tower in reach)` : 'Tea party thrown today';
+  $('party').classList.toggle('cooling', !C.party_ready);
+  $('party').textContent = C.party_ready ? `Throw a tea party (+${Math.round(C.party*100)}% for every tower in reach)` : `Tea party thrown today · next in ${wait(toPacificMidnight())}`;
   const canPot = !mine && S.me && S.me.tower;
   $('pot').classList.toggle('hidden', !canPot);
   if (canPot){
