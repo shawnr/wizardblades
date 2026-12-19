@@ -56,19 +56,21 @@ test('the crows rest after 5 address changes an hour', async ({request}) => {
   expect((await rpc(request, 'wb_email_set', {spell: w.spell, email: 'n9@example.com', level: 'bigbad'})).error).toMatch(/crows need a rest/);
 });
 
-test('a paper dragon emails the recipient only at the letters level, confirmed, once a day', async ({request}) => {
+test('a paper dragon puts a note in the mailbag only at the letters level, confirmed', async ({request}) => {
   const a = await makeWizard(request), b = await makeWizard(request);
   const send = () => call(request, 'wb_post', {spell: a.spell, courier: 'dragon', heading: 'Hi', body: '', signature: '', to_id: b.id});
+  const bag = () => sql(`select kind from wb.mailbag where wizard_id = $1`, [b.id]);
   await call(request, 'wb_email_set', {spell: b.spell, email: 'dragon@example.com', level: 'letters'});
   await send();
-  expect(await outbox('dragon@example.com', 'letter')).toHaveLength(0);       // not confirmed yet
+  expect(await bag()).toHaveLength(0);                                       // not confirmed yet
   await call(request, 'wb_email_token', {token: await tokenFor(b.id), confirm: true});
   await send(); await send();
-  expect(await outbox('dragon@example.com', 'letter')).toHaveLength(1);       // at most one a day
-  await sql(`delete from wb.outbox where to_email = 'dragon@example.com'`);
+  expect(await bag()).toEqual([{kind: 'letter'}, {kind: 'letter'}]);         // bundled later (digest.spec.js)
+  expect(await outbox('dragon@example.com', 'letter')).toHaveLength(0);       // never straight to the outbox
+  await sql(`delete from wb.mailbag where wizard_id = $1`, [b.id]);
   await call(request, 'wb_email_token', {token: await tokenFor(b.id), level: 'bigbad'});
   await send();
-  expect(await outbox('dragon@example.com', 'letter')).toHaveLength(0);       // wrong level
+  expect(await bag()).toHaveLength(0);                                       // wrong level
 });
 
 test('a lost spell can be replaced through a confirmed email, once', async ({request}) => {
