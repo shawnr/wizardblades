@@ -26,8 +26,8 @@ begin
           (research->>'done')::float + n * boost * (1 + k * (st->>'wisdom')::float)))), click_at = now()
         where wizard_id = w.id;
     elsif act = 'conjure' then
-      if t.minions >= wb.beds(nf) then perform wb.fail('Every nook is full of minions. Build another floor first.'); end if;
-      update wb.towers set minions = least(wb.beds(nf), minions + n * boost * (e->>'click_minions')::float * (1 + k * (st->>'wisdom')::float)), click_at = now() where wizard_id = w.id;
+      if t.minions >= wb.beds(nf, w.id) then perform wb.fail('Every nook is full of minions. Build another floor first.'); end if;
+      update wb.towers set minions = least(wb.beds(nf, w.id), minions + n * boost * (e->>'click_minions')::float * (1 + k * (st->>'wisdom')::float)), click_at = now() where wizard_id = w.id;
     else
       if t.building is null then perform wb.fail('Nothing is being built. Start a floor first.'); end if;
       update wb.towers set building = jsonb_set(building, '{done}', to_jsonb(least((building->>'need')::float,

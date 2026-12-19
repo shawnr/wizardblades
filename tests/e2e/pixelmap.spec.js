@@ -79,8 +79,12 @@ test('a new wizard places a plot on the pixel map', async ({page, request}) => {
   await expect.poll(() => page.evaluate(() => !!window.wbMap)).toBe(true);
   await clickWorld(page, 200, 150);
   await expect(page.locator('#e-place')).toContainText('sea');
+  await page.evaluate(() => { window.__ev = []; for (const k of ['pointerdown', 'pointerup', 'pointercancel'])
+    document.getElementById('frame').addEventListener(k, e => { const w = window.wbStage.toWorld(e);
+      window.__ev.push([k, e.pointerType, Math.round(e.clientX), Math.round(e.clientY), Math.round(w.x), Math.round(w.y), document.elementFromPoint(e.clientX, e.clientY)?.id]); }, true); });
   await clickWorld(page, 830, 480);
-  await expect(page.locator('#e-place')).toContainText('Too close');
+  try { await expect(page.locator('#e-place')).toContainText('Too close'); }
+  catch (err){ console.log('plot taps', JSON.stringify(await page.evaluate(() => window.__ev))); throw err; }
   await clickWorld(page, 600, 560);
   await expect(page.locator('#place-btn')).toBeVisible();
   await page.locator('#place-btn').click();

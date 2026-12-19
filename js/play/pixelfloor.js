@@ -10,14 +10,20 @@ import { frame } from './state.js';
 // the furniture each kind of work happens at; some floors use their own piece for a job
 const AT = {stir:'cauldron', chop:'table', hammer:'anvil', pump:'bellows', dust:'bookshelf', read:'lectern', water:'planter', weed:'planter',
   crank:'telescope', polish:'mirror', fan:'fireplace', kite:'vane', vane:'vane', scrub:'bathtub', write:'desk', ring:'bell', pour:'teapot_table',
-  fluff:'bed', feed:'cage', drum:'drum', horn:'stand', channel:'crystal', quench:'barrel'};
-const KIND_AT = {armory:{polish:'rack'}, belfry:{polish:'bell'}, observatory:{polish:'orrery'}, hall:{crank:'orrery'}, workshop:{crank:'orrery'}, alchemy:{pour:'shelf'}};
+  fluff:'bed', feed:'cage', drum:'drum', horn:'stand', channel:'crystal', quench:'barrel',
+  tuck:'cubbies', deal:'gametable', stoke:'stove', lift:'weights', wash:'washtub', fold:'table', wind:'jokebox', sort:'crate',
+  brush:'hatstand', shine:'trophy', trim:'hedge'};
+const KIND_AT = {armory:{polish:'rack'}, belfry:{polish:'bell'}, observatory:{polish:'orrery'}, hall:{crank:'orrery'}, workshop:{crank:'orrery'}, alchemy:{pour:'shelf'},
+  pantry:{pour:'barrel'}, jokeshop:{polish:'mirror'}, gallery:{dust:'portrait'}, ballroom:{polish:'mirror'}, owlery:{feed:'perch', sort:'desk'}, sauna:{scrub:'barrel'}, maze:{water:'planter'}};
 // where carried things come from and go to
 const STORE = {log:'logs', plate:'table', book:'bookshelf', pot:'planter', chart:'desk', ingot:'crate', blade:'rack', bucket:'barrel', jar:'shelf',
   chalk:'crate', gear:'crate', towel:'rack', flask:'shelf', pillow:'bed'};
+// some floors keep things in their own place
+const KIND_STORE = {nooks:{pillow:'cubbies'}, pantry:{jar:'shelf', plate:'table'}, jokeshop:{plate:'jokebox'}, owlery:{chart:'perch'}};
 // what each floor's apprentices tend to hold
 const PROP = {kitchen:'ladle', library:'book', garden:'watering', observatory:'telescope', forge:'hammer', scriptorium:'quill', workshop:'hammer',
-  tearoom:'cup', alchemy:'pot', menagerie:'basket', bathhouse:'broom', dormitory:'broom', hearth:'broom'};
+  tearoom:'cup', alchemy:'pot', menagerie:'basket', bathhouse:'broom', dormitory:'broom', hearth:'broom',
+  nooks:'broom', sauna:'broom', laundry:'broom', pantry:'ladle', gallery:'quill', owlery:'basket', maze:'watering', lostfound:'basket'};
 // a few messes have their own pixel pile; the rest share a heap
 const MESS = {puddle:'#78b4ff', stamp:'#c83a3a', cones:'#ff8a30', scrolls:'#efe4c8', weeds:'#4ab04a', notes:'#ffd36e', graffiti:'#ff9ee8', teacups:'#ffffff'};
 
@@ -26,7 +32,7 @@ export function stations(kind){
   const out = [], put = (x, s) => { if (s && !out.some(o => Math.abs(o.x - x) < .1)) out.push({x, s}); };
   for (const j of JOBS[kind] || JOBS.hearth){
     if (j.work && j.work !== 'sweep') put(j.at, (KIND_AT[kind] || {})[j.work] || AT[j.work]);
-    if (j.carry){ put(j.from, STORE[j.carry]); put(j.to, STORE[j.carry]); }
+    if (j.carry){ const st = (KIND_STORE[kind] || {})[j.carry] || STORE[j.carry]; put(j.from, st); put(j.to, st); }
   }
   return out.sort((a, b) => a.x - b.x);
 }
