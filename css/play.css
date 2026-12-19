@@ -368,3 +368,13 @@ button.cooling:disabled{opacity:.85;font-variant-numeric:tabular-nums;border-sty
 .picks button .star{color:var(--gold);text-shadow:0 0 8px rgba(255,211,110,.6)}
 .picks button .why{display:block;margin-top:4px;font-style:normal;font-size:13px;color:#ffe9a8}
 .picks button.suggest{border-color:rgba(255,211,110,.75)}
+
+/* sound: the speaker in the top bar, and the sliders in Settings */
+.snd{margin-left:auto;min-height:36px;min-width:44px;padding:0 10px;font-size:18px;line-height:1;border:none;background:none}
+.snd[aria-pressed=true]{opacity:.6}
+.snd + .bench-btn{margin-left:4px}
+.sliders{display:grid;gap:10px;margin:8px 0 4px}
+.sliders label{display:grid;grid-template-columns:6.5em 1fr;align-items:center;gap:10px;font-weight:600}
+.sliders input[type=range]{width:100%;min-height:32px;accent-color:var(--gold)}
+/* wide screens: the tabs fill the right of the top bar, so the speaker sits by the title */
+@media (min-width: 900px){ .snd{margin-left:10px} }

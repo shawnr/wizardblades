@@ -13,6 +13,8 @@ import { suggestFloors, suggestStudy } from './suggest.js';
 import { drawPixelTower, zoomAt, panTower, zoomShown, MAX_ZOOM } from './pixeltower.js';
 import { drawPixelFloor, floorZoom } from './pixelfloor.js';
 import { drawPixelBattle } from './pixelbattle.js';
+import { sfx } from '../sound.js';
+import { heard, scene } from './sounds.js';
 
 // ---------------------------------------------------------------- the tower (Drop 1)
 // The server keeps the real numbers. Between polls the page counts them up from
@@ -25,7 +27,7 @@ const kname = k => (KINDS[k] || KINDS.hearth).name;
 const worksIn = k => k === 'hearth' ? 'Works at the Hearth' : `Works in the ${kname(k)}`;
 const knack = () => 1 + .25*((S.tw && S.tw.levels && S.tw.levels.knack) || 0);
 let twSeq = 0;   // bumps whenever a newer answer about the tower arrives or is asked for
-export function took(r){ twSeq++; S.tw = r; twAt = Date.now(); }
+export function took(r){ heard(S.tw, r); twSeq++; S.tw = r; twAt = Date.now(); }
 export async function loadTower(){
   if (!store.spell) return;
   const w = S.watching, s = ++twSeq;
@@ -64,12 +66,13 @@ function applyPending(){
   if (pend.stone && S.tw.building) S.tw.building.done = Math.min(S.tw.building.need, S.tw.building.done + pend.stone*knack()*k8(S.tw.stats.might));
   if (pend.page && S.tw.research) S.tw.research.done = Math.min(S.tw.research.need, S.tw.research.done + pend.page*knack()*k8(S.tw.stats.wisdom));
 }
+const CLICK = {conjure:'conjure_minion', stone:'tap_stone', page:'tap_page'};
 function click(act){
   if (!S.tw || !S.tw.you) return;
   if (act === 'conjure' && live().minions >= S.tw.beds - .01){ $('e-tower').textContent = 'Every nook is full of minions. Build another floor first.'; return; }
   if (act === 'stone' && !S.tw.building) return;
   if (act === 'page' && !S.tw.research) return;
-  pend[act]++;
+  pend[act]++; sfx(CLICK[act]);
   if (act === 'conjure') S.tw.minions = Math.min(S.tw.beds, S.tw.minions + knack()*S.tw.click_minions*k8(S.tw.stats.wisdom));
   else if (act === 'page') S.tw.research.done = Math.min(S.tw.research.need, S.tw.research.done + knack()*k8(S.tw.stats.wisdom));
   else S.tw.building.done = Math.min(S.tw.building.need, S.tw.building.done + knack()*k8(S.tw.stats.might));
@@ -103,9 +106,10 @@ holdable($('conjure'), 'conjure'); holdable($('stone'), 'stone'); holdable($('pa
 // returns null when it worked, or what went wrong
 async function act(args){
   $('e-tower').textContent = '';
-  try { await flush(); took(await rpc('wb_act', {spell:store.spell, ...args})); renderTower(); return null; }
+  try { await flush(); took(await rpc('wb_act', {spell:store.spell, ...args})); renderTower(); sfx(ACTED[args.act] || 'ui_confirm'); return null; }
   catch (err){ $('e-tower').textContent = err.message; return err.message; }
 }
+const ACTED = {queue:'queue_add', unqueue:'ui_close', pledge:'ward_up'};
 $('hire').onclick = () => act({act:'foreman'});
 $('clipboard').onclick = () => act({act:'clipboard'});
 $('archivist').onclick = () => act({act:'archivist'});
@@ -142,6 +146,7 @@ function visitLook(mine, mood, md){
 }
 export function renderTower(){
   if (!S.tw) return;
+  scene();
   const L = live(), mine = S.tw.you;
   const tea = Math.round(L.tea*100);
   $('res').innerHTML = '';
@@ -342,6 +347,7 @@ export function renderShop(){
         const ask = k === 'prank' ? 'Prank?' : k === 'gift' ? 'Send?' : 'Buy?';
         twoTap(b, 'shop:' + i.key, ask, async () => {
           const err = await buy(i.key, k === 'decoration' ? null : S.tw.id);
+          if (!err) sfx(k === 'prank' ? 'prank' : 'ui_confirm');
           say($('odd-shelves'), err || (k === 'prank' ? `${i.name}: prank played on ${S.tw.name}.` : k === 'gift' ? `${i.name} sent to ${S.tw.name}.` : `${i.name} is on your tower.`), !err);
         });
         row.appendChild(b);
@@ -367,7 +373,7 @@ function messLine(f){
 let app = null;
 async function openApprentice(id){
   $('e-tower').textContent = '';
-  try { app = await rpc('wb_apprentice', {spell:store.spell, id}); }
+  try { app = await rpc('wb_apprentice', {spell:store.spell, id}); sfx('apprentice_chatter'); }
   catch (err){ $('e-tower').textContent = err.message; return; }
   closeBook();   // the two cards sit in the same spot
   $('ap-name').textContent = app.name;
@@ -506,7 +512,7 @@ function dayList(app){
 window.wbFollowing = () => follow.name;   // for tests
 export async function help(attack, args){
   $('e-tower').textContent = '';
-  try { await flush(); await rpc('wb_help', {spell:store.spell, attack, ...args}); await loadTower(); }
+  try { await flush(); await rpc('wb_help', {spell:store.spell, attack, ...args}); sfx(args.mana ? 'mend' : 'spell_cast'); await loadTower(); }
   catch (err){ $('e-tower').textContent = err.message; }
 }
 // ---------------------------------------------------------------- Tea
@@ -551,7 +557,7 @@ $('party').onclick = () => teaAct({act:'party'});
 $('pot').onclick = () => teaAct({act:'pot', tower:S.tw.id});
 export async function tidyUp(idx){
   $('e-tower').textContent = '';
-  try { await flush(); took(await rpc('wb_tidy', {spell:store.spell, tower:S.tw.id, idx})); renderTower(); }
+  try { await flush(); took(await rpc('wb_tidy', {spell:store.spell, tower:S.tw.id, idx})); renderTower(); sfx('mend'); }
   catch (err){ $('e-tower').textContent = err.message; }
 }
 for (const b of document.querySelectorAll('#pledges button')) b.onclick = () => act({act:'pledge', n:Number(b.dataset.pledge)});
@@ -563,6 +569,7 @@ export function setDrawer(open, keep = true){
   // on phones the open panel would cover the apprentice's card, so the card closes first
   if (open && !wideUI.matches && !$('app-card').classList.contains('hidden')){ cardDrawer = false; $('app-card').classList.add('hidden'); }
   if (open && !wideUI.matches && !$('book-card').classList.contains('hidden')) closeBook();
+  if ($('s-tower').classList.contains('closed') === open && keep) sfx(open ? 'ui_open' : 'ui_close');
   $('s-tower').classList.toggle('closed', !open);
   $('tw-handle').setAttribute('aria-expanded', open); $('tw-handle').setAttribute('aria-label', open ? 'Hide the controls' : 'Show the controls');
   if (keep) localStorage.setItem('wb.drawer', open ? 'open' : 'closed');

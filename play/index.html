@@ -22,6 +22,7 @@
 <header class="appbar">
   <h1><a href="../" class="home">Wizard Blades</a></h1>
   <!-- the founder's bench: a debug menu, only for a device holding the founder's key -->
+  <button id="snd" class="snd" type="button" data-sfx="none" aria-pressed="false" aria-label="Mute sound">🔊</button>
   <button id="bench-btn" class="bench-btn hidden" aria-expanded="false" aria-controls="bench" title="Founder's bench (`)">⚗ Bench</button>
 </header>
 <aside id="bench" class="bench hidden" role="dialog" aria-labelledby="bench-h">
@@ -193,7 +194,7 @@
     <h2>Your Spell of Return</h2>
     <p class="muted">This is how you get back in on any device. There are no passwords. Write it down somewhere safe. Nobody else should know it.</p>
     <p class="spell" id="spell-out"></p>
-    <div class="row"><button id="copy">Copy it</button><span class="muted" id="copied" role="status"></span></div>
+    <div class="row"><button id="copy" data-sfx="ui_copy">Copy it</button><span class="muted" id="copied" role="status"></span></div>
     <label class="tick"><input type="checkbox" id="wrote"> I have written it down</label>
     <button class="primary" id="go-place" disabled>Choose where my tower will stand</button>
   </section>
@@ -203,7 +204,7 @@
     <div class="peek" id="tw-peek">
       <div class="res" id="res" aria-live="off"></div>
       <div class="visit-peek hidden" id="visit-peek" aria-live="off"><b id="vp-name"></b><span class="small" id="vp-sub"></span></div>
-      <button id="tw-handle" class="handle" aria-expanded="true" aria-controls="tw-body" aria-label="Hide the controls"><span aria-hidden="true">▾</span></button>
+      <button id="tw-handle" class="handle" data-sfx="none" aria-expanded="true" aria-controls="tw-body" aria-label="Hide the controls"><span aria-hidden="true">▾</span></button>
     </div>
     <div class="drawer-body" id="tw-body">
     <p class="muted small" id="tw-hint"></p>
@@ -214,7 +215,7 @@
       <div class="lane card" id="lane-min">
         <h3>Minions <span class="muted small" id="ln-minions"></span></h3>
         <p class="muted small" id="ln-app"></p>
-        <button class="primary big" id="conjure">Conjure a minion <span class="small">(hold to keep conjuring)</span></button>
+        <button class="primary big" id="conjure" data-sfx="none">Conjure a minion <span class="small">(hold to keep conjuring)</span></button>
       </div>
       <div class="lane card" id="lane-tea">
         <h3>Mood <span class="muted small" id="ln-tea"></span></h3>
@@ -222,9 +223,9 @@
         <p class="muted small" id="tea-note"></p>
         <p class="small hidden" id="tea-away"></p>
         <div class="teabtns">
-          <button class="primary" id="kettle" type="button">Put the kettle on</button>
-          <button id="party" class="hidden" type="button">Throw a tea party</button>
-          <button id="pot" class="hidden" type="button">Send a pot of Tea</button>
+          <button class="primary" id="kettle" data-sfx="kettle_brew" type="button">Put the kettle on</button>
+          <button id="party" data-sfx="kettle_brew" class="hidden" type="button">Throw a tea party</button>
+          <button id="pot" data-sfx="kettle_brew" class="hidden" type="button">Send a pot of Tea</button>
         </div>
       </div>
       <div class="lane card hidden" id="lane-odd" data-chip="Shop">
@@ -238,7 +239,7 @@
         <p class="muted small steady" id="ln-floor"></p>
         <div id="building" class="hidden">
           <div class="progrow"><progress id="build-prog" max="1" value="0"></progress><span class="count" id="build-count"></span></div>
-          <button class="primary big" id="stone">Lay a stone <span class="small">(hold to keep laying)</span></button>
+          <button class="primary big" id="stone" data-sfx="none">Lay a stone <span class="small">(hold to keep laying)</span></button>
         </div>
         <div id="queue-wrap" class="hidden">
           <p class="muted small" id="queue-note"></p>
@@ -253,7 +254,7 @@
         <p class="muted small steady" id="rs-note"></p>
         <div id="studying" class="hidden">
           <div class="progrow"><progress id="rs-prog" max="1" value="0"></progress><span class="count" id="rs-count"></span></div>
-          <button class="primary big" id="page">Turn a page <span class="small">(hold to keep reading)</span></button>
+          <button class="primary big" id="page" data-sfx="none">Turn a page <span class="small">(hold to keep reading)</span></button>
         </div>
         <div class="picks" id="rs-pick"></div>
         <button id="archivist" class="hidden"></button>
@@ -365,6 +366,17 @@
         </fieldset>
         <div class="row"><button class="primary">Save</button><span id="e-mail" class="muted" role="status"></span></div>
       </form>
+    </div>
+    <div class="card" id="sound-card">
+      <h2>Sound</h2>
+      <label class="tick"><input type="checkbox" id="snd-on" data-sfx="own"> Sound on</label>
+      <div class="sliders">
+        <label>Music <input type="range" id="snd-music" min="0" max="1" step="0.05"></label>
+        <label>Effects <input type="range" id="snd-fx" min="0" max="1" step="0.05"></label>
+        <label>Ambience <input type="range" id="snd-amb" min="0" max="1" step="0.05"></label>
+      </div>
+      <label class="tick"><input type="checkbox" id="snd-silent"> Play even when my iPhone is on silent</label>
+      <p class="muted small">The speaker at the top mutes everything with one tap. With the silent switch setting off, an iPhone on silent stays quiet and the game never pauses your podcast.</p>
     </div>
     <div class="card">
       <h2>Your garden</h2>

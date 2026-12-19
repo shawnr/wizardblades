@@ -1,8 +1,9 @@
 // Attacks and the Big Bad: forecasts, the siege, siege chat, defenses and replays.
 import { store, rpc } from '../api.js';
-import { KINDS, replay, battleLines } from '../towerart.js';
+import { KINDS, replay, battleLines, REPLAY_SECONDS } from '../towerart.js';
 import { S, $, esc, fmt, until, names, MESS } from './state.js';
 import { twoTap, say } from './confirm.js';
+import { sfx } from '../sound.js';
 import { took, flush, renderTower, renderShop, help, tidyUp, setDrawer, closeCard, closeWiz } from './tower.js';
 
 // ---------------------------------------------------------------- attacks and the Big Bad
@@ -157,7 +158,7 @@ function siege(bb, mine){
 async function castSpell(key){
   $('e-tower').textContent = '';
   for (const b of $('sg-cmds').querySelectorAll('button')) b.disabled = true;
-  try { await flush(); took(await rpc('wb_cast', {spell:store.spell, key})); renderTower(); }
+  try { await flush(); took(await rpc('wb_cast', {spell:store.spell, key})); renderTower(); sfx('spell_cast'); }
   catch (err){ $('e-tower').textContent = err.message; }
   for (const b of $('sg-cmds').querySelectorAll('button')) b.disabled = false;
 }
@@ -286,12 +287,12 @@ for (const b of document.querySelectorAll('#book-card [data-show]')) b.onclick =
 async function savePlan(){
   const spells = [...$('sb-plan').querySelectorAll('select')].map(s => s.value);
   $('e-tower').textContent = '';
-  try { await flush(); took(await rpc('wb_plan', {spell:store.spell, spells})); renderTower(); }
+  try { await flush(); took(await rpc('wb_plan', {spell:store.spell, spells})); renderTower(); sfx('ui_confirm'); }
   catch (err){ $('e-tower').textContent = err.message; }
 }
 async function defend(key, remove = false){
   $('e-tower').textContent = '';
-  try { await flush(); took(await rpc('wb_defend', {spell:store.spell, key, remove})); renderTower(); return null; }
+  try { await flush(); took(await rpc('wb_defend', {spell:store.spell, key, remove})); renderTower(); sfx(remove ? 'ui_close' : 'ward_up'); return null; }
   catch (err){ $('e-tower').textContent = err.message; return err.message; }
 }
 // ---------------------------------------------------------------- replays: the last attack acted out, then what it did
@@ -302,7 +303,10 @@ function playReplay(kind, r){
   replay.r = r; replay.kind = kind; replay.start = S.nowT; S.floorIdx = null;
   const s = seen(); s[kind] = r.id; localStorage.setItem('wb.seen', JSON.stringify(s));
   $('replay-card').classList.add('hidden'); $('tw-skip').classList.remove('hidden'); $('tw-alert').classList.add('hidden');
+  // the horn as they arrive, and a clatter in the thick of it
+  sfx('attack_warning'); clearTimeout(hitT); hitT = setTimeout(() => { if (replay.r === r) sfx('attack_hit'); }, REPLAY_SECONDS*450);
 }
+let hitT = null;
 // a fresh result this wizard hasn't watched yet plays once, on their own tower
 export function maybeReplay(){
   if (!S.tw || !S.tw.you || replay.r || !$('replay-card').classList.contains('hidden') || !$('app-card').classList.contains('hidden') || !$('book-card').classList.contains('hidden') || !$('wiz-card').classList.contains('hidden')) return;
@@ -314,7 +318,8 @@ export function maybeReplay(){
 
 export function endReplay(){
   const r = replay.r, kind = replay.kind; if (!r) return;
-  replay.r = null; $('tw-skip').classList.add('hidden');
+  replay.r = null; $('tw-skip').classList.add('hidden'); clearTimeout(hitT);
+  sfx({rout:'rout_fanfare', standoff:'standoff', shenanigans:'shenanigans'}[r.outcome]);
   $('rc-title').textContent = kind === 'bigbad' ? `The Big Bad: ${OUTCOME[r.outcome]}` : `${OUTCOME[r.outcome][0].toUpperCase()}${OUTCOME[r.outcome].slice(1)} against ${lower(r.name)}`;
   $('rc-story').textContent = r.story || '';
   const messes = r.mess_floors || (r.mess_floor != null ? [r.mess_floor] : []);
