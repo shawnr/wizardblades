@@ -7,4 +7,5 @@ begin
   update wb.config set value = to_jsonb(now()) where key = 'clock_at';
   perform wb.invasion_tick(true);
   perform wb.refresh_odds();
+  delete from wb.limits where slot < now() - interval '2 days';   -- the longest limit is a day
 end $function$;
