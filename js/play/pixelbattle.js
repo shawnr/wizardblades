@@ -4,7 +4,7 @@
 // fight was settled by the server; this only replays it. The words (each round, the result, who
 // was there) sit in RPG windows drawn smooth on top.
 import { towerPicture, towerKey } from './pixeltower.js';
-import { drawWizard, drawMinion, drawFoe, drawGiant, hash, SCHOOLS, LOOK, LIGHT } from '../figures.js';
+import { drawWizard, drawMinion, drawFoe, drawGiant, hash, SCHOOLS, LOOK } from '../figures.js';
 import { inset, replay, REPLAY_SECONDS, replayBeats } from '../towerart.js';
 import { frame } from './state.js';
 

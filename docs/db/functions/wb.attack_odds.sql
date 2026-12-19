@@ -1,0 +1,27 @@
+-- callable by: nobody but the owner
+CREATE OR REPLACE FUNCTION wb.attack_odds(v wb.invasions)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE
+AS $function$
+declare e jsonb := wb.cfg('econ'); size double precision := 0; power double precision := 0; scare double precision := 0; tid uuid; nf int; hush double precision := 0; home double precision := 0;
+        solo boolean := coalesce((select f.solo from wb.foes f where f.key = v.foe), false);
+begin
+  foreach tid in array coalesce(v.targets, '{}') loop
+    select count(*) into nf from wb.floors where wizard_id = tid;
+    size := size + (e->>'foe_base')::float + (e->>'foe_per_floor')::float * nf;
+    power := power + wb.tower_defense(tid);
+    scare := scare + wb.tower_scare(tid);
+    hush := greatest(hush, wb.def_sum(tid, 'ward_pct'));   -- a Hush Field makes the Ward count for more
+    home := home + wb.def_sum(tid, 'home_ward');            -- Lookout Owls put up a Ward of their own
+  end loop;
+  power := power + (v.ward + home) * (1 + hush);
+  size := greatest(size, 1) * (wb.cfg('threat') #>> '{}')::float;
+  scare := least((e->>'scare_max')::float, scare);
+  -- one big beast: a little weaker than a band, and harder to spook
+  if solo then
+    size := size * coalesce((e->>'solo_size')::float, 0.85);
+    scare := scare * coalesce((e->>'solo_scare')::float, 0.5);
+  end if;
+  return jsonb_build_object('size', size, 'scared', size * scare, 'power', power, 'ratio', power / greatest(1, size * (1 - scare)), 'solo', solo);
+end $function$;
