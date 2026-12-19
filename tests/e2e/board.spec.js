@@ -122,3 +122,36 @@ test('notice text is dark ink on parchment, readable in every kind of note', asy
   });
   for (const [k, r] of Object.entries(ratios)) expect(r, k).toBeGreaterThanOrEqual(4.5);
 });
+
+test('typing @ suggests wizards; a tagged wizard sees the badge and the mark', async ({page, request, browser}) => {
+  const a = await wizardWithTower(request, 'Tagger Tam', 500);
+  const b = await wizardWithTower(request, 'Tagged Tilly', 900);
+  await asWizard(page, a.spell);
+  await page.goto('/play/?db=local');
+  await nav(page, 'board');
+  await page.locator('#b-in').pressSequentially('Tea later, @tagged t');
+  const pick = page.locator('#tag-suggest button', {hasText: '@Tagged Tilly'});
+  await expect(pick).toBeVisible();
+  await expect(page.locator('#tag-suggest button', {hasText: 'Tagger Tam'})).toHaveCount(0);   // not yourself
+  await pick.click();
+  await expect(page.locator('#b-in')).toHaveValue('Tea later, @Tagged Tilly ');
+  await expect(page.locator('#tag-suggest')).toBeHidden();
+  await page.locator('#f-post button.primary').click();
+  await expect(page.locator('#e-post')).toHaveText('The raven is off.');
+  const mine = page.locator('#posts li.post').first();
+  await expect(mine.locator('.tag')).toHaveText('@Tagged Tilly');
+  await expect(mine).not.toHaveClass(/tagged/);
+
+  const ctx = await browser.newContext(page.context()._options || {});
+  const p2 = await ctx.newPage();
+  await asWizard(p2, b.spell);
+  await p2.goto('/play/?db=local');
+  await visible(p2, 'tower');
+  await expect(p2.locator('#nletters')).toHaveText('1');
+  await nav(p2, 'board');
+  const theirs = p2.locator('#posts li.post').first();
+  await expect(theirs).toHaveClass(/tagged/);
+  await expect(theirs.locator('.tagmark')).toHaveText('tagged you');
+  await expect(p2.locator('#nletters')).toBeHidden();
+  await ctx.close();
+});
