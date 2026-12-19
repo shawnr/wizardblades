@@ -96,7 +96,7 @@ test('one day off a week, early birds and night owls, and colds send them to bed
   for (const b of rest) expect(b.idx).toBe(0);
 });
 
-test('the tower says where everyone is right now, and the card has the whole day', async ({request}) => {
+test('the tower says where everyone is right now, and the card has the day so far', async ({request}) => {
   const {w, ids} = await tower(request, ['kitchen', 'library', 'dormitory'], 5);
   const t = await call(request, 'wb_tower', {spell: w.spell});
   expect(t.apprentices).toHaveLength(6);
@@ -113,13 +113,14 @@ test('the tower says where everyone is right now, and the card has the whole day
   const card = await call(request, 'wb_apprentice', {spell: w.spell, id: a.id});
   expect(card.floor.idx).toBe(a.work);
   const B = card.today.blocks;
-  expect(B.length).toBeGreaterThanOrEqual(10);
+  expect(B.length).toBeGreaterThanOrEqual(1);
   expect(card.today.now).toMatchObject({idx: a.at, what: a.what, doing: a.doing});
   expect(card.today.dorm).toBe(true);
-  // real times, in order, covering today
+  // real times, in order, from midnight up to now, and nothing later: no reading ahead
   for (let i = 1; i < B.length; i++) expect(Date.parse(B[i].start)).toBe(Date.parse(B[i - 1].end));
-  expect(Date.parse(B[B.length - 1].end) - Date.parse(B[0].start)).toBeGreaterThanOrEqual(23*3600e3);
-  const nowB = B.find(b => Date.parse(b.start) <= Date.now() && Date.parse(b.end) > Date.now());
+  for (const b of B) expect(Date.parse(b.start)).toBeLessThanOrEqual(Date.now());
+  const nowB = B[B.length - 1];
+  expect(Date.parse(nowB.end)).toBeGreaterThan(Date.now() - 60e3);
   expect(nowB.doing).toBe(a.doing);
   // someone away for tea has no timetable here
   await sql(`update wb.apprentices set away_since = now() where id = $1`, [ids[1]]);
@@ -129,7 +130,9 @@ test('the tower says where everyone is right now, and the card has the whole day
   // a cold today shows: tucked up in bed for the afternoon
   await sql(`insert into wb.life_marks (apprentice_id, day, kind, key, step, len) values ($1, (now() at time zone 'America/Los_Angeles')::date, 'sick', 'hiccups', 1, 2)`, [ids[3]]);
   const ill = await call(request, 'wb_apprentice', {spell: w.spell, id: ids[3]});
-  expect(ill.today.blocks.some(b => b.what === 'rest' && b.doing.includes('tucked up in bed'))).toBe(true);
+  const [{r: sickDay}] = await sql(`select wb.routine_of($1, (now() at time zone 'America/Los_Angeles')::date) r`, [ids[3]]);
+  expect(sickDay.blocks.some(b => b.what === 'rest' && b.doing.includes('tucked up in bed'))).toBe(true);
+  expect(ill.today.blocks.length).toBeGreaterThanOrEqual(1);
 });
 
 test('the diary tells how they spent the evening and their day off, and hints at a Dormitory', async ({request}) => {

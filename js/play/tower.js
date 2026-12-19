@@ -468,7 +468,8 @@ function dayList(app){
   $('ap-day-note').textContent = [T.off ? 'Today is their day off.' : '', ['An early bird.', '', 'A night owl.'][T.owl] || '',
     T.dorm ? '' : 'Sleeps by the Hearth: the tower has no Dormitory.'].filter(Boolean).join(' ');
   const t = Date.now();
-  for (const b of T.blocks){
+  // only what has happened so far: the rest of their day is theirs to find out
+  for (const b of T.blocks.filter(b => Date.parse(b.start) <= t)){
     const li = document.createElement('li'), tm = document.createElement('b');
     const end = Date.parse(b.end), start = Date.parse(b.start);
     li.className = end <= t ? 'done' : start <= t ? 'now' : '';
