@@ -21,7 +21,8 @@ begin
     'posts', (select coalesce(json_agg(p order by p.pinned desc, p.at desc), '[]') from (
                select p.id, p.courier, p.heading, p.body, p.signature, p.deliver_at as at,
                       (p.pinned_until is not null and p.pinned_until > now()) as pinned,
-                      exists (select 1 from wb.flags f where f.post_id = p.id and f.wizard_id = w.id) as flagged
+                      exists (select 1 from wb.flags f where f.post_id = p.id and f.wizard_id = w.id) as flagged,
+                      exists (select 1 from wb.post_tags g where g.post_id = p.id and g.wizard_id = w.id) as tagged
                from wb.posts p where p.to_wizard is null and not p.hidden and p.deliver_at <= now()
                order by p.deliver_at desc limit 60) p),
     'letters', (select coalesce(json_agg(p order by p.at desc), '[]') from (

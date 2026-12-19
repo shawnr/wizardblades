@@ -235,6 +235,7 @@
     "stat_k": 0.08,
     "steep_after": 10,
     "steep_growth": 1.35,
+    "tag_max": 3,
     "tea_spilled": 0.3,
     "teacups": {
       "away_days": 3,
