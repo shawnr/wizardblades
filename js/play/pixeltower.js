@@ -2,7 +2,7 @@
 // figures jostling behind lit windows, the wizard at the door, minions hauling stone up the
 // scaffold, and any band in sight gathering at the foot. Taps and scrolling work as before.
 import { VW, cv as mainCanvas, bind, SCH } from '../art.js';
-import { drawTower as hodgeTower, WARM } from '../hodge.js';
+import { drawTower as hodgeTower, WARM, Pix, q, hsramp } from '../hodge.js';
 import { drawWizard, drawMinion, drawFoe } from '../figures.js';
 import { KINDS, cam, inset, view, mill, stepMill, setHits } from '../towerart.js';
 import { frame } from './state.js';
@@ -96,12 +96,34 @@ function sky(L, W, H, ground){
 // the hills, the grass and the trees, on their own layer: LAND_TOP art pixels of hill above the
 // ground line, then the ground down to the bottom of the screen. It slides down as you climb the tower.
 const LAND_TOP = 40;
+const FAR = hsramp('#2a2458', 4), NEAR = hsramp('#24403a', 5), GRASS = hsramp('#3a6a3a'), DIRT = hsramp('#7a5a3a', 4), ROCK = hsramp('#6a6478', 4);
+const hv = (x, y, s) => { let h = (x*374761393 + y*668265263 + s*1442695041) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0)/4294967296; };
 function land(L, W, freeW){
-  const g = LAND_TOP;
-  L.x.fillStyle = '#1b1640'; L.x.beginPath(); L.x.moveTo(0, g);
-  for (let x = 0; x <= W; x += 4) L.x.lineTo(x, Math.round(g - 16 - 9*Math.sin(x/37) - 5*Math.sin(x/11)));
-  L.x.lineTo(W, g); L.x.fill();
-  L.rect(0, g, W, L.h - g, '#18241c'); L.rect(0, g, W, 2, '#2c4a2a');
+  const g = LAND_TOP, H = L.h, p = new Pix(W, H), door = Math.floor(freeW/2) - 6;
+  const far = x => Math.round(g - 20 - 9*Math.sin(x/37) - 5*Math.sin(x/11)), near = x => Math.round(g - 7 - 5*Math.sin(x/23 + 1) - 3*Math.sin(x/7));
+  for (let x = 0; x < W; x++){
+    // a far, hazy range, then a nearer dark hill with its top edge catching the moon
+    for (let y = far(x); y < g; y++) p.set(x, y, q(FAR, .55 - (y - far(x))/30, x, y, .5));
+    for (let y = near(x); y < g; y++) p.set(x, y, y - near(x) < 1 ? NEAR[3] : q(NEAR, .45 - (y - near(x))/14, x, y, .5));
+    // the meadow: lit near the top, darker toward the front, a few tufts and flowers
+    for (let y = g; y < H; y++){
+      const d = (y - g)/Math.max(1, H - g), pathW = 5 + (y - g)*.45, onPath = Math.abs(x - door - (y - g)*.15) < pathW;
+      let c = onPath ? q(DIRT, .6 - d*.4 + (hv(x, y, 3) < .1 ? -.2 : 0), x, y, .4) : q(GRASS, .62 - d*.55 + (hv(x >> 2, y >> 1, 5) - .5)*.18, x, y, .5);
+      if (!onPath && y > g + 2 && hv(x, y, 9) < .006) c = hv(x, y, 8) < .5 ? [236, 222, 150] : [210, 160, 220];
+      p.set(x, y, c);
+    }
+    if (hv(x, 0, 4) < .5) p.set(x, g - 1, GRASS[3]);          // grass tufts on the ridge
+    if (hv(x, 1, 4) < .2) p.set(x, g - 2, GRASS[2]);
+  }
+  p.fill(0, g, W, g + 1, (x, y) => GRASS[4]);
+  for (let i = 0; i < W/30; i++){            // stones in the grass
+    const x = Math.floor(hv(i, 2, 6)*W), y = g + 4 + Math.floor(hv(i, 3, 6)*Math.min(30, H - g - 6)), r = 1 + Math.floor(hv(i, 4, 6)*2);
+    if (Math.abs(x - door) < 14) continue;
+    p.ellipse(x - r - 1, y - r, x + r + 1, y + 1, ROCK[1]); p.ellipse(x - r, y - r, x + r - 1, y, ROCK[2]); p.set(x - r + 1, y - r + 1, ROCK[3]);
+  }
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  c.getContext('2d').putImageData(new ImageData(p.d, W, H), 0, 0);
+  L.x.drawImage(c, 0, 0);
   for (const [x, n] of [[.08, 1], [.2, 3], [.86, 2], [.95, 1]]) L.spr(`tree${n}`, x*freeW, g + 2);
 }
 const landLayer = new Layer();
@@ -133,7 +155,6 @@ export function drawPixelTower(P, t, dt, tw){
   // decorations bought in the shop and pranks played by visitors (js/decor.js), drawn in art pixels
   const arts = new Set((tw.pranks || []).map(p => p.art).filter(Boolean));
   if (arts.size || (tw.decor || []).length) trimmings(P.layer, T, ox, oy, ground + 1, tw, arts, t, scroll);
-  P.layer.rect(0, ground + 1 + scroll, W, 1, '#2c4a2a');
   // hit boxes in screen (1600-wide) units, zoom included, so a tap needs no unzooming
   const hits = [], unit = toArt*VW/cssW*Z, hx = zx/k*VW/cssW, hy = zy/k*VW/cssW;
   // floors: hit boxes, lit windows, figures inside, labels

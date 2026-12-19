@@ -7,6 +7,7 @@ import { towerPicture, towerKey } from './pixeltower.js';
 import { drawWizard, drawMinion, drawFoe, drawGiant, hash, SCHOOLS, LOOK } from '../figures.js';
 import { inset, replay, REPLAY_SECONDS, replayBeats } from '../towerart.js';
 import { frame } from './state.js';
+import { Pix, q, hsramp } from '../hodge.js';
 import { comicPlan, comicUnder, comicOver, comicPost } from './comic.js';
 
 const ease = x => x < 0 ? 0 : x > 1 ? 1 : x*x*(3 - 2*x);
@@ -32,26 +33,71 @@ export function friendLook(name){
     robe:LOOK.robe[(h >>> 12) % LOOK.robe.length], staff:LOOK.staff[(h >>> 16) % LOOK.staff.length]};
 }
 
-function backdrop(L, W, H, horizon, field, sky){
-  const bands = SKIES[sky] || SKIES.night, bh = Math.ceil(horizon/bands.length);
-  bands.forEach((col, i) => {
-    L.rect(0, i*bh, W, bh, col);
-    if (i) for (let y = i*bh - 2; y < i*bh + 2; y++) for (let x = y & 1; x < W; x += 2) L.rect(x, y, 1, 1, bands[i - 1]);
+// the battlefield: a smooth dithered sky in the Big Bad's colours, a moon with a halo, far
+// mountains with snow and a lit edge, nearer hills, then a meadow (trampled, soggy, cursed or
+// overgrown to match) with a path, stones and flowers. Drawn once into a Pix, then cached.
+const HILLS = {horde:['#3a1c1e', '#2a1812'], curse:['#2e1c4a', '#20183a'], wild:['#1c3a34', '#183428'], deluge:['#1c2a48', '#16243a']};
+const FIELD = {curse:'#3a2c58', horde:'#4a4024', deluge:'#2e4a44', wild:'#3a7a3a', tempest:'#344a36'};
+const hv = (x, y, s) => { let h = (x*374761393 + y*668265263 + s*1442695041) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0)/4294967296; };
+const rgbOf = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+export function backdrop(L, W, H, horizon, field, sky){
+  const bands = (SKIES[sky] || SKIES.night).map(rgbOf), p = new Pix(W, H), R = rand(11);
+  const [farCol, nearCol] = HILLS[sky] || ['#2c2454', '#1c2a40'], FAR = hsramp(farCol, 5), NEAR = hsramp(nearCol, 5);
+  const GR = hsramp(FIELD[sky] || '#33603a'), DIRT = hsramp(sky === 'horde' ? '#6a4a2a' : '#7a5a3a', 4), ROCK = hsramp('#6a6478', 4);
+  const moon = sky === 'night' || sky === 'sky', mx = Math.round(W*.22), my = Math.round(horizon*.32), mr = sky === 'sky' ? 14 : 8;
+  // sky: a dithered gradient through the bands, a halo round the moon
+  p.fill(0, 0, W, H, (x, y) => {
+    let c = q(bands, Math.min(1, y/(horizon + 8)), x, y, .9);
+    if (moon){ const d = Math.hypot(x - mx, y - my); if (d < mr*3.2){ const k = (1 - d/(mr*3.2))**2*.35; c = c.map(v => v + (230 - v)*k); } }
+    return c;
   });
-  const R = rand(11);
-  if (sky !== 'tempest' && sky !== 'deluge') for (let i = 0; i < W*horizon/160; i++) L.rect(R()*W, R()*horizon*.8, 1, 1, R() > .85 ? '#fff6c8' : '#8f86c8');
-  if (sky === 'night' || sky === 'sky'){ L.x.fillStyle = '#f4ecc8'; L.x.beginPath(); L.x.arc(Math.round(W*.22), Math.round(horizon*.32), sky === 'sky' ? 14 : 8, 0, 7); L.x.fill(); }
-  // mountains, then nearer hills, then the field in dithered rows
-  const ridge = (base, amp, f1, f2, col) => { L.x.fillStyle = col; L.x.beginPath(); L.x.moveTo(0, H);
-    for (let x = 0; x <= W; x += 2) L.x.lineTo(x, Math.round(base - amp*(.6 + .4*Math.sin(x/f1)) - amp*.4*Math.sin(x/f2 + 1))); L.x.lineTo(W, H); L.x.fill(); };
-  ridge(horizon - 6, 26, 31, 13, sky === 'horde' ? '#2a1418' : '#241c48');
-  ridge(horizon + 4, 12, 23, 9, sky === 'horde' ? '#1e1210' : '#18243a');
-  const grass = sky === 'curse' ? ['#1a1428', '#22183a', '#2c2048'] : sky === 'horde' ? ['#1e1a10', '#2a2414', '#36301a'] : ['#142414', '#1c3018', '#263e1e'];
-  for (let y = horizon + 6; y < H; y++){
-    const v = Math.min(2, Math.floor((y - horizon)/(field - horizon + 1)*2.4));
-    L.rect(0, y, W, 1, grass[v]);
-    if ((y & 3) === 0) for (let x = (y*7) % 5; x < W; x += 5 + ((x*13 + y) % 4)) L.rect(x, y, 1, 1, grass[Math.min(2, v + 1)]);
+  if (sky !== 'tempest' && sky !== 'deluge') for (let i = 0; i < W*horizon/160; i++) p.set(R()*W, R()*horizon*.8, R() > .85 ? [255, 246, 200] : [143, 134, 200]);
+  if (moon){ p.ellipse(mx - mr, my - mr, mx + mr, my + mr, [244, 236, 200]); p.ellipse(mx - mr*.4, my - mr*.5, mx, my - mr*.1, [226, 214, 176]); p.ellipse(mx + mr*.2, my + mr*.2, mx + mr*.6, my + mr*.55, [226, 214, 176]); }
+  if (sky === 'tempest' || sky === 'deluge')     // heavy cloud banks
+    p.fill(0, 0, W, Math.round(horizon*.7), (x, y) => { const n = Math.sin(x/17 + y/9) + Math.sin(x/7 - y/13)*.6 + hv(x >> 3, y >> 2, 3); return n > 1.1 ? q(hsramp(sky === 'deluge' ? '#2a3a5a' : '#3a3e52', 4), .3 + (n - 1.1)*.4 - y/horizon*.2, x, y) : null; });
+  // far mountains: lit left faces, a rim of light on the ridge, snow on the high peaks
+  const fr = x => Math.round(horizon - 6 - 26*(.6 + .4*Math.sin(x/31)) - 10*Math.sin(x/13 + 1));
+  const nr = x => Math.round(horizon + 4 - 12*(.6 + .4*Math.sin(x/23)) - 5*Math.sin(x/9 + 1));
+  for (let x = 0; x < W; x++){
+    const top = fr(x), slope = fr(x + 1) - fr(x - 1);
+    for (let y = top; y < H; y++){
+      const d = y - top;
+      let c = q(FAR, (slope > 0 ? .55 : .3) - d/60, x, y, .5);
+      if (d === 0) c = FAR[3];
+      else if (top < horizon - 26 && d < (horizon - 26 - top)*.7 + 1 && sky !== 'horde') c = q(hsramp('#c8c4e0', 4), slope > 0 ? .8 : .45, x, y);
+      p.set(x, y, c);
+    }
+    const ntop = nr(x);
+    for (let y = ntop; y < H; y++) p.set(x, y, y === ntop ? NEAR[3] : q(NEAR, .45 - (y - ntop)/20, x, y, .5));
   }
+  // the field
+  for (let y = horizon + 6; y < H; y++){
+    const d = (y - horizon)/Math.max(1, H - horizon);
+    for (let x = 0; x < W; x++){
+      const pw = 1.5 + (y - horizon)*.14, onPath = Math.abs(x - W*.62 - (y - horizon)*.35) < pw + (hv(x, y, 12) - .5)*1.5 && sky !== 'deluge';
+      let c = onPath ? q(DIRT, .6 - d*.4, x, y, .4) : q(GR, .7 - d*.6 + (hv(x >> 2, y >> 1, 5) - .5)*.2, x, y, .5);
+      if (!onPath && hv(x, y, 7) < .012) c = GR[Math.min(4, 3 + (hv(x, y, 8) < .3 ? 1 : 0))];
+      if (sky === 'horde' && hv(x >> 2, y >> 2, 6) < .12) c = q(DIRT, .35, x, y);                                              // trampled
+      if (sky === 'wild' && hv(x, y, 9) < .01) c = hv(x, y, 2) < .5 ? [250, 200, 90] : [230, 120, 200];
+      if (sky === 'curse' && hv(x, y, 9) < .006) c = [200, 150, 255];
+      p.set(x, y, c);
+    }
+  }
+  p.fill(0, horizon + 6, W, horizon + 7, (x, y) => GR[3]);
+  if (sky === 'deluge'){      // puddles that catch the light
+    const PU = hsramp('#4a6aa0', 4);
+    for (let i = 0; i < W/14; i++){
+      const x = Math.floor(R()*W), y = horizon + 10 + Math.floor(R()*(H - horizon - 12)), rx = 4 + Math.floor(R()*8) + Math.floor((y - horizon)/12), ry = 1 + Math.floor((y - horizon)/30);
+      p.ellipse(x - rx, y - ry, x + rx, y + ry, PU[1]); p.ellipse(x - rx + 1, y - ry, x + rx - 2, y + ry - 1, PU[2]); p.line(x - (rx >> 1), y - ry, x, y - ry, PU[3]);
+    }
+  }
+  for (let i = 0; i < W/24; i++){
+    const x = Math.floor(R()*W), y = horizon + 10 + Math.floor(R()*(H - horizon - 14)), r = 1 + Math.floor(R()*2);
+    p.ellipse(x - r - 1, y - r, x + r + 1, y + 1, ROCK[1]); p.ellipse(x - r, y - r, x + r - 1, y, ROCK[2]); p.set(x - r + 1, y - r + 1, ROCK[3]);
+  }
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  c.getContext('2d').putImageData(new ImageData(p.d, W, H), 0, 0);
+  L.x.drawImage(c, 0, 0);
   for (const [fx, n] of [[.06, 3], [.3, 1], [.52, 2]]) L.spr(`tree${n}`, fx*W, horizon + 10);
 }
 
