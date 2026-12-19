@@ -11,7 +11,7 @@ import { loadAtlas, ready as atlasReady } from './pixel.js';
 import { mapPicture, isLand, worldSprite, U as MAP_U } from './pixelmap.js';
 import { FOES, LIGHT, foeFlip } from './figures.js';
 import { drawPixelMaker, hatThumb, SKIN_SWATCH, HAIR_SWATCH, SKIN_NAMES, HAIR_NAMES } from './play/pixelmaker.js';
-import { loadTower, renderTower, closeCard, closeWiz, openWiz, drawTowerScreen, visit, pixelTower } from './play/tower.js';
+import { loadTower, renderTower, closeCard, closeWiz, openWiz, drawTowerScreen, visit, pixelTower, unfollow } from './play/tower.js';
 import { renderBoard, badge } from './play/board.js';
 import { renderSettings } from './play/settings.js';
 import { sfx, muteButton } from './sound.js';
@@ -63,6 +63,15 @@ export function show(name){
   chips(); scene();
 }
 for (const b of document.querySelectorAll('[data-go]')) b.addEventListener('click', () => show(b.dataset.go));
+// the "Wizard Blades" title is the home button: back to your own whole tower, from anywhere in the game.
+// Only before you have a wizard does it lead out to the front page (and never off the wizard maker by accident).
+export function goHome(e){
+  if (!S.me){ if (S.view === 'maker') e.preventDefault(); return; }
+  e.preventDefault();
+  closeCard(); closeWiz(false); unfollow();
+  show('tower');
+}
+$('home').addEventListener('click', goHome);
 
 // ---------------------------------------------------------------- the canvas
 
