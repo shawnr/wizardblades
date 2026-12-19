@@ -237,7 +237,6 @@ export const goingRound = ['Half the tower has {ailment}. I am keeping my distan
 
 // ------------------------------------------------------------ crazes (spread to friends, then floor-mates; everyone gets bored eventually)
 export const fads = [
-  {key: 'knucklebones', name: 'knucklebones', start: ['Learned a game called knucklebones. I cannot stop playing.'], doing: ['More knucklebones. I am getting good.', 'Knucklebones tournament after supper. I came third.'], over: ['I think I am done with knucklebones.']},
   {key: 'goblins_teeth', name: 'Goblin\'s Teeth', start: ['Someone brought a dice game called Goblin\'s Teeth and nobody slept.'], doing: ['Goblin\'s Teeth until midnight again.', 'Won at Goblin\'s Teeth! Lost it all at Goblin\'s Teeth.'], over: ['Gave my Goblin\'s Teeth dice away. Freedom.']},
   {key: 'whistling', name: 'competitive whistling', start: ['Joined the competitive whistling. It is very serious.'], doing: ['Whistled for an hour. My lips are numb.', 'Lost a whistle-off by a single note.'], over: ['Retired from competitive whistling. My lips thank me.']},
   {key: 'poetry', name: 'writing very bad poetry', start: ['Started writing poems. They are very bad. I love them.'], doing: ['Wrote a poem about a spoon. It does not rhyme.', 'Read my poem aloud at supper. Silence. Then applause?'], over: ['I have stopped writing poems. The world is safer.']},
@@ -751,11 +750,6 @@ fads.push(
 // what a craze leads to, when a quarter of the tower is caught up in it: everyone in the
 // tower writes about it (d), and the world Chronicle hears of it (c). {wizard} = the tower's wizard.
 export const fallout = {
-  knucklebones: [
-    {c: 'The apprentices of {wizard}\'s tower took up knucklebones and forgot the recycling. The tower is now knee-deep in used potion bottles.', d: 'Everyone was too busy with knucklebones to take out the recycling. We are knee-deep in potion bottles.'},
-    {c: 'A knucklebones tournament in {wizard}\'s tower ran three days and two nights. The winner was a minion.', d: 'The knucklebones tournament went on for three days. A minion won. Nobody knows how.'},
-    {c: 'So much knucklebones was played in {wizard}\'s tower that the floor tiles are now worn into little bowls.', d: 'The floor tiles are worn into little bowls from all the knucklebones. Very handy, actually.'},
-  ],
   goblins_teeth: [
     {c: 'Every apprentice in {wizard}\'s tower stayed up playing Goblin\'s Teeth. Nobody rang the morning bell, and the whole tower slept until noon.', d: 'Nobody rang the morning bell because of Goblin\'s Teeth. The whole tower slept till noon.'},
     {c: 'A game of Goblin\'s Teeth in {wizard}\'s tower got so heated the dice were confiscated and locked in the cellar. They have been heard rattling.', d: 'The Goblin\'s Teeth dice were locked in the cellar. You can hear them rattling at night.'},
@@ -921,9 +915,6 @@ export const rivalry = {
 
 // Shawn wants "quite a few" kinds of fallout per craze: every craze gets at least four
 const moreFallout = {
-  knucklebones: [
-    {c: 'The apprentices of {wizard}\'s tower used every soup bone in the Kitchen for knucklebones. Supper was hot water with ideas.', d: 'All the soup bones went to knucklebones. Supper was hot water. Nobody complained, we were mid-game.'},
-  ],
   goblins_teeth: [
     {c: 'In {wizard}\'s tower, a lost game of Goblin\'s Teeth means sweeping the stairs. The stairs have never been cleaner, and nobody has won twice.', d: 'Whoever loses at Goblin\'s Teeth sweeps the stairs. I lost. The stairs are spotless. I am tired.'},
   ],
@@ -1061,3 +1052,102 @@ const evenMoreFallout = {
   silly_walks: [{c: 'A silly walk from {wizard}\'s tower has been adopted by the whole village for going to market.', d: 'The village does our silly walk to market now. We are trendsetters.'}],
 };
 for (const [k, v] of Object.entries(evenMoreFallout)) fallout[k].push(...v);
+
+// ======================================================================= skill toys
+// Shawn, Dec 19: crazes for knucklebones, begleri, chetki, dubulo, yoyo and kendama. These are skill
+// toys: nobody wins, you learn tricks, and you "play" them. Some readers really do, so the details
+// are right: a knucklebone is a little dumbbell rolled over and between the fingers; begleri is two
+// beads on a short cord, flipped and rolled round the fingers; chetki is a loop of beads spun and
+// flipped round the hand; a dubulo is two balls on a cord with a small bead at each end, swung and
+// rolled in a flow; a yoyo sleeps, binds, walks the dog; a kendama is a ken (big cup, small cup,
+// base cup, spike) and a tama on a string, and everyone tells you to bend your knees.
+fads.push(
+  {key: 'knucklebones', name: 'knucklebones',
+    start: ["Got a knucklebone: a little wooden dumbbell you roll across your knuckles. Rolled it over one finger and dropped it. Rolled it again. I am hooked.",
+      "{other} whittled me a knucklebone. You roll it over and between your fingers. I have not put it down since lunch."],
+    doing: ["Rolled my knucklebone from my first finger to my little finger and back without looking. Nobody saw. It still counts.",
+      "Played knucklebones under the table all through supper. I can weave it between my fingers now.",
+      "Dropped my knucklebone down the stairs. It went all the way to the bottom. So did I, to fetch it.",
+      "Started a second knucklebone in my other hand. My other hand is not as clever. We are working on it."],
+    over: ["Put my knucklebone in a drawer. My fingers still roll nothing when I am thinking."]},
+  {key: 'begleri', name: 'begleri',
+    start: ["{other} showed me begleri: two beads on a short cord that you flip and roll around your fingers. I have hit my own knuckles nine times. I love it.",
+      "Learned to play begleri. Two beads, one cord, and a lot of clacking. I can do one flip. One!"],
+    doing: ["Played begleri all evening. Got a clean roll over my middle finger and nearly shouted.",
+      "Begleri in the corridor. Clack, clack, ow. Clack, clack, yes!",
+      "Tried passing my begleri to my other hand in the middle of a flip. A bead went in the soup.",
+      "Tied a shorter cord on my begleri. Faster flips. Much faster mistakes."],
+    over: ["Hung my begleri on the nail by my bed. My knuckles are glad. I miss the clack."]},
+  {key: 'chetki', name: 'chetki',
+    start: ["Got into chetki. It is a loop of beads you spin around your fingers and flip over the back of your hand. The clicking is very calming.",
+      "{other} lent me their chetki. Spun it round one finger and it flew across the room. Spun it again. It stayed."],
+    doing: ["Played chetki all through {wizard}'s talk. Spun it, flipped it over my knuckles, caught it. Learned nothing else today.",
+      "Counted the beads on my chetki. Fourteen. Spun them all about four hundred times.",
+      "Flipped my chetki over my hand and back twice in a row. Could not do it a third time. Two is a lot.",
+      "Restrung my chetki on a new cord. It clicks a little softer now. I like it better."],
+    over: ["Wrapped my chetki round my wrist and left it there. My hands have gone quiet."]},
+  {key: 'dubulo', name: 'dubulo',
+    start: ["Someone brought a dubulo: two wooden balls on a cord with a little bead at each end. You swing it and roll it and it sort of flows. I flowed into a wall.",
+      "Tried {other}'s dubulo. Got the basic roll on the third go. Now I need my own."],
+    doing: ["Strung three dubulo moves together without stopping. Forgot to breathe for all three.",
+      "Missed a move on my dubulo and rolled straight into another one. Pretended I meant it. Nobody could tell.",
+      "Swung my dubulo in the courtyard like a little pair of poi. A goose watched the whole time. I think it was impressed.",
+      "Made up my own dubulo move. It is called the Teapot. It does look a bit like a teapot."],
+    over: ["Coiled up my dubulo and put it on the shelf. I still swing my arms at nothing sometimes."]},
+  {key: 'yoyo', name: 'yoyo',
+    start: ["Got a yoyo. Threw a sleeper that spun for a whole breath before it came back. I am a different person now.",
+      "{other} taught me to throw a yoyo. Up, down, up, down. Then they did walk the dog and I needed to sit down."],
+    doing: ["Walked the dog down the Library corridor. The minions loved it. The books did not.",
+      "Learned to bind my yoyo back up to my hand. No more tugging. I feel like a real yoyo player.",
+      "Tried trapeze: swing the yoyo up and land it on the string. Missed eleven times. Landed the twelfth. Did not breathe for the twelfth.",
+      "Snapped a string on around the world. The yoyo went one way and the rest of me went the other.",
+      "Spent all evening picking a knot out of my yoyo string. Then tied a new one doing a trick."],
+    over: ["Wound up my yoyo for the last time this week and put it in my pocket. It still feels nice there."]},
+  {key: 'kendama', name: 'kendama',
+    start: ["{other} gave me a kendama: a wooden cup-and-spike with a ball on a string. Landed big cup on the very first try. Have not landed anything since.",
+      "Took up kendama. There is a big cup, a small cup, a base cup and a spike, and the ball wants to go in none of them."],
+    doing: ["Went for spike for an hour. Landed it once. Did a lap of the courtyard.",
+      "Everyone says to bend your knees for kendama. I bent my knees. They were right. That is annoying.",
+      "Did moshikame, big cup and base cup back and forth, a hundred and twelve times before I sneezed.",
+      "Tried lighthouse: the whole ken balanced on top of the ball. It stood for one second. Best second of my life.",
+      "Landed airplane at last: swung the ken up and it slid right onto the spike. Clack!"],
+    over: ["Hung my kendama on the bedpost by its string. The ball sways when anyone walks past. Still pretty."]},
+);
+Object.assign(fallout, {
+  knucklebones: [
+    {c: "The apprentices of {wizard}'s tower took up knucklebones and forgot the recycling. The tower is now knee-deep in used potion bottles.", d: "Everyone was too busy rolling knucklebones to take out the recycling. We are knee-deep in potion bottles."},
+    {c: "Dropped knucklebones roll down the stairs of {wizard}'s tower all night long. Nobody can sneak to the Kitchen any more.", d: "Somebody drops a knucklebone on the stairs every few minutes. Clonk, clonk, clonk, all the way down. No midnight snacks for anyone."},
+    {c: "Every apprentice in {wizard}'s tower rolls a knucklebone while they think. Meetings there are silent but for a soft clicking.", d: "We all roll knucklebones in meetings now. Nobody talks. It is the best meeting we have ever had."},
+    {c: "The Workshop of {wizard}'s tower has made nothing but knucklebones all week: oak, brass, one in moonstone. Every other order waits until spring.", d: "The Workshop only makes knucklebones now. I ordered a new stool. I got a knucklebone. I am not even cross."},
+  ],
+  begleri: [
+    {c: "The corridors of {wizard}'s tower ring with clacking begleri day and night. The bell ringers say they have competition.", d: "You cannot walk a corridor without hearing begleri. The bell ringers say we are taking their job."},
+    {c: "A bead flew off someone's begleri in {wizard}'s tower and has not been found. It is believed to be in orbit.", d: "A begleri bead flew off its cord and vanished. Someone says they heard it land on Tuesday."},
+    {c: "The apprentices of {wizard}'s tower used every bit of string in the tower for begleri cords. The kites are grounded and the parcels come unwrapped.", d: "All the string went on begleri cords. Parcels arrive unwrapped now. The kites are sulking."},
+    {c: "A begleri jam in {wizard}'s tower went on so late that the Kitchen fire went out. Breakfast was cold porridge and a great deal of clacking.", d: "The begleri jam went so late the Kitchen fire went out. Cold porridge. Worth it. I learned a new roll."},
+  ],
+  chetki: [
+    {c: "Nobody in {wizard}'s tower has kept their hands still for a week. The soft click of chetki can be heard from the road.", d: "The whole tower clicks with chetki. A visitor asked if the walls had crickets."},
+    {c: "The apprentices of {wizard}'s tower took apart the bead curtains to string more chetki. The doorways are bare and the draught is terrible.", d: "Someone took down the bead curtain for chetki. It is very draughty. The chetki are great, though."},
+    {c: "A chetki spun loose in {wizard}'s tower and landed on the weathervane. It now spins with the wind, and the wind seems to enjoy it.", d: "Somebody's chetki flew up and caught on the weathervane. It spins in the wind now. The wind is better at it than us."},
+    {c: "The Scriptorium of {wizard}'s tower missed its deadline because every scribe was spinning chetki between lines.", d: "The scribes spin chetki between every line. The scrolls are late. The scribes are very calm about it."},
+  ],
+  dubulo: [
+    {c: "The apprentices of {wizard}'s tower swing dubulos in the courtyard every evening at dusk. Passers-by think it is a ritual. It is mostly practice.", d: "Dubulo practice in the courtyard at dusk. Some people walking by bowed to us. We bowed back, mid-swing."},
+    {c: "So many dubulos were swinging at once in {wizard}'s tower that they stirred up a breeze. The washing dried in an hour.", d: "So many dubulos swinging in the Dormitory it made a breeze. The washing dried in an hour. We are calling it useful."},
+    {c: "There are now more named dubulo moves in {wizard}'s tower than apprentices. Two of them both claim to have invented the Teapot.", d: "Everyone has a dubulo move named after them. Two people say they invented the Teapot. There will be a flow-off."},
+    {c: "Little wooden balls from the dubulos of {wizard}'s tower have rolled under every bed and into most of the soup.", d: "Found a dubulo bead in my soup, one under my pillow and one in my boot. None of them are mine."},
+  ],
+  yoyo: [
+    {c: "The apprentices of {wizard}'s tower used up every spool of thread in the tower on yoyo strings. Robes there are being held together by hope.", d: "All the thread went on yoyo strings. My robe has a hole and nothing to mend it with. My yoyo is fine."},
+    {c: "Everyone in {wizard}'s tower is walking the dog with a yoyo. The tower's actual dog sits by the door looking left out.", d: "Everyone walks the dog with their yoyo now. The real dog looks a bit left out. I took it for a real walk."},
+    {c: "An apprentice in {wizard}'s tower threw an around the world from the roof. The yoyo was gone an hour and came back with a postcard from somewhere warm.", d: "Someone threw around the world from the roof and the yoyo came back an hour later with a postcard. Nobody can explain it."},
+    {c: "A yoyo contest in {wizard}'s tower ended in a tie when both finalists snapped their strings on the same trick. Both yoyos are still rolling about the Hall.", d: "Both finalists snapped their strings on the same trick! The yoyos rolled off in opposite directions. Tie. Cheering."},
+  ],
+  kendama: [
+    {c: "The apprentices of {wizard}'s tower stood in a circle doing moshikame all night. Nobody rang the morning bell, and breakfast was carried to the circle.", d: "Moshikame circle all night. Big cup, base cup, big cup, base cup. Someone brought us breakfast. Nobody stopped."},
+    {c: "The apprentices of {wizard}'s tower now land their kendama balls in anything cup-shaped: teacups, helmets, and once {wizard}'s hat, while {wizard} was wearing it.", d: "Someone landed their kendama ball in {wizard}'s hat. While {wizard} was wearing it. {wizard} clapped."},
+    {c: "A spike contest in {wizard}'s tower ended at once: the first apprentice landed spike on the first throw and refused to try again, to keep the record perfect.", d: "Spike contest! The first person landed it first go and then would not try again. Perfect record. We are all furious and impressed."},
+    {c: "So many apprentices in {wizard}'s tower bend their knees for kendama that the floorboards creak in time all day.", d: "Everyone bends their knees for kendama all day. The floorboards creak in time. It is nearly a song."},
+  ],
+});

@@ -84,3 +84,32 @@ test('every decoration and every prank draws cleanly', async ({page, request}) =
   expect(lists.decor).toContain('fern');
   for (const a of arts) expect(lists.art).toContain(a);
 });
+
+// the Rainbow Flag flies all six stripes on the pixel tower
+test('the Rainbow Flag shows its six colours on the roof', async ({page, request}) => {
+  const w = await placed(request, 'Proud Pip', 800, 470);
+  await asWizard(page, w.spell);
+  await page.goto('/play/?db=local&hour=12');   // noon: the plainest light for sampling colours
+  await visible(page, 'tower');
+  const counts = await page.evaluate(async () => {
+    const d = await import('/js/decor.js'), X = await import('/js/pixel.js'), PT = await import('/js/play/pixeltower.js');
+    const look = {school: 'fire', hat: 'cone', beard: 'none', robe: 'slim', staff: 'orb'};
+    const floors = [{idx: 0, kind: 'hearth', staff: 2}];   // one floor, so the flag is in sight on a phone too
+    const draw = decor => { const p = {layer: new X.Layer(700, 500), static: new X.Layer(700, 500), lights: [], post: [], scale: 3, k: 2, w: 700, h: 500, bloomK: .45};
+      PT.drawPixelTower(p, 1, .016, {id: 'x', look, floors, decor, pranks: []}); return p.layer.x.getImageData(0, 0, 700, 500).data; };
+    // hue and saturation of a colour, 0-360 and 0-1
+    const hs = (r, g, b) => { const mx = Math.max(r, g, b), mn = Math.min(r, g, b), c = mx - mn; if (!c) return [0, 0];
+      const h = mx === r ? ((g - b)/c + 6) % 6 : mx === g ? (b - r)/c + 2 : (r - g)/c + 4; return [h*60, c/mx]; };
+    const want = d.RAINBOW.map(h => hs(...[1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)))[0]);
+    const plain = draw([]), proud = draw(['pride_flag']), n = want.map(() => 0);
+    // the pixels the flag changed, by which stripe's hue they are nearest (the light of the hour tints them)
+    for (let i = 0; i < proud.length; i += 4){
+      if (proud[i] === plain[i] && proud[i + 1] === plain[i + 1] && proud[i + 2] === plain[i + 2]) continue;
+      const [h, s] = hs(proud[i], proud[i + 1], proud[i + 2]); if (s < .3) continue;
+      const gap = want.map(x => Math.min(Math.abs(h - x), 360 - Math.abs(h - x))); n[gap.indexOf(Math.min(...gap))]++;
+    }
+    return n;
+  });
+  expect(counts).toHaveLength(6);
+  for (const n of counts) expect(n).toBeGreaterThan(20);
+});

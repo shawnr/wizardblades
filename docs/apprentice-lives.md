@@ -2,7 +2,7 @@
 
 Generated from `tools/life/content.mjs` by `tools/life/build.mjs`. Edit the content file, then rebuild.
 
-320 personal events, 60 tower-wide happenings, 30 crazes, 22 things to catch, 34 things to squabble about.
+320 personal events, 60 tower-wide happenings, 35 crazes, 22 things to catch, 34 things to squabble about.
 
 Words in {braces} are filled in for each apprentice: {other} is another apprentice, {friend} and {sweetheart} are theirs, {like} {fear} {goal} are their own, {wizard} is the tower's wizard.
 
@@ -940,10 +940,6 @@ When it's going round and they haven't caught it:
 
 A craze starts with one apprentice, spreads to friends (likely) and floor-mates (less likely), lasts 3-7 days for each person, then they get bored. Nobody takes up the same craze twice. When a third of the tower is into it, some holdouts grumble.
 
-- **knucklebones**
-  - Starts: Learned a game called knucklebones. I cannot stop playing.
-  - Keeps at it: More knucklebones. I am getting good. / Knucklebones tournament after supper. I came third.
-  - Bored: I think I am done with knucklebones.
 - **Goblin's Teeth**
   - Starts: Someone brought a dice game called Goblin's Teeth and nobody slept.
   - Keeps at it: Goblin's Teeth until midnight again. / Won at Goblin's Teeth! Lost it all at Goblin's Teeth.
@@ -1060,6 +1056,30 @@ A craze starts with one apprentice, spreads to friends (likely) and floor-mates 
   - Starts: The Observatory crew is naming stars after each other. I have a star now. It is quite small.
   - Keeps at it: Named another star after the Kitchen cat.
   - Bored: We have run out of names and stars. Mostly names.
+- **knucklebones**
+  - Starts: Got a knucklebone: a little wooden dumbbell you roll across your knuckles. Rolled it over one finger and dropped it. Rolled it again. I am hooked. / {other} whittled me a knucklebone. You roll it over and between your fingers. I have not put it down since lunch.
+  - Keeps at it: Rolled my knucklebone from my first finger to my little finger and back without looking. Nobody saw. It still counts. / Played knucklebones under the table all through supper. I can weave it between my fingers now. / Dropped my knucklebone down the stairs. It went all the way to the bottom. So did I, to fetch it. / Started a second knucklebone in my other hand. My other hand is not as clever. We are working on it.
+  - Bored: Put my knucklebone in a drawer. My fingers still roll nothing when I am thinking.
+- **begleri**
+  - Starts: {other} showed me begleri: two beads on a short cord that you flip and roll around your fingers. I have hit my own knuckles nine times. I love it. / Learned to play begleri. Two beads, one cord, and a lot of clacking. I can do one flip. One!
+  - Keeps at it: Played begleri all evening. Got a clean roll over my middle finger and nearly shouted. / Begleri in the corridor. Clack, clack, ow. Clack, clack, yes! / Tried passing my begleri to my other hand in the middle of a flip. A bead went in the soup. / Tied a shorter cord on my begleri. Faster flips. Much faster mistakes.
+  - Bored: Hung my begleri on the nail by my bed. My knuckles are glad. I miss the clack.
+- **chetki**
+  - Starts: Got into chetki. It is a loop of beads you spin around your fingers and flip over the back of your hand. The clicking is very calming. / {other} lent me their chetki. Spun it round one finger and it flew across the room. Spun it again. It stayed.
+  - Keeps at it: Played chetki all through {wizard}'s talk. Spun it, flipped it over my knuckles, caught it. Learned nothing else today. / Counted the beads on my chetki. Fourteen. Spun them all about four hundred times. / Flipped my chetki over my hand and back twice in a row. Could not do it a third time. Two is a lot. / Restrung my chetki on a new cord. It clicks a little softer now. I like it better.
+  - Bored: Wrapped my chetki round my wrist and left it there. My hands have gone quiet.
+- **dubulo**
+  - Starts: Someone brought a dubulo: two wooden balls on a cord with a little bead at each end. You swing it and roll it and it sort of flows. I flowed into a wall. / Tried {other}'s dubulo. Got the basic roll on the third go. Now I need my own.
+  - Keeps at it: Strung three dubulo moves together without stopping. Forgot to breathe for all three. / Missed a move on my dubulo and rolled straight into another one. Pretended I meant it. Nobody could tell. / Swung my dubulo in the courtyard like a little pair of poi. A goose watched the whole time. I think it was impressed. / Made up my own dubulo move. It is called the Teapot. It does look a bit like a teapot.
+  - Bored: Coiled up my dubulo and put it on the shelf. I still swing my arms at nothing sometimes.
+- **yoyo**
+  - Starts: Got a yoyo. Threw a sleeper that spun for a whole breath before it came back. I am a different person now. / {other} taught me to throw a yoyo. Up, down, up, down. Then they did walk the dog and I needed to sit down.
+  - Keeps at it: Walked the dog down the Library corridor. The minions loved it. The books did not. / Learned to bind my yoyo back up to my hand. No more tugging. I feel like a real yoyo player. / Tried trapeze: swing the yoyo up and land it on the string. Missed eleven times. Landed the twelfth. Did not breathe for the twelfth. / Snapped a string on around the world. The yoyo went one way and the rest of me went the other. / Spent all evening picking a knot out of my yoyo string. Then tied a new one doing a trick.
+  - Bored: Wound up my yoyo for the last time this week and put it in my pocket. It still feels nice there.
+- **kendama**
+  - Starts: {other} gave me a kendama: a wooden cup-and-spike with a ball on a string. Landed big cup on the very first try. Have not landed anything since. / Took up kendama. There is a big cup, a small cup, a base cup and a spike, and the ball wants to go in none of them.
+  - Keeps at it: Went for spike for an hour. Landed it once. Did a lap of the courtyard. / Everyone says to bend your knees for kendama. I bent my knees. They were right. That is annoying. / Did moshikame, big cup and base cup back and forth, a hundred and twelve times before I sneezed. / Tried lighthouse: the whole ken balanced on top of the ball. It stood for one second. Best second of my life. / Landed airplane at last: swung the ken up and it slid right onto the spike. Clack!
+  - Bored: Hung my kendama on the bedpost by its string. The ball sways when anyone walks past. Still pretty.
 
 Picked it up from someone:
 - {other} got me into {fad}.
@@ -1074,15 +1094,6 @@ Holdouts:
 
 When a quarter of the tower (at least 3) is into a craze, something happens to the whole tower. Everyone writes about it, and the world Chronicle hears of it. Once per craze per tower every 20 days.
 
-- **knucklebones**
-  - Chronicle: The apprentices of {wizard}'s tower took up knucklebones and forgot the recycling. The tower is now knee-deep in used potion bottles.
-    - Diaries: Everyone was too busy with knucklebones to take out the recycling. We are knee-deep in potion bottles.
-  - Chronicle: A knucklebones tournament in {wizard}'s tower ran three days and two nights. The winner was a minion.
-    - Diaries: The knucklebones tournament went on for three days. A minion won. Nobody knows how.
-  - Chronicle: So much knucklebones was played in {wizard}'s tower that the floor tiles are now worn into little bowls.
-    - Diaries: The floor tiles are worn into little bowls from all the knucklebones. Very handy, actually.
-  - Chronicle: The apprentices of {wizard}'s tower used every soup bone in the Kitchen for knucklebones. Supper was hot water with ideas.
-    - Diaries: All the soup bones went to knucklebones. Supper was hot water. Nobody complained, we were mid-game.
 - **Goblin's Teeth**
   - Chronicle: Every apprentice in {wizard}'s tower stayed up playing Goblin's Teeth. Nobody rang the morning bell, and the whole tower slept until noon.
     - Diaries: Nobody rang the morning bell because of Goblin's Teeth. The whole tower slept till noon.
@@ -1344,6 +1355,60 @@ When a quarter of the tower (at least 3) is into a craze, something happens to t
     - Diaries: Our star map is mostly ink now. You can't see the stars for the names.
   - Chronicle: So many apprentices of {wizard}'s tower stayed on the roof naming stars that the roof sagged. It has been propped up.
     - Diaries: Too many of us on the roof naming stars. It sagged. It has a pole under it now.
+- **knucklebones**
+  - Chronicle: The apprentices of {wizard}'s tower took up knucklebones and forgot the recycling. The tower is now knee-deep in used potion bottles.
+    - Diaries: Everyone was too busy rolling knucklebones to take out the recycling. We are knee-deep in potion bottles.
+  - Chronicle: Dropped knucklebones roll down the stairs of {wizard}'s tower all night long. Nobody can sneak to the Kitchen any more.
+    - Diaries: Somebody drops a knucklebone on the stairs every few minutes. Clonk, clonk, clonk, all the way down. No midnight snacks for anyone.
+  - Chronicle: Every apprentice in {wizard}'s tower rolls a knucklebone while they think. Meetings there are silent but for a soft clicking.
+    - Diaries: We all roll knucklebones in meetings now. Nobody talks. It is the best meeting we have ever had.
+  - Chronicle: The Workshop of {wizard}'s tower has made nothing but knucklebones all week: oak, brass, one in moonstone. Every other order waits until spring.
+    - Diaries: The Workshop only makes knucklebones now. I ordered a new stool. I got a knucklebone. I am not even cross.
+- **begleri**
+  - Chronicle: The corridors of {wizard}'s tower ring with clacking begleri day and night. The bell ringers say they have competition.
+    - Diaries: You cannot walk a corridor without hearing begleri. The bell ringers say we are taking their job.
+  - Chronicle: A bead flew off someone's begleri in {wizard}'s tower and has not been found. It is believed to be in orbit.
+    - Diaries: A begleri bead flew off its cord and vanished. Someone says they heard it land on Tuesday.
+  - Chronicle: The apprentices of {wizard}'s tower used every bit of string in the tower for begleri cords. The kites are grounded and the parcels come unwrapped.
+    - Diaries: All the string went on begleri cords. Parcels arrive unwrapped now. The kites are sulking.
+  - Chronicle: A begleri jam in {wizard}'s tower went on so late that the Kitchen fire went out. Breakfast was cold porridge and a great deal of clacking.
+    - Diaries: The begleri jam went so late the Kitchen fire went out. Cold porridge. Worth it. I learned a new roll.
+- **chetki**
+  - Chronicle: Nobody in {wizard}'s tower has kept their hands still for a week. The soft click of chetki can be heard from the road.
+    - Diaries: The whole tower clicks with chetki. A visitor asked if the walls had crickets.
+  - Chronicle: The apprentices of {wizard}'s tower took apart the bead curtains to string more chetki. The doorways are bare and the draught is terrible.
+    - Diaries: Someone took down the bead curtain for chetki. It is very draughty. The chetki are great, though.
+  - Chronicle: A chetki spun loose in {wizard}'s tower and landed on the weathervane. It now spins with the wind, and the wind seems to enjoy it.
+    - Diaries: Somebody's chetki flew up and caught on the weathervane. It spins in the wind now. The wind is better at it than us.
+  - Chronicle: The Scriptorium of {wizard}'s tower missed its deadline because every scribe was spinning chetki between lines.
+    - Diaries: The scribes spin chetki between every line. The scrolls are late. The scribes are very calm about it.
+- **dubulo**
+  - Chronicle: The apprentices of {wizard}'s tower swing dubulos in the courtyard every evening at dusk. Passers-by think it is a ritual. It is mostly practice.
+    - Diaries: Dubulo practice in the courtyard at dusk. Some people walking by bowed to us. We bowed back, mid-swing.
+  - Chronicle: So many dubulos were swinging at once in {wizard}'s tower that they stirred up a breeze. The washing dried in an hour.
+    - Diaries: So many dubulos swinging in the Dormitory it made a breeze. The washing dried in an hour. We are calling it useful.
+  - Chronicle: There are now more named dubulo moves in {wizard}'s tower than apprentices. Two of them both claim to have invented the Teapot.
+    - Diaries: Everyone has a dubulo move named after them. Two people say they invented the Teapot. There will be a flow-off.
+  - Chronicle: Little wooden balls from the dubulos of {wizard}'s tower have rolled under every bed and into most of the soup.
+    - Diaries: Found a dubulo bead in my soup, one under my pillow and one in my boot. None of them are mine.
+- **yoyo**
+  - Chronicle: The apprentices of {wizard}'s tower used up every spool of thread in the tower on yoyo strings. Robes there are being held together by hope.
+    - Diaries: All the thread went on yoyo strings. My robe has a hole and nothing to mend it with. My yoyo is fine.
+  - Chronicle: Everyone in {wizard}'s tower is walking the dog with a yoyo. The tower's actual dog sits by the door looking left out.
+    - Diaries: Everyone walks the dog with their yoyo now. The real dog looks a bit left out. I took it for a real walk.
+  - Chronicle: An apprentice in {wizard}'s tower threw an around the world from the roof. The yoyo was gone an hour and came back with a postcard from somewhere warm.
+    - Diaries: Someone threw around the world from the roof and the yoyo came back an hour later with a postcard. Nobody can explain it.
+  - Chronicle: A yoyo contest in {wizard}'s tower ended in a tie when both finalists snapped their strings on the same trick. Both yoyos are still rolling about the Hall.
+    - Diaries: Both finalists snapped their strings on the same trick! The yoyos rolled off in opposite directions. Tie. Cheering.
+- **kendama**
+  - Chronicle: The apprentices of {wizard}'s tower stood in a circle doing moshikame all night. Nobody rang the morning bell, and breakfast was carried to the circle.
+    - Diaries: Moshikame circle all night. Big cup, base cup, big cup, base cup. Someone brought us breakfast. Nobody stopped.
+  - Chronicle: The apprentices of {wizard}'s tower now land their kendama balls in anything cup-shaped: teacups, helmets, and once {wizard}'s hat, while {wizard} was wearing it.
+    - Diaries: Someone landed their kendama ball in {wizard}'s hat. While {wizard} was wearing it. {wizard} clapped.
+  - Chronicle: A spike contest in {wizard}'s tower ended at once: the first apprentice landed spike on the first throw and refused to try again, to keep the record perfect.
+    - Diaries: Spike contest! The first person landed it first go and then would not try again. Perfect record. We are all furious and impressed.
+  - Chronicle: So many apprentices in {wizard}'s tower bend their knees for kendama that the floorboards creak in time all day.
+    - Diaries: Everyone bends their knees for kendama all day. The floorboards creak in time. It is nearly a song.
 
 ### Visitors from other towers
 

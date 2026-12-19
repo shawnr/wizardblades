@@ -3,7 +3,10 @@
 import { c, glow } from './art.js';
 
 export const DECOR = ['bunting', 'teapot_flag', 'banner', 'lanterns', 'window_boxes', 'ivy', 'chimes', 'fairy_lights', 'topiary',
-  'vane_rooster', 'vane_dragon', 'vane_fish', 'stained_glass', 'gargoyle', 'clock', 'balloon', 'fountain', 'moat', 'statue', 'fern'];
+  'vane_rooster', 'vane_dragon', 'vane_fish', 'stained_glass', 'gargoyle', 'clock', 'balloon', 'fountain', 'moat', 'statue', 'fern',
+  'pride_flag'];
+// the rainbow flag's six stripes, top to bottom
+export const RAINBOW = ['#e40303', '#ff8c00', '#ffed00', '#008026', '#004dff', '#750787'];
 export const PRANK_ART = ['goose', 'duck', 'pink', 'cloud', 'confetti', 'bubbles', 'hat', 'notes', 'snow', 'frogs', 'glitter', 'moustache', 'owls',
   'googly', 'chickens', 'cushion', 'ghost'];
 
@@ -65,6 +68,16 @@ export function drawDecor(keys, t, g){
     else { c.beginPath(); c.ellipse(0, 0, 14, 7, 0, 0, 7); c.fill(); tri([-12, 0], [-22, -8], [-22, 8], '#d8c080'); }
     c.restore(); }
   if (has.has('teapot_flag')){ const x = tip.x - 50, y = tip.y + 60; c.strokeStyle = '#c8c0e0'; c.lineWidth = 2; c.beginPath(); c.moveTo(x, y); c.lineTo(x, y - 50); c.stroke(); const wv = Math.sin(t*3)*3; c.fillStyle = '#efe6d0'; c.beginPath(); c.moveTo(x, y - 50); c.lineTo(x + 30, y - 46 + wv); c.lineTo(x, y - 34); c.fill(); circle(x + 12, y - 43, 4, '#6a4a8a'); }
+  // a big rainbow flag on a tall pole on the roof's right side, rippling in the wind. Drawn in 4-unit
+  // columns (one art pixel in the pixel tower) so each stripe stays a crisp band of pixels.
+  if (has.has('pride_flag')){
+    const x = tip.x + 32, y = tip.y + 92, top = y - 172, sw = 12, cols = 26;
+    c.fillStyle = '#d8d0e8'; c.fillRect(x - 2, top - 4, 4, y - top + 4); circle(x, top - 6, 4, '#ffd36e');
+    for (let k = 0; k < cols; k++){
+      const p = k/cols, dy = Math.round(Math.sin(t*3 - k*.45)*6*p/4)*4;
+      RAINBOW.forEach((col, j) => { c.fillStyle = col; c.fillRect(x + 2 + k*4, top + dy + j*sw, 4, sw); });
+    }
+  }
   if (has.has('balloon')){ const x = cx + half + 120 + Math.sin(t*.5)*10, y = topF.top - 80 + Math.cos(t*.4)*8; c.strokeStyle = 'rgba(220,210,240,.5)'; c.lineWidth = 1; c.beginPath(); c.moveTo(topF.x0 + topF.w, topF.top + 10); c.lineTo(x, y + 40); c.stroke();
     for (let k = 0; k < 4; k++){ c.fillStyle = k % 2 ? '#ff6a6a' : '#ffe0a0'; c.beginPath(); c.ellipse(x, y, 28 - k*7, 32, 0, 0, 7); c.fill(); } c.fillStyle = '#8a5a3a'; c.fillRect(x - 8, y + 36, 16, 10); }
 }

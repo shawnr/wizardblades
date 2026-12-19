@@ -147,3 +147,17 @@ test('gifts: scones fill the Tea, a fern decorates, a crate surprises, a frog fi
   r = await shop(request, a, 'stick', b);
   expect(r.ok).toBe(true);
 });
+
+// Shawn, Dec 19: a rainbow flag a wizard can be proud of
+test('the Rainbow Flag is a decoration you can fly from your roof', async ({request}) => {
+  const w = await towerFor(request);
+  const t = await tower(request, w);
+  const flag = item(t, 'pride_flag');
+  expect(flag).toBeTruthy();
+  expect(flag.kind).toBe('decoration');
+  expect(flag.name).toBe('Rainbow Flag');
+  const r = await shop(request, w, 'pride_flag');
+  expect(r.ok).toBe(true);
+  expect(r.body.decor).toEqual(['pride_flag']);
+  expect(r.body.odd).toBe(500 - flag.price);
+});
