@@ -9,6 +9,7 @@ import { show, chips } from '../play.js';
 import { defenses, maybeReplay, endReplay, closeBook } from './battle.js';
 import { syncJump, reveal } from './folds.js';
 import { twoTap, say } from './confirm.js';
+import { suggestFloors, suggestStudy } from './suggest.js';
 import { drawPixelTower } from './pixeltower.js';
 import { drawPixelFloor, floorZoom } from './pixelfloor.js';
 import { drawPixelBattle } from './pixelbattle.js';
@@ -209,21 +210,24 @@ export function renderTower(){
   // floors unlock as the tower grows; counting what is already being built or queued
   const height = S.tw.floors.length + (S.tw.foreman ? Q.length + (S.tw.building ? 1 : 0) : 0), U = S.tw.unlocks || {};
   const kinds = Object.keys(KINDS).filter(k => k !== 'hearth').sort((a, b) => (height >= (U[a] || 0)) === (height >= (U[b] || 0)) ? 0 : height >= (U[a] || 0) ? -1 : 1);
-  const bsig = picking ? JSON.stringify([kinds, height, S.tw.foreman, S.tw.affinity, S.tw.floor_cost, S.tw.floors.map(f => f.kind), kinds.map(k => L.mana >= Math.round(S.tw.floor_cost * (S.tw.kind_growth || 1) ** S.tw.floors.filter(f => f.kind === k).length))]) : '';
+  const sug = S.tw.you ? suggestFloors(S.tw) : [];
+  const bsig = picking ? JSON.stringify([sug, kinds, height, S.tw.foreman, S.tw.affinity, S.tw.floor_cost, S.tw.floors.map(f => f.kind), kinds.map(k => L.mana >= Math.round(S.tw.floor_cost * (S.tw.kind_growth || 1) ** S.tw.floors.filter(f => f.kind === k).length))]) : '';
   if (pick.dataset.sig !== bsig){ pick.dataset.sig = bsig; pick.innerHTML = ''; }
   if (picking && !pick.children.length) for (const k of kinds){
     const b = document.createElement('button'); b.type = 'button'; b.dataset.kind = k;
     const locked = height < (U[k] || 0);
     // every floor of a kind already standing makes the next one of it dearer
     const cost = Math.round(S.tw.floor_cost * (S.tw.kind_growth || 1) ** S.tw.floors.filter(f => f.kind === k).length);
-    b.innerHTML = `<b>${KINDS[k].name}${k === S.tw.affinity ? ' ✦' : ''}</b><span>${locked ? `Unlocks at ${U[k]} floors.` : `${KINDS[k].does}${S.tw.foreman ? '' : ` <i class="cost">${cost} Mana</i>`}`}</span>`;
+    const tip = sug.find(x => x.kind === k);   // a gentle star for a good next floor
+    b.innerHTML = `<b>${tip ? '<span class="star" aria-hidden="true">★</span> ' : ''}${KINDS[k].name}${k === S.tw.affinity ? ' ✦' : ''}</b><span>${locked ? `Unlocks at ${U[k]} floors.` : `${KINDS[k].does}${S.tw.foreman ? '' : ` <i class="cost">${cost} Mana</i>`}`}</span>${tip ? `<em class="why">Suggested: ${tip.why}</em>` : ''}`;
+    if (tip) b.classList.add('suggest');
     b.dataset.cost = cost;
     if (locked){ b.disabled = true; b.classList.add('locked'); }
-    else if (S.tw.foreman) twoTap(b, 'floor:' + k, "Tap again to add it to the Foreman's list", async () => {
+    else if (S.tw.foreman) twoTap(b, 'floor:' + k, 'Queue?', async () => {
       const err = await act({act:'queue', kind:k}), q = S.tw.queue || [];
       say($('build-pick'), err || `${KINDS[k].name} added to the Foreman's list (number ${q.length} of ${S.tw.queue_slots}).`, !err);
     });
-    else { b.disabled = L.mana < cost; twoTap(b, 'floor:' + k, `Tap again to build it (${cost} Mana)`, async () => {
+    else { b.disabled = L.mana < cost; twoTap(b, 'floor:' + k, 'Build?', async () => {
       const err = await act({act:'build', kind:k});
       say($('build-pick'), err || `Building a ${KINDS[k].name}. Lay stones to raise it, or wait for builders.`, !err);
     }); }
@@ -274,14 +278,17 @@ function research(L){
   } else $('rs-note').textContent = `Pick a study. It costs Lore up front, then pages to read.${S.tw.archivist ? ' Your Archivist starts the cheapest one whenever the scribes are free.' : ''}`;
   const pick = $('rs-pick');
   pick.classList.toggle('hidden', !S.tw.can_research || !!cur);
-  const rsig = S.tw.can_research && !cur ? JSON.stringify(ups.map(u => [u.key, u.level, u.cost, L.lore >= u.cost])) : '';
+  const st = S.tw.you ? suggestStudy(S.tw) : null;
+  const rsig = S.tw.can_research && !cur ? JSON.stringify([st, ups.map(u => [u.key, u.level, u.cost, L.lore >= u.cost])]) : '';
   if (pick.dataset.sig !== rsig){ pick.dataset.sig = rsig; pick.innerHTML = ''; }
   if (S.tw.can_research && !cur && !pick.children.length) for (const u of ups){
     const b = document.createElement('button'); b.type = 'button'; b.dataset.up = u.key;
     const maxed = u.level >= u.max;
-    b.innerHTML = `<b>${esc(u.name)} <span class="lv">${'●'.repeat(u.level)}${'○'.repeat(u.max - u.level)}</span></b><span>${esc(u.does)}${maxed ? ' Fully studied.' : ` ${u.cost} Lore.`}</span>`;
+    const tip = st && st.key === u.key;
+    b.innerHTML = `<b>${tip ? '<span class="star" aria-hidden="true">★</span> ' : ''}${esc(u.name)} <span class="lv">${'●'.repeat(u.level)}${'○'.repeat(u.max - u.level)}</span></b><span>${esc(u.does)}${maxed ? ' Fully studied.' : ` ${u.cost} Lore.`}</span>${tip ? `<em class="why">Suggested: ${st.why}</em>` : ''}`;
+    if (tip) b.classList.add('suggest');
     b.disabled = maxed || L.lore < u.cost;
-    twoTap(b, 'study:' + u.key, `Tap again to study it (${u.cost} Lore)`, async () => {
+    twoTap(b, 'study:' + u.key, 'Study?', async () => {
       const err = await act({act:'research', kind:u.key});
       say($('rs-pick'), err || `Studying ${u.name}. Turn pages to finish it.`, !err);
     });
@@ -322,7 +329,7 @@ export function renderShop(){
         b.innerHTML = `<b>${esc(i.name)}</b><span>${esc(i.does)} ${why ? `<i>${why}</i>` : `<i class="cost">${i.price} Odd Things</i>`}</span>`;
         b.disabled = i.owned || i.active || s.odd < i.price || (k === 'prank' && (!s.prank_ready || S.tw.no_pranks));
         if (i.owned) b.setAttribute('aria-pressed', 'true');
-        const ask = k === 'prank' ? `Tap again to play this prank (${i.price} Odd Things)` : k === 'gift' ? `Tap again to send it (${i.price} Odd Things)` : `Tap again to buy it (${i.price} Odd Things)`;
+        const ask = k === 'prank' ? 'Prank?' : k === 'gift' ? 'Send?' : 'Buy?';
         twoTap(b, 'shop:' + i.key, ask, async () => {
           const err = await buy(i.key, k === 'decoration' ? null : S.tw.id);
           say($('odd-shelves'), err || (k === 'prank' ? `${i.name}: prank played on ${S.tw.name}.` : k === 'gift' ? `${i.name} sent to ${S.tw.name}.` : `${i.name} is on your tower.`), !err);
@@ -384,7 +391,11 @@ let cardDrawer = false, cardFrom = null;
 // the wizard's character sheet: tap the name on the scene (or the stats line in the panel).
 // It shows the four stats as they stand and what each does, never how much a floor adds.
 let wizDrawer = false, wizFrom = null;
-function fillWiz(){
+let wizSig = '';
+function fillWiz(force = false){
+  // redraw only when something changed: emptying the lists every second made the card jump to the top
+  const sig = JSON.stringify([S.tw.id, S.tw.you, S.tw.name, S.tw.title, S.tw.look, STATS.map(([k]) => Math.floor(S.tw.stats[k] ?? 0))]);
+  if (!force && sig === wizSig) return; wizSig = sig;
   const t = S.tw, mine = t.you, sch = SCH[t.look.school] || {name: t.look.school}, d = describe(t.look, t.name, sch.name, t.title || '');
   $('wz-school').textContent = `${sch.name} wizard`;
   $('wz-name').textContent = d.title;
@@ -406,7 +417,7 @@ export function openWiz(){
     wizFrom = document.activeElement;
     if (!wideUI.matches){ wizDrawer = !$('s-tower').classList.contains('closed'); setDrawer(false, false); }
   }
-  fillWiz();
+  fillWiz(true);
   $('wiz-card').classList.remove('hidden'); $('wiz-card').scrollTop = 0;
   $('wz-close').focus({preventScroll:true});
 }
