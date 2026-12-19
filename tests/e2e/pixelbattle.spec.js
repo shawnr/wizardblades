@@ -171,3 +171,23 @@ test('every comic ink is readable: letters, outlines, bubbles, captions and sky 
   expect(r.purpleOnLime).toContain('word melts into its outline');   // the old goblin ink fails the check
   expect(r.white).toBeCloseTo(21, 0);
 });
+
+// each Big Bad kind paints its own battlefield (sky, hills, meadow), quickly enough to cache once
+test('every kind of battle has its own backdrop', async ({page}) => {
+  await page.goto('/play/art.html');
+  await page.waitForFunction(() => window.wbArt && window.wbArt.ready);
+  const r = await page.evaluate(async () => {
+    const { backdrop } = await import('/js/play/pixelbattle.js'), { Layer } = await import('/js/pixel.js');
+    const out = {};
+    for (const k of ['night', 'deluge', 'tempest', 'curse', 'sky', 'horde', 'wild']){
+      const L = new Layer(260, 150), t = performance.now();
+      backdrop(L, 260, 150, 54, 93, k);
+      const d = L.x.getImageData(0, 0, 260, 150).data;
+      let h = 0, holes = 0; for (let i = 0; i < d.length; i += 4){ h = (Math.imul(h, 31) + d[i] + d[i + 1]*3 + d[i + 2]*7) | 0; if (!d[i + 3]) holes++; }
+      out[k] = {h, holes, ms: performance.now() - t};
+    }
+    return out;
+  });
+  expect(new Set(Object.values(r).map(x => x.h)).size).toBe(7);
+  for (const [k, x] of Object.entries(r)){ expect(x.holes, k).toBe(0); expect(x.ms, k).toBeLessThan(120); }
+});

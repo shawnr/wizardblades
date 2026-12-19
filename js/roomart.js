@@ -3,20 +3,10 @@
 // herbs in a kitchen, shelves of books in a library, star charts in an observatory...).
 // Colours slide toward violet in the shadows and warm cream in the lights, like the characters
 // (tools/art/hs.py). Drawn once per room into a Pix; js/play/pixelfloor.js caches it.
-import { Pix, q, RAMPS, STYLE, WARM, archWindow } from './hodge.js';
+import { Pix, q, RAMPS, STYLE, WARM, archWindow, hsramp } from './hodge.js';
 
 const INK = [22, 12, 30];
 const hexRGB = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
-// a ramp from one colour: shadows mix toward violet, lights toward cream (tools/art/hs.py hsramp)
-export function hsramp(hex, n = 5, dark = .7, light = .36){
-  const c = hexRGB(hex), cool = [40, 22, 70], warm = [255, 246, 214], out = [];
-  for (let i = 0; i < n; i++){
-    const t = i/(n - 1)*2 - 1;
-    if (t < 0){ const k = -t*dark*1.15; out.push(c.map((v, j) => Math.round(v*(1 - k) + (v*.35 + cool[j]*.65)*k))); }
-    else out.push(c.map((v, j) => Math.round(v*(1 - t*light) + warm[j]*t*light)));
-  }
-  return out.map(c => c.map(v => Math.max(0, Math.min(255, v))));
-}
 const R = {};
 const ramp = hex => R[hex] || (R[hex] = hsramp(hex));
 
