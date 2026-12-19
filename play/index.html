@@ -47,6 +47,18 @@
   <h3>Start over</h3>
   <p class="muted small">Takes your tower back to a lone Hearth. You keep your wizard, title, Spell of Return and spot on the Map.</p>
   <div class="bench-row"><button type="button" class="danger" data-bench="restart" data-confirm="Tap again to knock it all down">Start my tower over</button></div>
+  <h3>Crows to the founder</h3>
+  <p class="muted small" id="fd-mail">Flags, new wizards and distress beacons send you a crow.</p>
+  <div class="bench-row"><button type="button" data-founder="mail_me">Send crows to me</button></div>
+  <h3>Flagged notices</h3>
+  <ul class="small bench-flags" id="fd-flags"></ul>
+  <h3>Announce in the Chronicle</h3>
+  <label for="fd-words" class="sr">Announcement</label>
+  <textarea id="fd-words" rows="2" maxlength="400" placeholder="Be it known that the doors stand open…"></textarea>
+  <div class="bench-row"><button type="button" data-founder="announce" data-confirm="Tap again: everyone will see it">Write it in the Chronicle</button></div>
+  <h3>A new spell for a lost wizard</h3>
+  <form class="bench-row" id="fd-respell"><label for="fd-name" class="sr">Wizard's name</label><input id="fd-name" placeholder="Wizard's name" autocomplete="off"><button type="submit">Make a link</button></form>
+  <p class="small hidden" id="fd-link"></p>
   <p class="small" id="bench-msg" role="status"></p>
 </aside>
 <!-- the tab bar along the bottom (along the top on wide screens is fine too) -->
@@ -160,6 +172,13 @@
       <p class="muted">If you confirmed an email, a crow can bring you a link to a new spell.</p>
       <form id="f-lost" class="row"><label for="lost-in" class="sr">Email</label><input id="lost-in" type="email" placeholder="you@example.com"><button>Send the crow</button></form>
       <p class="muted" id="e-lost" role="status"></p>
+      <p class="muted">No email on file? Light the distress beacon. It summons the founder, who keeps a spare key under a very large mushroom.</p>
+      <form id="f-beacon" class="beacon">
+        <label for="beacon-name">Your wizard's name</label><input id="beacon-name" maxlength="40" autocomplete="off">
+        <label for="beacon-note">How the founder can find you</label><input id="beacon-note" maxlength="300" placeholder="a phone, an address, a well-trained pigeon" autocomplete="off">
+        <button>Light the beacon</button>
+      </form>
+      <p class="muted" id="e-beacon" role="status"></p>
     </details>
   </section>
 
@@ -194,6 +213,7 @@
     <p class="muted">This is how you get back in on any device. There are no passwords. Write it down somewhere safe. Nobody else should know it.</p>
     <p class="spell" id="spell-out"></p>
     <div class="row"><button id="copy">Copy it</button><span class="muted" id="copied" role="status"></span></div>
+    <p class="muted small">Then give your wizard an email in Settings. If you ever lose these words, a crow can bring you new ones.</p>
     <label class="tick"><input type="checkbox" id="wrote"> I have written it down</label>
     <button class="primary" id="go-place" disabled>Choose where my tower will stand</button>
   </section>
@@ -350,6 +370,7 @@
   <section id="s-settings" class="screen hidden settings">
     <div class="card">
       <h2>Crow post</h2>
+      <p class="nudge hidden" id="mail-nudge"><b>Your Spell of Return is the only key to your tower.</b> Give your wizard an email and confirm it, so a crow can bring you a new spell if you ever lose it.</p>
       <p class="muted">Optional. A few emails a week at most, unless you ask for more.</p>
       <form id="f-mail">
         <label for="mail-in">Email</label><input id="mail-in" type="email" placeholder="you@example.com">
@@ -364,6 +385,7 @@
           <label class="tick"><input type="checkbox" name="alert" value="result" checked> <b>How it went</b> <span>All clear, or where the mops are.</span></label>
         </fieldset>
         <div class="row"><button class="primary">Save</button><span id="e-mail" class="muted" role="status"></span></div>
+        <p class="muted small" id="mail-privacy">Your address is used only for crow post from this game: the alerts you pick and new spells you ask for. It is never shared or sold. Silence stops the mail, and Start over erases the address.</p>
       </form>
     </div>
     <div class="card">
@@ -389,7 +411,10 @@
         <div class="row"><button class="primary">Change</button><span id="e-wardrobe" class="err" role="status"></span></div>
       </form>
       <h2>Your Spell of Return</h2>
+      <p class="muted small">The four words are the only way back into your tower, on this device or any other. Keep them somewhere safe.</p>
       <p class="row"><button id="show-spell">Show it</button><span class="spell small hidden" id="my-spell"></span></p>
+      <h2>On your home screen</h2>
+      <p class="muted small" id="home-tip">On an iPhone or iPad, open wizardblades.com in Safari, tap Share, then Add to Home Screen. On Android, Chrome offers Install app in its menu. The tower then opens like an app, full screen.</p>
       <p><button id="logout">Log out of this device</button></p>
       <p class="muted small">Logging out only forgets you on this device. Your wizard and plot stay put, and your Spell of Return brings you back.</p>
       <h2>Start over</h2>

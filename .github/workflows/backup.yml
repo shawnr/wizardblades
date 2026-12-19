@@ -1,0 +1,53 @@
+# Nightly backup of the production database, kept as a workflow artifact for 30 days.
+# The repo is public, so the dump is encrypted before upload: only someone with the
+# passphrase can read it. Two repository secrets (Settings > Secrets and variables > Actions):
+#   PROD_DB_URL        the prod connection string (Supabase > Connect > Session pooler URI, with the password)
+#   BACKUP_PASSPHRASE  any long phrase; keep a copy somewhere safe, or the backups can't be opened
+# Until both are set, the job says so and stops without failing.
+# To restore:  gpg -d wb-prod-<date>.sql.gz.gpg | gunzip > dump.sql   then run dump.sql with psql.
+name: Database backup
+on:
+  schedule:
+    - cron: "41 11 * * *"   # 3:41 AM Pacific (standard time)
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check the secrets are set
+        id: ready
+        env:
+          URL: ${{ secrets.PROD_DB_URL }}
+          PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -z "$URL" ] || [ -z "$PASS" ]; then
+            echo "::warning::PROD_DB_URL or BACKUP_PASSPHRASE is not set, so no backup was taken."
+            echo "go=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "go=yes" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Dump, compress and encrypt
+        if: steps.ready.outputs.go == 'yes'
+        env:
+          URL: ${{ secrets.PROD_DB_URL }}
+          PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -o pipefail
+          f="wb-prod-$(date -u +%Y-%m-%d).sql.gz.gpg"
+          docker run --rm -e URL postgres:17 sh -c 'pg_dump --no-owner --no-privileges --schema=wb --schema=public "$URL"' \
+            | gzip -9 \
+            | gpg --batch --yes --pinentry-mode loopback --symmetric --cipher-algo AES256 --passphrase-fd 3 -o "$f" 3<<<"$PASS"
+          ls -l "$f"
+          [ "$(stat -c %s "$f")" -gt 1000 ] || { echo "::error::The backup is suspiciously small."; exit 1; }
+          echo "FILE=$f" >> "$GITHUB_ENV"
+      - name: Keep it for 30 days
+        if: steps.ready.outputs.go == 'yes'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.FILE }}
+          path: ${{ env.FILE }}
+          retention-days: 30
+          if-no-files-found: error
