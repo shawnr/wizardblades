@@ -1,0 +1,65 @@
+/* The Codex (/codex/): the players' guide. A tall scroll of a page in the game's RPG window skin
+   (css/skin.css): gold trim on navy, Almendra headings, Alegreya Sans body, pixel art kept crisp. */
+body{background:radial-gradient(ellipse at 50% -10%,#251b5e 0,var(--bg) 60%) fixed}
+.cx-top{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:12px;height:56px;padding:env(safe-area-inset-top) 16px 0;
+  background:linear-gradient(180deg,rgba(30,34,96,.97),rgba(10,10,44,.97));border-bottom:2px solid var(--trim)}
+.cx-brand{display:flex;align-items:center;gap:10px;color:var(--gold);text-decoration:none;font:700 22px var(--head);letter-spacing:.02em}
+.cx-brand img{filter:drop-shadow(0 0 6px rgba(255,211,110,.6))}
+.cx-menu{margin-left:auto;min-height:38px;font-family:var(--head);font-weight:700}
+.cx-shell{display:grid;grid-template-columns:1fr;width:min(100%,1100px);margin:0 auto;padding:0 max(12px,2vw) 64px;gap:24px}
+
+/* chapters list: a drop-down on phones, a sidebar on wide screens */
+.cx-toc{display:none;background:var(--win);border:2px solid var(--trim);box-shadow:var(--win-edge);border-radius:12px;padding:14px 18px;margin-top:12px}
+.cx-toc.open{display:block}
+.cx-toc ol{margin:8px 0 12px;padding-left:1.6em}
+.cx-toc li{margin:6px 0;font-family:var(--head);font-size:18px}
+.cx-toc a{color:var(--ink);text-decoration:none}
+.cx-toc a:hover,.cx-toc a[aria-current]{color:var(--gold)}
+.cx-toc a[aria-current]::before{content:'✦ ';color:var(--gold)}
+@media(min-width:900px){
+  .cx-menu{display:none}
+  .cx-shell{grid-template-columns:250px 1fr;align-items:start}
+  .cx-toc{display:block;position:sticky;top:72px;margin-top:20px}
+}
+
+/* a chapter: one gold-trimmed window, like a page of an old book */
+.cx-main{min-width:0}
+.cx-page{background:var(--win);border:2px solid var(--trim);box-shadow:var(--win-edge);border-radius:14px;padding:22px clamp(16px,4vw,40px) 26px;margin-top:20px}
+.cx-page[hidden]{display:none}
+.cx-page h1{font-size:clamp(28px,6vw,40px);color:var(--gold);margin:4px 0 12px;text-shadow:0 0 18px rgba(255,211,110,.25)}
+.cx-page h2{font-size:24px;color:var(--gold);margin:26px 0 8px}
+.cx-page h3{font-size:18px;color:var(--gold)}
+.cx-page p,.cx-page li,.cx-page dd{line-height:1.55}
+.kicker{margin:0;color:var(--soft);font:italic 15px var(--body);letter-spacing:.04em}
+.lede{font-size:19px;color:#fff3d0}
+.lede::first-letter{font:700 2.4em/0.9 var(--head);float:left;margin:4px 8px 0 0;color:var(--gold)}
+.small{font-size:15px}
+.cx-page ul,.cx-page ol{padding-left:1.4em}
+.steps li{margin:10px 0}
+.steps li::marker{font-family:var(--head);color:var(--gold);font-weight:700}
+.cx-tip{margin:18px 0;padding:12px 16px;border-left:4px solid var(--gold);background:rgba(255,211,110,.08);border-radius:0 10px 10px 0}
+.cx-next{margin:28px 0 0;text-align:right;font-family:var(--head);font-size:20px}
+.cx-next a{text-decoration:none}
+
+/* pictures: the game's pixel art, scaled up without blur */
+.cx-art{display:block;width:100%;height:auto;image-rendering:pixelated;image-rendering:crisp-edges;border:1px solid var(--trim-soft);border-radius:10px;margin:0 0 16px;background:#0b0920}
+.cx-art.tower{float:right;width:min(42%,220px);margin:0 0 12px 18px}
+@media(max-width:520px){.cx-art.tower{float:none;width:min(70%,220px);margin:0 auto 16px}}
+
+/* definition lists: icon, name, what it is */
+.cx-defs dt,.cx-res dt{display:flex;align-items:center;gap:10px;margin-top:14px;font:700 19px var(--head);color:var(--gold)}
+.cx-defs dd,.cx-res dd{margin:4px 0 0}
+.cx-res dt img{width:32px;height:32px}
+.cx-moods li{margin:6px 0}
+
+/* every floor, as a little card */
+.cx-school-pick{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+.cx-school-pick button{min-height:36px;padding:0 14px;font-size:15px}
+.cx-floors{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;margin:12px 0 20px;clear:both}
+.cx-floor{background:rgba(255,255,255,.035);border:1px solid var(--trim-soft);border-radius:10px;padding:10px 12px 12px}
+.cx-floor.fav{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 0 18px rgba(255,211,110,.25)}
+.cx-floor canvas{display:block;width:100%;height:auto;aspect-ratio:120/64;border-radius:6px;background:#0b0920;margin-bottom:8px}
+.cx-floor p{margin:4px 0 0}
+.cx-floor .when{color:var(--soft);font-style:italic}
+.cx-floor .fav-note{color:var(--gold);font-weight:700}
+.cx-schools li{margin:8px 0}
