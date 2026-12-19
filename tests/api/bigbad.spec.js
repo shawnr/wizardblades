@@ -128,6 +128,23 @@ test('a Rout: everyone around gets triple Mana, Lore, Odd Things and a feast, th
   expect(new Date(next.arrives_at) - Date.now()).toBeGreaterThan(12 * 36e5);
 });
 
+test('a wizard who first shows up just after Pacific midnight still counts for a Big Bad that came just before it', async ({request}) => {
+  const w = await towerFor(request);
+  // the Big Bad arrived five minutes before Pacific midnight; the wizard's only visit is ten minutes later, on the new day
+  const [{at}] = await sql(`select (date_trunc('day', now() at time zone 'America/Los_Angeles') at time zone 'America/Los_Angeles') - interval '5 minutes' as at`);
+  await sql('delete from wb.visits where wizard_id = $1', [w.id]);
+  await sql(`insert into wb.visits (wizard_id, day) values ($1, wb.pacific_day($2::timestamptz + interval '15 minutes'))`, [w.id, at]);
+  await sql(`update wb.wizards set last_seen = $2::timestamptz + interval '15 minutes' where id = $1`, [w.id, at]);
+  const [r] = await sql('select wb.active_at(x, $2) as ok from wb.wizards x where x.id = $1', [w.id, at]);
+  expect(r.ok).toBe(true);
+  // someone whose last visit was four days before is still away
+  await sql('delete from wb.visits where wizard_id = $1', [w.id]);
+  await sql(`insert into wb.visits (wizard_id, day) values ($1, wb.pacific_day($2::timestamptz - interval '4 days'))`, [w.id, at]);
+  await sql(`update wb.wizards set last_seen = $2::timestamptz - interval '4 days' where id = $1`, [w.id, at]);
+  const [r2] = await sql('select wb.active_at(x, $2) as ok from wb.wizards x where x.id = $1', [w.id, at]);
+  expect(r2.ok).toBe(false);
+});
+
 test('Shenanigans: two levels of mess upstairs, Tea spilled, a quarter of the Mana and no Odd Things', async ({request}) => {
   const w = await towerFor(request);
   await addFloors(w.id, ['kitchen', 'library', 'forge']);
