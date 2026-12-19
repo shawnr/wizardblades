@@ -133,8 +133,9 @@ test('a Frazzled tower has small accidents: a mess, a line in the log and in a d
   expect(t.floors.filter(f => f.mess && f.idx > 0).length).toBe(1);
   const notes = await sql(`select n.text from wb.tea_notes n join wb.apprentices a on a.id = n.apprentice_id where a.wizard_id = $1`, [w.id]);
   expect(notes.some(n => n.text.startsWith('No Tea again.'))).toBe(true);
-  // once an hour at most
-  await sql(`update wb.towers set settled_at = now() - interval '1 minute' where wizard_id = $1`, [w.id]);
+  // once an hour at most: rewind within this clock hour only, or a run at the top of the
+  // hour settles through the last one too and rightly finds a second accident there
+  await sql(`update wb.towers set settled_at = greatest(now() - interval '1 minute', date_trunc('hour', now())) where wizard_id = $1`, [w.id]);
   await tower(request, w);
   expect((await log(w.id)).filter(x => x.includes('Tea ran low')).length).toBe(1);
 });

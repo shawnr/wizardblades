@@ -47,6 +47,7 @@ export function show(name){
   $('frame').classList.toggle('hidden', !DRAWN[name]);
   $('nav').classList.toggle('hidden', !S.me);
   document.body.classList.toggle('scene', SCENES.includes(name));
+  if (SCENES.includes(name) && (scrollX || scrollY)) scrollTo(0, 0);   // a scene never scrolls; undo any drift so the tab bar is back on screen
   document.body.classList.toggle('tabs', !!S.me);
   document.body.dataset.screen = name;
   $('tw-ctl').classList.toggle('hidden', name !== 'tower');
