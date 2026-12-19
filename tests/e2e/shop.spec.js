@@ -1,7 +1,7 @@
 // The Odd Things shop in the browser: decorate your tower, then visit a neighbour to play a prank
 // and send a gift. Every decoration and prank draws cleanly.
 import { test, expect } from './fixtures.js';
-import { asWizard, visible, sql, resetLimits, makeWizard, call, towersOpen } from './util.js';
+import { asWizard, visible, sql, resetLimits, makeWizard, call, towersOpen, pick } from './util.js';
 
 test.describe.configure({mode: 'serial'});
 test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.towers'); await towersOpen(true); });
@@ -22,18 +22,18 @@ test('buy a decoration, then visit a neighbour to play a prank and send a gift',
   const lane = page.locator('#lane-odd');
   await expect(lane).toBeVisible();
   await expect(page.locator('#ln-odd')).toContainText('200 Odd Things');
-  await lane.locator('button', {hasText: 'Gargoyle'}).click();
+  await pick(lane.locator('button', {hasText: 'Gargoyle'}));
   await expect(lane.locator('button', {hasText: 'Gargoyle'})).toContainText('On your tower.');
   expect((await sql(`select key from wb.decor where wizard_id = $1`, [w.id])).map(r => r.key)).toEqual(['gargoyle']);
   // pranks and gifts only show when visiting
   await expect(lane.locator('[data-shelf="prank"]')).toHaveCount(0);
   await page.evaluate(id => window.wbWatch(id), next.id);
   await expect(lane.locator('[data-shelf="prank"]')).toBeVisible();
-  await lane.locator('button', {hasText: 'Goose Visit'}).click();
+  await pick(lane.locator('button', {hasText: 'Goose Visit'}));
   await expect(page.locator('#odd-pranked')).toContainText('A prank from Shopping Sam: Goose Visit.');
   await expect(page.locator('#odd-note')).toContainText('played your prank for today');
   await expect(lane.locator('[data-shelf="prank"] button').first()).toBeDisabled();
-  await lane.locator('button', {hasText: 'Barrel of Moonlight'}).click();
+  await pick(lane.locator('button', {hasText: 'Barrel of Moonlight'}));
   await expect.poll(async () => (await sql(`select count(*)::int as n from wb.sent_items where to_id = $1`, [next.id]))[0].n).toBe(2);
 });
 

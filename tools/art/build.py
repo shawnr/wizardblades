@@ -89,7 +89,9 @@ def folk():
     for item in F.APP_PROPS: add('folk', f'app_prop_{item}', F.app_prop(item), A)
     for t in range(len(F.MINION_TINTS)):
         for fr in range(3): add('folk', f'minion_{t}_{fr}', F.minion(F.MINION_TINTS[t], fr))
-    for fr in range(2): add('folk', f'goose_{fr}', F.goose(fr))
+    geese = [F.goose(fr) for fr in range(2)]
+    box = geese[0].getbbox()
+    for fr, im in enumerate(geese): add('folk', f'goose_{fr}', im, ((box[0] + box[2])//2, box[3]))
 
 
 def rooms():
@@ -98,10 +100,13 @@ def rooms():
 
 
 def foes():
-    for key in F.FOES:
-        for fr in range(2): add('foes', f'foe_{key}_{fr}', F.foe(key, fr))
-    for key in F.GIANTS:
-        for fr in range(2): add('foes', f'giant_{key}_{fr}', F.giant(key, fr))
+    # both frames share frame 0's feet, so a flapping wing never shifts where the creature stands
+    def pair(name, draw):
+        ims = [draw(fr) for fr in range(2)]
+        box = ims[0].getbbox()
+        for fr, im in enumerate(ims): add('foes', f'{name}_{fr}', im, ((box[0] + box[2])//2, box[3]))
+    for key in F.FOES: pair(f'foe_{key}', lambda fr, key=key: F.foe(key, fr))
+    for key in F.GIANTS: pair(f'giant_{key}', lambda fr, key=key: F.giant(key, fr))
 
 
 def ui():
