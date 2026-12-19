@@ -1,15 +1,15 @@
 // Settings and the email link page.
 import { test, expect } from './fixtures.js';
-import { asWizard, asMember, nav, visible, sql, resetLimits, makeWizard, call, towersOpen } from './util.js';
+import { asWizard, asMember, nav, visible, sql, resetLimits, makeWizard, call } from './util.js';
 
-test.beforeEach(async () => { await resetLimits(); await towersOpen(false); });
+test.beforeEach(async () => { await resetLimits(); });
 
 test('email, gnome, show spell, and leaving the device', async ({page, request}) => {
   const w = await makeWizard(request, 'Settled Sorrel');
   await call(request, 'wb_place', {spell: w.spell, x: 1100, y: 600});
   await asWizard(page, w.spell);
   await page.goto('/play/?db=local');
-  await visible(page, 'plot');
+  await visible(page, 'tower');
   await nav(page, 'settings');
 
   await page.locator('#mail-in').fill('sorrel@example.com');

@@ -1,13 +1,5 @@
 -- Every table, as the migrations leave it. Written by tools/schema.mjs (npm run schema); do not edit.
 
-create table wb.actions (
-  who text not null,
-  action text not null,
-  at timestamp with time zone default now() not null
-);
-CREATE INDEX actions_action_who_at_idx ON wb.actions USING btree (action, who, at DESC);
-CREATE INDEX actions_at_idx ON wb.actions USING btree (at);
-
 create table wb.alert_advice (
   id integer default nextval('wb.alert_advice_id_seq'::regclass) not null,
   text text not null,
@@ -330,6 +322,15 @@ create table wb.life_marks (
   CHECK ((kind = ANY (ARRAY['sick'::text, 'fad'::text, 'feud'::text, 'rival'::text])))
 );
 CREATE INDEX life_marks_day_kind_idx ON wb.life_marks USING btree (day, kind);
+
+create table wb.limits (
+  who text not null,
+  action text not null,
+  slot timestamp with time zone not null,
+  n integer default 0 not null,
+  PRIMARY KEY (action, who, slot)
+);
+CREATE INDEX limits_slot_idx ON wb.limits USING btree (slot);
 
 create table wb.mess_lines (
   id integer default nextval('wb.mess_lines_id_seq'::regclass) not null,

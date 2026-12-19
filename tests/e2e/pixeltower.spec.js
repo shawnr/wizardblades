@@ -1,10 +1,10 @@
 // The whole tower in pixel art (?art=pixel): a tall hodge-podge tower draws, scrolls, and
 // opens a floor when tapped; the same tower always draws the same, and different towers differ.
 import { test, expect } from './fixtures.js';
-import { asWizard, visible, sql, resetLimits, makeWizard, call, towersOpen, frames } from './util.js';
+import { asWizard, visible, sql, resetLimits, makeWizard, call, frames } from './util.js';
 
 test.describe.configure({mode: 'serial'});
-test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.towers'); await towersOpen(true); });
+test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.towers'); });
 
 const KINDS = ['kitchen', 'library', 'observatory', 'forge', 'garden', 'hall', 'bathhouse', 'scriptorium', 'music', 'alchemy', 'tearoom'];
 async function tallTower(page, request, name){

@@ -83,7 +83,7 @@ button.danger:hover{background:rgba(255,154,138,.12)}
 #f-make input{width:100%}
 
 /* ---------------- the app shell (phone first) ----------------
-   A slim header on top, a tab bar at the bottom, and on the tower, map and plot
+   A slim header on top, a tab bar at the bottom, and on the tower and map
    screens the scene fills everything in between. Controls slide over the scene. */
 :root{--top:calc(48px + env(safe-area-inset-top));--tabs:calc(62px + env(safe-area-inset-bottom));--bot:0px}
 body.tabs{--bot:var(--tabs)}
@@ -106,7 +106,7 @@ body.scene main.wrap{padding:0}
 .tl{left:12px;top:10px}.tr{right:12px;top:10px}
 .chip{font-size:13px}
 
-/* a small card floating over the scene (map and plot) */
+/* a small card floating over the scene (the map) */
 .float{position:fixed;left:12px;right:12px;bottom:calc(var(--bot) + 12px);z-index:5;padding:10px 14px;border-radius:14px;background:rgba(23,18,58,.9);border:1px solid #2f2668;backdrop-filter:blur(8px)}
 .float p{margin:0}
 .float .primary{width:100%;margin-top:10px}

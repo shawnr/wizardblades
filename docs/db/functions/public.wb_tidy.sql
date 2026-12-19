@@ -8,7 +8,6 @@ AS $function$
 declare w wb.wizards := wb.who(spell); e jsonb := wb.cfg('econ'); mine wb.towers; there wb.towers; fl wb.floors; d double precision; fade double precision;
 begin
   if w.id is null then return wb.denied(); end if;
-  if not wb.towers_open() then perform wb.fail('The towers have not risen yet.'); end if;
   mine := wb.settle(w.id);
   if mine.wizard_id is null then perform wb.fail('Choose where your tower will stand first.'); end if;
   select * into there from wb.towers where wizard_id = tower;

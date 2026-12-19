@@ -2,7 +2,7 @@
 import { test, expect } from '@playwright/test';
 import { rpc, call, makeWizard, sql, resetLimits, clearTowers, freeSpot, LOOK } from '../helpers.js';
 
-test.beforeEach(async () => { await resetLimits(); await clearTowers(); await sql(`update wb.config set value = 'true' where key = 'towers_open'`); });
+test.beforeEach(async () => { await resetLimits(); await clearTowers(); });
 
 async function towerFor(request, look = LOOK){
   const w = await makeWizard(request, undefined, look);
@@ -142,12 +142,14 @@ test('anyone can watch any tower, but only act in their own', async ({request}) 
   expect((await rpc(request, 'wb_act', {spell: nobody.spell, act: 'conjure'})).error).toMatch(/Choose where your tower/);
 });
 
-test('while the towers are closed, nothing opens', async ({request}) => {
+test('the towers are always open: no pre-launch switch or countdown is left', async ({request}) => {
   const w = await towerFor(request);
-  await sql(`update wb.config set value = 'false' where key = 'towers_open'`);
-  expect((await rpc(request, 'wb_tower', {spell: w.spell})).error).toMatch(/not risen yet/);
-  expect((await rpc(request, 'wb_act', {spell: w.spell, act: 'conjure'})).error).toMatch(/not risen yet/);
-  expect((await call(request, 'wb_world', {spell: w.spell})).towers_open).toBe(false);
+  const world = await call(request, 'wb_world', {spell: w.spell});
+  expect(world).not.toHaveProperty('towers_open');
+  expect(world).not.toHaveProperty('launch_at');
+  expect(await sql(`select key from wb.config where key in ('towers_open', 'launch_at')`)).toEqual([]);
+  expect(await sql(`select 1 from pg_proc where proname = 'towers_open'`)).toEqual([]);
+  expect((await call(request, 'wb_tower', {spell: w.spell})).you).toBe(true);
 });
 
 test('the Wardrobe: free for 48 hours, then parts once a day and school by a Change of Heart', async ({request}) => {

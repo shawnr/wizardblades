@@ -11,14 +11,13 @@ begin
   if w.id is null then return wb.denied(); end if;
   -- ten wrong keys an hour, per wizard and per address; a wrong key is remembered, so it
   -- answers with {error} instead of raising (raising would forget the attempt)
-  if (select count(*) from wb.actions a where a.action = 'badbench' and a.at > now() - interval '1 hour' and a.who in (w.id::text, wb.client())) >= 10 then
+  if wb.hits(w.id::text, 'badbench', interval '1 hour') + wb.hits(wb.client(), 'badbench', interval '1 hour') >= 10 then
     return json_build_object('error', 'The bench is locked for an hour.');
   end if;
   if not wb.early_ok(early) then
-    insert into wb.actions (who, action) values (w.id::text, 'badbench'), (wb.client(), 'badbench');
+    perform wb.hit(w.id::text, 'badbench', interval '1 hour'); perform wb.hit(wb.client(), 'badbench', interval '1 hour');
     return json_build_object('error', 'Only the founder may use the bench.');
   end if;
-  if not wb.towers_open() and act <> 'look' then perform wb.fail('The towers have not risen yet.'); end if;
   select * into t from wb.towers where wizard_id = w.id;
   if t.wizard_id is null and act <> 'look' then perform wb.fail('Choose where your tower will stand first.'); end if;
 

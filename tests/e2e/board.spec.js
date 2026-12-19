@@ -1,8 +1,8 @@
 // The Notice Board in the browser.
 import { test, expect } from './fixtures.js';
-import { asWizard, nav, visible, sql, resetLimits, makeWizard, call, towersOpen } from './util.js';
+import { asWizard, nav, visible, sql, resetLimits, makeWizard, call } from './util.js';
 
-test.beforeEach(async () => { await resetLimits(); await towersOpen(false); await sql('delete from wb.towers'); await sql('delete from wb.posts'); });
+test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.towers'); await sql('delete from wb.posts'); });
 
 async function wizardWithTower(request, name, x){
   const w = await makeWizard(request, name);
@@ -14,7 +14,7 @@ test('post by raven and goose; text stays text', async ({page, request}) => {
   const w = await wizardWithTower(request, 'Poster Pip', 600);
   await asWizard(page, w.spell);
   await page.goto('/play/?db=local');
-  await visible(page, 'plot');
+  await visible(page, 'tower');
   await nav(page, 'board');
   await expect(page.locator('#posts')).toContainText('The board is empty');
   await page.locator('#h-in').fill('Hello <b>Reaches</b>');
@@ -72,7 +72,7 @@ test('a paper dragon letter reaches one tower, with a badge', async ({page, requ
   const p2 = await ctx.newPage();
   await asWizard(p2, b.spell);
   await p2.goto('/play/?db=local');
-  await visible(p2, 'plot');
+  await visible(p2, 'tower');
   await expect(p2.locator('#nletters')).toHaveText('1');
   await nav(p2, 'board');
   await expect(p2.locator('#letters')).toContainText('For your eyes');

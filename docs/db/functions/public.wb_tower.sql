@@ -8,7 +8,6 @@ AS $function$
 declare w wb.wizards := wb.who(spell); wid uuid;
 begin
   if w.id is null then return wb.denied(); end if;
-  if not wb.towers_open() then perform wb.fail('The towers have not risen yet.'); end if;
   perform wb.invasion_tick();
   perform wb.siege_mark(w.id);   -- looking in during the siege counts as being there
   wid := coalesce(wb_tower.id, w.id);

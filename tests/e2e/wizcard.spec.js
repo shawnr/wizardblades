@@ -2,9 +2,9 @@
 // to see the four stats as they stand, what each does, and the wizard's strengths and quirks.
 // It never says how much each floor adds. Works on a neighbour's tower too.
 import { test, expect } from './fixtures.js';
-import { asWizard, visible, sql, resetLimits, makeWizard, call, towersOpen } from './util.js';
+import { asWizard, visible, sql, resetLimits, makeWizard, call } from './util.js';
 
-test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.invasions'); await sql('delete from wb.towers'); await towersOpen(true); });
+test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.invasions'); await sql('delete from wb.towers'); });
 
 test('tapping your name opens a character sheet with your four stats', async ({page, request, isMobile}) => {
   const errors = []; page.on('pageerror', e => errors.push(e.message));

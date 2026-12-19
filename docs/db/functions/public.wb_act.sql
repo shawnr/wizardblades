@@ -8,7 +8,6 @@ AS $function$
 declare w wb.wizards := wb.who(spell); e jsonb := wb.cfg('econ'); t wb.towers; b wb.bigbads; u wb.upgrades; lvl int; st jsonb; nf int; named int; most double precision; k double precision; boost double precision;
 begin
   if w.id is null then return wb.denied(); end if;
-  if not wb.towers_open() then perform wb.fail('The towers have not risen yet.'); end if;
   if not exists (select 1 from wb.towers where wizard_id = w.id) then perform wb.fail('Choose where your tower will stand first.'); end if;
   if not wb.allow(w.id::text, 'act', 600, interval '10 minutes') then perform wb.fail('Your apprentices need a breather. Try again in a minute.'); end if;
   perform wb.invasion_tick();

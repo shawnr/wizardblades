@@ -11,8 +11,6 @@ begin
   perform wb.invasion_tick();
   return json_build_object(
     'now', now(),
-    'launch_at', wb.cfg('launch_at'),
-    'towers_open', wb.towers_open(),
     'towers', (select coalesce(json_agg(json_build_object('id', z.id, 'name', z.name, 'title', z.title, 'look', z.look, 'x', t.x, 'y', t.y, 'you', z.id = w.id,
                  'floors', (select count(*) from wb.floors f where f.wizard_id = t.wizard_id))), '[]')
                from wb.towers t join wb.wizards z on z.id = t.wizard_id),

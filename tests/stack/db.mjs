@@ -55,4 +55,4 @@ export async function sql(text, params = []){
 export async function closeSql(){ if (client){ await client.end(); client = null; } }
 
 // rate limits are per hour; tests make lots of wizards, so clear them when needed
-export const resetLimits = () => sql('delete from wb.actions');
+export const resetLimits = () => sql('delete from wb.limits');

@@ -1,12 +1,12 @@
 // Attacks and the Big Bad in the browser: the alarm, the band cards with Help
 // buttons, tidying a neighbour's mess, the Big Bad forecast and pledging.
 import { test, expect } from './fixtures.js';
-import { asWizard, visible, sql, resetLimits, makeWizard, call, towersOpen, frames, pick } from './util.js';
+import { asWizard, visible, sql, resetLimits, makeWizard, call, frames, pick } from './util.js';
 
 test.describe.configure({mode: 'serial'});
 test.afterAll(async () => { await sql('delete from wb.invasions'); await sql('delete from wb.bigbads'); await sql(`update wb.config set value = '1.0' where key = 'threat'`); });
 test.beforeEach(async () => {
-  await resetLimits(); await sql('delete from wb.towers'); await sql('delete from wb.invasions'); await sql('delete from wb.bigbads'); await towersOpen(true);
+  await resetLimits(); await sql('delete from wb.towers'); await sql('delete from wb.invasions'); await sql('delete from wb.bigbads');
   await sql(`update wb.config set value = '1.0' where key = 'threat'`);
 });
 
@@ -185,7 +185,7 @@ test('the siege: an alert, the wave and its mood, an extra spell, and the waves 
   const w = await enter(page, request, 'Sieging Sal');
   await page.goto('/play/?db=local');
   await visible(page, 'tower');
-  await expect(page.locator('#bb-when')).toContainText('five waves');
+  await expect(page.locator('#bb-when')).toContainText('5 waves, 3 minutes each');
   await sql(`update wb.bigbads set arrives_at = now() - interval '1 minute', moods = '{charge,sneak,charge,charge,charge}' where outcome is null`);
   await page.goto('/play/?db=local');
   await visible(page, 'tower');

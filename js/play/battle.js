@@ -42,8 +42,9 @@ export function defenses(L){
         <p class="muted small">Defenders ${a.power} against ${a.size}${a.scared ? (a.solo ? ', and it already looks a little nervous' : `, and ${a.scared} of them already look nervous`) : ''}. ${oddsWord(r)}${a.helped ? ` You sent ${[a.helped.mana && `${Math.round(a.helped.mana)} Mana`, a.helped.blades && `${Math.round(a.helped.blades)} Blades`].filter(Boolean).join(' and ')}.` : ''}</p></div>`;
       if (S.me && S.me.tower){
         const row = document.createElement('div'); row.className = 'pledges help';
-        for (const [label, args, ok] of [['Send 10 Mana', {mana: 10}, purse.mana >= 10], ['Send 50 Mana', {mana: 50}, purse.mana >= 50], ['Send 10 Blades', {blades: 10}, purse.blades >= 10]]){
-          const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.disabled = !ok;
+        for (const args of S.tw.rules.help){   // the help sizes come from the server (econ.help_sizes)
+          const [k, v] = Object.entries(args)[0];
+          const b = document.createElement('button'); b.type = 'button'; b.textContent = `Send ${v} ${k === 'mana' ? 'Mana' : 'Blades'}`; b.disabled = purse[k] < v;
           b.onclick = () => help(a.id, args); row.appendChild(b);
         }
         d.appendChild(row);
@@ -57,13 +58,13 @@ export function defenses(L){
   const tidy = $('tidy'); tidy.classList.toggle('hidden', !messy.length || !S.me || !S.me.tower);
   if (messy.length && S.me && S.me.tower){
     const far = Math.hypot((S.tw.x ?? S.me.tower.x) - S.me.tower.x, (S.tw.y ?? S.me.tower.y) - S.me.tower.y) > (S.tw.reach || 200);
-    const sig2 = messy.map(f => f.idx + ':' + f.mess_level).join() + far + (purse.mana >= 20);
+    const cost = S.tw.rules.tidy_mana, sig2 = messy.map(f => f.idx + ':' + f.mess_level).join() + far + (purse.mana >= cost);
     if (tidy.dataset.sig !== sig2){
       tidy.dataset.sig = sig2; tidy.innerHTML = `<p class="small">${far ? 'This tower is out of your reach. Mending reaches farther.' : 'Each mop takes a mess down one level: Disaster, Messy, Untidy, tidy.'}</p>`;
       const row = document.createElement('div'); row.className = 'pledges';
       for (const f of messy){
         const b = document.createElement('button'); b.type = 'button'; b.dataset.tidy = f.idx;
-        b.textContent = `Tidy ${(KINDS[f.kind] || KINDS.hearth).name}: ${MESS[f.mess_level]} (20 Mana)`; b.disabled = far || purse.mana < 20;
+        b.textContent = `Tidy ${(KINDS[f.kind] || KINDS.hearth).name}: ${MESS[f.mess_level]} (${cost} Mana)`; b.disabled = far || purse.mana < cost;
         b.onclick = () => tidyUp(f.idx); row.appendChild(b);
       }
       tidy.appendChild(row);
@@ -75,7 +76,7 @@ export function defenses(L){
     const at = new Date(bb.arrives_at);
     $('bb-name').textContent = `The Big Bad: ${bb.name}`;
     $('bb-when').textContent = bb.wave >= 1 ? `It is here, against every tower, until ${new Date(bb.ends_at).toLocaleTimeString(undefined, {hour: 'numeric', minute: '2-digit'})}. Your plan fires each wave even if you look away.`
-      : `${at.toLocaleString(undefined, {weekday: 'long', hour: 'numeric', minute: '2-digit'})}, in ${until(bb.arrives_at)}. It comes against every tower in five waves, 3 minutes each.`;
+      : `${at.toLocaleString(undefined, {weekday: 'long', hour: 'numeric', minute: '2-digit'})}, in ${until(bb.arrives_at)}. It comes against every tower in ${S.tw.rules.waves} waves, ${S.tw.rules.wave_minutes} minutes each.`;
     $('bb-hint').textContent = bb.hint;
     // the wise read more of the forecast
     const STATN = {might:'Might', wisdom:'Wisdom', mending:'Mending', mischief:'Mischief'};
@@ -123,8 +124,8 @@ function siege(bb, mine){
   $('sg-mood').textContent = cur ? cur.says : '';
   $('sg-next').textContent = next ? `Next wave: ${MOODW[next.key]}.` : n < bb.waves_total ? 'Nobody can tell what the next wave will be like.' : '';
   const others = (bb.online || []).filter(x => !S.me || x !== S.me.name);
-  $('sg-online').textContent = others.length ? `Here with you: ${names(others)}. Rally: your spells count ${10 + 2*others.length}% more.`
-    : 'Nobody else is here this wave. Being here still gives your spells a 10% Rally.';
+  $('sg-online').textContent = others.length ? `Here with you: ${names(others)}. Rally: your spells count ${S.tw.rules.rally_pct + S.tw.rules.rally_each_pct*others.length}% more.`
+    : `Nobody else is here this wave. Being here still gives your spells a ${S.tw.rules.rally_pct}% Rally.`;
   $('sg-cast').classList.toggle('hidden', !mine || !!bb.cast);
   $('sg-done').classList.toggle('hidden', !mine || !bb.cast);
   const name = k => ((S.tw.spells || []).find(x => x.key === k) || {name: k}).name;
@@ -318,7 +319,7 @@ export function endReplay(){
   const roomName = i => (KINDS[(S.tw.floors[i] || {}).kind] || {name:'floor'}).name;
   const lines = kind === 'bigbad'
     ? [`+${Math.round(r.mana)} Mana`, r.lore > 0 && `+${Math.round(r.lore)} Lore`, r.odd > 0 && `+${Math.round(r.odd)} Odd Things`,
-       r.feast && `A victory feast: every floor works ${r.feast_pct || 15}% better for a day`,
+       r.feast && `A victory feast: every floor works ${r.feast_pct ?? S.tw.rules.feast_pct}% better for a day`,
        messes.length && `${r.mess_levels || messes.length} level${(r.mess_levels || messes.length) > 1 ? 's' : ''} of mess on ${names(messes.map(roomName))}`]
     : [r.odd > 0 && `+${Math.round(r.odd)} Odd Things`, r.lore > 0 && `+${Math.round(r.lore)} Lore`,
        r.mana < 0 && `${Math.round(-r.mana)} Mana went missing`, r.blades < 0 && `${Math.round(-r.blades)} Blades blunted`,

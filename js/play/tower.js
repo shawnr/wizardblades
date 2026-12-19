@@ -40,7 +40,8 @@ function teaNow(m){
   return S.tw.tea < C.target ? Math.min(C.target, S.tw.tea + step) : Math.max(C.target, S.tw.tea - step);
 }
 const MOODS = {calm:'Calm', fine:'Fine', jittery:'Jittery', frazzled:'Frazzled'};
-const teaMood = x => x >= .75 ? 'calm' : x >= .45 ? 'fine' : x >= .2 ? 'jittery' : 'frazzled';
+// the Mood words' thresholds come from the server (econ.teacups calm/fine/jittery)
+const teaMood = x => { const M = S.tw.rules.moods; return x >= M.calm ? 'calm' : x >= M.fine ? 'fine' : x >= M.jittery ? 'jittery' : 'frazzled'; };
 // Mood: mostly the Tea, partly a tidy tower and no trouble on the way (weights come from the server)
 function moodNow(tea){
   const C = S.tw.teacup; if (!C || !C.weights) return tea;
@@ -165,7 +166,7 @@ export function renderTower(){
   $('tw-up').classList.toggle('hidden', !f); $('tw-prev').classList.toggle('hidden', !f); $('tw-next').classList.toggle('hidden', !f);
   if (f){ const ids = S.tw.floors.map(q => q.idx), i = ids.indexOf(f.idx); $('tw-prev').disabled = i <= 0; $('tw-next').disabled = i >= ids.length - 1; }
   $('tw-mine').classList.toggle('hidden', mine);
-  const feast = S.tw.feast_until ? ` Victory feast: every floor works 15% better until ${new Date(S.tw.feast_until).toLocaleTimeString(undefined, {weekday: 'short', hour: 'numeric', minute: '2-digit'})}.` : '';
+  const feast = S.tw.feast_until ? ` Victory feast: every floor works ${S.tw.rules.feast_pct}% better until ${new Date(S.tw.feast_until).toLocaleTimeString(undefined, {weekday: 'short', hour: 'numeric', minute: '2-digit'})}.` : '';
   $('tw-hint').textContent = f ? `${messLine(f)}${(KINDS[f.kind] || KINDS.hearth).does}${f.kind === S.tw.affinity ? ' Your school runs this floor half again as well.' : ''} Swipe sideways for the next floor, or tap “Whole tower” to zoom out.`
     : 'Tap a floor to look inside. Drag to scroll up and down the tower.' + feast;
   $('lanes').classList.toggle('hidden', !mine && !(S.me && S.me.tower));

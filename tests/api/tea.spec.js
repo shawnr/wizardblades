@@ -6,7 +6,7 @@ import { rpc, call, makeWizard, sql, resetLimits, clearTowers } from '../helpers
 
 let econ;
 test.beforeAll(async () => { econ = (await sql(`select value from wb.config where key = 'econ'`))[0].value; });
-test.beforeEach(async () => { await resetLimits(); await clearTowers(); await sql(`update wb.config set value = 'true' where key = 'towers_open'`); });
+test.beforeEach(async () => { await resetLimits(); await clearTowers(); });
 test.afterEach(async () => { await sql(`update wb.config set value = $1 where key = 'econ'`, [econ]); });
 const setTea = o => sql(`update wb.config set value = jsonb_set(value, '{teacups}', (value->'teacups') || $1::jsonb) where key = 'econ'`, [JSON.stringify(o)]);
 

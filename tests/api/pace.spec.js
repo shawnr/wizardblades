@@ -4,7 +4,7 @@
 import { test, expect } from '@playwright/test';
 import { call, makeWizard, sql, resetLimits, clearTowers, freeSpot, LOOK } from '../helpers.js';
 
-test.beforeEach(async () => { await resetLimits(); await clearTowers(); await sql(`update wb.config set value = 'true' where key = 'towers_open'`); });
+test.beforeEach(async () => { await resetLimits(); await clearTowers(); });
 
 const rewind = (id, secs) => sql(`update wb.towers set settled_at = settled_at - make_interval(secs => $2), click_at = click_at - make_interval(secs => $2) where wizard_id = $1`, [id, secs]);
 const PLAN = ['kitchen', 'library', 'garden', 'hall', 'observatory', 'forge', 'mirrors', 'rooftop', 'kitchen', 'library', 'garden', 'kitchen'];

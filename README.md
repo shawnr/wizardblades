@@ -53,8 +53,8 @@ select wb.block_word('someword');
 update wb.posts set hidden = false, flags = 0 where id = 123;
 -- tune Tea: cups per worker and per floor, the mood edges, accidents, apprentices going off for tea
 update wb.config set value = jsonb_set(value, '{teacups,chaos}', '8') where key = 'econ';
--- change the launch time
-update wb.config set value = '"2027-01-01T08:00:00Z"' where key = 'launch_at';
+-- move the solstice door (no new wizards before it)
+update wb.config set value = '"2026-12-21T20:50:00Z"' where key = 'doors_open_at';
 ```
 
 ## Email (crow post)

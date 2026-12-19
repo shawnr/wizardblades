@@ -7,7 +7,7 @@ import { rpc, call, makeWizard, sql, resetLimits, clearTowers, freeSpot, CARD, n
 test.describe.configure({mode: 'serial'});
 test.beforeEach(async () => {
   await resetLimits(); await clearTowers(); await sql('delete from wb.invasions'); await sql('delete from wb.bigbads');
-  await sql(`update wb.config set value = 'true' where key = 'towers_open'`);
+
 });
 // leave a Big Bad on the way, as the other files expect
 test.afterAll(async () => { await sql('delete from wb.invasions'); await sql('delete from wb.bigbads'); await sql('select wb.schedule_bigbad()'); });

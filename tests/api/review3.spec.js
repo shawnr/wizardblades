@@ -1,12 +1,12 @@
 // Fixes from the Dec 19 code review: help sent against two bands that wander off all comes home,
 // and a Tea setting nothing reads any more is gone.
 import { test, expect } from '@playwright/test';
-import { call, makeWizard, sql, resetLimits, clearTowers } from '../helpers.js';
+import { call, makeWizard, sql, resetLimits, clearTowers, freeSpot } from '../helpers.js';
 
 test.describe.configure({mode: 'serial'});
 test.beforeEach(async () => {
   await resetLimits(); await clearTowers(); await sql('delete from wb.invasions');
-  await sql(`update wb.config set value = 'true' where key = 'towers_open'`);
+
 });
 test.afterAll(async () => { await sql('delete from wb.invasions'); });
 
@@ -37,4 +37,17 @@ test('help sent against two bands that both wander off all comes home', async ({
 test('the Tea settings hold nothing that the game no longer reads', async () => {
   const [{has}] = await sql(`select value->'teacups' ? 'chaos_hours' as has from wb.config where key = 'econ'`);
   expect(has).toBe(false);
+});
+
+test('every tower answer carries the game rules, read from econ', async ({request}) => {
+  const w = await makeWizard(request), {x, y} = freeSpot();
+  await call(request, 'wb_place', {spell: w.spell, x, y});
+  const t = await call(request, 'wb_tower', {spell: w.spell});
+  const [{value: e}] = await sql(`select value from wb.config where key = 'econ'`);
+  expect(t.rules).toEqual({
+    moods: {calm: e.teacups.calm, fine: e.teacups.fine, jittery: e.teacups.jittery},
+    tidy_mana: e.tidy_mana, help: e.help_sizes, waves: e.siege_waves, wave_minutes: e.wave_minutes,
+    feast_pct: Math.round(e.bb_feast_pct * 100), feast_hours: e.bb_feast_hours,
+    rally_pct: Math.round(e.rally * 100), rally_each_pct: Math.round(e.rally_each * 100),
+  });
 });
