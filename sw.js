@@ -3,7 +3,7 @@
 // when there is a connection; the cached copy is only used offline.
 // Database calls are never cached. SHELL is checked by tests/api/shell.spec.js: every
 // script, style and art sheet the pages load must be listed, so a fresh install works offline.
-const CACHE = 'wb-shell-v24';
+const CACHE = 'wb-shell-v25';
 const SHELL = ['/', '/card/', '/play/', '/play/mail.html', '/css/wb.css', '/css/play.css', '/css/gate.css', '/css/landing.css', '/css/skin.css',
   '/js/api.js', '/js/art.js', '/js/bench.js', '/js/gate.js', '/js/landing.js', '/js/pieces.js', '/js/play.js', '/js/play/state.js', '/js/play/tower.js', '/js/play/battle.js', '/js/play/board.js', '/js/play/folds.js', '/js/play/confirm.js', '/js/play/suggest.js', '/js/play/settings.js', '/js/public-db.js', '/js/sealed.js', '/js/traits.js', '/js/towerart.js', '/js/decor.js', '/js/pixel.js', '/js/figures.js', '/js/hodge.js', '/js/play/pixeltower.js', '/js/play/pixelfloor.js', '/js/pixelmap.js', '/js/play/pixelbattle.js', '/js/play/comic.js', '/js/play/pixelmaker.js', '/js/sound.js', '/js/play/sounds.js',
   '/art/atlas.json', '/art/foes.png', '/art/folk.png', '/art/props.png', '/art/rooms.png', '/art/ui.png', '/art/wizards.png',
