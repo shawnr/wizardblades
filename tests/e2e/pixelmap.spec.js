@@ -45,6 +45,18 @@ test('the island has room for every buildable spot, and towers stand on it', asy
   expect(errors).toEqual([]);
 });
 
+test('each mini tower on the map is built from its own floors', async ({page, request}) => {
+  const ws = await village(request);
+  await asWizard(page, ws[0].spell);
+  await page.goto('/play/?db=local&art=pixel');
+  await visible(page, 'tower');
+  await openMap(page);
+  const r = await page.evaluate(() => window.wbMap.marks.map(m => ({id: m.id, kinds: m.kinds, h: m.y - m.top})));
+  const wil = r.find(m => m.id === ws[1].id);
+  expect(wil.kinds.slice(-3)).toEqual(['kitchen', 'library', 'forge']);
+  for (const m of r.filter(m => m !== wil)) expect(m.h).toBeLessThan(wil.h);
+});
+
 test('tapping a pixel tower on the map opens it', async ({page, request}) => {
   const ws = await village(request);
   await asWizard(page, ws[0].spell);
