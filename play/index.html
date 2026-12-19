@@ -82,6 +82,17 @@
       <h4>Diary</h4>
       <ol class="small diary" id="ap-diary"></ol>
     </div>
+    <div id="wiz-card" class="replay-card wiz-card hidden" role="dialog" aria-labelledby="wz-name">
+      <p class="kicker" id="wz-school"></p>
+      <h3 id="wz-name"></h3>
+      <ul class="wz-stats" id="wz-stats"></ul>
+      <p class="small muted" id="wz-grow"></p>
+      <h4>Good at</h4>
+      <ul class="small" id="wz-good"></ul>
+      <h4>Quirks</h4>
+      <ul class="small" id="wz-bad"></ul>
+      <button type="button" id="wz-close">Close</button>
+    </div>
     <div id="book-card" class="replay-card book-card hidden" role="dialog" aria-labelledby="bk-title">
       <h3 id="bk-title">Spellbook</h3>
       <p class="small" id="bk-note"></p>
@@ -197,7 +208,7 @@
     </div>
     <div class="drawer-body" id="tw-body">
     <p class="muted small" id="tw-hint"></p>
-    <p class="small tw-stats" id="tw-stats"></p>
+    <p class="small tw-stats"><button type="button" class="linkish" id="tw-stats"></button></p>
     <h3 class="visit-head hidden" id="visit-head"></h3>
     <nav class="jump" id="tw-jump" aria-label="Jump to a part of the tower"></nav>
     <div class="lanes" id="lanes">

@@ -61,7 +61,7 @@ test('a launch with no connection shows the offline screen, not the wizard maker
 
 test('the tower screen shows the four stats, and a floor shows its level', async ({page, request}) => {
   await enter(page, request, 'Stat Sam');
-  await expect(page.locator('#tw-stats')).toHaveText(/^Your stats: Might \d+ · Wisdom \d+ · Mending \d+ · Mischief \d+$/);
+  await expect(page.locator('#tw-stats')).toHaveText(/^Your stats: Might \d+ · Wisdom \d+ · Mending \d+ · Mischief \d+ ›$/);
   await page.evaluate(() => window.wbDebugFloor(0));
   await expect(page.locator('#tw-where')).toContainText(/level \d+ · floor 1 of/);
 });

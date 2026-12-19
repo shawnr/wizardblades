@@ -2,7 +2,7 @@
 import { store, rpc } from '../api.js';
 import { KINDS, replay } from '../towerart.js';
 import { S, $, esc, fmt, until, names, MESS } from './state.js';
-import { took, flush, renderTower, renderShop, help, tidyUp, setDrawer, closeCard } from './tower.js';
+import { took, flush, renderTower, renderShop, help, tidyUp, setDrawer, closeCard, closeWiz } from './tower.js';
 
 // ---------------------------------------------------------------- attacks and the Big Bad
 
@@ -255,7 +255,7 @@ function renderBook(){
 }
 export function openBook(){
   if (!S.tw || !S.tw.you) return;
-  closeCard();   // the two cards sit in the same spot
+  closeCard(); closeWiz(false);   // the cards sit in the same spot
   if ($('book-card').classList.contains('hidden')){
     bookFrom = document.activeElement;
     // on phones the open panel would cover the book, so it steps aside until the book closes
@@ -298,7 +298,7 @@ function playReplay(kind, r){
 }
 // a fresh result this wizard hasn't watched yet plays once, on their own tower
 export function maybeReplay(){
-  if (!S.tw || !S.tw.you || replay.r || !$('replay-card').classList.contains('hidden') || !$('app-card').classList.contains('hidden') || !$('book-card').classList.contains('hidden')) return;
+  if (!S.tw || !S.tw.you || replay.r || !$('replay-card').classList.contains('hidden') || !$('app-card').classList.contains('hidden') || !$('book-card').classList.contains('hidden') || !$('wiz-card').classList.contains('hidden')) return;
   const s = seen(), fresh = x => x && x.active && x.id && x.outcome && Date.now() - new Date(x.at) < 3*864e5;
   if (fresh(S.tw.last_raid) && s.attack !== S.tw.last_raid.id) playReplay('attack', S.tw.last_raid);
   else if (fresh(S.tw.last_bigbad) && s.bigbad !== S.tw.last_bigbad.id) playReplay('bigbad', S.tw.last_bigbad);
