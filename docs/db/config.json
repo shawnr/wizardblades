@@ -53,7 +53,14 @@
     "blades": {
       "armory": 0.02,
       "forge": 0.05,
-      "trophy": 0.01
+      "hatroom": 0.005,
+      "kitchen": 0.0025,
+      "laundry": 0.005,
+      "pantry": 0.0025,
+      "rooftop": 0.005,
+      "tearoom": 0.0025,
+      "trophy": 0.01,
+      "workshop": 0.005
     },
     "blades_used": {
       "rout": 0,
@@ -104,6 +111,104 @@
     "foe_base": 10,
     "foe_per_floor": 4,
     "foreman_lore": 40,
+    "gear": {
+      "all": [
+        "armory",
+        "trophy"
+      ],
+      "kinds": [
+        {
+          "from": [
+            "forge"
+          ],
+          "key": "swordstaff",
+          "lost": "got bent",
+          "many": "sword-staffs",
+          "name": "Sword-staffs",
+          "one": "sword-staff",
+          "says": "A staff with a sword on the end, or a sword with a staff on the end. Nobody agrees."
+        },
+        {
+          "from": [
+            "workshop"
+          ],
+          "key": "wandsword",
+          "lost": "snapped at the wand end",
+          "many": "wand-swords",
+          "name": "Wand-swords",
+          "one": "wand-sword",
+          "says": "Point it, then point it harder."
+        },
+        {
+          "from": [
+            "rooftop"
+          ],
+          "key": "broom",
+          "lost": "came back bald",
+          "many": "battle brooms",
+          "name": "Battle brooms",
+          "one": "battle broom",
+          "says": "Flying brooms with the bristles reinforced, mostly."
+        },
+        {
+          "from": [
+            "laundry"
+          ],
+          "key": "carpet",
+          "lost": "flew off to sulk on the roof",
+          "many": "flying war carpets",
+          "name": "Flying war carpets",
+          "one": "flying war carpet",
+          "says": "Magic carpets that fly into battle. Beaten on the washing line until they started beating back."
+        },
+        {
+          "from": [
+            "kitchen",
+            "tearoom",
+            "pantry"
+          ],
+          "key": "tea",
+          "lost": "got drunk, every drop",
+          "many": "pots of dangerously bitter tea",
+          "name": "Dangerously bitter tea",
+          "one": "pot of dangerously bitter tea",
+          "says": "Stewed for nine hours. One sip and the band reconsiders. Brewed on the side, so it never costs anyone their cuppa."
+        },
+        {
+          "from": [
+            "hatroom"
+          ],
+          "key": "hat",
+          "lost": "got squashed",
+          "many": "battle hats",
+          "name": "Battle hats",
+          "one": "battle hat",
+          "says": "Pointy, padded, and very hard to take seriously until one hits you."
+        }
+      ],
+      "ready": [
+        [
+          2,
+          "Bristling"
+        ],
+        [
+          1.4,
+          "Ready"
+        ],
+        [
+          0.9,
+          "Could go either way"
+        ],
+        [
+          0.6,
+          "Thin"
+        ],
+        [
+          0,
+          "Bare"
+        ]
+      ]
+    },
     "guard_base": 10,
     "guard_per_floor": 3,
     "heart_lore": 50,

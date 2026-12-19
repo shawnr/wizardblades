@@ -12,6 +12,9 @@ declare e jsonb := wb.cfg('econ'); k double precision := (e->>'stat_k')::float; 
         mood double precision; mess_pts int := 0; threat text := wb.mood_threat(t.wizard_id, upto);
         comfort double precision := wb.comfort(kinds); dread double precision := wb.dread(t.wizard_id, upto); relief double precision := wb.relief(t.wizard_id, upto); roof double precision := 1; tinker double precision := 1; lv jsonb := coalesce(t.levels, '{}'); pages double precision := 0;
         mana double precision := 0; lore double precision := 0; odd double precision := 0; blades double precision := 0;
+        g jsonb := '{}'; gsum double precision; c double precision; gk text;
+        mk jsonb := coalesce((select jsonb_object_agg(gf, gq->>'key') from jsonb_array_elements(e#>'{gear,kinds}') gq, jsonb_array_elements_text(gq->'from') gf), '{}');
+        gall jsonb := coalesce(e#>'{gear,all}', '[]');
         brew double precision := 0; drink double precision; target double precision; recruit double precision := 0; idle double precision;
         wis double precision := 1 + k*(st->>'wisdom')::float; men double precision := 1 + k*(st->>'mending')::float;
         mig double precision := 1 + k*(st->>'might')::float; mis double precision := 1 + k*(st->>'mischief')::float;
@@ -52,7 +55,16 @@ begin
     mana := mana + s * (e->>'mana_per_minion')::float * a * mood * roof;
     if e->'lore' ? kinds[i] then lore := lore + s * (e->'lore'->>kinds[i])::float * a * mood * roof * wis; end if;
     if tc->'brew' ? kinds[i] then brew := brew + s * (tc->'brew'->>kinds[i])::float * a * men; end if;
-    if e->'blades' ? kinds[i] then blades := blades + s * (e->'blades'->>kinds[i])::float * a * mood * roof * mig; end if;
+    if e->'blades' ? kinds[i] then
+      c := s * (e->'blades'->>kinds[i])::float * a * mood * roof * mig; blades := blades + c;
+      -- the Arsenal: each floor makes its own gear; the Armory and Trophy Room a little of everything
+      if gall ? kinds[i] then
+        for gk in select gq->>'key' from jsonb_array_elements(e#>'{gear,kinds}') gq loop
+          g := g || jsonb_build_object(gk, coalesce((g->>gk)::float, 0) + c / jsonb_array_length(e#>'{gear,kinds}'));
+        end loop;
+      elsif mk ? kinds[i] then g := g || jsonb_build_object(mk->>kinds[i], coalesce((g->>(mk->>kinds[i]))::float, 0) + c);
+      end if;
+    end if;
     if e->'odd' ? kinds[i] then odd := odd + s * (e->'odd'->>kinds[i])::float * a * mood * roof * mis; end if;
     if e->'extra_mana' ? kinds[i] then mana := mana + s * (e->'extra_mana'->>kinds[i])::float * a * mood * roof; end if;
     if e->'conjure' ? kinds[i] then recruit := recruit + s * (e->'conjure'->>kinds[i])::float * a * mood * wis; end if;
@@ -81,7 +93,10 @@ begin
   target := case when drink <= 0 then 1 else least(1, brew / drink) end;
   -- towers built before thirst grew with height get a couple of days to catch up
   if upto < t.tea_grace_until then target := greatest(target, (tc->>'grace_floor')::float); end if;
-  return jsonb_build_object('mana', mana, 'lore', lore, 'odd', odd, 'blades', blades,
+  -- what share of the new gear is which kind
+  gsum := (select coalesce(sum(x.gval::float), 0) from jsonb_each_text(g) x(gname, gval));
+  if gsum > 0 then g := (select jsonb_object_agg(x.gname, x.gval::float / gsum) from jsonb_each_text(g) x(gname, gval)); end if;
+  return jsonb_build_object('mana', mana, 'lore', lore, 'odd', odd, 'blades', blades, 'gear', g,
     'tea', sign(target - t.tea) * least(abs(target - t.tea), (tc->>'drift')::float / 60), 'tea_target', target, 'brew', brew, 'drink', drink, 'minions', recruit,
     'stones', case when t.building is not null and coalesce(array_length(kinds, 1), 0) >= (e->>'builders_after')::int
                    then idle * (e->>'builder_rate')::float * mood * tinker else 0 end, 'tinker', tinker, 'pages', case when t.research is not null then pages else 0 end, 'scribes', pages,

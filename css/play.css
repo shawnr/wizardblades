@@ -401,3 +401,12 @@ button.cooling:disabled{opacity:.85;font-variant-numeric:tabular-nums;border-sty
 .sliders input[type=range]{width:100%;min-height:32px;accent-color:var(--gold)}
 /* wide screens: the tabs fill the right of the top bar, so the speaker sits by the title */
 @media (min-width: 900px){ .snd{margin-left:10px} }
+/* the Arsenal: battlemage gear, pile by pile */
+#arsenal{margin:8px 0 10px}
+#arsenal summary{cursor:pointer;font-family:var(--head);color:#ffd36e}
+#arsenal summary b{font-weight:normal}
+#arsenal ul{list-style:none;margin:6px 0;padding:0;display:grid;gap:6px}
+#arsenal li{line-height:1.35}
+#arsenal li b{display:inline-block;min-width:2.5em;color:#ffd36e}
+#arsenal li .small{display:block;padding-left:2.9em}
+#res .stat.arsenal{cursor:pointer}

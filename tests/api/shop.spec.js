@@ -132,7 +132,7 @@ test('gifts: scones fill the Tea, a fern decorates, a crate surprises, a frog fi
   const gained = (r.body.mana - res0.mana) + (r.body.lore - res0.lore) + (r.body.blades - res0.blades);
   expect(gained).toBeGreaterThanOrEqual(8);
   const [log] = await sql(`select text from wb.chronicle where wizard_id = $1 order by id desc limit 1`, [b.id]);
-  expect(log.text).toMatch(/mystery crate\. It contained \d+ (Mana|Lore|Blades)\./);
+  expect(log.text).toMatch(/mystery crate\. It contained \d+ (Mana|Lore|pieces of Arsenal gear)\./);
   // a frog: one of their apprentices adopts it
   await sql(`insert into wb.apprentices (wizard_id, name, quirk) values ($1, 'Pip', 'hums')`, [b.id]);
   r = await shop(request, a, 'frog', b);
