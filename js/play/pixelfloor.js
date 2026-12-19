@@ -84,7 +84,7 @@ export function drawPixelFloor(P, t, dt, tw, idx){
   }
   // the people: back row first
   const sorted = [...agents].sort((a, b) => (a.back ? 0 : 1) - (b.back ? 0 : 1));
-  const labels = [];
+  const labels = [], zs = [];
   for (const a of sorted){
     const x = Math.round(a.x*sx), y = floorY + (a.back ? 8 : 18);
     if (a.minion){
@@ -97,15 +97,27 @@ export function drawPixelFloor(P, t, dt, tw, idx){
     }
     const followed = follow.name && a.named === follow.name;
     const fr = a.moving ? Math.floor(t*8 + a.bob) % 4 : 0;
-    drawApprentice(P.layer, apprenticeLook(a.named), x, y, {frame:fr, prop:PROP[f.kind] || null, flip:a.dir < 0});
+    // what they hold: their tools at work, a cup at meals and tea breaks, nothing in their free time
+    const prop = a.what === 'work' ? PROP[f.kind] || null : a.what === 'meal' || a.what === 'break' ? 'cup' : null;
+    drawApprentice(P.layer, apprenticeLook(a.named), x, y, {frame:fr, prop, flip:a.dir < 0});
+    if (a.asleep){
+      // a dim blue night-light and a few drifting z's
+      P.lights.push({x, y:y - 14, r:16, col:[140, 160, 255], a:.25});
+      zs.push({x, y:y - 30, ph:t*.6 + a.z});
+    }
     if (followed) P.lights.push({x, y:y - 16, r:26, col:[255, 211, 110], a:.4 + .1*Math.sin(t*4)});
-    labels.push({x:x*toArt, y:(y - 36)*toArt, name:a.named, followed});
+    labels.push({x:x*toArt, y:(y - 36)*toArt, name:a.named, followed, asleep:a.asleep});
   }
   if (extra > 0) labels.push({x:(freeW - 4)*toArt, y:(floorY + 30)*toArt, name:`+${extra} more at work`, more:true});
+  for (const z of zs) for (let k = 0; k < 3; k++){
+    const p = (z.ph + k/3) % 1;
+    labels.push({x:(z.x + 4 + p*10)*toArt, y:(z.y - p*16)*toArt, name:'z', zz:true, a:1 - p});
+  }
   if (!agents.length) labels.push({x:freeW/2*toArt, y:(floorY + 28)*toArt, name:'Nobody works here yet. Conjure more minions.', empty:true});
   P.post.push((c, ps) => {
     const kk = ps/toArt; c.save(); c.setTransform(kk, 0, 0, kk, 0, 0); c.lineWidth = 3; c.strokeStyle = 'rgba(8,6,24,.85)';
     for (const L of labels){
+      if (L.zz){ c.globalAlpha = L.a; c.font = '800 13px "Alegreya Sans", sans-serif'; c.fillStyle = '#c8d4ff'; c.textAlign = 'center'; c.strokeText('z', L.x, L.y); c.fillText('z', L.x, L.y); c.globalAlpha = 1; continue; }
       c.textAlign = L.more ? 'right' : 'center';
       c.font = L.more ? '700 15px Almendra, serif' : L.empty ? 'italic 500 14px "Alegreya Sans", sans-serif' : L.followed ? '800 14px "Alegreya Sans", sans-serif' : '700 12px "Alegreya Sans", sans-serif';
       c.fillStyle = L.followed || L.more ? '#ffd36e' : L.empty ? 'rgba(220,210,255,.8)' : '#ffe9a8';
@@ -115,5 +127,6 @@ export function drawPixelFloor(P, t, dt, tw, idx){
     c.restore();
   });
   // for tests: where the followed apprentice is, in CSS pixels from the frame's left
-  window.wbFloorView = {kind:f.kind, followed:labels.find(l => l.followed) || null, width:freeW*toArt, agents:agents.length, mess:f.mess || null};
+  window.wbFloorView = {kind:f.kind, followed:labels.find(l => l.followed) || null, width:freeW*toArt, agents:agents.length, mess:f.mess || null,
+    named:agents.filter(a => !a.minion).map(a => ({name:a.named, what:a.what, asleep:a.asleep}))};
 }

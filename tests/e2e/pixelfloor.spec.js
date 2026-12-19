@@ -40,13 +40,14 @@ test('every floor kind opens in pixel art with furniture for its jobs', async ({
 test('a followed apprentice stays on screen, and messes draw', async ({page, request}) => {
   const errors = []; page.on('pageerror', e => errors.push(e.message));
   const w = await tower(page, request, 'Follow Fen', ['kitchen']);
-  await sql(`update wb.floors set mess = 'puddle', mess_until = now() + interval '20 hours' where wizard_id = $1 and idx = 0`, [w.id]);
+  await sql(`update wb.floors set mess = 'puddle', mess_until = now() + interval '20 hours' where wizard_id = $1 and idx in (0, 1)`, [w.id]);
   const t = await call(request, 'wb_tower', {spell: w.spell});
   await page.reload(); await visible(page, 'tower');
   await page.locator('#named-wrap summary').click();
   await page.locator(`#named button[data-app="${t.apprentices[0].id}"]`).click();
   await page.locator('#ap-follow').click();
-  await expect(page.locator('#tw-where')).toContainText('Hearth');
+  // they may be at work by the Hearth, or at a meal in the Kitchen: wherever their day has them now
+  await expect(page.locator('#tw-where')).toContainText(t.apprentices[0].at === 1 ? 'Kitchen' : 'Hearth');
   for (let i = 0; i < 4; i++){
     await frames(page, 20);
     const v = await page.evaluate(() => window.wbFloorView);

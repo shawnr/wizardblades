@@ -68,3 +68,43 @@ test('every foe faces right unless flipped, the geese too (they were drawn facin
   });
   expect(r).toEqual({geese: true, knights: true, dragon: true, flipped: true, goose: true});
 });
+
+test('attackers are shaded, both frames stand on one spot, and beasts dwarf a band', async ({page}) => {
+  await ready(page);
+  const r = await page.evaluate(async () => {
+    const F = await import('/js/figures.js'), X = await import('/js/pixel.js');
+    const out = {};
+    const names = [...F.FOES.map(k => `foe_${k}`), ...F.GIANTS.map(k => `giant_${k}`), 'goose'];
+    for (const n of names){
+      const L = new X.Layer(260, 220), feet = [];
+      const tones = new Set();
+      for (const f of [0, 1]){
+        L.clear(); L.spr(`${n}_${f}`, 130, 200);
+        const d = L.x.getImageData(0, 0, 260, 220).data;
+        let bottom = 0, w0 = 260, w1 = 0, top = 220;
+        for (let y = 0; y < 220; y++) for (let x = 0; x < 260; x++){
+          const i = (y*260 + x)*4;
+          if (d[i + 3] < 100) continue;
+          tones.add((d[i] << 16) | (d[i + 1] << 8) | d[i + 2]);
+          bottom = Math.max(bottom, y); top = Math.min(top, y); w0 = Math.min(w0, x); w1 = Math.max(w1, x);
+        }
+        feet.push({bottom, top, w: w1 - w0 + 1});
+      }
+      out[n] = {tones: tones.size, feet: feet.map(f => f.bottom), h: feet[0].bottom - feet[0].top + 1, w: feet[0].w};
+    }
+    return out;
+  });
+  for (const [n, v] of Object.entries(r)){
+    // shaded: light, shadow and outline, not a few flat fills
+    expect(v.tones, n).toBeGreaterThanOrEqual(10);
+    // a flapping wing or a hop never moves where the creature stands
+    expect(Math.abs(v.feet[0] - v.feet[1]), n).toBeLessThanOrEqual(1);
+    expect(v.feet[0], n).toBeGreaterThanOrEqual(198);
+  }
+  // one big beast is far bigger than one band member, and a giant towers over the beasts
+  for (const beast of ['dragon', 'griffin', 'wyvern', 'eagle']){
+    expect(r[`foe_${beast}`].h).toBeGreaterThan(r.foe_knights.h*1.5);
+    expect(r[`foe_${beast}`].w).toBeGreaterThan(r.foe_knights.w*3);
+  }
+  for (const giant of ['newt', 'moth']) expect(r[`giant_${giant}`].h).toBeGreaterThan(r.foe_dragon.h*1.2);
+});

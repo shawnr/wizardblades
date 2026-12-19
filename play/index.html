@@ -66,6 +66,7 @@
   <!-- tower controls that sit on the scene -->
   <div class="onscene hidden" id="tw-ctl">
     <b id="tw-where" class="where"></b>
+    <button type="button" id="tw-follow" class="follow-line hidden" aria-live="polite"></button>
     <button id="tw-up" class="pill hidden" aria-label="Zoom out to the whole tower">⤢ Whole tower</button>
     <button id="tw-mine" class="pill hidden">Back to my tower</button>
     <button id="tw-alert" class="pill alert hidden" aria-label="Invaders are coming: show the defenses"></button>
@@ -79,6 +80,7 @@
       <p class="small" id="ap-now"></p>
       <div id="ap-story-wrap" class="hidden"><h4>Life so far</h4><ul class="small" id="ap-story"></ul></div>
       <div class="pledges again"><button type="button" id="ap-follow">Follow on screen</button><button type="button" id="ap-close">Close</button></div>
+      <div id="ap-day-wrap" class="hidden"><h4>Today</h4><p class="small muted" id="ap-day-note"></p><ol class="small today" id="ap-day"></ol></div>
       <h4>Diary</h4>
       <ol class="small diary" id="ap-diary"></ol>
     </div>

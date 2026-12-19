@@ -46,3 +46,57 @@ test('an apprentice\'s life, diary, and following them on screen', async ({page,
   expect(await page.evaluate(() => window.wbFollowing())).toBeNull();
   expect(errors).toEqual([]);
 });
+
+// Their day goes on: Follow walks with them from floor to floor, says what they are doing and until
+// when, and the card shows today's whole timetable. Sleepers lie still with z's over them.
+test('following an apprentice through their day, floor to floor', async ({page, request}) => {
+  const errors = []; page.on('pageerror', e => errors.push(e.message));
+  const w = await makeWizard(request, 'Routine Rue');
+  await call(request, 'wb_place', {spell: w.spell, x: 800, y: 470});
+  await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, 1, 'kitchen'), ($1, 2, 'library')`, [w.id]);
+  await sql(`insert into wb.apprentices (wizard_id, name, quirk) values ($1, 'Snoozy Moss', 'snores')`, [w.id]);
+  const t = await call(request, 'wb_tower', {spell: w.spell});
+  const [me, sleeper] = t.apprentices;
+  // The real timetable is only known on the day, so the test moves them by hand: first at work in
+  // the Library with the shift already over, then (when the page asks again) gone down to supper.
+  let moved = false;
+  await page.route('**/rest/v1/rpc/wb_tower', async route => {
+    const res = await route.fetch(), body = await res.json();
+    if (body && body.apprentices) for (const a of body.apprentices){
+      if (a.id === me.id) Object.assign(a, moved
+        ? {at: 1, what: 'meal', doing: 'having supper in the Kitchen', until: new Date(Date.now() + 3600e3).toISOString()}
+        : {at: 2, what: 'work', doing: 'at work in the Library', until: new Date(Date.now() - 5e3).toISOString()});
+      if (a.id === sleeper.id) Object.assign(a, {at: 2, what: 'sleep', doing: 'asleep by the Hearth', until: new Date(Date.now() + 3600e3).toISOString()});
+    }
+    await route.fulfill({response: res, json: body});
+  });
+  await asWizard(page, w.spell);
+  await page.goto('/play/?db=local');
+  await visible(page, 'tower');
+  await page.locator('#named-wrap summary').click();
+  await expect(page.locator('#named')).toContainText('Now at work in the Library.');
+  await page.locator(`#named button[data-app="${me.id}"]`).click();
+  // the card: today's timetable, with the block they are in now picked out
+  await expect(page.locator('#ap-day-wrap')).toBeVisible();
+  expect(await page.locator('#ap-day li').count()).toBeGreaterThanOrEqual(10);
+  await expect(page.locator('#ap-day li.now')).toHaveCount(1);
+  await expect(page.locator('#ap-day li').first()).toContainText(/asleep/i);
+  await expect(page.locator('#ap-day-note')).toContainText('no Dormitory');
+  moved = true;
+  await page.locator('#ap-follow').click();
+  // their shift was over, so the page asks where they went, and the view goes down with them
+  await expect(page.locator('#tw-where')).toContainText('Kitchen');
+  await expect(page.locator('#tw-follow')).toContainText(`Down to the Kitchen. Following ${me.name}: having supper in the Kitchen, until`);
+  await expect.poll(() => page.evaluate(() => window.wbFloorView && window.wbFloorView.followed && window.wbFloorView.followed.name)).toBe(me.name);
+  // tapping the line opens their card again
+  await page.locator('#tw-follow').click();
+  await expect(page.locator('#app-card')).toBeVisible();
+  await page.locator('#ap-close').click();
+  // the floor above has a sleeper, lying still with z's
+  await page.locator('#tw-next').click();
+  expect(await page.evaluate(() => window.wbFollowing())).toBeNull();   // looking elsewhere stops following
+  await expect(page.locator('#tw-follow')).toBeHidden();
+  await expect.poll(() => page.evaluate(() => window.wbFloorView && window.wbFloorView.kind)).toBe('library');
+  await expect.poll(() => page.evaluate(() => (window.wbFloorView.named || []).find(a => a.name === 'Snoozy Moss'))).toEqual({name: 'Snoozy Moss', what: 'sleep', asleep: true});
+  expect(errors).toEqual([]);
+});
