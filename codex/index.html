@@ -21,9 +21,16 @@
 </header>
 <div class="cx-shell">
 <nav id="cx-toc" class="cx-toc" aria-label="Chapters">
+  <div class="cx-search" role="search">
+    <label for="cx-q">Search the Codex</label>
+    <input id="cx-q" type="search" placeholder="tea, Rout, Foreman, goose…" autocomplete="off" spellcheck="false">
+    <ul id="cx-results" class="cx-results" aria-label="Search results" hidden></ul>
+    <p class="sr" id="cx-said" aria-live="polite"></p>
+  </div>
   <p class="kicker">Being a true and mostly accurate guide</p>
-  <ol>
+  <ol id="cx-chapters">
     <li><a href="#start">Getting started</a></li>
+    <li><a href="#controls">Taps, holds and pinches</a></li>
     <li><a href="#stuff">Mana, Lore and the rest</a></li>
     <li><a href="#mood">Tea and Mood</a></li>
     <li><a href="#floors">Floors</a></li>
@@ -31,13 +38,15 @@
     <li><a href="#running">Foreman, studies and spells</a></li>
     <li><a href="#trouble">Attacks and the Big Bad</a></li>
     <li><a href="#wizard">Your wizard</a></li>
-    <li><a href="#neighbours">Neighbours</a></li>
+    <li><a href="#neighbours">Neighbours and the shop</a></li>
     <li><a href="#spell">Your Spell of Return</a></li>
+    <li><a href="#tips">Tips and troubles</a></li>
+    <li><a href="#glossary">Glossary</a></li>
   </ol>
   <p class="small muted">Lost? <a href="../play/">Back to your tower</a></p>
 </nav>
 
-<main class="cx-main" id="cx-main">
+<main class="cx-main" id="cx-main" tabindex="-1">
 
 <!-- ======================================================== getting started -->
 <article class="cx-page" id="start" data-title="Getting started">
@@ -45,84 +54,178 @@
   <p class="kicker">Chapter the First</p>
   <h1>So You Have Become a Wizard</h1>
   <p class="lede">Congratulations, and also our condolences. Wizarding is mostly paperwork, tea and other people's geese. This Codex was copied out by a very tired Scriptorium so that you, a brand new wizard, might know what on earth is going on.</p>
+  <blockquote class="cx-memo"><p>Read as much or as little as you like. The tower will not mind. The tower has never once minded anything.</p><cite>The Hourglass, Keeper of the Chronicle</cite></blockquote>
 
-  <h2>What this game is</h2>
+  <h2 id="what-is-it">What this game is</h2>
   <p>You are a wizard. You get a tower. The tower starts as one cosy Hearth and grows, floor by floor, into a teetering stack of kitchens, libraries, forges, saunas and at least one hedge maze. Little soot-sprite <b>minions</b> do the chores. <b>Apprentices</b> live in the tower, keep diaries, catch colds and fall in love. Now and then marauders show up, and once a week something enormous called <b>the Big Bad</b> tries to ruin everyone's afternoon.</p>
-  <p>It is an idle game. Your tower keeps working while you are away. Pop in a few times a day, spend what piled up, read what your apprentices got up to, and help the other wizards when trouble comes.</p>
+  <p>It is an idle game. Your tower keeps working while you are away. Pop in a few times a day, spend what piled up, read what your apprentices got up to, and help the other wizards when trouble comes. Nothing you do can knock your tower down, and nobody ever gets hurt.</p>
 
-  <h2>Your first ten minutes</h2>
+  <h2 id="first-minutes">Your first ten minutes</h2>
   <ol class="steps">
     <li><b>Rebuild your card at the gate.</b> The wooden card in your hands is the key. Put its pieces back together on the card gate and the door opens.</li>
-    <li><b>Make your wizard.</b> Pick a school, a hat, a beard (or a magnificent lack of one), robe, staff and colours. Roll a title until one makes you laugh. Your school matters a little; your hat matters enormously, to you.</li>
+    <li><b>Make your wizard.</b> Pick a school, a hat, a beard (or a magnificent lack of one), robe, staff, colours and face. Roll a title until one makes you laugh. Your school matters a little (see <a href="#schools">The five schools</a>); your hat matters enormously, to you.</li>
     <li><b>Write down your Spell of Return.</b> Four silly words. They are your only key back in. There are no passwords, and the wizards cannot read your mind (they have tried). See <a href="#spell">Your Spell of Return</a>.</li>
-    <li><b>Pick a spot on the Map.</b> Tap an open patch of the island. Everyone gets a garden, so you cannot squeeze in right next to a neighbour. Once raised, a tower does not move, so choose a view you like.</li>
-    <li><b>Conjure minions.</b> Hold the big <i>Conjure a minion</i> button. Each minion makes a dribble of <b>Mana</b>. More minions, more Mana. When you have <span data-n="conjure_at" data-f="{} minions">enough minions</span>, your apprentices learn to conjure them on their own.</li>
-    <li><b>Build a floor.</b> Pick a floor kind in the <i>Floors</i> lane and hold <i>Lay a stone</i> until it is done. Your first floor costs <span data-n="floor_cost" data-f="about {} Mana">a little Mana</span>. The gold star means a floor is a good idea right now. Start with a <b>Kitchen</b> (Tea!) and a <b>Library</b> (Lore!).</li>
+    <li><b>Pick a spot on the Map.</b> Tap an open patch of the island. Everyone gets a garden, so you cannot squeeze in right next to a neighbour, and nobody builds in the sea or on the mountains. Once raised, a tower does not move, so choose a view you like.</li>
+    <li><b>Conjure minions.</b> Open the drawer and hold the big <i>Conjure a minion</i> button. Each minion makes a dribble of <b>Mana</b>. More minions, more Mana. When you have <span data-n="conjure_at" data-f="{} minions">enough minions</span>, your apprentices learn to conjure them on their own.</li>
+    <li><b>Build a floor.</b> Pick a floor kind in the <i>Floors</i> lane (tap once to choose, tap again to confirm) and hold <i>Lay a stone</i> until it is done. Your first floor costs <span data-n="floor_cost" data-f="about {} Mana">a little Mana</span>. The gold star means a floor is a good idea right now. Start with a <b>Kitchen</b> (Tea!) and a <b>Library</b> (Lore!).</li>
     <li><b>Look inside.</b> Tap any floor to zoom in and watch the minions work. Tap an apprentice's name to read about them. Tap <i>Whole tower</i> to zoom back out.</li>
     <li><b>Go away.</b> Seriously. Make a cup of tea. Your tower keeps going. Come back later and there will be Mana to spend.</li>
   </ol>
-
   <aside class="cx-tip"><b>A word from the Hourglass:</b> after <span data-n="builders_after" data-f="{} floors">a few floors</span>, builders show up and lay stones for you. Before that, it is all your own thumbs. Thumbs are a wizard's most underrated tool.</aside>
 
-  <h2>The screens</h2>
+  <h2 id="tower-screen">The tower screen</h2>
+  <figure class="cx-fig" data-shot="tower">
+    <div class="cx-shot"><img src="../art/codex/tower.webp" width="824" height="1678" alt="A ten-floor tower at night, with its wizard by the door, floor names and workers beside each floor, the day and time, zoom buttons, the Codex button, the drawer tucked away at the bottom and the tab bar." loading="lazy" decoding="async"></div>
+    <figcaption>Merriwether's tower, drawer tucked away.</figcaption>
+    <ol class="cx-legend">
+      <li data-co="name"><b>Your name chip.</b> Tap it for your character sheet: four stats and what they do.</li>
+      <li data-co="clock"><b>The game clock.</b> A game day passes every <span data-n="game_hours" data-f="{} real hours">few real hours</span>, so apprentices are always waking, working or snoring.</li>
+      <li data-co="codex"><b>The Codex.</b> This very book, in a new tab.</li>
+      <li data-co="zoom"><b>Zoom.</b> Look closer at the tower; pinching does the same.</li>
+      <li data-co="floor"><b>A floor.</b> Each one says what it is and how many are at work. Tap it to look inside.</li>
+      <li data-co="drawer"><b>The drawer.</b> Your Mana, Lore, Odd Things, Blades and Mood. Tap the arrow to pull up everything else.</li>
+      <li data-co="tabs"><b>The tabs.</b> Tower, Map, Board and Settings.</li>
+    </ol>
+  </figure>
+
+  <h2 id="screens">The four screens</h2>
   <dl class="cx-defs">
     <dt><img class="px" src="../art/ui/tower.png" alt="" width="24" height="24"> Tower</dt>
-    <dd>Your tower, drawn floor by floor. Pull up the drawer at the bottom for the lanes: Minions, Mood, Floors, Research, Defenses and (later) the Odd Things shop. The jump chips at the top of the drawer skip straight to a lane.</dd>
+    <dd>Your tower, drawn floor by floor, and the drawer with its lanes: Minions, Mood, the Odd Things shop, Floors, Research and Defenses. The chips at the top of the drawer jump straight to a lane, and each lane folds away when you tap its heading.</dd>
     <dt><img class="px" src="../art/ui/map.png" alt="" width="24" height="24"> Map</dt>
     <dd>The island and every tower on it. Tap a tower to visit. Marauders and the Big Bad show up here too.</dd>
     <dt><img class="px" src="../art/ui/board.png" alt="" width="24" height="24"> Board</dt>
-    <dd>The Notice Board, where wizards post notes, and the Chronicle, the world's history as kept by the Hourglass.</dd>
+    <dd>The Notice Board, where wizards post notes, your sealed letters, and the Chronicle, the world's history as kept by the Hourglass.</dd>
     <dt><img class="px" src="../art/ui/gear.png" alt="" width="24" height="24"> Settings</dt>
-    <dd>Crow post (email), the No Pranks gnome, gentle diaries, your wardrobe and your Spell of Return.</dd>
+    <dd>Crow post (email), sound, the No Pranks gnome, gentle diaries, your wardrobe and your Spell of Return.</dd>
   </dl>
+
+  <h2 id="at-a-glance">The numbers at a glance</h2>
+  <p>Straight from the Hourglass's own ledger. If the wizards in charge change a number, it changes here too.</p>
+  <div class="cx-table-wrap"><table class="cx-table">
+    <tbody>
+      <tr><th scope="row">Mana you start with</th><td><span data-n="start_mana" data-f="{}">a little</span></td></tr>
+      <tr><th scope="row">Your first new floor</th><td><span data-n="floor_cost" data-f="{} Mana">a little Mana</span>, and each floor after costs more</td></tr>
+      <tr><th scope="row">Apprentices conjure minions for you</th><td>from <span data-n="conjure_at" data-f="{} minions">enough minions</span></td></tr>
+      <tr><th scope="row">Your second named apprentice</th><td>arrives at <span data-n="named_at" data-f="{} minions">a few minions</span>, more at bigger milestones</td></tr>
+      <tr><th scope="row">Builders lay stones for you</th><td>from <span data-n="builders_after" data-f="{} floors">a few floors</span></td></tr>
+      <tr><th scope="row">A Foreman</th><td><span data-n="foreman_lore" data-f="{} Lore">some Lore</span>, with <span data-n="queue_slots" data-f="{} places">a few places</span> on the list</td></tr>
+      <tr><th scope="row">Room for a tower defense</th><td>every <span data-n="floors_per_defense" data-f="{} floors">few floors</span></td></tr>
+      <tr><th scope="row">Your school's favourite floor</th><td>works <span data-n="affinity_pct" data-f="{}% better">noticeably better</span></td></tr>
+      <tr><th scope="row">Mopping a mess</th><td><span data-n="rules.tidy_mana" data-f="{} Mana">a little Mana</span> a level</td></tr>
+      <tr><th scope="row">The Big Bad</th><td><span data-n="rules.waves" data-f="{} waves">several waves</span>, <span data-n="rules.wave_minutes" data-f="{} minutes">a few minutes</span> apart</td></tr>
+      <tr><th scope="row">Victory feast</th><td><span data-n="rules.feast_pct" data-f="{}% better">better</span> work for <span data-n="rules.feast_hours" data-f="{} hours">a day</span></td></tr>
+      <tr><th scope="row">Earning while away</th><td>up to <span data-n="cap_hours" data-f="{} hours">a few days</span></td></tr>
+      <tr><th scope="row">A game day</th><td>every <span data-n="game_hours" data-f="{} real hours">few real hours</span></td></tr>
+    </tbody>
+  </table></div>
+  <p class="cx-next"><a href="#controls">Next: Taps, holds and pinches ›</a></p>
+</article>
+
+<!-- ======================================================== controls -->
+<article class="cx-page" id="controls" data-title="Taps, holds and pinches">
+  <p class="kicker">Chapter the Second</p>
+  <h1>Taps, Holds and Pinches</h1>
+  <p class="lede">Wizard Blades is made for a phone held in one hand, with a cup of tea in the other. A mouse works too.</p>
+  <h2 id="on-the-tower">On the tower</h2>
+  <div class="cx-table-wrap"><table class="cx-table keys">
+    <tbody>
+      <tr><th scope="row">Tap a floor</th><td>Look inside it.</td></tr>
+      <tr><th scope="row">Drag up and down</th><td>Scroll the tower. Tall towers are tall.</td></tr>
+      <tr><th scope="row">Pinch, or + and −</th><td>Look closer at the whole tower.</td></tr>
+      <tr><th scope="row">‹ and ›</th><td>Inside a floor: the floor below or above.</td></tr>
+      <tr><th scope="row">Whole tower</th><td>Zoom back out from a floor.</td></tr>
+      <tr><th scope="row">Tap a name</th><td>An apprentice's card: their life, their day so far and their diary.</td></tr>
+      <tr><th scope="row">Your name chip</th><td>Your character sheet.</td></tr>
+      <tr><th scope="row">Back to my tower</th><td>Shows up while you are visiting someone else.</td></tr>
+    </tbody>
+  </table></div>
+  <figure class="cx-fig" data-shot="room">
+    <div class="cx-shot"><img src="../art/codex/room.webp" width="824" height="1678" alt="Inside a tower kitchen: a cauldron, tables, minions at work and an apprentice with their name above them, with buttons for the whole tower and the floors below and above." loading="lazy" decoding="async"></div>
+    <figcaption>Inside the Kitchen.</figcaption>
+    <ol class="cx-legend">
+      <li data-co="up"><b>Whole tower.</b> Zoom back out.</li>
+      <li data-co="where"><b>Where you are.</b> The floor, its level, and how high up it is.</li>
+      <li data-co="prev"><b>Floor below.</b></li>
+      <li data-co="next"><b>Floor above.</b></li>
+    </ol>
+  </figure>
+  <h2 id="in-the-drawer">In the drawer</h2>
+  <div class="cx-table-wrap"><table class="cx-table keys">
+    <tbody>
+      <tr><th scope="row">▾ and ▴</th><td>Tuck the drawer away, or pull it back up. It remembers.</td></tr>
+      <tr><th scope="row">Jump chips</th><td>Minions, Mood, Shop, Floors, Research, Defenses: skip straight there.</td></tr>
+      <tr><th scope="row">Tap a lane's heading</th><td>Fold it away. Also remembered.</td></tr>
+      <tr><th scope="row">Hold a big button</th><td>Conjure, Lay a stone and Turn a page keep going while you hold them.</td></tr>
+      <tr><th scope="row">Tap, then tap again</th><td>Anything that spends: the first tap picks it and a word floats over it (<i>Build?</i>, <i>Queue?</i>, <i>Study?</i>, <i>Buy?</i>); the second tap does it. Tap anywhere else to change your mind.</td></tr>
+    </tbody>
+  </table></div>
+  <h2 id="on-the-map">On the Map</h2>
+  <p>Drag to look around, pinch (or use the mouse wheel) to zoom, and tap a tower to visit it. On a computer, the tabs sit along the top of the screen instead of the bottom.</p>
+  <h2 id="sound">Sound</h2>
+  <p>The speaker in the top bar mutes everything at once. Settings has sliders for music, sound effects and ambience, each on its own.</p>
   <p class="cx-next"><a href="#stuff">Next: Mana, Lore and the rest ›</a></p>
 </article>
 
 <!-- ======================================================== resources -->
 <article class="cx-page" id="stuff" data-title="Mana, Lore and the rest">
-  <p class="kicker">Chapter the Second</p>
+  <p class="kicker">Chapter the Third</p>
   <h1>Mana, Lore and Other Things You Can Count</h1>
-  <p class="lede">Every tower runs on four kinds of stuff, plus Tea. The numbers sit along the top of the drawer.</p>
+  <p class="lede">Every tower runs on four kinds of stuff, plus Mood. The numbers sit along the top of the drawer, with how fast each one is growing underneath.</p>
+  <figure class="cx-fig" data-shot="drawer">
+    <div class="cx-shot"><img src="../art/codex/drawer.webp" width="824" height="1678" alt="The drawer pulled up over the tower: five resource tiles with their rates, a line of stats, the jump chips, the Minions lane with the Conjure button, and the Mood lane." loading="lazy" decoding="async"></div>
+    <figcaption>The drawer, pulled up.</figcaption>
+    <ol class="cx-legend">
+      <li data-co="res"><b>Resource tiles.</b> How much you have, and how much you make each minute.</li>
+      <li data-co="stats"><b>Your stats.</b> Tap for the character sheet.</li>
+      <li data-co="jump"><b>Jump chips.</b> Straight to a lane.</li>
+      <li data-co="conjure"><b>Conjure a minion.</b> Hold to keep conjuring.</li>
+      <li data-co="mood"><b>Mood.</b> How your apprentices feel, and what to do about it.</li>
+    </ol>
+  </figure>
   <dl class="cx-res">
-    <dt><img class="px" src="../art/ui/mana.png" alt="" width="32" height="32"> Mana</dt>
-    <dd>Raw magic. Minions make it just by being around, which is more than can be said for most of us. Mana pays for new floors, mops, pots of Tea for the neighbours, and the Big Bad's war chest.</dd>
-    <dt><img class="px" src="../art/ui/lore.png" alt="" width="32" height="32"> Lore</dt>
-    <dd>Knowledge, in book form. Libraries, Observatories, Scriptoriums and the gossiping portraits of the Gallery make it. Lore pays for research, a Foreman, an Archivist and your tower's defenses.</dd>
-    <dt><img class="px" src="../art/ui/odd.png" alt="" width="32" height="32"> Odd Things</dt>
-    <dd>Socks with too many toes. A jar of mild weather. A spoon that hums. The Hall of Mirrors, the Alchemy Lab, the Menagerie and the Lost and Found turn them up. Spend them in the Odd Things shop on decorations, pranks and gifts.</dd>
-    <dt><img class="px" src="../art/ui/blade.png" alt="" width="32" height="32"> Blades</dt>
+    <dt id="mana"><img class="px" src="../art/ui/mana.png" alt="" width="32" height="32"> Mana</dt>
+    <dd>Raw magic. Minions make it just by being around, which is more than can be said for most of us. Mana pays for new floors, mops, pots of Tea for the neighbours, and the Big Bad's Ward. The Bigger Cauldrons study and an Alchemy Lab or Hat Room make more.</dd>
+    <dt id="lore"><img class="px" src="../art/ui/lore.png" alt="" width="32" height="32"> Lore</dt>
+    <dd>Knowledge, in book form. Libraries, Observatories, Scriptoriums and the gossiping portraits of the Gallery make it, and a Rout or a Standoff leaves a little behind. Lore pays for research, a Foreman, an Archivist, bigger clipboards and your tower's defenses.</dd>
+    <dt id="odd-things"><img class="px" src="../art/ui/odd.png" alt="" width="32" height="32"> Odd Things</dt>
+    <dd>Socks with too many toes. A jar of mild weather. A spoon that hums. The Hall of Mirrors, the Alchemy Lab, the Menagerie and the Lost and Found turn them up slowly, and the Big Bad leaves a pile of them behind. Spend them in the <a href="#shop">Odd Things shop</a> on decorations, pranks and gifts.</dd>
+    <dt id="blades"><img class="px" src="../art/ui/blade.png" alt="" width="32" height="32"> Blades</dt>
     <dd>Wizard Blades, naturally. The Forge makes them, the Armory makes each one count for more, and the Trophy Room polishes a few. Blades fight in every battle, and you can send them to a neighbour in trouble.</dd>
-    <dt><img class="px" src="../art/ui/tea.png" alt="" width="32" height="32"> Mood</dt>
+    <dt id="mood-res"><img class="px" src="../art/ui/tea.png" alt="" width="32" height="32"> Mood</dt>
     <dd>How your apprentices are feeling. Mostly Tea, partly tidiness, partly whether something large and rude is on its way. It gets <a href="#mood">its own chapter</a>, because of course it does.</dd>
   </dl>
-  <h2>When you are away</h2>
-  <p>Your tower keeps earning while you are gone, for up to <span data-n="cap_hours" data-f="{} hours">a few days</span>. After that the minions decide nobody is watching and have a nice long sit-down. Pop in now and then to keep things rolling.</p>
+  <h2 id="away">When you are away</h2>
+  <p>Your tower keeps earning while you are gone, for up to <span data-n="cap_hours" data-f="{} hours">a few days</span>. After that the minions decide nobody is watching and have a nice long sit-down until you come back. Your apprentices keep living their lives either way, and their diaries will tell you all about it.</p>
+  <h2 id="floor-levels">Floors grow up</h2>
+  <p>Every day you visit, each floor gets a little older and wiser. Its level goes up and it works harder. An old Library is worth more than a new one, so there is no rush to build everything at once.</p>
   <p class="cx-next"><a href="#mood">Next: Tea and Mood ›</a></p>
 </article>
 
 <!-- ======================================================== mood -->
 <article class="cx-page" id="mood" data-title="Tea and Mood">
   <canvas class="cx-art" data-art="kitchen" width="200" height="80" role="img" aria-label="A busy tower kitchen"></canvas>
-  <p class="kicker">Chapter the Third</p>
+  <p class="kicker">Chapter the Fourth</p>
   <h1>Tea, and Why Everything Depends on It</h1>
   <p class="lede">An apprentice without tea is a liability. An apprentice with tea is a liability who works faster.</p>
-  <p>Mood is mostly how much Tea is in the pot. Kitchens brew it, Gardens grow the leaves, and the Tea Room brews the most of all. Everyone in the tower drinks it, and a taller tower means more stairs, more chores and more gossip, so each new floor makes everyone a little thirstier. A growing tower needs a new Kitchen, Garden or Tea Room every so often.</p>
-  <p>A big tower also needs somewhere to unwind. Cosy floors (the Bathhouse, Sauna, Game Room, Music Room, Ballroom and friends) keep spirits up, and the taller the tower, the more of them it wants.</p>
+  <p>Mood is mostly how much Tea is in the pot. Kitchens brew it, Gardens grow the leaves, the Pantry and the Bell Tower brew a little, and the Tea Room brews the most of all. Everyone in the tower drinks it, minions included, and a taller tower means more stairs, more chores and more gossip, so each new floor makes everyone a little thirstier. A growing tower needs a new Kitchen, Garden or Tea Room every so often. The Mood lane shows how many cups you brew an hour and how many get drunk.</p>
+  <p>A big tower also needs somewhere to unwind. Cosy floors (the Bathhouse, Sauna, Game Room, Workout Room, Music Room and, above all, the Ballroom) keep spirits up, and the taller the tower, the more of them it wants.</p>
   <p>Mood drops when the tower is a mess. It also sinks as trouble gets closer: a little when the lookouts spot a band of marauders, a lot as the Big Bad's day draws near. Nobody does their best work while dreading a giant moth. Once the fight is won, everyone is giddy with relief for a while.</p>
-  <h2>The moods</h2>
-  <ul class="cx-moods">
-    <li><b>Calm.</b> Everyone is working well. Happy apprentices work faster.</li>
-    <li><b>Fine.</b> Ordinary tower life. Nobody is complaining. Out loud.</li>
-    <li><b>Jittery.</b> Slower work and more squabbles.</li>
-    <li><b>Frazzled.</b> Small accidents. Let it go on and someone may wander off to a neighbour's tower for a proper cup.</li>
-  </ul>
-  <h2>Fixing it</h2>
+  <h2 id="moods">The moods</h2>
+  <dl class="cx-defs">
+    <dt>Calm</dt><dd>Everyone is working well. Happy apprentices work faster.</dd>
+    <dt>Fine</dt><dd>Ordinary tower life. Nobody is complaining. Out loud.</dd>
+    <dt>Jittery</dt><dd>Slower work and more squabbles.</dd>
+    <dt>Frazzled</dt><dd>Small accidents. Let it go on and an apprentice may wander off to a neighbour's tower for a proper cup, until your kettle is on again.</dd>
+  </dl>
+  <h2 id="fixing-mood">Fixing it</h2>
   <ul>
-    <li><b>Put the kettle on.</b> A quick top-up, once the kettle has boiled again. A cup before the storm does twice as much.</li>
+    <li><b>Put the kettle on.</b> A quick top-up from the Mood lane, once the kettle has boiled again. A cup before the storm does twice as much.</li>
     <li><b>Pledge to the fight.</b> Apprentices fret less about a band or the Big Bad once their wizard has put Mana towards seeing it off.</li>
+    <li><b>Build more brewers.</b> Another Kitchen, a Garden, or a Tea Room when you are tall enough. The Bottomless Teapot study makes the tower drink less.</li>
     <li><b>Throw a tea party.</b> Once you have a Tea Room, once a day, for every tower within reach.</li>
     <li><b>Send a pot of Tea.</b> While visiting a neighbour, if they are close enough. Your Mending decides how far "close enough" is.</li>
-    <li><b>Tidy up.</b> Mop the messes left by attacks. See <a href="#trouble">Attacks and the Big Bad</a>.</li>
+    <li><b>Tidy up.</b> Mop the messes left by attacks. See <a href="#messes">Messes</a>.</li>
   </ul>
   <p class="cx-next"><a href="#floors">Next: Floors ›</a></p>
 </article>
@@ -130,11 +233,26 @@
 <!-- ======================================================== floors -->
 <article class="cx-page" id="floors" data-title="Floors">
   <canvas class="cx-art tower" data-art="tower" width="160" height="220" role="img" aria-label="A hodge-podge wizard tower"></canvas>
-  <p class="kicker">Chapter the Fourth</p>
+  <p class="kicker">Chapter the Fifth</p>
   <h1>Floors, and the Stacking Thereof</h1>
   <p class="lede">A wizard's tower is built the way all great wizard towers are built: one floor at a time, out of whatever was lying around.</p>
-  <p>Each new floor costs more Mana than the last, and a kind you already have costs a bit extra. Most floors do one job well; a few help the whole tower. Floors get better with age: the longer a floor has stood, the higher its level and the harder it works.</p>
-  <p>The fancier floors unlock as your tower grows taller. The number on each card is how tall the tower must be (counting floors being built and floors on the Foreman's list) before you can build it. Your school runs one kind of floor <span data-n="affinity_pct" data-f="{}% better">noticeably better</span> than anyone else; it is marked below once you tell the Codex your school.</p>
+  <p>Each new floor costs more Mana than the last, and a kind you already have costs a bit extra. Most floors do one job well; a few help the whole tower. Every floor also has room for a crew of minions, and nobody works a floor that has no crew.</p>
+  <h2 id="building">Building a floor</h2>
+  <ol class="steps">
+    <li>In the Floors lane, tap a kind, then tap again to start it.</li>
+    <li>Hold <i>Lay a stone</i> to raise it. Once you have <span data-n="builders_after" data-f="{} floors">a few floors</span>, builders lay stones on their own; a Tinker's Workshop and the Sturdy Scaffolds study make them quicker.</li>
+    <li>With a Foreman, tapping a kind puts it on his list instead, and he builds them in order. See <a href="#foreman">The Foreman</a>.</li>
+  </ol>
+  <figure class="cx-fig" data-shot="floors">
+    <div class="cx-shot"><img src="../art/codex/floors.webp" width="824" height="1678" alt="The Floors lane: the cost of the next floor, the Foreman's list holding a Menagerie and an Alchemy Lab, and cards for each floor kind." loading="lazy" decoding="async"></div>
+    <figcaption>The Floors lane, with a Foreman on the job.</figcaption>
+    <ol class="cx-legend">
+      <li data-co="queue"><b>The Foreman's list.</b> He builds from the top. Tap × to take one off.</li>
+      <li data-co="picks"><b>Floor cards.</b> What each kind does. A gold star means a good pick right now.</li>
+    </ol>
+  </figure>
+  <h2 id="unlocks">Every floor, and when it unlocks</h2>
+  <p>The fancier floors unlock as your tower grows taller. The number on each card is how tall the tower must be (counting floors being built and floors on the Foreman's list) before you can build it. Your school runs one kind of floor <span data-n="affinity_pct" data-f="{}% better">noticeably better</span> than anyone else; tell the Codex your school and it will light up.</p>
   <div class="cx-school-pick" id="cx-school-pick" role="group" aria-label="Your school"></div>
   <div class="cx-floors" id="cx-floors"></div>
   <p class="small muted">Every kind of floor also nudges one of your wizard's stats as it goes up, some more than others. Which one? Build and find out. The Codex is sworn to secrecy.</p>
@@ -144,134 +262,271 @@
 <!-- ======================================================== folk -->
 <article class="cx-page" id="folk" data-title="Minions and apprentices">
   <canvas class="cx-art" data-art="folk" width="240" height="64" role="img" aria-label="Apprentices and minions"></canvas>
-  <p class="kicker">Chapter the Fifth</p>
+  <p class="kicker">Chapter the Sixth</p>
   <h1>Your Household</h1>
-  <h2>Minions</h2>
-  <p>Minions are conjured soot-sprites. They have no names, no opinions and no feet to speak of, and they do every chore in the tower: stirring cauldrons, pumping bellows, carrying books, folding laundry. Each one also makes a little Mana. You conjure them by hand at first; later your apprentices conjure them for you, and a Conjuring Hall or a Dormitory speeds that up.</p>
-  <p>Every floor has room for only so many minions. When the nooks are full, build another floor (or some Minion Nooks).</p>
-  <h2>Apprentices</h2>
-  <p>Apprentices are people. You start with one, and another arrives with a name and a past each time your minion count passes a milestone. They do not fight and they are not numbers. They have jobs, likes, fears, goals, friends, rivals, and sometimes sweethearts. They keep a diary.</p>
+  <h2 id="minions">Minions</h2>
+  <p>Minions are conjured soot-sprites. They have no names, no opinions and no feet to speak of, and they do every chore in the tower: stirring cauldrons, pumping bellows, carrying books, folding laundry. Each one also makes a little Mana. You conjure them by hand at first. Your Wisdom makes each conjuring stronger, and The Knack study makes every tap count for more. Later your apprentices conjure them for you, and a Conjuring Hall or a Dormitory speeds that up.</p>
+  <p>Every floor makes room for only so many minions. When the nooks are full, build another floor, or some Minion Nooks.</p>
+  <h2 id="apprentices">Apprentices</h2>
+  <p>Apprentices are people. You start with one, and another arrives with a name and a past each time your minion count passes a milestone (the first at <span data-n="named_at" data-f="{} minions">a few minions</span>). They do not fight and they are not numbers. They have jobs, likes, fears, dreams, strengths, weaknesses, friends, rivals, and sometimes sweethearts. They keep a diary.</p>
+  <figure class="cx-fig" data-shot="card">
+    <div class="cx-shot"><img src="../art/codex/card.webp" width="824" height="1678" alt="An apprentice's card: who they are, where they grew up, their likes, fears, dreams, strength and weakness, a Follow on screen button, and their day so far." loading="lazy" decoding="async"></div>
+    <figcaption>Tobias, who alphabetizes everything, including soup.</figcaption>
+    <ol class="cx-legend">
+      <li data-co="about"><b>Who they are</b> and what they are up to right now.</li>
+      <li data-co="traits"><b>Likes, fears, dreams</b>, a strength and a weakness.</li>
+      <li data-co="follow"><b>Follow on screen.</b> Keeps them in view as they go about their day.</li>
+      <li data-co="today"><b>Today so far.</b> Sleep, meals, shifts, tea breaks and free time. Their diary is just below.</li>
+    </ol>
+  </figure>
+  <h2 id="a-day">A day in the tower</h2>
+  <p>A game day passes every <span data-n="game_hours" data-f="{} real hours">few real hours</span>. Apprentices sleep in the Dormitory (or curled up by the Hearth if you have none), eat in the Kitchen or Tea Room, work two shifts with a tea break, and spend their free time on whatever floor they fancy: reading in the Library, soaking in the Bathhouse, losing at wizard chess. Some are early birds and some are night owls. Everyone gets a day off now and then. At the end of the day, it all goes in the diary.</p>
+  <h2 id="lives">Lives, loves and other drama</h2>
   <ul>
-    <li><b>Tap a name</b> (on the floor, or in <i>Your named apprentices</i> in the drawer) to open their card: who they are, what they are doing right now, their day so far, and their diary.</li>
-    <li><b>Follow on screen</b> keeps them in view as they go about their day: work, meals, tea breaks, free time on other floors, and bed (in the Dormitory, if you have one, or curled up by the Hearth if not).</li>
-    <li><b>The game clock</b> runs faster than yours. A game day passes every <span data-n="game_hours" data-f="{} real hours">few real hours</span>, so there is always someone asleep and someone up to something.</li>
-    <li><b>Visits.</b> Apprentices drop in on neighbouring towers to help, tidy, compete or run errands. Colds and crazes travel with them. So, occasionally, does love.</li>
-    <li><b>Hard times.</b> Now and then an apprentice has a rough patch: an illness, an accident, heartbreak, sad news from home. Nobody ever dies and no wizard causes it. Turn on <i>Gentle diaries</i> in Settings if you would rather your tower skipped all that.</li>
+    <li><b>Friends and rivals.</b> Apprentices make friends, squabble, and once in a while start a long grudge you can follow for weeks, until a truce.</li>
+    <li><b>Colds and crazes.</b> Colds go round the tower (a Bathhouse helps). Crazes too: knucklebones, kite flying, competitive knitting. A big craze leaves the tower in a state, and the Chronicle hears about it.</li>
+    <li><b>Visits.</b> Apprentices drop in on neighbouring towers to help, tidy, compete or run errands, and they show up on that tower's floors. Colds and crazes travel with them.</li>
+    <li><b>Love.</b> A crush, then courting, then sweethearts, and maybe a promise. Sometimes across towers, by letter (an Owlery or a Bell Tower helps) or at a dance in a Ballroom. Nobody moves out, and wizards cannot meddle.</li>
+    <li><b>Hard times.</b> Now and then an apprentice has a rough patch: an illness, an accident, heartbreak, sad news from home, a small found pet growing old. Nobody ever dies and no wizard causes it. Turn on <i>Gentle diaries</i> in Settings if you would rather your tower skipped all that.</li>
   </ul>
   <p class="cx-next"><a href="#running">Next: Foreman, studies and spells ›</a></p>
 </article>
 
 <!-- ======================================================== running -->
 <article class="cx-page" id="running" data-title="Foreman, studies and spells">
-  <p class="kicker">Chapter the Sixth</p>
+  <p class="kicker">Chapter the Seventh</p>
   <h1>Letting the Tower Run Itself</h1>
   <p class="lede">A great wizard does very little. A great wizard has staff.</p>
-  <h2>The Foreman</h2>
-  <p>Hire a Foreman for <span data-n="foreman_lore" data-f="{} Lore">some Lore</span> and floors go up on their own. Tap floor kinds to put them on the Foreman's list (<span data-n="queue_slots" data-f="{} places">a few places</span> to start; buy a bigger clipboard for more). The Foreman builds from the top whenever there is Mana. If the list is empty, the Foreman picks something, and the Foreman's taste is questionable.</p>
-  <h2>Research</h2>
-  <p>Once you have a Library or a Scriptorium you can study. Each study costs Lore up front, then pages to read: turn them by hand or let your scribes do it. Studies make the whole tower better, from more Mana to stronger tea pots. Hire an Archivist and the cheapest study starts itself whenever the scribes are free.</p>
-  <h2>Tower defenses</h2>
-  <p>Every <span data-n="floors_per_defense" data-f="{} floors">few floors</span> makes room for one defense: a trap, a ward, a very large decoy. Defenses act on their own in every attack. You find each one by building the two floors it names, then pay Lore to set it up.</p>
-  <h2>The Spellbook</h2>
-  <p>Spells turn up as your tower grows: the right floors, enough kinds of floor, or floors at a higher level. Open the Spellbook from the Defenses lane to see what you know and what is still out there. Before the Big Bad, line up one spell for each wave. Your plan goes off even if you are asleep. Empty waves cast Spark, which is a spell in the way a sneeze is a speech.</p>
+  <h2 id="foreman">The Foreman</h2>
+  <p>Hire a Foreman for <span data-n="foreman_lore" data-f="{} Lore">some Lore</span> and floors go up on their own. Tap floor kinds to put them on the Foreman's list (<span data-n="queue_slots" data-f="{} places">a few places</span> to start; a bigger clipboard costs Lore and adds more). The Foreman builds from the top whenever there is Mana. If the list is empty, the Foreman picks something, and the Foreman's taste is questionable.</p>
+  <h2 id="research">Research</h2>
+  <p>Once you have a Library or a Scriptorium you can study. Each study costs Lore up front, then pages to read: turn them by hand or let your scribes do it. Every level costs more than the last. Hire an Archivist and the cheapest study starts itself whenever the scribes are free.</p>
+  <div class="cx-table-wrap"><table class="cx-table list" id="cx-studies"><thead><tr><th scope="col">Study</th><th scope="col">What each level does</th><th scope="col">Levels</th></tr></thead><tbody></tbody></table></div>
+  <h2 id="defenses">Tower defenses</h2>
+  <p>Every <span data-n="floors_per_defense" data-f="{} floors">few floors</span> makes room for one defense. Defenses act on their own in every attack, each in its own round of the fight. You find each one by building the floors it names (some want those floors at a higher level), then pay Lore to put it up.</p>
+  <div class="cx-table-wrap"><table class="cx-table list" id="cx-defenses"><thead><tr><th scope="col">Defense</th><th scope="col">Round</th><th scope="col">Found with</th><th scope="col">What it does</th></tr></thead><tbody></tbody></table></div>
+  <h2 id="spellbook">The Spellbook</h2>
+  <p>Spells turn up as your tower grows: the right floors, enough kinds of floor, or floors at a higher level. Open the Spellbook from the Defenses lane to see what you know. Before the Big Bad, line up one spell for each wave. Your plan goes off even if you are asleep. Empty waves cast Spark, which is a spell in the way a sneeze is a speech.</p>
+  <div class="cx-table-wrap"><table class="cx-table list" id="cx-spells"><thead><tr><th scope="col">Spell</th><th scope="col">Stat</th><th scope="col">Found with</th><th scope="col">What it does</th></tr></thead><tbody></tbody></table></div>
   <p class="cx-next"><a href="#trouble">Next: Attacks and the Big Bad ›</a></p>
 </article>
 
 <!-- ======================================================== trouble -->
 <article class="cx-page" id="trouble" data-title="Attacks and the Big Bad">
   <canvas class="cx-art foes" data-art="foes" width="320" height="110" role="img" aria-label="A lineup of attackers: geese, knights, auditors, a dragon and more"></canvas>
-  <p class="kicker">Chapter the Seventh</p>
+  <p class="kicker">Chapter the Eighth</p>
   <h1>Trouble, Large and Small</h1>
   <p class="lede">Nobody gets hurt. Not people, not animals, not even the geese. Things just get extremely messy.</p>
-  <h2>Attacks</h2>
-  <p>Small bands of marauders (geese, auditors, knights, a damp patch with ambitions) go after a tower or two every hour or so. The lookouts shout about half an hour ahead; an Observatory, a Bell Tower and a high Wisdom spot them sooner. When a band is coming, a red alert shows on your tower.</p>
-  <p>Every battle runs in four rounds, one for each stat: Wisdom sees it coming, Mischief tricks them, Might stands firm, and Mending patches everyone up afterwards. Then it ends one of three ways:</p>
-  <ul>
-    <li><b>A Rout.</b> They flee. You get Lore and Odd Things, and a smug feeling.</li>
-    <li><b>A Standoff.</b> Everyone glares and goes home. A little Lore for your trouble.</li>
-    <li><b>Shenanigans.</b> They got in. Floors get messy: Untidy, then Messy, then Disaster.</li>
-  </ul>
-  <p>Messes fade on their own, one level at a time. A mop is faster: tidying a floor costs <span data-n="rules.tidy_mana" data-f="{} Mana">a little Mana</span> a level, and you can mop a neighbour's floors too. When a neighbour is under attack, the Defenses lane shows the band and the odds, with buttons to send Mana or Blades. Help works from anywhere on the island. Mopping only works within your reach, and Mending makes your reach longer.</p>
-  <p>Missed it? The attack plays out on the tower when you next look, and <i>Watch the last attack</i> plays it again.</p>
-  <h2>The Big Bad</h2>
-  <p>Once a week, something enormous comes for every tower at once. A flood, a storm, a curse, a giant newt, a choir that will not stop. The seers spot it days ahead and it goes in the Chronicle (and your inbox, if you like). The forecast tells you what it fears most, so the whole island can build for it.</p>
+  <h2 id="attacks">Attacks</h2>
+  <p>Small bands of marauders go after a tower or two every hour or so. The more wizards are about, the more bands there are, but never more than everyone can handle together. The lookouts shout about half an hour ahead; an Observatory, a Bell Tower, the Long Spyglass study and a high Wisdom spot them sooner. When a band is coming, a red alert shows on your tower and everyone gets a bit jumpy.</p>
+  <figure class="cx-fig" data-shot="defenses">
+    <div class="cx-shot"><img src="../art/codex/defenses.webp" width="824" height="1678" alt="The Defenses lane: a gaggle of geese headed for a neighbour's tower, the odds, buttons to send Mana or Blades, and the Big Bad forecast with its waves." loading="lazy" decoding="async"></div>
+    <figcaption>Geese on the way to Bramblewick's tower, and the Big Bad on the horizon.</figcaption>
+    <ol class="cx-legend">
+      <li data-co="band"><b>A band in sight.</b> Who it is after, how long until it lands, and the odds.</li>
+      <li data-co="help"><b>Send help.</b> Mana or Blades, from anywhere on the island.</li>
+      <li data-co="bigbad"><b>The Big Bad.</b> What it is, when it comes, how many waves, and what the seers say.</li>
+    </ol>
+  </figure>
+  <h2 id="rounds">How a fight goes</h2>
+  <p>Every battle runs in four rounds. Wisdom sees it coming and raises a Ward. Mischief plays tricks, and some of the band wander off confused. Might stands firm with Blades. Mending patches everyone up afterwards (it never wins or loses a fight; it just makes losing nicer). There is a pinch of luck. Then it ends one of three ways:</p>
+  <dl class="cx-defs">
+    <dt id="rout">A Rout</dt><dd>They flee. You get Lore and Odd Things, and a smug feeling. Word gets around, and the next bands come a little bigger.</dd>
+    <dt id="standoff">A Standoff</dt><dd>Everyone glares and goes home. A little Lore for your trouble.</dd>
+    <dt id="shenanigans">Shenanigans</dt><dd>They got in. Floors get messy, and the next bands come a little smaller.</dd>
+  </dl>
+  <p>The fight plays out on the tower when you next look, then a results card tells you how it went. <i>Watch the last attack</i> plays it again.</p>
+  <h2 id="foes">Who comes calling</h2>
+  <ul class="cx-cols" id="cx-foes"></ul>
+  <h2 id="messes">Messes</h2>
+  <p>Messes come in three sizes: <b>Untidy</b>, <b>Messy</b> and <b>Disaster</b>. A messy floor works worse, and the whole tower's Mood sags. Messes fade on their own, one level at a time. A mop is faster: tidying a floor costs <span data-n="rules.tidy_mana" data-f="{} Mana">a little Mana</span> a level, and you can mop a neighbour's floors too if they are within your reach. Mending makes your reach longer and your mops quicker. The Hearth never gets messy. It has standards.</p>
+  <h2 id="helping">Helping a neighbour</h2>
+  <p>Every band on the island shows in your Defenses lane, with buttons to send Mana or Blades. Help works from anywhere. Whoever helps most may end up the hero of the Chronicle.</p>
+  <h2 id="big-bad">The Big Bad</h2>
+  <p>Once a week, something enormous comes for every tower at once. The seers spot it days ahead and it goes in the Chronicle (and your inbox, if you like). The forecast says what kind it is, which floors help, and which stat it fears, so the whole island can build for it.</p>
+  <div class="cx-table-wrap"><table class="cx-table list" id="cx-bigbads"><thead><tr><th scope="col">Kind</th><th scope="col">Floors that help</th><th scope="col">It fears</th><th scope="col">What the seers say</th></tr></thead><tbody></tbody></table></div>
+  <h2 id="siege">Getting ready, and the siege</h2>
   <ol class="steps">
     <li><b>Pledge Mana</b> to the shared Ward before it lands. Everyone's pledges add up.</li>
-    <li><b>Plan your spells.</b> Line up a spell for each of its <span data-n="rules.waves" data-f="{} waves">waves</span> in the Spellbook.</li>
-    <li><b>Show up if you can.</b> Wizards who are online when it lands get a live casting screen and an extra spell each wave. Every wizard there gives everyone a Rally: your spells count <span data-n="rules.rally_pct" data-f="{}% more">for more</span>, plus <span data-n="rules.rally_each_pct" data-f="{}%">a bit</span> for each other wizard with you. There is a siege chat, too.</li>
+    <li><b>Plan your spells.</b> Line up a spell for each of its <span data-n="rules.waves" data-f="{} waves">waves</span> in the Spellbook. The forecast hints at each wave's mood (charging, sneaky, muddled), and the right spell for the mood hits harder.</li>
+    <li><b>Show up if you can.</b> Wizards who are online when it lands get a live casting screen and an extra spell each wave. Every wizard there gives everyone a Rally: your spells count <span data-n="rules.rally_pct" data-f="{}% more">for more</span>, plus <span data-n="rules.rally_each_pct" data-f="{}%">a bit</span> for each other wizard with you. There is a siege chat, too; it vanishes an hour after.</li>
     <li><b>Celebrate, or mop.</b> Win and every floor works <span data-n="rules.feast_pct" data-f="{}% better">better</span> for <span data-n="rules.feast_hours" data-f="{} hours">a day</span>: a victory feast. Lose and, well, there are mops.</li>
   </ol>
-  <p>Everyone shares one result. You win together, you mop together.</p>
+  <p>Everyone shares one result. You win together, you mop together. Everyone who was about gets Mana and Odd Things either way.</p>
   <p class="cx-next"><a href="#wizard">Next: Your wizard ›</a></p>
 </article>
 
 <!-- ======================================================== wizard -->
 <article class="cx-page" id="wizard" data-title="Your wizard">
   <canvas class="cx-art hero" data-art="schools" width="320" height="80" role="img" aria-label="One wizard from each of the five schools"></canvas>
-  <p class="kicker">Chapter the Eighth</p>
+  <p class="kicker">Chapter the Ninth</p>
   <h1>Concerning Your Wizard</h1>
-  <h2>The four stats</h2>
+  <h2 id="stats">The four stats</h2>
   <dl class="cx-defs">
-    <dt>Might</dt><dd>Blades hit harder and the tower stands tougher.</dd>
-    <dt>Wisdom</dt><dd>Early warning, a stronger Ward, and more power behind every spell (including conjuring).</dd>
-    <dt>Mending</dt><dd>Faster healing and tidying, and how far your help reaches. Mending never wins or loses a fight. It just makes the losing nicer.</dd>
-    <dt>Mischief</dt><dd>Decoys and tricks that send attackers packing, and cheaper Odd Things.</dd>
+    <dt id="might">Might</dt><dd>Blades hit harder and the tower stands tougher.</dd>
+    <dt id="wisdom">Wisdom</dt><dd>Early warning, a stronger Ward, and more power behind every spell (conjuring included).</dd>
+    <dt id="mending">Mending</dt><dd>Faster healing and tidying, and how far your help reaches. Mending never wins or loses a fight.</dd>
+    <dt id="mischief">Mischief</dt><dd>Decoys and tricks that send attackers packing, the best pranks, and cheaper Odd Things.</dd>
   </dl>
-  <p>Stats grow as your tower grows. Every kind of floor helps a different stat. Tap your name chip on the tower to see your character sheet.</p>
-  <h2>The five schools</h2>
+  <p>Stats grow as your tower grows. Every kind of floor helps a different stat, some more than others. Tap your name chip on the tower to see your character sheet.</p>
+  <h2 id="schools">The five schools</h2>
+  <p>Each school runs one kind of floor <span data-n="affinity_pct" data-f="{}% better">noticeably better</span> than anyone else, and gives your wizard a few strengths and quirks.</p>
   <ul class="cx-schools" id="cx-schools">
-    <li data-school="fire"><b>Fire.</b> Hot tempers, hot forges. Occasionally sets the kitchen alight.</li>
-    <li data-school="hedge"><b>Nature.</b> Talks to the plants, and they talk back.</li>
-    <li data-school="seeing"><b>Seeing.</b> Spots invaders early. Already knows how every story ends.</li>
-    <li data-school="trickery"><b>Trickery.</b> Decoys in battle, and the best at pranks. Nobody believes a word they say.</li>
-    <li data-school="weather"><b>Weather.</b> The tower shrugs off bad weather. Forecasts are mostly wrong on Tuesdays.</li>
+    <li data-school="fire"><b>Fire.</b> Hot tempers, hot forges. Occasionally sets the kitchen alight. <span class="fav"></span></li>
+    <li data-school="hedge"><b>Nature.</b> Talks to the plants, and they talk back. <span class="fav"></span></li>
+    <li data-school="seeing"><b>Seeing.</b> Spots invaders early. Already knows how every story ends. <span class="fav"></span></li>
+    <li data-school="trickery"><b>Trickery.</b> Decoys in battle, and the best at pranks. Nobody believes a word they say. <span class="fav"></span></li>
+    <li data-school="weather"><b>Weather.</b> The tower shrugs off bad weather. Forecasts are mostly wrong on Tuesdays. <span class="fav"></span></li>
   </ul>
-  <h2>The wardrobe</h2>
-  <p>In your first stretch as a wizard you can change anything as often as you like. After that, hat, beard, robe and staff can change once a day in Settings. Changing school is a bigger deal: it takes a Change of Heart, which unlocks once your tower runs a lane on its own.</p>
-  <p class="cx-next"><a href="#neighbours">Next: Neighbours ›</a></p>
+  <h2 id="wardrobe">The wardrobe</h2>
+  <p>In your first stretch as a wizard you can change anything as often as you like, school included. After that, hat, beard, robe, staff, skin, hair and face can change once a day in Settings. Changing school is a bigger deal: it takes a Change of Heart, which unlocks once your tower runs a lane on its own (a Foreman or a Conjuring Hall), costs Lore, and works once a month.</p>
+  <p class="cx-next"><a href="#neighbours">Next: Neighbours and the shop ›</a></p>
 </article>
 
 <!-- ======================================================== neighbours -->
-<article class="cx-page" id="neighbours" data-title="Neighbours">
-  <p class="kicker">Chapter the Ninth</p>
+<article class="cx-page" id="neighbours" data-title="Neighbours and the shop">
+  <p class="kicker">Chapter the Tenth</p>
   <h1>Other Wizards, and How to Annoy Them Kindly</h1>
-  <h2>Visiting</h2>
-  <p>Tap any tower on the Map to visit. You can watch any tower, floor by floor, and read their apprentices' cards. A visit looks different from home (teal drawer, guest lanes), so you never prank yourself by mistake.</p>
-  <h2>Pranks and gifts</h2>
-  <p>With some Odd Things you can decorate your own tower, send a gift, or play one prank a day on a neighbour. Every prank has an upside for them, so it is friendly mischief. The Joke Shop opens new pranks. Wizards who want peace can put out the <i>No Pranks Please</i> gnome in Settings; gifts still get through.</p>
-  <h2>The Notice Board</h2>
+  <figure class="cx-fig" data-shot="map">
+    <div class="cx-shot"><img src="../art/codex/map.webp" width="824" height="1678" alt="The island map: mountains, forest, a river, two towers, and a gaggle of geese heading for one of them." loading="lazy" decoding="async"></div>
+    <figcaption>The island, with geese en route.</figcaption>
+    <ol class="cx-legend">
+      <li data-co="chip"><b>Who is about.</b> How many wizards are on the map.</li>
+      <li data-co="tabs"><b>Back to your tower</b>, the Board or Settings.</li>
+    </ol>
+  </figure>
+  <h2 id="visiting">Visiting</h2>
+  <p>Tap any tower on the Map to visit. You can watch any tower, floor by floor, and read their apprentices' cards. A visit looks different from home (a teal drawer, and only the guest lanes: pranks and gifts, sending Tea, and helping defend), so you never prank yourself by mistake. <i>Back to my tower</i> takes you home.</p>
+  <h2 id="reach">Your reach</h2>
+  <p>Some things only work on towers near you: mopping, sending a pot of Tea, tea parties and a few spells. How far you reach depends on your Mending, and an Owlery reaches further still.</p>
+  <h2 id="shop">The Odd Things shop</h2>
+  <p>Spend Odd Things on <b>decorations</b> for your own tower, <b>gifts</b> for a friend's, and <b>pranks</b>. You can play one prank a day, and every prank has an upside for the wizard you prank, so it is friendly mischief. A Joke Shop opens the fancier pranks. Wizards who want peace can put out the <i>No Pranks Please</i> gnome in Settings; gifts still get through. Prices are in Odd Things; Mischief makes them cheaper.</p>
+  <h3 id="decorations">Decorations</h3>
+  <div class="cx-table-wrap"><table class="cx-table list" id="cx-shop-decoration"><tbody></tbody></table></div>
+  <h3 id="pranks">Pranks</h3>
+  <div class="cx-table-wrap"><table class="cx-table list" id="cx-shop-prank"><tbody></tbody></table></div>
+  <h3 id="gifts">Gifts</h3>
+  <div class="cx-table-wrap"><table class="cx-table list" id="cx-shop-gift"><tbody></tbody></table></div>
+  <h2 id="board">The Notice Board</h2>
   <p>Leave a note for everyone. Pick a courier:</p>
-  <ul>
-    <li><b>Raven:</b> posts right away.</li>
-    <li><b>Snail Post:</b> arrives tomorrow, trailing glitter.</li>
-    <li><b>Carrier Goose:</b> pinned to the top for an hour. It honks. Once a day.</li>
-    <li><b>Paper Dragon:</b> a sealed letter to one tower only.</li>
-  </ul>
-  <p>Sign with any name you like. Plain words only; the Hourglass declines to record cruelty. Flag a notice if something is wrong.</p>
-  <h2>The Chronicle</h2>
-  <p>The world's history: Big Bad forecasts, victories, disasters, wild crazes that sweep a tower, and dances that fill a Ballroom. The Hourglass keeps it. Corrections are not accepted.</p>
+  <dl class="cx-defs">
+    <dt>Raven</dt><dd>Posts right away.</dd>
+    <dt>Snail Post</dt><dd>Arrives tomorrow, trailing glitter.</dd>
+    <dt>Carrier Goose</dt><dd>Pinned to the top for an hour. It honks. Once a day.</dd>
+    <dt>Paper Dragon</dt><dd>A sealed letter to one tower only.</dd>
+  </dl>
+  <p>Sign with any name you like. Plain words only; the Hourglass declines to record cruelty. If a notice is wrong, flag it, and the founder hears about it.</p>
+  <h2 id="chronicle">The Chronicle</h2>
+  <p>The world's history: Big Bad forecasts and results, heroes, wild crazes that sweep a tower, and dances that fill a Ballroom. Small things stay in diaries and tower logs. The Hourglass keeps it. Corrections are not accepted.</p>
   <p class="cx-next"><a href="#spell">Next: Your Spell of Return ›</a></p>
 </article>
 
 <!-- ======================================================== spell -->
 <article class="cx-page" id="spell" data-title="Your Spell of Return">
-  <p class="kicker">Chapter the Tenth and Last</p>
+  <p class="kicker">Chapter the Eleventh</p>
   <h1>Your Spell of Return (Do Not Lose It)</h1>
   <p class="lede">Four words. They are your whole login. Lose them and your wizard is stuck on the other side of a door with no handle.</p>
   <ul>
     <li><b>Write it down</b> somewhere safe, on paper or in a password manager. Settings → <i>Show it</i> shows it again on any device where you are already in.</li>
     <li><b>Keep it secret.</b> Anyone with your spell is you.</li>
-    <li><b>Add an email</b> in Settings → Crow post. It is the only way to get a new spell if you lose yours, and the crows only bring what you asked for: Big Bad alerts, and letters if you want them. Never shared, and you can delete it any time.</li>
     <li><b>New device?</b> On the front page, speak your Spell of Return.</li>
+    <li><b>Logging out</b> only forgets you on that device. Your wizard and tower stay put.</li>
   </ul>
-  <h2>Put it on your home screen</h2>
+  <h2 id="crow-post">Crow post (email)</h2>
+  <p>Optional, and the only way to get a new spell if you lose yours. Add an email in Settings, confirm it from your inbox, and pick how much mail you want: none at all, Big Bad alerts (the forecast, one hour to go, and how it went), or letters too, when a Paper Dragon lands on your tower. The crows bring one bundle a day at most. Your address is never shared, and you can delete it from Settings any time.</p>
+  <h2 id="install">Put it on your home screen</h2>
   <p>Wizard Blades works like an app. On an iPhone, open it in Safari, tap <b>Share</b>, then <b>Add to Home Screen</b>. On Android, Chrome offers to install it (or use the menu: <b>Add to Home screen</b>).</p>
-  <h2>Small print</h2>
-  <dl class="cx-defs">
-    <dt>Can my tower be destroyed?</dt><dd>Never. Messes, yes. Ruined projects, yes. A goose in the bathtub, almost certainly. But the tower stands.</dd>
-    <dt>Do apprentices die?</dt><dd>No. Never. Not one.</dd>
-    <dt>Is there a way to lose?</dt><dd>Only at wizard chess.</dd>
-    <dt>Who do I complain to?</dt><dd>The Hourglass. It is not listening.</dd>
+  <h2 id="leaving">Leaving for good</h2>
+  <p>Settings → <i>Start over</i> sends your wizard away forever: the tower comes down, the plot is freed and your spell stops working. Your notices stay on the board. It cannot be undone, so it asks you to type your wizard's name first.</p>
+  <p class="cx-next"><a href="#tips">Next: Tips and troubles ›</a></p>
+</article>
+
+<!-- ======================================================== tips -->
+<article class="cx-page" id="tips" data-title="Tips and troubles">
+  <p class="kicker">Chapter the Twelfth</p>
+  <h1>Tips, Troubles and Things That Puzzle Wizards</h1>
+  <h2 id="good-habits">Good habits</h2>
+  <ul>
+    <li><b>Kitchen and Library first.</b> Tea keeps everyone working; Lore unlocks everything else.</li>
+    <li><b>Follow the gold stars</b> until you have your own ideas. They are plain rules, not perfect ones.</li>
+    <li><b>Get a Foreman early.</b> It turns the tower from a chore into an idle game.</li>
+    <li><b>Mix your floors.</b> Many spells and defenses want two different kinds, and every kind helps a different stat.</li>
+    <li><b>Read the forecast.</b> The Big Bad tells you what it fears days ahead. Build for it.</li>
+    <li><b>Visit your neighbours.</b> Help in attacks, mop their messes, send Tea. The island wins together.</li>
+  </ul>
+  <h2 id="troubles">Troubles</h2>
+  <dl class="cx-defs cx-faq">
+    <dt id="t-mood">My Mood keeps dropping.</dt>
+    <dd>Check the Mood lane: if you drink more cups than you brew, build another Kitchen, a Garden or a Tea Room. If the lane says the tower feels cramped, add a cosy floor. Mop any messes. A band on its way or the Big Bad coming makes everyone jumpy for a while; a pledge and a cup of Tea help, and it passes.</dd>
+    <dt id="t-earning">My tower stopped earning.</dt>
+    <dd>You were away longer than <span data-n="cap_hours" data-f="{} hours">a few days</span>. Pop in and it starts again. Nothing was lost.</dd>
+    <dt id="t-nobody">A floor says nobody works here.</dt>
+    <dd>Conjure more minions. New floors need a crew before they do anything.</dd>
+    <dt id="t-full">I can't conjure any more minions.</dt>
+    <dd>Every nook is full. Build another floor, or some Minion Nooks.</dd>
+    <dt id="t-greyed">A floor I want isn't on the list.</dt>
+    <dd>Your tower isn't tall enough yet. See <a href="#unlocks">when each floor unlocks</a>.</dd>
+    <dt id="t-spell-missing">A spell or defense never shows up.</dt>
+    <dd>Look up what finds it in <a href="#spellbook">the Spellbook list</a>: some need two of the same floor, some need floors at a higher level, and a few need many different kinds of floor.</dd>
+    <dt id="t-reach">"Out of your reach."</dt>
+    <dd>That tower is too far for mops and Tea. Mending reaches further, and so does an Owlery. Sending Mana or Blades works from anywhere.</dd>
+    <dt id="t-prank">I can't prank someone.</dt>
+    <dd>One prank a day, and not on a tower with the No Pranks gnome out. Gifts always get through.</dd>
+    <dt id="t-lost-spell">I lost my Spell of Return.</dt>
+    <dd>If you confirmed an email, use <i>Lost your spell?</i> on the welcome screen and a crow brings a link to a new one. If not, the front page has a way to ask for help.</dd>
+    <dt id="t-missed">I missed an attack.</dt>
+    <dd>It replays on your tower the next time you look, then shows the results. <i>Watch the last attack</i> plays it again.</dd>
+    <dt id="t-time">When does the Big Bad come?</dt>
+    <dd>The forecast in the Defenses lane gives the day and time in your own time zone, and the Chronicle has it too. Turn on crow post for a one-hour warning.</dd>
+    <dt id="t-wardrobe">I want a different hat.</dt>
+    <dd>Settings → Wardrobe. Once a day, after your first stretch.</dd>
+  </dl>
+  <p class="cx-next"><a href="#glossary">Next: Glossary ›</a></p>
+</article>
+
+<!-- ======================================================== glossary -->
+<article class="cx-page" id="glossary" data-title="Glossary">
+  <p class="kicker">At the back of the book</p>
+  <h1>Glossary</h1>
+  <dl class="cx-defs cx-glossary">
+    <dt id="g-apprentice">Apprentice</dt><dd>A named person who lives in your tower. Has a life, a job and a diary. Never fights, never dies. See <a href="#apprentices">Apprentices</a>.</dd>
+    <dt id="g-archivist">Archivist</dt><dd>Starts the cheapest study whenever the scribes are free. See <a href="#research">Research</a>.</dd>
+    <dt id="g-attack">Attack</dt><dd>A small band of marauders after a tower or two. See <a href="#attacks">Attacks</a>.</dd>
+    <dt id="g-band">Band</dt><dd>One group of attackers.</dd>
+    <dt id="g-bigbad">Big Bad</dt><dd>The weekly calamity that hits every tower at once. See <a href="#big-bad">The Big Bad</a>.</dd>
+    <dt id="g-blades">Blades</dt><dd>Made by the Forge; fight in every battle. See <a href="#blades">Blades</a>.</dd>
+    <dt id="g-builders">Builders</dt><dd>Lay stones on their own once you have a few floors.</dd>
+    <dt id="g-chronicle">Chronicle</dt><dd>The world's history, on the Board. See <a href="#chronicle">The Chronicle</a>.</dd>
+    <dt id="g-clipboard">Clipboard</dt><dd>The Foreman's list. A bigger one holds more floors.</dd>
+    <dt id="g-crow-post">Crow post</dt><dd>Email from the game. See <a href="#crow-post">Crow post</a>.</dd>
+    <dt id="g-defense">Defense</dt><dd>A trap or ward that acts on its own in every attack. See <a href="#defenses">Tower defenses</a>.</dd>
+    <dt id="g-diary">Diary</dt><dd>What an apprentice wrote about their day. On their card.</dd>
+    <dt id="g-feast">Feast</dt><dd>Better work for every floor after a Big Bad is beaten.</dd>
+    <dt id="g-foreman">Foreman</dt><dd>Builds floors from his list on his own. See <a href="#foreman">The Foreman</a>.</dd>
+    <dt id="g-game-day">Game day</dt><dd>Apprentice time. Passes every <span data-n="game_hours" data-f="{} real hours">few real hours</span>.</dd>
+    <dt id="g-gnome">Gnome</dt><dd>The No Pranks Please gnome. Keeps pranks off your tower.</dd>
+    <dt id="g-hourglass">Hourglass</dt><dd>Keeper of the Chronicle. Not listening.</dd>
+    <dt id="g-level">Level</dt><dd>How seasoned a floor is. Older floors work harder.</dd>
+    <dt id="g-lore">Lore</dt><dd>Knowledge. Pays for studies, staff and defenses. See <a href="#lore">Lore</a>.</dd>
+    <dt id="g-mana">Mana</dt><dd>Raw magic. Pays for floors and most other things. See <a href="#mana">Mana</a>.</dd>
+    <dt id="g-mess">Mess</dt><dd>What Shenanigans leave behind: Untidy, Messy or Disaster. See <a href="#messes">Messes</a>.</dd>
+    <dt id="g-minion">Minion</dt><dd>A conjured soot-sprite that does the chores and makes Mana. See <a href="#minions">Minions</a>.</dd>
+    <dt id="g-mood">Mood</dt><dd>How your apprentices feel: Calm, Fine, Jittery or Frazzled. See <a href="#mood">Tea and Mood</a>.</dd>
+    <dt id="g-odd">Odd Things</dt><dd>Curiosities. Spent in the shop. See <a href="#odd-things">Odd Things</a>.</dd>
+    <dt id="g-pledge">Pledge</dt><dd>Mana given to the shared Ward before the Big Bad.</dd>
+    <dt id="g-rally">Rally</dt><dd>Extra spell power for every wizard online during a siege.</dd>
+    <dt id="g-reach">Reach</dt><dd>How far your mops, Tea and some spells go. Grows with Mending. See <a href="#reach">Your reach</a>.</dd>
+    <dt id="g-rout">Rout</dt><dd>A win: the attackers flee. See <a href="#rounds">How a fight goes</a>.</dd>
+    <dt id="g-school">School</dt><dd>Fire, Nature, Seeing, Trickery or Weather. See <a href="#schools">The five schools</a>.</dd>
+    <dt id="g-shenanigans">Shenanigans</dt><dd>A loss: they got in, and things are messy.</dd>
+    <dt id="g-siege">Siege</dt><dd>The Big Bad, wave by wave.</dd>
+    <dt id="g-spark">Spark</dt><dd>The spell every wizard knows. Cast when a wave has nothing planned.</dd>
+    <dt id="g-spell-of-return">Spell of Return</dt><dd>Your four-word login. See <a href="#spell">Your Spell of Return</a>.</dd>
+    <dt id="g-standoff">Standoff</dt><dd>A draw: everyone glares and goes home.</dd>
+    <dt id="g-study">Study</dt><dd>Research that makes the whole tower better. See <a href="#research">Research</a>.</dd>
+    <dt id="g-tea">Tea</dt><dd>What keeps apprentices going. Most of Mood.</dd>
+    <dt id="g-ward">Ward</dt><dd>A magical shield in battle, raised by Wisdom, pledges and some spells.</dd>
+    <dt id="g-wave">Wave</dt><dd>One part of the Big Bad's siege. Each gets its own spell.</dd>
   </dl>
   <p class="cx-next"><a href="#start">Back to the beginning ›</a></p>
 </article>

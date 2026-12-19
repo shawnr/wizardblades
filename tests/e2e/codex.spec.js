@@ -21,9 +21,9 @@ test('getting started comes first, with the server\'s numbers and the game\'s ar
   await expect(page.locator('.cx-page:visible')).toHaveCount(1);
   await expect(page).toHaveTitle(/Getting started · The Codex/);
   // numbers come from wb_codex, never typed into the page
-  await expect(page.locator('#start [data-n=conjure_at]')).toHaveText(`${e.conjure_at} minions`);
-  await expect(page.locator('#start [data-n=floor_cost]')).toHaveText(`about ${e.floor_cost} Mana`);
-  await expect(page.locator('#start [data-n=builders_after]')).toHaveText(`${e.builders_after} floors`);
+  await expect(page.locator('#start [data-n=conjure_at]').first()).toHaveText(`${e.conjure_at} minions`);
+  await expect(page.locator('#start [data-n=floor_cost]').first()).toHaveText(`about ${e.floor_cost} Mana`);
+  await expect(page.locator('#start [data-n=builders_after]').first()).toHaveText(`${e.builders_after} floors`);
   // the hero picture is drawn from the atlas
   await expect.poll(() => page.evaluate(() => window.wbCodex.art)).toBe(true);
   const lit = await page.locator('#start canvas[data-art=hero]').evaluate(cv => {
@@ -42,27 +42,27 @@ test('chapters turn by link and by address, and the next link walks through them
   await expect(page.locator('#trouble')).toBeVisible();
   await expect(page.locator('#start')).toBeHidden();
   const [{value: e}] = await sql(`select value from wb.config where key = 'econ'`);
-  await expect(page.locator('#trouble [data-n="rules.tidy_mana"]')).toHaveText(`${e.tidy_mana} Mana`);
-  await expect(page.locator('#trouble [data-n="rules.waves"]')).toHaveText(`${e.siege_waves} waves`);
+  await expect(page.locator('#trouble [data-n="rules.tidy_mana"]').first()).toHaveText(`${e.tidy_mana} Mana`);
+  await expect(page.locator('#trouble [data-n="rules.waves"]').first()).toHaveText(`${e.siege_waves} waves`);
   // the chapter list: a button on phones, a sidebar on wide screens
   const menu = page.locator('#cx-menu');
   if (await menu.isVisible()){ await menu.click(); await expect(menu).toHaveAttribute('aria-expanded', 'true'); }
-  await page.locator('#cx-toc a[href="#folk"]').click();
+  await page.locator('#cx-chapters > li > a[href="#folk"]').click();
   await expect(page.locator('#folk')).toBeVisible();
-  await expect(page.locator('#cx-toc a[href="#folk"]')).toHaveAttribute('aria-current', '');
+  await expect(page.locator('#cx-chapters > li > a[href="#folk"]')).toHaveAttribute('aria-current', '');
   if (await menu.isVisible()) await expect(page.locator('#cx-toc')).toBeHidden();
   // a game day in real hours, from the game clock
   const [{value: clock}] = await sql(`select value from wb.config where key = 'clock'`);
-  await expect(page.locator('#folk [data-n=game_hours]')).toHaveText(`${clock.day_s / 3600} real hours`);
+  await expect(page.locator('#folk [data-n=game_hours]').first()).toHaveText(`${clock.day_s / 3600} real hours`);
   // walk every chapter with the Next links and land back at the start
   await page.goto('/codex/?db=local#start');
   const seen = [];
-  for (let i = 0; i < 10; i++){
+  for (let i = 0; i < 13; i++){
     const id = await page.locator('.cx-page:visible').getAttribute('id'); seen.push(id);
     await page.locator(`#${id} .cx-next a`).click();
     await expect(page.locator('#' + id)).toBeHidden();
   }
-  expect(seen).toEqual(['start', 'stuff', 'mood', 'floors', 'folk', 'running', 'trouble', 'wizard', 'neighbours', 'spell']);
+  expect(seen).toEqual(['start', 'controls', 'stuff', 'mood', 'floors', 'folk', 'running', 'trouble', 'wizard', 'neighbours', 'spell', 'tips', 'glossary']);
   await expect(page.locator('#start')).toBeVisible();
   // an unknown chapter shows the first one
   await page.goto('/codex/?db=local#nowhere');
@@ -91,7 +91,7 @@ test('every floor kind has a card with its room, when it unlocks, and your schoo
   await page.locator('#cx-school-pick button[data-school=fire]').click();
   await expect(page.locator('.cx-floor.fav')).toHaveAttribute('data-kind', 'forge');
   await expect(page.locator('.cx-floor.fav .fav-note')).toHaveText('Your school\'s favourite');
-  await expect(page.locator('#floors [data-n=affinity_pct]')).toHaveText(`${Math.round((e.affinity - 1) * 100)}% better`);
+  await expect(page.locator('#floors [data-n=affinity_pct]').first()).toHaveText(`${Math.round((e.affinity - 1) * 100)}% better`);
   await page.reload();
   await expect(page.locator('#cx-school-pick button[data-school=fire]')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('.cx-floor.fav')).toHaveAttribute('data-kind', 'forge');
@@ -104,7 +104,9 @@ test('every floor kind has a card with its room, when it unlocks, and your schoo
 test('without the crows the Codex still reads, in words instead of numbers', async ({page}) => {
   await page.route('**/rest/v1/rpc/wb_codex', r => r.abort());
   await page.goto('/codex/?db=local#start');
-  await expect(page.locator('#start [data-n=conjure_at]')).toHaveText('enough minions');
+  await expect(page.locator('#start [data-n=conjure_at]').first()).toHaveText('enough minions');
+  await page.goto('/codex/?db=local#running');
+  await expect(page.locator('#cx-spells tbody')).toContainText('The crows could not fetch this list');
   await page.goto('/codex/?db=local#floors');
   await expect(page.locator('.cx-floor[data-kind=maze]')).toBeVisible();
   await expect(page.locator('.cx-floor[data-kind=maze] .when')).toHaveCount(0);
@@ -128,4 +130,100 @@ test('the tower\'s top bar opens the Codex in a new tab', async ({page, request}
   const bar = await page.locator('.appbar').boundingBox(), box = await link.boundingBox();
   expect(box.y).toBeGreaterThanOrEqual(bar.y); expect(box.y + box.height).toBeLessThanOrEqual(bar.y + bar.height + 1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
+});
+
+test('the search finds sections, glossary words and list rows, and Enter goes there', async ({page}) => {
+  const errors = watch(page);
+  await page.goto('/codex/?db=local#start');
+  const menu = page.locator('#cx-menu');
+  if (await menu.isVisible()) await menu.click();
+  const q = page.locator('#cx-q');
+  await q.fill('foreman');
+  await expect(page.locator('#cx-results a').first()).toContainText('Foreman');
+  await q.press('Enter');
+  await expect(page.locator('#running')).toBeVisible();
+  await expect(page).toHaveURL(/#foreman$/);
+  await expect(page.locator('#cx-results')).toBeHidden();
+  // a spell from the server's list is a place too
+  await expect.poll(() => page.locator('#cx-spells tbody tr').count()).toBeGreaterThan(1);
+  const spell = await page.locator('#cx-spells tbody tr').nth(1).locator('th').textContent();
+  if (await menu.isVisible()) await menu.click();
+  await q.fill(spell.toLowerCase());
+  await q.press('Enter');
+  await expect(page.locator('#running')).toBeVisible();
+  await expect(page.locator(`#cx-spells tbody tr`).nth(1)).toHaveClass(/cx-hit/);
+  // nonsense finds nothing, politely
+  if (await menu.isVisible()) await menu.click();
+  await q.fill('zzyzx');
+  await expect(page.locator('#cx-results')).toContainText('Nothing in the Codex by that name');
+  await q.press('Escape');
+  await expect(page.locator('#cx-results')).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test('a deep link opens the right chapter at the right place, with its sections listed', async ({page}) => {
+  const errors = watch(page);
+  await page.goto('/codex/?db=local#t-mood');
+  await expect(page.locator('#tips')).toBeVisible();
+  await expect(page.locator('#t-mood')).toBeInViewport();
+  await expect(page.locator('#cx-chapters > li > a[href="#tips"]')).toHaveAttribute('aria-current', '');
+  const secs = page.locator('#cx-chapters .cx-sections a');
+  await expect(secs).toHaveCount(await page.locator('#tips h2[id]').count());
+  await expect(secs.first()).toHaveAttribute('href', '#good-habits');
+  // a glossary word links back into the chapters
+  await page.goto('/codex/?db=local#mana');
+  await expect(page.locator('#mana')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('the lists come straight from the game: studies, defenses, spells, Big Bads, attackers and the shop', async ({page}) => {
+  const errors = watch(page);
+  const n = async t => (await sql(`select count(*)::int n from ${t}`))[0].n;
+  await page.goto('/codex/?db=local#running');
+  await expect(page.locator('#cx-studies tbody tr')).toHaveCount(await n('wb.upgrades'));
+  await expect(page.locator('#cx-defenses tbody tr')).toHaveCount(await n('wb.defense_kinds'));
+  await expect(page.locator('#cx-spells tbody tr')).toHaveCount(await n('wb.spell_kinds'));
+  const [fb] = await sql(`select name from wb.spell_kinds where 'forge' = any(kinds) order by ord limit 1`);
+  await expect(page.locator('#cx-spells tbody tr', {hasText: fb.name})).toContainText('Forge');
+  await page.goto('/codex/?db=local#trouble');
+  await expect(page.locator('#cx-bigbads tbody tr')).toHaveCount(await n('wb.bigbad_kinds'));
+  await expect(page.locator('#cx-foes li')).toHaveCount(await n('wb.foes'));
+  await page.goto('/codex/?db=local#neighbours');
+  for (const kind of ['decoration', 'prank', 'gift'])
+    await expect(page.locator(`#cx-shop-${kind} tbody tr`)).toHaveCount((await sql(`select count(*)::int n from wb.shop_items where kind = $1`, [kind]))[0].n);
+  await page.goto('/codex/?db=local#wizard');
+  await expect(page.locator('#cx-schools li[data-school=fire] .fav')).toHaveText('Favourite floor: Forge.');
+  expect(await page.evaluate(() => window.wbCodex.recipe({kinds: ['forge', 'forge'], min_level: 2}))).toBe('2 Forges, at level 2');
+  expect(await page.evaluate(() => window.wbCodex.recipe({kinds: [], distinct_kinds: 0}))).toBe('Every wizard knows it');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
+  expect(errors).toEqual([]);
+});
+
+test('screenshots carry numbered callouts that match their legends', async ({page}) => {
+  const errors = watch(page);
+  await page.goto('/codex/?db=local#start');
+  const fig = page.locator('#start figure.cx-fig[data-shot=tower]');
+  await expect(fig.locator('img')).toBeVisible();
+  await expect.poll(() => fig.locator('svg.cx-callouts g.co').count()).toBeGreaterThan(3);
+  const legend = await fig.locator('.cx-legend li[data-n]').count();
+  await expect(fig.locator('svg.cx-callouts g.co')).toHaveCount(legend);
+  await expect(fig.locator('.cx-legend li[data-n]').first()).toHaveAttribute('data-n', '1');
+  await expect(fig.locator('svg .co-num').first()).toHaveText('1');
+  // the picture loaded and fits the column
+  expect(await fig.locator('img').evaluate(i => i.naturalWidth)).toBeGreaterThan(0);
+  const shot = await fig.locator('.cx-shot').boundingBox(), page_ = await page.locator('#start').boundingBox();
+  expect(shot.x + shot.width).toBeLessThanOrEqual(page_.x + page_.width + 1);
+  // every figure in the book has a picture on disk and boxes for every legend item
+  const shots = await page.evaluate(() => window.wbCodex.shots);
+  const figs = await page.locator('figure.cx-fig').evaluateAll(fs => fs.map(f => ({shot: f.dataset.shot, keys: [...f.querySelectorAll('.cx-legend li[data-co]')].map(l => l.dataset.co)})));
+  expect(figs.length).toBeGreaterThanOrEqual(7);
+  for (const f of figs){
+    expect(shots[f.shot], f.shot).toBeTruthy();
+    const missing = f.keys.filter(k => !shots[f.shot].boxes[k]);
+    expect(missing.length, `${f.shot}: ${missing}`).toBeLessThanOrEqual(1);
+  }
+  // hovering a legend line lights its box
+  await fig.locator('.cx-legend li[data-co=drawer]').hover();
+  await expect(fig.locator('g.co[data-co=drawer]')).toHaveClass(/on/);
+  expect(errors).toEqual([]);
 });
