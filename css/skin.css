@@ -49,7 +49,7 @@ button.primary,button[aria-pressed=true]{background:linear-gradient(180deg,#ffe0
 .tower .stat{background:rgba(10,12,40,.55);border:1px solid var(--trim-soft);border-radius:8px}
 .tower .stat span{display:flex;align-items:center;gap:3px}
 .tower .stat span img.ico{width:14px;height:14px;flex:none}
-.tower .stat b{font-family:var(--body);font-weight:800;font-size:18px}
+.tower .stat b{font-family:var(--body);font-weight:800;font-size:clamp(13px,33cqi,18px)}
 
 /* visiting someone else's tower: the drawer turns teal with silver trim (home is navy and gold),
    the peek names whose tower it is, and a heading sits over what a guest can do */

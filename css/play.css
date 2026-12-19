@@ -137,7 +137,7 @@ body.scene main.wrap{padding:0}
 .drawer{position:fixed;z-index:6;left:0;right:0;bottom:var(--bot);max-height:58dvh;display:flex;flex-direction:column;
   background:rgba(23,18,58,.95);backdrop-filter:blur(10px);border-top:1px solid #3a2f7a;border-radius:18px 18px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.4)}
 .drawer .peek{display:flex;gap:8px;align-items:stretch;padding:8px 10px 6px}
-.drawer .handle{flex:0 0 38px;min-height:0;padding:0;border-radius:12px;font-size:20px}
+.drawer .handle{flex:0 0 34px;min-height:0;padding:0;border-radius:12px;font-size:20px}
 .drawer.closed .handle span{display:inline-block;transform:rotate(180deg)}
 .drawer-body{overflow:auto;padding:4px 12px 14px;overscroll-behavior:contain}
 .drawer.closed .drawer-body{display:none}
@@ -148,12 +148,13 @@ body.scene main.wrap{padding:0}
 /* resource tiles: equal columns that always fit the bar (no sideways scrolling), three short lines each
    (name, number, rate), every line one row tall so nothing grows, wraps or spills */
 .tower .res{flex:1;min-width:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px;margin:0;cursor:pointer}
-.tower .stat{position:relative;min-width:0;background:var(--panel2);border:1px solid #2f2668;border-radius:12px;padding:5px 6px 7px;display:grid;grid-template-rows:auto auto auto;line-height:1.15;overflow:hidden}
-.tower .stat span{font-size:10.5px;color:var(--soft);letter-spacing:.02em;font-weight:700;white-space:nowrap;overflow:hidden}
-.tower .stat span img.ico{margin-right:-1px}
-@media(max-width:379px){.tower .stat span img.ico{display:none}}   /* the smallest phones: words only */
+.tower .stat{position:relative;min-width:0;background:var(--panel2);border:1px solid #2f2668;border-radius:12px;padding:5px 4px 7px 6px;display:grid;grid-template-rows:auto auto auto;line-height:1.15;overflow:hidden;container-type:inline-size}
+.tower .stat span{font-size:clamp(9px,20cqi,10.5px);color:var(--soft);letter-spacing:.02em;font-weight:700;white-space:nowrap;overflow:hidden}
+/* the label's icon only shows when the tile has room for it, whatever font has loaded; narrow tiles use the word alone */
+.tower .stat span img.ico{display:none}
+@container (min-width:52px){.tower .stat span img.ico{display:block}}
 .tower .stat b{font:700 17px var(--head);color:var(--gold);white-space:nowrap}
-.tower .stat i{font-style:normal;font-size:10.5px;color:#a6f28a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:1.15em}
+.tower .stat i{font-style:normal;font-size:clamp(8.5px,19cqi,10.5px);color:#a6f28a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:1.15em}
 .tower .stat.tea i.feel{font-weight:700;color:#a6f28a}
 .tower .stat.tea[data-mood=fine] i.feel{color:var(--gold)}
 .tower .stat.tea[data-mood=jittery] i.feel{color:#ffb070}

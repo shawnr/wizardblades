@@ -13,12 +13,16 @@ async function enter(page, request, name){
   return w;
 }
 
-test('the resource tiles fit the bar, nothing spills, and Mood says how the apprentices feel', async ({page, request}) => {
+// the web fonts may be late or missing on a slow phone, so the tiles must fit with the fallback fonts too
+for (const fonts of [true, false])
+test(`the resource tiles fit the bar, nothing spills, and Mood says how the apprentices feel (${fonts ? 'web fonts' : 'fallback fonts'})`, async ({page, request}) => {
+  if (!fonts) await page.route(/\.(woff2?|ttf)(\?|$)|fonts\.(googleapis|gstatic)/, r => r.abort());
   const w = await enter(page, request, 'Tidy Tamsin');
   await sql(`update wb.towers set mana = 12345, lore = 1830, odd = 2, blades = 159, tea = 0.9, minions = 10, settled_at = now() where wizard_id = $1`, [w.id]);
   await asWizard(page, w.spell);
   await page.goto('/play/?db=local');
   await visible(page, 'tower');
+  if (fonts) await page.evaluate(() => document.fonts.ready);
   await expect(page.locator('#res .stat')).toHaveCount(5);
   await expect(page.locator('#res .stat.tea span')).toHaveText('Mood');
   await expect(page.locator('#res .stat.tea .feel')).toHaveText('Calm');
