@@ -4,7 +4,7 @@
 //
 // Extra placeholders used here (filled in by the database when these are wired up):
 //   {place}    where two apprentices crossed paths ("the Bathhouse", "the Kitchen table")
-//   {tower}    the other apprentice's tower, as "Merrow's" (already used by visiting colds)
+//   {tower}    the other tower's wizard, as "Merrow" ("{tower}'s tower"), as for visiting colds
 //   {gift}     a small gift, from gifts below
 //   {pet}      their pet's name, {petkind} what it is ("goldfish")
 //   {kin}      someone back home ("my gran"), {keepsake} the thing they brought from home
@@ -108,28 +108,32 @@ export const love = {
 // ------------------------------------------------------------ visits between towers
 // a = the visitor, b = someone in the host tower; {tower} is always the other tower
 export const visits = {
-  help: {a: ['Carried the Mana over to {tower} tower while they were under attack. My arms are still humming.', 'Went with the help to {tower} tower. Their stairs are steeper than ours.'],
-    b: ['An apprentice called {other} came from {tower} tower with the help. Brave, and a bit out of breath.', '{other} from {tower} tower brought help during the attack. I gave them a biscuit.']},
-  tidy: {a: ['Went to {tower} tower to help mop up after the attack. Found a goblin\'s sock. Kept it.', 'Spent the afternoon tidying at {tower} tower. They make a lot of mess over there. Nice people though.'],
-    b: ['{other} from {tower} tower came to help us tidy. Mopped like a champion.', 'Some neighbours from {tower} tower helped with the mess. {other} found my lost spoon.']},
-  errand: {a: ['Popped over to {tower} tower to borrow a cup of sugar. Came back with sugar and gossip.', 'Returned a book to {tower} tower. Stayed for tea. Was late back. Worth it.',
-      'Took some seeds to {tower} tower for swapping. Got three kinds of bean back.', 'Went to {tower} tower on an errand. Their Kitchen smells of cinnamon. I am jealous.'],
-    b: ['{other} came over from {tower} tower to borrow sugar. We chatted on the step for ages.', '{other} from {tower} tower brought back a book we lent. Stayed for tea.',
-      'Had a visitor from {tower} tower called {other}. Showed them round. They liked our Garden.', '{other} from {tower} tower stopped by. Seems nice. Very nice. Hm.']},
-  tournament: {a: ['Went over to {tower} tower for a {fad} match. We lost. The cake was good.', 'Big {fad} night at {tower} tower. Our side won! Carried home on shoulders. Well, one shoulder.'],
-    b: ['The {tower} lot came over for a {fad} match. {other} was very good. Annoyingly good.', '{fad} night against {tower} tower. Loud, silly, brilliant.']},
-  dance: {a: ['Dance night at {tower} tower\'s Ballroom! Danced until my feet gave up.', 'Went to the dance at {tower} tower. Their fiddler knows every tune.'],
-    b: ['A dance in our Ballroom tonight. Apprentices from all over. {other} from {tower} tower danced like nobody was watching. Everyone was watching.', 'Danced with {other} from {tower} tower. They step on toes. I did not mind.']},
+  help: {a: ['Carried the Mana over to {tower}\'s tower while they were under attack. My arms are still humming.', 'Went with the help to {tower}\'s tower. Their stairs are steeper than ours.'],
+    b: ['An apprentice called {other} came from {tower}\'s tower with the help. Brave, and a bit out of breath.', '{other} from {tower}\'s tower brought help during the attack. I gave them a biscuit.']},
+  tidy: {a: ['Went to {tower}\'s tower to help mop up after the attack. Found a goblin\'s sock. Kept it.', 'Spent the afternoon tidying at {tower}\'s tower. They make a lot of mess over there. Nice people though.'],
+    b: ['{other} from {tower}\'s tower came to help us tidy. Mopped like a champion.', 'Some neighbours from {tower}\'s tower helped with the mess. {other} found my lost spoon.']},
+  errand: {a: ['Popped over to {tower}\'s tower to borrow a cup of sugar. Came back with sugar and gossip.', 'Returned a book to {tower}\'s tower. Stayed for tea. Was late back. Worth it.',
+      'Took some seeds to {tower}\'s tower for swapping. Got three kinds of bean back.', 'Went to {tower}\'s tower on an errand. Their Kitchen smells of cinnamon. I am jealous.'],
+    b: ['{other} came over from {tower}\'s tower to borrow sugar. We chatted on the step for ages.', '{other} from {tower}\'s tower brought back a book we lent. Stayed for tea.',
+      'Had a visitor from {tower}\'s tower called {other}. Showed them round. They liked our Garden.', '{other} from {tower}\'s tower stopped by. Seems nice. Very nice. Hm.']},
+  tournament: {a: ['Went over to {tower}\'s tower for a {fad} match. We lost. The cake was good.', 'Big {fad} night at {tower}\'s tower. Our side won! Carried home on shoulders. Well, one shoulder.'],
+    b: ['The {tower} lot came over for a {fad} match. {other} was very good. Annoyingly good.', '{fad} night against {tower}\'s tower. Loud, silly, brilliant.']},
+  dance: {a: ['Dance night at {tower}\'s Ballroom! Danced until my feet gave up.', 'Went to the dance at {tower}\'s tower. Their fiddler knows every tune.'],
+    b: ['A dance in our Ballroom tonight. Apprentices from all over. {other} from {tower}\'s tower danced like nobody was watching. Everyone was watching.', 'Danced with {other} from {tower}\'s tower. They step on toes. I did not mind.']},
   home: ['Back home in time for supper. Home always smells best when you have been away.', 'Home by supper. Told everyone everything. Twice.', 'Back in my own bed. Good to visit. Better to come home.'],
-  seen: ['There was a visitor from {tower} tower today. Everyone was on their best behaviour. For a bit.', 'Saw someone from {tower} tower on our stairs. Waved. They waved. Neighbourly.'],
+  // catching something while over at someone else's tower ({other} is who they caught it from)
+  caughtAway: ['Caught {ailment} from {other} while I was over at {tower}\'s tower. Lovely visit. Terrible germs.',
+    'Came back from {tower}\'s tower with {ailment}. {other} had it first. I should not have shared their scarf.'],
+  fadAway: ['{other} at {tower}\'s tower got me into {fad}. Brought it home with me.', 'Went to {tower}\'s tower and came back into {fad}, thanks to {other}.'],
+  seen: ['There was a visitor from {tower}\'s tower today. Everyone was on their best behaviour. For a bit.', 'Saw someone from {tower}\'s tower on our stairs. Waved. They waved. Neighbourly.'],
 };
 
 // ------------------------------------------------------------ letters (needs an Owlery or a Bell Tower)
 export const letters = {
-  penpal: ['Wrote to {other} at {tower} tower. Hope the owl knows the way.', 'Got a letter from {other} at {tower} tower! Pen pals now, I suppose.'],
+  penpal: ['Wrote to {other} at {tower}\'s tower. Hope the owl knows the way.', 'Got a letter from {other} at {tower}\'s tower! Pen pals now, I suppose.'],
   send: ['Wrote {other} four pages. Four. About my week. It was not that interesting a week.', 'Sent a letter to {other} by owl. Drew a picture of a minion on the back.',
     'Wrote back to {other}. Asked a lot of questions. Answered none of theirs. Will do better.'],
-  got: ['A letter from {other}! Read it at breakfast, lunch and supper.', 'The owl brought a letter from {other}. It smelled faintly of {tower} tower\'s Kitchen.',
+  got: ['A letter from {other}! Read it at breakfast, lunch and supper.', 'The owl brought a letter from {other}. It smelled faintly of {tower}\'s Kitchen.',
     '{other} wrote about their week. I feel like I was there.', 'Letter from {other}. They drew me a map of their tower. I will treasure it.'],
   love: ['A letter from {sweetheart}. I kept it under my pillow.', 'Wrote to {sweetheart}. Crossed out "love" three times, then left it in.',
     'Missed {sweetheart} today. Wrote it down, sent it off. Waiting for the owl is the worst part.', '{sweetheart}\'s letter came. Every line made me smile. One made me snort tea.'],

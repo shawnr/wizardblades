@@ -1723,6 +1723,65 @@ Happy on their own:
 - Helped two friends sort out their romance. Glad it is not my job to have one.
 - Another hat swap in the Ballroom. Happy for them. Happier still to go to bed in my own hat.
 
+## Visits between towers
+
+Now and then an apprentice goes over to another tower for an evening: carrying help during an attack, helping tidy up after one, running an errand, or for a match when both towers have the same craze. They are always home for bed. Visitors walk around the tower they visit, and both sides write about it. Colds and crazes travel with them.
+
+**help**
+
+The visitor:
+- Carried the Mana over to {tower}'s tower while they were under attack. My arms are still humming.
+- Went with the help to {tower}'s tower. Their stairs are steeper than ours.
+
+At the other tower:
+- An apprentice called {other} came from {tower}'s tower with the help. Brave, and a bit out of breath.
+- {other} from {tower}'s tower brought help during the attack. I gave them a biscuit.
+
+**tidy**
+
+The visitor:
+- Went to {tower}'s tower to help mop up after the attack. Found a goblin's sock. Kept it.
+- Spent the afternoon tidying at {tower}'s tower. They make a lot of mess over there. Nice people though.
+
+At the other tower:
+- {other} from {tower}'s tower came to help us tidy. Mopped like a champion.
+- Some neighbours from {tower}'s tower helped with the mess. {other} found my lost spoon.
+
+**errand**
+
+The visitor:
+- Popped over to {tower}'s tower to borrow a cup of sugar. Came back with sugar and gossip.
+- Returned a book to {tower}'s tower. Stayed for tea. Was late back. Worth it.
+- Took some seeds to {tower}'s tower for swapping. Got three kinds of bean back.
+- Went to {tower}'s tower on an errand. Their Kitchen smells of cinnamon. I am jealous.
+
+At the other tower:
+- {other} came over from {tower}'s tower to borrow sugar. We chatted on the step for ages.
+- {other} from {tower}'s tower brought back a book we lent. Stayed for tea.
+- Had a visitor from {tower}'s tower called {other}. Showed them round. They liked our Garden.
+- {other} from {tower}'s tower stopped by. Seems nice. Very nice. Hm.
+
+**tournament**
+
+The visitor:
+- Went over to {tower}'s tower for a {fad} match. We lost. The cake was good.
+- Big {fad} night at {tower}'s tower. Our side won! Carried home on shoulders. Well, one shoulder.
+
+At the other tower:
+- The {tower} lot came over for a {fad} match. {other} was very good. Annoyingly good.
+- {fad} night against {tower}'s tower. Loud, silly, brilliant.
+
+Home again:
+- Back home in time for supper. Home always smells best when you have been away.
+- Home by supper. Told everyone everything. Twice.
+- Back in my own bed. Good to visit. Better to come home.
+
+Caught something while away:
+- Caught {ailment} from {other} while I was over at {tower}'s tower. Lovely visit. Terrible germs.
+- Came back from {tower}'s tower with {ailment}. {other} had it first. I should not have shared their scarf.
+- {other} at {tower}'s tower got me into {fad}. Brought it home with me.
+- Went to {tower}'s tower and came back into {fad}, thanks to {other}.
+
 ## The everyday frame
 
 Every page starts with the day's work (never the same wording two days running).

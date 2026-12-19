@@ -6,6 +6,31 @@ create table wb.alert_advice (
   PRIMARY KEY (id)
 );
 
+create table wb.app_visit_days (
+  wizard_id uuid not null,
+  day date not null,
+  PRIMARY KEY (wizard_id, day),
+  FOREIGN KEY (wizard_id) REFERENCES wb.wizards(id) ON DELETE CASCADE
+);
+
+create table wb.app_visits (
+  apprentice_id bigint not null,
+  day date not null,
+  host uuid not null,
+  reason text not null,
+  m0 integer not null,
+  m1 integer not null,
+  idx integer not null,
+  met bigint,
+  fad text,
+  PRIMARY KEY (apprentice_id, day),
+  FOREIGN KEY (apprentice_id) REFERENCES wb.apprentices(id) ON DELETE CASCADE,
+  FOREIGN KEY (host) REFERENCES wb.wizards(id) ON DELETE CASCADE,
+  FOREIGN KEY (met) REFERENCES wb.apprentices(id) ON DELETE SET NULL,
+  CHECK ((reason = ANY (ARRAY['help'::text, 'tidy'::text, 'errand'::text, 'tournament'::text])))
+);
+CREATE INDEX app_visits_host_idx ON wb.app_visits USING btree (host, day);
+
 create table wb.apprentice_names (
   name text not null,
   PRIMARY KEY (name)
@@ -300,7 +325,7 @@ create table wb.life_events (
   cool integer default 60 not null,
   extra jsonb,
   PRIMARY KEY (key),
-  CHECK ((grp = ANY (ARRAY['day'::text, 'happening'::text, 'ailment'::text, 'fad'::text, 'feud'::text, 'rivalry'::text, 'meet'::text, 'heart'::text])))
+  CHECK ((grp = ANY (ARRAY['day'::text, 'happening'::text, 'ailment'::text, 'fad'::text, 'feud'::text, 'rivalry'::text, 'meet'::text, 'heart'::text, 'visit'::text])))
 );
 
 create table wb.life_lines (
@@ -322,7 +347,7 @@ create table wb.life_marks (
   place text,
   PRIMARY KEY (apprentice_id, day, kind),
   FOREIGN KEY (apprentice_id) REFERENCES wb.apprentices(id) ON DELETE CASCADE,
-  CHECK ((kind = ANY (ARRAY['sick'::text, 'fad'::text, 'feud'::text, 'rival'::text, 'meet'::text, 'heart'::text])))
+  CHECK ((kind = ANY (ARRAY['sick'::text, 'fad'::text, 'feud'::text, 'rival'::text, 'meet'::text, 'heart'::text, 'visit'::text])))
 );
 CREATE INDEX life_marks_day_kind_idx ON wb.life_marks USING btree (day, kind);
 

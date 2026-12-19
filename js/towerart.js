@@ -183,7 +183,8 @@ let agents = [], agentKey = '';
 // (at work, at a meal, asleep, off doing something fun). Older answers without it fall back to
 // everyone standing on their own floor.
 export function hereNow(tw, f){
-  const all = (tw.apprentices || []).filter(a => !a.away);
+  // visitors from other towers are here too, on the floor they are spending the evening on
+  const all = [...(tw.apprentices || []).filter(a => !a.away), ...(tw.visitors || [])];
   if (all.some(a => a.at != null)) return all.filter(a => a.at === f.idx);
   return all.filter((_, i) => i % tw.floors.length === tw.floors.indexOf(f));
 }
