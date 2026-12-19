@@ -1,6 +1,6 @@
 // The threshold: the front page. A grim title, and two ways in.
 import { test, expect } from './fixtures.js';
-import { makeWizard, call, resetLimits, visible, sql, towersOpen, closeDoors, openDoors } from './util.js';
+import { makeWizard, call, resetLimits, visible, sql, closeDoors, openDoors } from './util.js';
 
 test.beforeEach(async () => { await resetLimits(); });
 
@@ -63,7 +63,7 @@ test('a pasted spell fills the four slots, and spaces move to the next', async (
 });
 
 test('a wrong spell is refused; the right one opens the tower', async ({page, request}) => {
-  await towersOpen(false);
+
   const w = await makeWizard(request, 'Threshold Thorn');
   await sql('delete from wb.towers');
   await call(request, 'wb_place', {spell: w.spell, x: 700, y: 430});
@@ -77,7 +77,7 @@ test('a wrong spell is refused; the right one opens the tower', async ({page, re
   await page.locator('#utter').click();
   await expect(page.locator('#omen')).toContainText('remembers you');
   await page.waitForURL(/\/play\/\?db=local$/);
-  await visible(page, 'plot');
+  await visible(page, 'tower');
   await expect(page.locator('#chipL')).toContainText('Threshold Thorn');
   // back at the threshold, it offers the way straight in
   await page.goto('/?db=local');

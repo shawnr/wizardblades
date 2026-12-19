@@ -103,6 +103,17 @@
     "guard_per_floor": 3,
     "heart_lore": 50,
     "help_blade_ward": 0.5,
+    "help_sizes": [
+      {
+        "mana": 10
+      },
+      {
+        "mana": 50
+      },
+      {
+        "blades": 10
+      }
+    ],
     "level_bonus": 0.02,
     "level_exp": 1.6,
     "lore": {
@@ -272,7 +283,6 @@
     "workshop": 0.02,
     "yard": 10
   },
-  "launch_at": "2027-01-01T08:00:00Z",
   "life": {
     "bond": 15,
     "callback": 15,
@@ -301,6 +311,5 @@
     "weather": 30
   },
   "plot_gap": 120,
-  "threat": 1,
-  "towers_open": true
+  "threat": 1
 }

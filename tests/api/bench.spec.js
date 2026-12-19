@@ -12,7 +12,7 @@ const clean = async () => {
 test.afterAll(async () => { await clean(); await sql(`delete from wb.config where key = 'early_hash'`); });
 test.beforeEach(async () => {
   await resetLimits(); await clearTowers(); await clean(); await setFounderKey();
-  await sql(`update wb.config set value = 'true' where key = 'towers_open'`);
+
 });
 
 async function founder(request){
@@ -190,9 +190,6 @@ test('nothing to hurry, calling drills off, and a wizard with no tower', async (
   expect(r.ok).toBe(true);
   r = await lever(request, homeless, 'attack');
   expect(r.error).toMatch(/tower will stand/);
-  await sql(`update wb.config set value = 'false' where key = 'towers_open'`);
-  r = await lever(request, w, 'bigbad');
-  expect(r.error).toMatch(/not risen/);
 });
 
 test('the restart lever takes the founder\'s tower back to a lone Hearth and keeps the wizard', async ({request}) => {

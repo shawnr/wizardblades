@@ -14,7 +14,6 @@ test('the world shows towers, marks yours, and counts wizards', async ({request}
   expect(w.towers.find(t => t.name === 'Bramble').you).toBe(false);
   const [{n}] = await sql('select count(*)::int n from wb.wizards');
   expect(w.wizards).toBe(n);
-  expect(w.launch_at).toBe('2027-01-01T08:00:00Z');
   expect(Math.abs(Date.parse(w.now) - Date.now())).toBeLessThan(60_000);
   expect(w.chronicle.length).toBeGreaterThan(0);
 });

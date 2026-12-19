@@ -83,7 +83,7 @@ button.danger:hover{background:rgba(255,154,138,.12)}
 #f-make input{width:100%}
 
 /* ---------------- the app shell (phone first) ----------------
-   A slim header on top, a tab bar at the bottom, and on the tower, map and plot
+   A slim header on top, a tab bar at the bottom, and on the tower and map
    screens the scene fills everything in between. Controls slide over the scene. */
 :root{--top:calc(48px + env(safe-area-inset-top));--tabs:calc(62px + env(safe-area-inset-bottom));--bot:0px}
 body.tabs{--bot:var(--tabs)}
@@ -106,7 +106,7 @@ body.scene main.wrap{padding:0}
 .tl{left:12px;top:10px}.tr{right:12px;top:10px}
 .chip{font-size:13px}
 
-/* a small card floating over the scene (map and plot) */
+/* a small card floating over the scene (the map) */
 .float{position:fixed;left:12px;right:12px;bottom:calc(var(--bot) + 12px);z-index:5;padding:10px 14px;border-radius:14px;background:rgba(23,18,58,.9);border:1px solid #2f2668;backdrop-filter:blur(8px)}
 .float p{margin:0}
 .float .primary{width:100%;margin-top:10px}
@@ -351,8 +351,16 @@ button.linkish:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 
 /* tap once to pick, tap again to do it (js/play/confirm.js) */
 button.armed{background:linear-gradient(180deg,#3a3f9a,#22266a) !important;color:var(--ink) !important;border-color:var(--gold) !important;box-shadow:0 0 0 2px var(--gold),0 0 14px rgba(255,211,110,.35)}
-button .confirm{display:block;margin-top:4px;font-style:normal;font-weight:800;color:var(--gold)}
+/* one word floats over the middle of the picked card; the card keeps its size */
+button.armed{position:relative}
+button.armed > :not(.confirm){opacity:.35}
+button .confirm{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:6px 16px;border-radius:999px;background:var(--gold);color:#241a10;font:800 17px var(--body);font-style:normal;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.45);pointer-events:none}
 .said{margin:0 0 8px;padding:6px 10px;border-radius:8px;background:rgba(166,242,138,.12);border:1px solid rgba(166,242,138,.45);color:#d8ffc8}
 .said.bad{background:rgba(255,122,106,.12);border-color:rgba(255,122,106,.5);color:#ffd2cc}
 /* a button waiting out its cooldown shows the time left, and looks resting rather than broken */
 button.cooling:disabled{opacity:.85;font-variant-numeric:tabular-nums;border-style:dashed}
+
+/* suggested next floor or study (js/play/suggest.js): a gold star and a one-line reason */
+.picks button .star{color:var(--gold);text-shadow:0 0 8px rgba(255,211,110,.6)}
+.picks button .why{display:block;margin-top:4px;font-style:normal;font-size:13px;color:#ffe9a8}
+.picks button.suggest{border-color:rgba(255,211,110,.75)}

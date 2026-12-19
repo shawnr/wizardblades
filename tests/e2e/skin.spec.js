@@ -1,9 +1,9 @@
 // The RPG window skin: readable fonts, gold-trimmed windows, pixel icons.
 import { test, expect } from './fixtures.js';
-import { asWizard, visible, sql, resetLimits, makeWizard, call, towersOpen } from './util.js';
+import { asWizard, visible, sql, resetLimits, makeWizard, call } from './util.js';
 
 test.describe.configure({mode: 'serial'});
-test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.towers'); await towersOpen(true); });
+test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.towers'); });
 
 async function atTower(page, request, name){
   const w = await makeWizard(request, name);

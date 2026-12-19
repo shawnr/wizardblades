@@ -1,10 +1,10 @@
 // The game pages: make a wizard, claim a plot, come back later.
 import { test, expect } from './fixtures.js';
-import { asMember, asWizard, clickWorld, nav, visible, sql, resetLimits, makeWizard, call, towersOpen } from './util.js';
+import { asMember, asWizard, clickWorld, nav, visible, sql, resetLimits, makeWizard, call } from './util.js';
 
-test.beforeEach(async () => { await resetLimits(); await towersOpen(false); await sql('delete from wb.towers'); });
+test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.towers'); });
 
-test('make a wizard, keep the spell, and raise scaffolding', async ({page}) => {
+test('make a wizard, keep the spell, and place the tower', async ({page}) => {
   await asMember(page);
   await page.goto('/play/?db=local');
   await visible(page, 'welcome');
@@ -41,10 +41,9 @@ test('make a wizard, keep the spell, and raise scaffolding', async ({page}) => {
   await expect(page.locator('#place-btn')).toBeVisible();
   await page.locator('#place-btn').click();
 
-  await visible(page, 'plot');
-  await expect(page.locator('#plot-chron')).toContainText('The Chronicle');
+  await visible(page, 'tower');
+  await expect(page.locator('#tower-chron')).toContainText('The Chronicle');
   await expect(page.locator('#chipL')).toContainText(`Gwendolyn the Moderately Damp ${title}`);
-  await expect(page.locator('#chipR')).toContainText(/Towers rise in|towers are rising/);
   const [row] = await sql(`select w.look, t.x, t.y from wb.wizards w join wb.towers t on t.wizard_id = w.id where w.name = 'Gwendolyn the Moderately Damp'`);
   expect(row.look).toMatchObject({hat: 'wide', school: 'weather'});
   expect(Math.abs(row.x - 720)).toBeLessThan(5);
@@ -52,7 +51,7 @@ test('make a wizard, keep the spell, and raise scaffolding', async ({page}) => {
 
   // reload: the device remembers the wizard
   await page.reload();
-  await visible(page, 'plot');
+  await visible(page, 'tower');
 });
 
 test('a neighbour\'s garden cannot be built on', async ({page, request}) => {
@@ -77,10 +76,10 @@ test('a returning wizard comes back with the spell', async ({page, request}) => 
   await expect(page.locator('#e-return')).toContainText('opens no door');
   await page.locator('#spell-in').fill(w.spell.toUpperCase());
   await page.locator('#f-return button').click();
-  await visible(page, 'plot');
+  await visible(page, 'tower');
   await expect(page.locator('#chipL')).toContainText('Returning Rowan');
   await nav(page, 'map');
-  await expect(page.locator('#map-note')).toContainText('1 tower is going up');
+  await expect(page.locator('#map-note')).toContainText('1 tower on the map');
 });
 
 test('a lost spell is replaced from the email link', async ({page, request}, info) => {

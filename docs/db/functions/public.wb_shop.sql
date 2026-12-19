@@ -9,7 +9,6 @@ declare w wb.wizards := wb.who(spell); mine wb.towers; there wb.towers; i wb.sho
         pname text; extra text := ''; r double precision; tgt uuid;
 begin
   if w.id is null then return wb.denied(); end if;
-  if not wb.towers_open() then perform wb.fail('The towers have not risen yet.'); end if;
   mine := wb.settle(w.id);
   if mine.wizard_id is null then perform wb.fail('Choose where your tower will stand first.'); end if;
   if not wb.allow(w.id::text, 'shop', 60, '1 hour') then perform wb.fail('The shopkeeper needs a little sit-down. Try again later.'); end if;

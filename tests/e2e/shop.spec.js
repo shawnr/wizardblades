@@ -1,10 +1,10 @@
 // The Odd Things shop in the browser: decorate your tower, then visit a neighbour to play a prank
 // and send a gift. Every decoration and prank draws cleanly.
 import { test, expect } from './fixtures.js';
-import { asWizard, visible, sql, resetLimits, makeWizard, call, towersOpen, pick } from './util.js';
+import { asWizard, visible, sql, resetLimits, makeWizard, call, pick } from './util.js';
 
 test.describe.configure({mode: 'serial'});
-test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.towers'); await towersOpen(true); });
+test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.towers'); });
 
 async function placed(request, name, x, y){
   const w = await makeWizard(request, name);

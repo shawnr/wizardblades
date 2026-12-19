@@ -8,7 +8,6 @@ AS $function$
 declare w wb.wizards := wb.who(spell); s text; slots int := (wb.cfg('econ')->>'plan_slots')::int; sk wb.spell_kinds;
 begin
   if w.id is null then return wb.denied(); end if;
-  if not wb.towers_open() then perform wb.fail('The towers have not risen yet.'); end if;
   if not wb.allow(w.id::text, 'act', 600, interval '10 minutes') then perform wb.fail('Your apprentices need a breather. Try again in a minute.'); end if;
   if not exists (select 1 from wb.towers t where t.wizard_id = w.id) then perform wb.fail('Choose where your tower will stand first.'); end if;
   spells := coalesce(spells, '{}');

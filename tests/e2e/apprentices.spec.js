@@ -1,8 +1,8 @@
 // Tap a named apprentice to read their life and diary, then follow them on screen.
 import { test, expect } from './fixtures.js';
-import { asWizard, visible, sql, resetLimits, makeWizard, call, towersOpen } from './util.js';
+import { asWizard, visible, sql, resetLimits, makeWizard, call } from './util.js';
 
-test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.towers'); await towersOpen(true); });
+test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.towers'); });
 
 test('an apprentice\'s life, diary, and following them on screen', async ({page, request}) => {
   const errors = []; page.on('pageerror', e => errors.push(e.message));

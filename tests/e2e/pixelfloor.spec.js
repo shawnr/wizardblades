@@ -1,10 +1,10 @@
 // One floor in pixel art (?art=pixel): every floor kind opens without errors, has furniture for its
 // jobs, a followed apprentice stays on screen, and messes draw.
 import { test, expect } from './fixtures.js';
-import { asWizard, visible, sql, resetLimits, makeWizard, call, towersOpen, frames } from './util.js';
+import { asWizard, visible, sql, resetLimits, makeWizard, call, frames } from './util.js';
 
 test.describe.configure({mode: 'serial'});
-test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.towers'); await towersOpen(true); });
+test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.towers'); });
 
 const ALL = ['kitchen', 'library', 'garden', 'observatory', 'forge', 'mirrors', 'rooftop', 'hall', 'workshop', 'bathhouse', 'armory',
   'scriptorium', 'belfry', 'alchemy', 'dormitory', 'menagerie', 'music', 'tearoom',

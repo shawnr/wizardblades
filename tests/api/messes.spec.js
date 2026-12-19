@@ -13,7 +13,7 @@ test.afterAll(async () => {
 });
 test.beforeEach(async () => {
   await resetLimits(); await clearTowers(); await sql('delete from wb.bigbads'); await sql('delete from wb.invasions');
-  await sql(`update wb.config set value = 'true' where key = 'towers_open'`);
+
 });
 
 async function towerFor(request, kinds = ['kitchen', 'library', 'garden']){

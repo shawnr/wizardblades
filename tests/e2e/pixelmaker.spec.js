@@ -1,9 +1,9 @@
 // The wizard maker in pixel art (?art=pixel): hats show themselves on their buttons, one row
 // of swatches picks skin and hair, the wizard is kept with them, and the Wardrobe changes them.
 import { test, expect } from './fixtures.js';
-import { asMember, asWizard, nav, visible, sql, resetLimits, makeWizard, call, towersOpen } from './util.js';
+import { asMember, asWizard, nav, visible, sql, resetLimits, makeWizard, call } from './util.js';
 
-test.beforeEach(async () => { await resetLimits(); await towersOpen(false); await sql('delete from wb.towers'); });
+test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.towers'); });
 
 test('make a pixel wizard with a skin tone and hair colour from one swatch row', async ({page}) => {
   const errors = []; page.on('pageerror', e => errors.push(e.message));

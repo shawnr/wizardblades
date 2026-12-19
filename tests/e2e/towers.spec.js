@@ -1,8 +1,8 @@
 // Drop 1 in the browser: the tower opens, and you grow it by hand.
 import { test, expect } from './fixtures.js';
-import { asWizard, nav, visible, sql, resetLimits, makeWizard, call, towersOpen, clickWorld, pick } from './util.js';
+import { asWizard, nav, visible, sql, resetLimits, makeWizard, call, clickWorld, pick } from './util.js';
 
-test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.towers'); await towersOpen(true); });
+test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.towers'); });
 
 // tap a floor of the tower where it is drawn right now
 async function tapFloor(page, idx){
