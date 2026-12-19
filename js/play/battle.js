@@ -2,6 +2,7 @@
 import { store, rpc } from '../api.js';
 import { KINDS, replay, battleLines } from '../towerart.js';
 import { S, $, esc, fmt, until, names, MESS } from './state.js';
+import { twoTap, say } from './confirm.js';
 import { took, flush, renderTower, renderShop, help, tidyUp, setDrawer, closeCard, closeWiz } from './tower.js';
 
 // ---------------------------------------------------------------- attacks and the Big Bad
@@ -208,8 +209,10 @@ function towerDefenses(L){
     row.innerHTML = `<b>${esc(d.name)}${d.level > 1 ? ` · level ${d.level}` : ''}</b><span>${ROUND[d.round]}: ${esc(d.does)}${d.level ? '' : ` ${esc(foundWith(d))}`}</span>`;
     if (mine && (d.built || d.level)){
       const b = document.createElement('button'); b.type = 'button';
-      if (d.built){ b.textContent = 'Take down'; b.onclick = () => defend(d.key, true); }
-      else { b.textContent = 'Build'; b.disabled = !room || L.lore < S.tw.defense_lore; b.onclick = () => defend(d.key); }
+      if (d.built){ b.textContent = 'Take down'; twoTap(b, 'def-off:' + d.key, 'Tap again to take it down', async () => {
+        const err = await defend(d.key, true); say($('td-list'), err || `${d.name} taken down.`, !err); }); }
+      else { b.textContent = 'Build'; b.disabled = !room || L.lore < S.tw.defense_lore; twoTap(b, 'def:' + d.key, `Tap again to build it (${S.tw.defense_lore} Lore)`, async () => {
+        const err = await defend(d.key); say($('td-list'), err || `${d.name} built. It acts on its own in every attack.`, !err); }); }
       row.appendChild(b);
     }
     box.appendChild(row);
@@ -285,8 +288,8 @@ async function savePlan(){
 }
 async function defend(key, remove = false){
   $('e-tower').textContent = '';
-  try { await flush(); took(await rpc('wb_defend', {spell:store.spell, key, remove})); renderTower(); }
-  catch (err){ $('e-tower').textContent = err.message; }
+  try { await flush(); took(await rpc('wb_defend', {spell:store.spell, key, remove})); renderTower(); return null; }
+  catch (err){ $('e-tower').textContent = err.message; return err.message; }
 }
 // ---------------------------------------------------------------- replays: the last attack acted out, then what it did
 const seen = () => { try { return JSON.parse(localStorage.getItem('wb.seen')) || {}; } catch { return {}; } };

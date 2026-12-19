@@ -342,3 +342,11 @@ button.big .small{display:block;font-weight:600;font-size:12px;opacity:.75;line-
 .wz-stats small{grid-column:1/-1;color:var(--soft);font-size:13px;line-height:1.3}
 button.linkish{all:unset;cursor:pointer;color:inherit;text-decoration:underline dotted rgba(255,211,110,.6);text-underline-offset:3px}
 button.linkish:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+
+/* tap once to pick, tap again to do it (js/play/confirm.js) */
+button.armed{background:linear-gradient(180deg,#3a3f9a,#22266a) !important;color:var(--ink) !important;border-color:var(--gold) !important;box-shadow:0 0 0 2px var(--gold),0 0 14px rgba(255,211,110,.35)}
+button .confirm{display:block;margin-top:4px;font-style:normal;font-weight:800;color:var(--gold)}
+.said{margin:0 0 8px;padding:6px 10px;border-radius:8px;background:rgba(166,242,138,.12);border:1px solid rgba(166,242,138,.45);color:#d8ffc8}
+.said.bad{background:rgba(255,122,106,.12);border-color:rgba(255,122,106,.5);color:#ffd2cc}
+/* a button waiting out its cooldown shows the time left, and looks resting rather than broken */
+button.cooling:disabled{opacity:.85;font-variant-numeric:tabular-nums;border-style:dashed}

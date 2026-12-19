@@ -1,6 +1,6 @@
 // Drop 1 in the browser: the tower opens, and you grow it by hand.
 import { test, expect } from './fixtures.js';
-import { asWizard, nav, visible, sql, resetLimits, makeWizard, call, towersOpen, clickWorld } from './util.js';
+import { asWizard, nav, visible, sql, resetLimits, makeWizard, call, towersOpen, clickWorld, pick } from './util.js';
 
 test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.towers'); await towersOpen(true); });
 
@@ -31,7 +31,7 @@ test('conjure minions, raise a Kitchen stone by stone, and look inside a floor',
   for (let i = 0; i < 8; i++) await page.locator('#conjure').click();
   await expect(page.locator('#ln-minions')).toContainText('2 of 35 nooks');
   // build a Kitchen and lay its stones by hand
-  await page.locator('#build-pick button', {hasText: 'Kitchen'}).click();
+  await pick(page.locator('#build-pick button', {hasText: 'Kitchen'}));
   await expect(page.locator('#building')).toBeVisible();
   await expect(page.locator('#ln-floor')).toContainText('Raising a Kitchen');
   // most of the stones are already laid (the click limit is tested in the API suite)
@@ -104,9 +104,9 @@ test('with a Foreman you queue floors, take one off, and he builds from the top'
   await page.goto('/play/?db=local');
   await visible(page, 'tower');
   await expect(page.locator('#queue-note')).toContainText('list is empty, so he will pick');
-  await page.locator('#build-pick button', {hasText: 'Library'}).click();
-  await page.locator('#build-pick button', {hasText: 'Forge'}).click();
-  await page.locator('#build-pick button', {hasText: 'Hall of Mirrors'}).click();
+  await pick(page.locator('#build-pick button', {hasText: 'Library'}));
+  await pick(page.locator('#build-pick button', {hasText: 'Forge'}));
+  await pick(page.locator('#build-pick button', {hasText: 'Hall of Mirrors'}));
   await expect(page.locator('#queue li')).toHaveCount(3);
   await expect(page.locator('#build-pick')).toBeHidden();   // the list is full
   await page.locator('#queue li', {hasText: 'Forge'}).getByRole('button').click();
@@ -116,7 +116,7 @@ test('with a Foreman you queue floors, take one off, and he builds from the top'
   await expect(page.locator('#queue-note')).toContainText('2 of 5');
   // with Mana, the Foreman starts the top of the list
   await sql(`update wb.towers set mana = 500 where wizard_id = $1`, [w.id]);
-  await page.locator('#build-pick button', {hasText: 'Garden'}).click();
+  await pick(page.locator('#build-pick button', {hasText: 'Garden'}));
   await expect(page.locator('#ln-floor')).toContainText('Raising a Library');
   await expect(page.locator('#queue li')).toHaveText([/Hall of Mirrors/, /Garden/]);
 });
@@ -134,7 +134,7 @@ test('locked floors show when they unlock, and open up as the tower grows', asyn
   await page.reload();
   await expect(workshop).toBeEnabled();
   await expect(workshop).toContainText('floors go up faster');
-  await workshop.click();
+  await pick(workshop);
   await expect(page.locator('#ln-floor')).toContainText("Raising a Tinker's Workshop");
 });
 
@@ -149,7 +149,7 @@ test('research: pick a study, turn its pages, and the upgrade goes up a level', 
   await page.reload();
   const quills = page.locator('#rs-pick button[data-up=quills]');
   await expect(quills).toContainText('15 Lore');
-  await quills.click();
+  await pick(quills);
   await expect(page.locator('#rs-note')).toContainText('Studying Sharper Quills (level 1).');
   await expect(page.locator('#rs-count')).toHaveText('0 / 20');
   // most of the pages are read already (the click limit is tested in the API suite)

@@ -46,3 +46,10 @@ export async function frames(page, n = 10){
   const start = await page.evaluate(() => window.wbStage.frames);
   await page.waitForFunction(([s, k]) => window.wbStage.frames >= s + k, [start, n]);
 }
+
+// spending choices in the tower panel ask first: tap to pick, tap again to do it
+export async function pick(button){
+  await button.click();
+  await expect(button).toHaveClass(/armed/);
+  await button.click();
+}

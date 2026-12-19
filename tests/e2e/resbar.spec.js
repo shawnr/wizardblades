@@ -2,7 +2,7 @@
 // without sideways scrolling or text spilling out, Mood reads as a word, and the Lay a stone button
 // stays put (and keeps laying) while the numbers above it grow.
 import { test, expect } from './fixtures.js';
-import { asWizard, visible, sql, resetLimits, makeWizard, call, towersOpen } from './util.js';
+import { asWizard, visible, sql, resetLimits, makeWizard, call, towersOpen, pick } from './util.js';
 
 test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.invasions'); await sql('delete from wb.towers'); await towersOpen(true); });
 
@@ -55,7 +55,7 @@ test('the Lay a stone button stays still as the count grows, and holding it keep
   await asWizard(page, w.spell);
   await page.goto('/play/?db=local');
   await visible(page, 'tower');
-  await page.locator('#build-pick button', {hasText: 'Kitchen'}).click();
+  await pick(page.locator('#build-pick button', {hasText: 'Kitchen'}));
   await expect(page.locator('#building')).toBeVisible();
   // a big floor, so the count runs into four digits
   await sql(`update wb.towers set click_at = now() - interval '1 minute', building = jsonb_set(jsonb_set(building, '{need}', '2280'), '{done}', '5') where wizard_id = $1`, [w.id]);
