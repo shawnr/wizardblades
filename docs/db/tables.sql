@@ -728,6 +728,7 @@ create table wb.towers (
   tea_away integer default 0 not null,
   tea_guests integer default 0 not null,
   feast_until timestamp with time zone,
+  tea_grace_until timestamp with time zone,
   PRIMARY KEY (wizard_id),
   FOREIGN KEY (wizard_id) REFERENCES wb.wizards(id) ON DELETE CASCADE
 );

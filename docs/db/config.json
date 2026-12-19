@@ -140,16 +140,42 @@
       0
     ],
     "mood": {
-      "bigbad_h": 6,
+      "bigbad_h": 24,
+      "comfort": 0.2,
+      "comfort_floors": {
+        "ballroom": 1.5,
+        "bathhouse": 1,
+        "gameroom": 1,
+        "garden": 0.5,
+        "gym": 1,
+        "hearth": 1,
+        "music": 1.5,
+        "sauna": 1,
+        "tearoom": 0.5
+      },
+      "comfort_per": 5,
+      "dread": {
+        "band": 0.2,
+        "bigbad": 0.3,
+        "bigbad_mid": 0.15,
+        "bigbad_mid_h": 6,
+        "both": 0.05,
+        "pledge_cut": 0.5,
+        "pledge_per_floor": 2
+      },
       "hard": 0.03,
       "hard_max": 0.09,
       "mess": 0.2,
       "mess_full": 6,
-      "tea": 0.6,
-      "threat": 0.2
+      "relief": {
+        "rout": 0.1,
+        "rout_h": 2,
+        "standoff": 0.05,
+        "standoff_h": 1
+      },
+      "tea": 0.6
     },
     "mood_bonus": 2,
-    "music": 0.004,
     "named_at": [
       5,
       15,
@@ -214,8 +240,6 @@
     "teacups": {
       "away_days": 3,
       "away_floor": 0.4,
-      "bath_calm": 0.1,
-      "bath_calm_max": 0.5,
       "brew": {
         "belfry": 1,
         "garden": 6,
@@ -225,13 +249,6 @@
         "tearoom": 8
       },
       "calm": 0.75,
-      "calm_floors": {
-        "ballroom": 0.12,
-        "bathhouse": 0.1,
-        "gameroom": 0.08,
-        "gym": 0.06,
-        "sauna": 0.1
-      },
       "chaos": 6,
       "drift": 0.1,
       "drink_minion": 1,
@@ -239,19 +256,23 @@
       "duty_bad": 0.9,
       "duty_good": 1.2,
       "fine": 0.45,
+      "grace_floor": 0.6,
       "home_at": 0.6,
       "home_hours": 6,
       "host_min": 0.7,
       "jittery": 0.2,
       "kettle": 0.05,
+      "kettle_dread": 0.1,
       "kettle_secs": 30,
       "leave_hours": 12,
       "party": 0.1,
+      "party_dread": 2,
       "pot": 0.15,
       "pot_mana": 10,
       "souvenir_lore": 25,
       "souvenir_odd": 2,
-      "teapot_cut": 0.15
+      "teapot_cut": 0.15,
+      "thirst_per_floor": 0.04
     },
     "threat_after": {
       "rout": 1.2,

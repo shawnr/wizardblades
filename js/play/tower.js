@@ -45,11 +45,11 @@ function teaNow(m){
 const MOODS = {calm:'Calm', fine:'Fine', jittery:'Jittery', frazzled:'Frazzled'};
 // the Mood words' thresholds come from the server (econ.teacups calm/fine/jittery)
 const teaMood = x => { const M = S.tw.rules.moods; return x >= M.calm ? 'calm' : x >= M.fine ? 'fine' : x >= M.jittery ? 'jittery' : 'frazzled'; };
-// Mood: mostly the Tea, partly a tidy tower and no trouble on the way (weights come from the server)
+// Mood: mostly the Tea, partly cosy floors and a tidy tower, less any Dread (the server sends the
+// Tea's weight and the rest of the sum, so only the Tea needs counting up between fetches)
 function moodNow(tea){
-  const C = S.tw.teacup; if (!C || !C.weights) return tea;
-  const W = C.weights;
-  return W.tea*tea + W.mess*(C.tidy ?? 1) + W.threat*(C.threat ? 0 : 1);
+  const C = S.tw.teacup; if (!C || !C.weights || C.rest == null) return tea;
+  return Math.min(1, Math.max(0, C.weights.tea*tea + C.rest));
 }
 // a tower's numbers now, counted up from the last fetch
 function live(){
@@ -516,6 +516,19 @@ export async function help(attack, args){
   catch (err){ $('e-tower').textContent = err.message; }
 }
 // ---------------------------------------------------------------- Tea
+// one line on why everyone is on edge: how close the trouble is, from the tower's own attack and Big Bad lists
+function dreadLine(C){
+  if (!(C.dread > 0)) return '';
+  const now = Date.now() + S.clockSkew, mins = at => Math.max(0, Math.round((Date.parse(at) - now)/6e4));
+  const a = (S.tw.attacks || []).find(x => (x.targets || []).some(z => z.id === S.tw.id) && x.arrives_at && Date.parse(x.arrives_at) > now);
+  const bb = S.tw.bigbad && S.tw.bigbad.arrives_at && Date.parse(S.tw.bigbad.arrives_at) > now ? S.tw.bigbad : null;
+  const away = m => m <= 1 ? 'a minute' : `${m} minutes`;
+  const soon = a ? `A band is ${away(mins(a.arrives_at))} away. The apprentices keep peeking out of the windows.`
+    : C.threat === 'band' ? 'A band is at the door. Nobody is getting much done.'
+    : bb ? (mins(bb.arrives_at) > 90 ? `The Big Bad is ${Math.round(mins(bb.arrives_at)/60)} hours off, and everyone is dreading it.` : 'The Big Bad is nearly here. Some apprentices are hiding under the stairs.')
+    : 'Everyone is dreading what is coming.';
+  return soon + (S.tw.you ? ' A pledge to the fight and a cup of Tea would steady everyone.' : '');
+}
 function teaLane(L){
   const C = S.tw.teacup; if (!C) return;
   const mine = S.tw.you, x = Math.round(L.tea*100), target = Math.round(C.target*100), mood = teaMood(L.mood);
@@ -523,11 +536,12 @@ function teaLane(L){
   const say = {calm:'The apprentices are calm and working well.', fine:'The apprentices are fine.',
     jittery:'The apprentices are jittery: slower work, more squabbles.', frazzled:'The apprentices are frazzled. Small accidents happen, and if it lasts, someone may go off to a neighbour\'s for a cup.'}[mood];
   const worry = [C.mess_pts > 0 && 'The mess is getting on everyone\'s nerves.',
-    C.threat === 'band' && 'Everyone is jumpy: a band of attackers is on the way.',
-    C.threat === 'bigbad' && 'Everyone is dreading the Big Bad.'].filter(Boolean).join(' ');
+    C.comfort < 1 && 'The tower feels a bit cramped and cheerless for its size.',
+    C.relief > 0 && 'Everyone is still giddy with relief after the last fight.',
+    dreadLine(C)].filter(Boolean).join(' ');
   $('tea-hint').textContent = mine ? 'Brew plenty of Tea to keep your apprentices in a good mood.' : 'Tea keeps apprentices in a good mood.';
   $('tea-note').textContent = `${say}${worry ? ' ' + worry : ''} Tea is at ${x}%: brewing ${Math.round(C.brew)} cups an hour, drinking ${Math.round(C.drink)}, so it is heading for ${target}%.`
-    + (mine ? (C.target < .75 ? ' A Kitchen, a Garden or a Tea Room would brew more; a Bathhouse calms the thirst.' : '') + (C.duty ? ` ${C.duty} is on kettle duty today.` : '') : '');
+    + (mine ? (C.target < .75 ? ' A bigger tower is a thirstier one: a Kitchen, a Garden or a Tea Room would brew more.' : '') + (C.duty ? ` ${C.duty} is on kettle duty today.` : '') : '');
   const who = [...(C.away || []).map(a => `${a.name} is away for tea at ${a.at}.`), ...(C.guests || []).map(g => `${g.name} from ${g.from}'s tower is staying here for the Tea.`)];
   $('tea-away').textContent = who.join(' '); $('tea-away').classList.toggle('hidden', !who.length);
   const left = C.kettle_at ? Date.parse(C.kettle_at) - (Date.now() + S.clockSkew) : 0, boiling = left > 0;
