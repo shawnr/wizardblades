@@ -124,11 +124,13 @@ create table wb.bonds (
   b bigint not null,
   kind text not null,
   since date not null,
+  by_id bigint,
   PRIMARY KEY (a, b),
   FOREIGN KEY (a) REFERENCES wb.apprentices(id) ON DELETE CASCADE,
   FOREIGN KEY (b) REFERENCES wb.apprentices(id) ON DELETE CASCADE,
+  FOREIGN KEY (by_id) REFERENCES wb.apprentices(id) ON DELETE CASCADE,
   CHECK ((a < b)),
-  CHECK ((kind = ANY (ARRAY['friend'::text, 'sweetheart'::text, 'rival'::text])))
+  CHECK ((kind = ANY (ARRAY['friend'::text, 'best'::text, 'mentor'::text, 'crush'::text, 'courting'::text, 'sweetheart'::text, 'steady'::text, 'rival'::text])))
 );
 
 create table wb.chronicle (
@@ -298,7 +300,7 @@ create table wb.life_events (
   cool integer default 60 not null,
   extra jsonb,
   PRIMARY KEY (key),
-  CHECK ((grp = ANY (ARRAY['day'::text, 'happening'::text, 'ailment'::text, 'fad'::text, 'feud'::text, 'rivalry'::text])))
+  CHECK ((grp = ANY (ARRAY['day'::text, 'happening'::text, 'ailment'::text, 'fad'::text, 'feud'::text, 'rivalry'::text, 'meet'::text, 'heart'::text])))
 );
 
 create table wb.life_lines (
@@ -317,9 +319,10 @@ create table wb.life_marks (
   len integer not null,
   other bigint,
   role text,
+  place text,
   PRIMARY KEY (apprentice_id, day, kind),
   FOREIGN KEY (apprentice_id) REFERENCES wb.apprentices(id) ON DELETE CASCADE,
-  CHECK ((kind = ANY (ARRAY['sick'::text, 'fad'::text, 'feud'::text, 'rival'::text])))
+  CHECK ((kind = ANY (ARRAY['sick'::text, 'fad'::text, 'feud'::text, 'rival'::text, 'meet'::text, 'heart'::text])))
 );
 CREATE INDEX life_marks_day_kind_idx ON wb.life_marks USING btree (day, kind);
 
@@ -370,6 +373,21 @@ create table wb.outbox (
   claimed_at timestamp with time zone,
   PRIMARY KEY (id)
 );
+
+create table wb.pairs (
+  a bigint not null,
+  b bigint not null,
+  seen integer default 1 not null,
+  met_on date not null,
+  met_at text not null,
+  last date not null,
+  faded date,
+  PRIMARY KEY (a, b),
+  FOREIGN KEY (a) REFERENCES wb.apprentices(id) ON DELETE CASCADE,
+  FOREIGN KEY (b) REFERENCES wb.apprentices(id) ON DELETE CASCADE,
+  CHECK ((a < b))
+);
+CREATE INDEX pairs_b_idx ON wb.pairs USING btree (b);
 
 create table wb.pastimes (
   kind text not null,

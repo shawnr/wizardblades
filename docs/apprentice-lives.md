@@ -1530,11 +1530,6 @@ Time with a friend:
 - Helped {other} with their chores so we could finish early.
 - Shared a pot of tea with {other} and complained about the weather.
 
-Falling in love:
-- Fell completely in love with {other}. I do not know what to do with my hands.
-- I think I am in love with {other}. I walked into a door thinking about it.
-- {other} smiled at me across the Kitchen and that was that. Smitten.
-
 With their sweetheart ("{sweetheart} and I ..."):
 - went for a walk on the battlements
 - shared a pot of tea in the Kitchen
@@ -1548,6 +1543,185 @@ With their sweetheart ("{sweetheart} and I ..."):
 - danced in the corridor when nobody was looking
 - shared the last biscuit, evenly
 - watched the rain together from the window seat
+
+## Bumping into each other
+
+Apprentices make friends with the people their day puts them next to: the same pastime after work, the same table at supper, the same shift. {place} is where they met.
+
+First meeting:
+- Ended up next to {other} at {place}. We talked about {otherlike} for an hour.
+- Met {other} properly at {place}. They do a very good impression of the Foreman.
+- Shared a bench with {other} at {place}. Neither of us said much. It was nice.
+- Bumped into {other} at {place}, literally. Apologised four times each.
+- Found out {other} also likes {like}. We had a lot to say about it at {place}.
+- Sat with {other} at {place}. They laughed at my worst joke, which is a good sign.
+
+Again:
+- {other} was at {place} again. I am starting to think of it as our spot.
+- Saw {other} at {place}. We nodded. We are nodding friends now.
+- Ran into {other} at {place} again. They saved me a seat. I did not ask. I was very pleased.
+- Same time, same place, same {other}. I like this.
+- {other} and I are both at {place} most evenings now. Nobody planned it.
+- Spent the evening at {place} with {other}, as usual.
+
+They have a lot in common:
+- {other} and I like the same things. It is almost suspicious.
+- Turns out {other} is a night owl too. We had cocoa at midnight.
+- {other} is good at exactly the thing I am bad at, and does not make a fuss about it.
+- Swapped tips with {other}. Theirs were better.
+
+Doing something together ("{other} and I ..."):
+- played cards at the Hearth
+- sang a duet in the Music Room (badly)
+- built a pillow fort in the Dormitory
+- had a picnic on the Rooftop
+- raced rubber ducks in the Bathhouse
+- did a jigsaw in the Library
+- baked something lopsided in the Kitchen
+- counted stars in the Observatory
+- sat in the Sauna until we were pink
+- played skittles in the Game Room
+- danced a few steps in the Ballroom with nobody watching
+- got lost in the Hedge Maze on purpose
+- tried on every hat in the Hat Room
+- fed the owls in the Owlery
+
+## Best friends and mentors
+
+Becoming best friends (one each):
+- {other} is my best friend. I said so out loud and they said "obviously". Best day.
+- Decided {other} is my best friend. Told them. They had already decided the same.
+- If anyone asks, {other} is my best friend. Nobody asked. I am writing it here anyway.
+
+Time with a best friend:
+- {other} knew something was wrong before I said a word. That is what best friends are for.
+- Laughed with {other} until we both had hiccups.
+- Told {other} a secret. They told me one back. We are even, and closer.
+- Walked the long way round with {other}, just to keep talking.
+- {other} stood up for me at supper. I will remember that.
+- Did nothing at all with {other} for an hour. Perfect.
+
+An old hand takes a newcomer under their wing:
+- {other} is new on my floor. I showed them where everything is, and where the good biscuits are hidden.
+- Took {other} under my wing. They are very keen. I was like that once.
+
+The newcomer:
+- {other} has been showing me the ropes. Very patient. Only sighed once.
+- {other} has been looking out for me on the floor. I would be lost without them.
+
+Learning:
+- Taught {other} the trick with the {floor}. They got it on the third go.
+- {other} asked me a question I could not answer. Good. They are learning.
+- {other} showed me how they do it. I tried. I am getting there.
+- Did it right the first time today. {other} pretended not to be proud. They were.
+
+No longer needed:
+- {other} does not need me looking after them any more. I am pleased. A little sad. Mostly pleased.
+- Told {other} I can manage on my own now. They said they knew. We shook hands like proper colleagues.
+
+## Falling in love
+
+Love comes in stages: a crush only they know about, then courting (both write about it), then sweethearts, and after a few weeks, steady. About one apprentice in six never falls for anyone and is happy that way.
+
+A crush:
+- I think I like {other}. As in LIKE like. Oh no.
+- Something odd happens to my stomach whenever {other} walks in. Not the tummy kind.
+- {other} said good morning to me and I said "good, you". I meant something else entirely.
+- Cannot stop thinking about {other}. Got nothing done. Did it twice.
+- {other} laughed at my joke. I have written this down so I can remember it.
+- I like {other}. I am not telling anyone. Except you, diary.
+- Fell completely in love with {other}. I do not know what to do with my hands.
+- I think I am in love with {other}. I walked into a door thinking about it.
+- {other} smiled at me across the Kitchen and that was that. Smitten.
+
+Still crushing:
+- Saw {other} at {place}. Pretended to be very interested in a spoon.
+- Practised what I would say to {other}. Said none of it.
+- {other} sat next to me. I forgot how chairs work.
+- Wrote {other}'s name in the margin and then scribbled over it very hard.
+- Took the long way past {other}'s floor. Three times.
+- {other} borrowed my quill. I will never wash it. (I will, it is a quill.)
+- Nearly said something to {other}. Then a minion fell down the stairs and the moment passed.
+- Asked someone what {other} likes. Casually. Very casually. They saw right through it.
+
+Shy about it:
+- Still have not said anything to {other}. Maybe next week. Maybe next year.
+- Watched {other} from across the room again. This is going nowhere, slowly.
+- Decided to tell {other} today. Decided not to at lunch. Decided again at supper. Did not.
+
+Courting (the one doing it):
+- Left {gift} for {other} where they would find it. Ran away before they did.
+- Gave {other} {gift}. My hands were shaking. They said thank you. THANK YOU!
+- Wrote {other} a poem. It was terrible. I gave it to them anyway.
+- Asked {other} to walk the battlements with me. They said yes before I finished asking.
+- Saved {other} the best seat at supper. They noticed.
+- Carried {other}'s things up four flights of stairs. Worth every step.
+
+Courting (the one being courted):
+- Someone left me {gift}. I think it was {other}. I hope it was {other}.
+- {other} gave me {gift} and went very red. I went very red too. Two tomatoes.
+- {other} wrote me a poem. It does not rhyme. I have read it eleven times.
+- Walked the battlements with {other}. I think they like me. I think I like that.
+- {other} keeps saving me a seat. I have started saving them one back.
+- {other} carried my things up the stairs. I did not need help. I did not say so.
+
+Gifts:
+- a bunch of flowers from the Garden
+- a very smooth pebble
+- a hat from the Hat Room
+- a jar of honey
+- a tiny painted portrait
+- a scarf, slightly lopsided
+- a biscuit shaped like a heart (mostly)
+- a pressed leaf in a letter
+- a feather from the Owlery
+- a little bell from the Bell Tower
+- a pot of jam with a bow on
+- a polished conker
+- a candle that smells of toffee
+- a drawing of the two of us, with labels
+
+Sweethearts:
+- Told {other} how I feel. They feel the same. THE SAME. I am writing this in very large letters.
+- Asked {other} to be my sweetheart. They said "about time". So, yes!
+- {other} and I are sweethearts now. It is official. I told a pigeon first.
+- {other} told me how they feel. I said me too, but it came out as "mmf". They understood.
+- {other} finally asked. I said yes so fast I startled a minion.
+- Sweethearts with {other}! I have been grinning so long my face hurts.
+
+Not returned:
+- Told {other} how I feel. They like me as a friend. That is a nice thing to be, actually.
+- {other} was very kind about it. Not that kind of love, they said. My heart is a bit bruised. Toast helps.
+- Turns out {other} does not feel the same. We had tea anyway. Still friends. Good.
+- {other} told me how they feel. I do not feel the same, and I said so as kindly as I know how. We had tea.
+- Had a hard talk with {other}. I hope we stay friends. I think we will.
+
+A few days later:
+- Not thinking about {other} quite so much. Progress.
+- Saw {other} today and it was fine. Mostly fine. Fine.
+- {other} and I laughed together today, like before. I am glad.
+
+Steady:
+- {sweetheart} and I have a Thursday walk on the battlements now. It is our thing.
+- {sweetheart} knows how I take my tea without asking.
+- Had our first silly argument, {sweetheart} and I. Made up before supper. Easy.
+- {sweetheart} hummed our song on the stairs and I hummed it back.
+- Sat with {sweetheart} and said nothing for an hour. Best hour of the week.
+- {sweetheart} stuck up for me at supper. I would do the same.
+- {sweetheart} remembered something I said weeks ago. I did not know anyone was listening.
+- A quiet evening with {sweetheart}. The kind I used to think was boring.
+
+Anniversaries:
+- A month since {sweetheart} and I became sweethearts. We had a cake. A small one. Then another small one.
+- Our anniversary! {sweetheart} gave me {gift}. I gave them a very long hug.
+- Remembered our anniversary before {sweetheart} did. Will be mentioning this for weeks.
+
+Happy on their own:
+- Everyone is pairing off. I have a good book and a warm sock. I am set.
+- Someone asked who I fancy. Nobody. I fancy toast. It was a complete answer.
+- Love is lovely for other people. I like my evenings as they are.
+- Helped two friends sort out their romance. Glad it is not my job to have one.
+- Another hat swap in the Ballroom. Happy for them. Happier still to go to bed in my own hat.
 
 ## The everyday frame
 

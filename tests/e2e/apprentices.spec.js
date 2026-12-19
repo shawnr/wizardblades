@@ -19,6 +19,11 @@ test('an apprentice\'s life, diary, and following them on screen', async ({page,
   // and a long-running rival
   const [riv] = await sql(`insert into wb.apprentices (wizard_id, name, quirk) values ($1, 'Bramble Rook', 'hums') returning id`, [w.id]);
   await sql(`insert into wb.bonds (a, b, kind, since) values ($1, $2, 'rival', current_date - 5)`, [t.apprentices[0].id, riv.id]);
+  // a best friend, and a secret crush (only this card shows it)
+  const [bf] = await sql(`insert into wb.apprentices (wizard_id, name, quirk) values ($1, 'Moss Wren', 'hums') returning id`, [w.id]);
+  const [cr] = await sql(`insert into wb.apprentices (wizard_id, name, quirk) values ($1, 'Juniper Vale', 'hums') returning id`, [w.id]);
+  await sql(`insert into wb.bonds (a, b, kind, since) values ($1, $2, 'best', wb.game_day(now()))`, [t.apprentices[0].id, bf.id]);
+  await sql(`insert into wb.bonds (a, b, kind, since, by_id) values ($1, $2, 'crush', wb.game_day(now()), $1)`, [t.apprentices[0].id, cr.id]);
   await sql(`update wb.bigbads set arrives_at = now() + interval '13 hours', variant = (select key from wb.bigbad_variants order by length(name) desc limit 1) where outcome is null`);
   await asWizard(page, w.spell);
   await page.goto('/play/?db=local');
@@ -34,6 +39,8 @@ test('an apprentice\'s life, diary, and following them on screen', async ({page,
   await expect(page.locator('#ap-now')).toContainText('has the hiccups');
   await expect(page.locator('#ap-story')).toContainText('Got a new wand');
   await expect(page.locator('#ap-people')).toContainText('Rival: Bramble Rook.');
+  await expect(page.locator('#ap-people')).toContainText('Sweet on: Juniper Vale.');
+  await expect(page.locator('#ap-people')).toContainText('Best friend: Moss Wren.');
   await expect(page.locator('#ap-diary li')).toHaveCount(3);   // three finished days; today's page comes tomorrow
   await expect(page.locator('#ap-diary li').first()).toContainText(/hearth/i);
   // pages are headed by game day, yesterday's on top; the old story line keeps its real date

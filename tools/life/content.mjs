@@ -14,7 +14,10 @@
 //   {ailment}    what they caught (ailments only)
 //
 // Tones: good, meh (in between), bad (mildly bad, never sad: nobody is ever hurt,
-// nothing dies, no babies). Writing rule: refer to other apprentices by name only.
+// no babies; apprentices never die). Hard times (serious illness, lasting injury, heartbreak, a lost
+// pet, bad news from home) live in hearts.mjs and follow its rules. Refer to other apprentices by name only.
+
+export * from './hearts.mjs';   // mingling, love, visits, letters, pets, hard times
 
 // ------------------------------------------------------------ who they are
 export const bio = {

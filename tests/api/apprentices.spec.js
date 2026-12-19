@@ -172,21 +172,25 @@ test('friends and sweethearts: both of them write about it, and nobody ever dies
   expect(text).not.toMatch(GRIM);
   const bonds = await sql(`select b.*, b.since::text as day from wb.bonds b join wb.apprentices x on x.id = b.a where x.wizard_id = $1`, [w.id]);
   expect(bonds.length).toBeGreaterThan(0);
-  // a new friendship or a falling in love is in both diaries that day
+  // a new friendship or a falling in love is in both diaries that day (a crush only in the one who has it)
   for (const b of bonds){
     const names = (await sql(`select id, name from wb.apprentices where id in ($1, $2)`, [b.a, b.b]));
     for (const [me, them] of [[b.a, b.b], [b.b, b.a]]){
+      // a crush is told only by the one who has it; best friends and mentors are checked in hearts.spec.js
+      // (a bigger moment the same day, like a fading crush, can take their line)
+      if ((b.kind === 'crush' && String(me) !== String(b.by_id)) || b.kind === 'best' || b.kind === 'mentor') continue;
       const page = all.find(p => p.id === me && p.day === b.day);
       if (page) expect(page.text).toContain(names.find(n => n.id === them).name);
     }
   }
-  const p = await life(request, w, bonds[0].a);
-  expect(p.people.map(q => q.kind)).toContain(bonds[0].kind);
+  const plain = bonds.find(b => b.kind === 'friend') || bonds[0];
+  const p = await life(request, w, plain.a);
+  expect(p.people.map(q => q.kind)).toContain(plain.kind);
   // a sweetheart is only ever one at a time, and goes in the life story
-  const hearts = await sql(`select a, b from wb.bonds where kind = 'sweetheart'`);
+  const hearts = await sql(`select a, b, since < wb.game_day(now()) as told from wb.bonds where kind in ('sweetheart', 'steady')`);
   const seen = hearts.flatMap(h => [h.a, h.b]);
   expect(new Set(seen).size).toBe(seen.length);
-  if (hearts.length) expect((await life(request, w, hearts[0].a)).story.map(s => s.text).join()).toMatch(/Fell in love with/);
+  if (hearts.length && hearts[0].told) expect((await life(request, w, hearts[0].a)).story.map(s => s.text).join()).toMatch(/Fell in love with/);
 });
 
 test('a lost wand turns up a few days later', async ({request}) => {
@@ -273,11 +277,11 @@ test('now and then a cold or a craze hops over from another tower', async ({requ
 });
 
 test('a few squabbles become long rivalries, told from both sides, until a truce', async ({request}) => {
-  await setLife({feud: 100, rival: 100, rival_ep: 100, truce: 100, happening: 0, love: 0});
+  await setLife({feud: 100, rival: 100, rival_ep: 100, truce: 100, happening: 0, love: 0, best: 0});
   const {w, ids} = await crowd(request, 8, ['forge']);
   await sql(`update wb.apprentices set joined_at = now() - interval '40 days' where wizard_id = $1`, [w.id]);
   // a rivalry from a month ago, so a truce is due
-  await sql(`insert into wb.bonds (a, b, kind, since) values ($1, $2, 'rival', current_date - 30)`, [ids[0], ids[1]]);
+  await sql(`insert into wb.bonds (a, b, kind, since) values ($1, $2, 'rival', wb.game_day(now()) - 30)`, [ids[0], ids[1]]);
   await sql(`select wb.sim_all()`);
   for (const id of ids) await life(request, w, id);
   const rivals = await sql(`select b.a, b.b, b.since::text as day from wb.bonds b join wb.apprentices x on x.id = b.a where x.wizard_id = $1 and b.kind = 'rival'`, [w.id]);
@@ -306,6 +310,7 @@ test('a few squabbles become long rivalries, told from both sides, until a truce
   if (rivals.length){
     const p = await life(request, w, rivals[0].a);
     expect(p.people.find(q => String(q.id) === String(rivals[0].b)).kind).toBe('rival');
-    expect(p.story.map(s => s.text).join()).toMatch(/Started a rivalry with/);
+    const today = (await sql(`select wb.game_day(now())::text as d`))[0].d;
+    if (rivals[0].day < today) expect(p.story.map(s => s.text).join()).toMatch(/Started a rivalry with/);
   }
 });
