@@ -1,6 +1,6 @@
 // Attacks and the Big Bad: forecasts, the siege, siege chat, defenses and replays.
 import { store, rpc } from '../api.js';
-import { KINDS, replay } from '../towerart.js';
+import { KINDS, replay, battleLines } from '../towerart.js';
 import { S, $, esc, fmt, until, names, MESS } from './state.js';
 import { took, flush, renderTower, renderShop, help, tidyUp, setDrawer, closeCard } from './tower.js';
 
@@ -9,6 +9,7 @@ import { took, flush, renderTower, renderShop, help, tidyUp, setDrawer, closeCar
 const OUTCOME = {rout:'a Rout', standoff:'a Standoff', shenanigans:'Shenanigans'};
 const PLURAL = ['auditors', 'knights', 'weeds'];
 const short = n => n.replace(/^(The|A) /, '');
+const lower = n => n.replace(/^(The|A|An) /, w => w.toLowerCase());
 
 const oddsWord = r => r >= 1.25 ? 'The towers look strong.' : r >= .8 ? 'Evenly matched.' : 'Outmatched.';
 // the bands after this tower, and the Big Bad if it is less than a day off
@@ -25,7 +26,7 @@ export function defenses(L){
   const alarm = towerAlarm(S.tw);
   $('tw-alert').classList.toggle('hidden', !alarm || !!replay.r);
   $('tw-alert').textContent = alarm;
-  $('ln-def').textContent = list.length ? `${list.length} band${list.length > 1 ? 's' : ''} in sight` : '';
+  $('ln-def').textContent = list.length ? list.length === 1 && list[0].solo ? 'A beast in sight' : `${list.length} band${list.length > 1 ? 's' : ''} in sight` : '';
   $('def-note').textContent = list.length ? '' : 'No bands in sight. Small bands of marauders go after a tower or two every hour or so; the lookouts shout half an hour ahead.'
     + (mine ? ' Observatories and Bell Towers see them sooner. Anyone can send Mana or Blades to help, from anywhere on the map.' : '');
   // one card per band, with its odds and the help buttons
@@ -37,7 +38,7 @@ export function defenses(L){
       const who = a.targets.map(x => x.name), r = Math.max(0, Math.min(2, Number(a.ratio)));
       d.innerHTML = `<p class="small"><b>${esc(a.name)}</b> ${PLURAL.includes(a.foe) ? 'are' : 'is'} after ${a.you ? (who.length > 1 ? `you and ${esc(names(who.filter(n => n !== S.me.name)))}` : 'you') : esc(names(who))}. ${until(a.arrives_at) === 'any moment' ? 'Any moment now.' : `${until(a.arrives_at)} away.`}</p>
         <div class="odds"><div class="mbar" aria-hidden="true"><i style="width:${Math.round(r/2*100)}%"></i></div>
-        <p class="muted small">Defenders ${a.power} against ${a.size}${a.scared ? `, and ${a.scared} of them already look nervous` : ''}. ${oddsWord(r)}${a.helped ? ` You sent ${[a.helped.mana && `${Math.round(a.helped.mana)} Mana`, a.helped.blades && `${Math.round(a.helped.blades)} Blades`].filter(Boolean).join(' and ')}.` : ''}</p></div>`;
+        <p class="muted small">Defenders ${a.power} against ${a.size}${a.scared ? (a.solo ? ', and it already looks a little nervous' : `, and ${a.scared} of them already look nervous`) : ''}. ${oddsWord(r)}${a.helped ? ` You sent ${[a.helped.mana && `${Math.round(a.helped.mana)} Mana`, a.helped.blades && `${Math.round(a.helped.blades)} Blades`].filter(Boolean).join(' and ')}.` : ''}</p></div>`;
       if (S.me && S.me.tower){
         const row = document.createElement('div'); row.className = 'pledges help';
         for (const [label, args, ok] of [['Send 10 Mana', {mana: 10}, purse.mana >= 10], ['Send 50 Mana', {mana: 50}, purse.mana >= 50], ['Send 10 Blades', {blades: 10}, purse.blades >= 10]]){
@@ -99,11 +100,11 @@ export function defenses(L){
   const last = S.tw.last_raid, lb = S.tw.last_bigbad;
   $('again-raid').classList.toggle('hidden', !(mine && last && last.active && last.id));
   $('again-bb').classList.toggle('hidden', !(mine && lb && lb.active && lb.id));
-  $('def-last').textContent = (last ? `Last attack: ${OUTCOME[last.outcome]} against ${last.name.replace(/^The /, 'the ')}. `
+  $('def-last').textContent = (last ? `Last attack: ${OUTCOME[last.outcome]} against ${lower(last.name)}. `
     + [last.odd > 0 && `+${Math.round(last.odd)} Odd Things`, last.lore > 0 && `+${Math.round(last.lore)} Lore`,
        last.mana < 0 && `${Math.round(-last.mana)} Mana went missing`, last.blades < 0 && `${Math.round(-last.blades)} Blades blunted`,
        last.mess_floor != null && `floor ${last.mess_floor + 1} left in a mess`].filter(Boolean).join(', ') + '. ' : '')
-    + (lb ? `Last Big Bad: ${OUTCOME[lb.outcome]} against ${lb.name.replace(/^The /, 'the ')}. `
+    + (lb ? `Last Big Bad: ${OUTCOME[lb.outcome]} against ${lower(lb.name)}. `
        + (!lb.active ? 'This wizard was away.' : [`+${Math.round(lb.mana)} Mana`, lb.odd > 0 && `+${Math.round(lb.odd)} Odd Things`,
           lb.mess_floors && `${lb.mess_floors.length} floors left in a mess`].filter(Boolean).join(', ') + '.') : '');
 }
@@ -308,7 +309,7 @@ export function maybeReplay(){
 export function endReplay(){
   const r = replay.r, kind = replay.kind; if (!r) return;
   replay.r = null; $('tw-skip').classList.add('hidden');
-  $('rc-title').textContent = kind === 'bigbad' ? `The Big Bad: ${OUTCOME[r.outcome]}` : `${OUTCOME[r.outcome][0].toUpperCase()}${OUTCOME[r.outcome].slice(1)} against ${r.name.replace(/^The /, 'the ')}`;
+  $('rc-title').textContent = kind === 'bigbad' ? `The Big Bad: ${OUTCOME[r.outcome]}` : `${OUTCOME[r.outcome][0].toUpperCase()}${OUTCOME[r.outcome].slice(1)} against ${lower(r.name)}`;
   $('rc-story').textContent = r.story || '';
   const messes = r.mess_floors || (r.mess_floor != null ? [r.mess_floor] : []);
   const roomName = i => (KINDS[(S.tw.floors[i] || {}).kind] || {name:'floor'}).name;
@@ -319,26 +320,20 @@ export function endReplay(){
     : [r.odd > 0 && `+${Math.round(r.odd)} Odd Things`, r.lore > 0 && `+${Math.round(r.lore)} Lore`,
        r.mana < 0 && `${Math.round(-r.mana)} Mana went missing`, r.blades < 0 && `${Math.round(-r.blades)} Blades blunted`,
        messes.length && `${names(messes.map(roomName))} left in a mess`];
-  // one line per round of the fight
-  const R = r.rounds || {}, STATN = {might:'Might', wisdom:'Wisdom', mending:'Mending', mischief:'Mischief'};
-  const luck = R.luck > 1.03 ? (kind === 'bigbad' ? `It came ${Math.round((R.luck - 1)*100)}% bigger than foretold.` : 'They brought their cousins.')
-             : R.luck < .97 ? (kind === 'bigbad' ? `It came ${Math.round((1 - R.luck)*100)}% smaller than foretold.` : 'Some of them overslept.') : '';
-  const rounds = kind === 'bigbad'
-    ? [R.ward > 0 && `Wisdom: the Ward held ${R.ward}.`, R.stat && `It feared ${STATN[R.stat]}, and every other stat helped a little.`, luck && `Luck: ${luck}`]
-    : [R.wisdom && `Wisdom: seen ${R.wisdom.warned} minutes out${R.wisdom.ward > 0 ? `, and the Ward held ${Math.round(R.wisdom.ward)}` : ''}.`,
-       R.mischief && (R.mischief.scared > 0 ? `Mischief: ${R.mischief.scared} of the ${R.mischief.size} lost their nerve and ran home.` : 'Mischief: nobody ran home this time.'),
-       luck && `Luck: ${luck}`,
-       R.might && `Might: your side stood ${R.might.odds} to 1.`];
+  // one line per round of the fight: what happened, never the stat behind it
+  const R = r.rounds || {}, L = battleLines(kind, r), say = x => x && x[0];
+  const rounds = kind === 'bigbad' ? [say(L.ward), say(L.fear), say(L.luck)] : [say(L.seen), say(L.luck), say(L.scared), say(L.fight)];
   if (kind === 'bigbad' && R.waves && R.waves.length){
     const won = R.waves.filter(w => w.power >= w.size).length;
     rounds.push(`The siege: your side held ${won} of ${R.waves.length} waves with ${R.spells} spells${R.live ? `, and ${R.live} wizard${R.live > 1 ? 's were' : ' was'} there live` : ''}.`);
     const best = R.waves.map(w => w.best).filter(Boolean); if (best.length) rounds.push(`Best spell: ${best[best.length - 1]}.`);
     if (R.rewrite) rounds.push('Someone rewrote the ending: a Standoff became a Rout.');
-    if (R.tidied) rounds.push('Mending: the Moonlit Garden tidied every mess in the world.');
+    if (R.tidied) rounds.push('The Moonlit Garden tidied every mess in the world.');
   }
   const stood = (R.defenses || []).map(d => d.name);
-  if (stood.length) rounds.push(`Defenses: ${names([...new Set(stood)])} did their bit.`);
-  if (r.mess_hours) rounds.push(`Mending: each level of mess fades in ${Math.round(r.mess_hours)} hours, or sooner with a mop.`);
+  const uniq = [...new Set(stood)];
+  if (uniq.length) rounds.push(`${names(uniq)} did ${uniq.length > 1 ? 'their' : 'its'} bit.`);
+  if (r.mess_hours) rounds.push(`Each level of mess fades in ${Math.round(r.mess_hours)} hours, or sooner with a mop.`);
   $('rc-rounds').innerHTML = ''; for (const l of rounds.filter(Boolean)){ const li = document.createElement('li'); li.textContent = l; $('rc-rounds').appendChild(li); }
   $('rc-rounds').classList.toggle('hidden', !rounds.some(Boolean));
   $('rc-tower').innerHTML = ''; for (const l of lines.filter(Boolean)){ const li = document.createElement('li'); li.textContent = l; $('rc-tower').appendChild(li); }

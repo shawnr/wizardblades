@@ -56,19 +56,21 @@ test('the results card tells the fight round by round, with luck and Mending', a
   await expect(page.locator('#tw-skip')).toBeVisible();
   // the beats are spelled out in order
   const beats = await page.evaluate(async () => { const m = await import('/js/towerart.js'); return m.replayBeats(m.replay.kind, m.replay.r).map(b => b[2]); });
-  expect(beats[0]).toMatch(/^Wisdom · seen 6\d min ahead/);
-  expect(beats[1]).toMatch(/^Mischief/);
-  expect(beats[2]).toBe('Luck · they brought cousins');
-  expect(beats[3]).toMatch(/^Might · odds 0\.\d+ to 1/);
-  expect(beats.at(-1)).toMatch(/^Mending · a level of mess fades every \d+ h/);
+  expect(beats[0]).toMatch(/^Spotted 6\d min ahead/);
+  expect(beats[1]).toMatch(/ran home$/);
+  expect(beats[2]).toMatch(/^\d+ cousins tagged along$/);
+  expect(beats[3]).toMatch(/^Odds 1 to \d/);
+  expect(beats.at(-1)).toMatch(/^Mess fades a level every \d+ h/);
   await page.evaluate(() => window.wbReplayEnd());
   const rounds = page.locator('#rc-rounds li');
   await expect(rounds).toHaveCount(5);
-  await expect(rounds.nth(0)).toContainText('Wisdom: seen');
-  await expect(rounds.nth(1)).toContainText('Mischief:');
-  await expect(rounds.nth(2)).toContainText('They brought their cousins');
-  await expect(rounds.nth(3)).toContainText('Might: your side stood');
-  await expect(rounds.nth(4)).toContainText('Mending: each level of mess fades in');
+  await expect(rounds.nth(0)).toContainText(/^You spotted them 6\d minutes before they arrived/);
+  await expect(rounds.nth(1)).toContainText(/^They brought \d+ cousins along\.$/);
+  await expect(rounds.nth(2)).toContainText(/ran home/);
+  await expect(rounds.nth(3)).toContainText(/they outmatched your side [\d.]+ to 1\./);
+  await expect(rounds.nth(4)).toContainText('Each level of mess fades in');
+  // the card says what happened, never which stat did it
+  await expect(page.locator('#rc-rounds')).not.toContainText(/Wisdom|Mischief|Might|Mending|Luck/);
   await expect(page.locator('#rc-tower')).toContainText('left in a mess');
 });
 
@@ -82,4 +84,28 @@ test('the wise read more of the Big Bad forecast', async ({page, request}) => {
   await visible(page, 'tower');
   await expect(page.locator('#bb-wise')).toContainText('Your seers say it fears Mending above all.');
   await expect(page.locator('#bb-wise')).toContainText('The waves will come in these moods: 1, ');
+});
+
+test('one big beast comes alone: one sprite, "it" in every line, and its own replay', async ({page, request}) => {
+  const errors = []; page.on('pageerror', e => errors.push(e.message));
+  const w = await attacked(request, 'Lonely Lou', 'dragon', 0.9);
+  await asWizard(page, w.spell);
+  await page.goto('/play/?db=local');
+  await visible(page, 'tower');
+  await expect(page.locator('#tw-skip')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.wbBattle && window.wbBattle.kind)).toBe('attack');
+  await frames(page, 10);
+  const b = await page.evaluate(() => window.wbBattle);
+  expect(b.solo).toBe(true);
+  expect(b.foes).toBe(1);
+  const beats = await page.evaluate(async () => { const m = await import('/js/towerart.js'); return m.replayBeats(m.replay.kind, m.replay.r).map(b => b[2]); });
+  expect(beats).toContain('It arrived sleepy');
+  await page.evaluate(() => window.wbReplayEnd());
+  await expect(page.locator('#rc-title')).toHaveText(/^(A Rout|A Standoff|Shenanigans) against a Dragon With a Poem$/);
+  const rounds = page.locator('#rc-rounds');
+  await expect(rounds).toContainText(/You spotted it \d+ minutes before it arrived/);
+  await expect(rounds).toContainText('It had a very big lunch first, and arrived sleepy.');
+  await expect(rounds).toContainText(/It was not the least bit spooked\.|It got rattled/);
+  await expect(rounds).not.toContainText(/of them|ran home|cousins/);
+  expect(errors).toEqual([]);
 });

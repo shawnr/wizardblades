@@ -50,7 +50,7 @@ test('the Big Bad is put on the calendar, between 5 AM and midnight Pacific, and
   expect((await sql('select count(*)::int as n from wb.bigbads where outcome is null'))[0].n).toBe(1);
 });
 
-test('seven kinds, five variants each (one for the tea blight), and every story names a hero', async () => {
+test('seven kinds, five variants each (one for the tea blight, two giants), and every story names a hero', async () => {
   const kinds = await sql('select key, floors, stat from wb.bigbad_kinds order by key');
   expect(kinds.map(k => k.key)).toEqual(['blight', 'curse', 'deluge', 'horde', 'sky', 'tempest', 'wild']);
   for (const k of kinds){
@@ -58,8 +58,11 @@ test('seven kinds, five variants each (one for the tea blight), and every story 
     expect(['might', 'wisdom', 'mending', 'mischief']).toContain(k.stat);
   }
   const vs = await sql('select kind, rout, standoff, mess from wb.bigbad_variants');
-  expect(vs).toHaveLength(31);
-  for (const k of kinds) expect(vs.filter(v => v.kind === k.key)).toHaveLength(k.key === 'blight' ? 1 : 5);
+  expect(vs).toHaveLength(33);
+  for (const k of kinds) expect(vs.filter(v => v.kind === k.key)).toHaveLength(k.key === 'blight' ? 1 : ['horde', 'sky'].includes(k.key) ? 6 : 5);
+  // two come as one enormous creature, and the replay has a picture for each
+  const giants = await sql('select key, giant from wb.bigbad_variants where giant is not null order by key');
+  expect(giants).toEqual([{key: 'enormous_newt', giant: 'newt'}, {key: 'mountain_moth', giant: 'moth'}]);
   for (const v of vs){
     expect(v.rout.split('%s')).toHaveLength(2);
     expect(v.standoff).not.toContain('%s'); expect(v.mess).not.toContain('%s');

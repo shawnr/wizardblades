@@ -44,10 +44,12 @@ test('every foe, outcome and Big Bad kind draws, and the band does what the resu
     const P = {layer: new X.Layer(300, 400), static: new X.Layer(300, 400), lights: [], post: [], scale: 3, k: 2, w: 300, h: 400, bloomK: .45};
     const tw = {id: 'x', look: {school: 'fire'}, floors: [{idx: 0, kind: 'hearth'}, {idx: 1, kind: 'kitchen'}]};
     const runs = [], bad = []; let friends = 0;
-    for (const foe of ['damp', 'auditors', 'knights', 'dragon', 'weeds', 'choir', 'rivals', 'geese'])
-      for (const outcome of ['rout', 'standoff', 'shenanigans']) runs.push(['attack', {name: 'A Band', foe, outcome, size: 40, scared: 8, with: ['Pal One', 'Pal Two', 'Pal Three'], rounds: {wisdom: {warned: 45, ward: 6}, mischief: {scared: 8, size: 40}, might: {odds: 1.4}, luck: 1.08}}]);
+    for (const foe of ['damp', 'auditors', 'knights', 'dragon', 'weeds', 'choir', 'rivals', 'geese', 'griffin', 'wyvern', 'eagle'])
+      for (const outcome of ['rout', 'standoff', 'shenanigans']) runs.push(['attack', {name: 'A Band', foe, solo: ['dragon', 'griffin', 'wyvern', 'eagle'].includes(foe), outcome, size: 40, scared: 8, with: ['Pal One', 'Pal Two', 'Pal Three'], rounds: {wisdom: {warned: 45, ward: 6}, mischief: {scared: 8, size: 40}, might: {odds: 1.4}, luck: 1.08}}]);
     for (const kind of ['deluge', 'tempest', 'curse', 'sky', 'horde', 'wild'])
       for (const outcome of ['rout', 'standoff', 'shenanigans']) runs.push(['bigbad', {name: 'The Big Bad', kind, outcome, rounds: {ward: 40, stat: 'might', luck: 1.07}}]);
+    for (const giant of ['newt', 'moth'])
+      for (const outcome of ['rout', 'standoff', 'shenanigans']) runs.push(['bigbad', {name: 'The Big Bad', kind: 'horde', giant, outcome, rounds: {ward: 40, stat: 'might', luck: .95}}]);
     const c = document.createElement('canvas').getContext('2d');
     for (const [kind, rr] of runs){
       T.replay.r = rr; T.replay.kind = kind;
@@ -64,6 +66,8 @@ test('every foe, outcome and Big Bad kind draws, and the band does what the resu
     return {bad, friends,
       routGone: rout.foes.every(f => f.x < 0), standHeld: stand.foes.filter(f => !f.nervous).every(f => f.x > 0),
       shenIn: shen.foes.filter(f => !f.nervous).every(f => f.x > 200 && f.alpha < .2), shy: rout.shy, startOff: start.foes.every(f => f.x < 0),
+      solo: [0, .6, 1].map(p => B.battleState({foe: 'dragon', solo: true, outcome: 'rout', size: 36, scared: 12}, 'attack', p, 300, 200)),
+      giant: B.battleState({kind: 'horde', giant: 'newt', outcome: 'standoff'}, 'bigbad', .6, 300, 200),
       same: JSON.stringify(B.friendLook('Pal One')) === JSON.stringify(B.friendLook('Pal One')), horde: B.battleState({kind: 'horde', outcome: 'rout'}, 'bigbad', .5, 300, 200).n};
   });
   expect(r.bad).toEqual([]);
@@ -75,6 +79,14 @@ test('every foe, outcome and Big Bad kind draws, and the band does what the resu
   expect(r.shy).toBe(2);                  // 12 of 36 lost their nerve: a third of the six drawn
   expect(r.same).toBe(true);
   expect(r.horde).toBeGreaterThan(0);
+  // one big beast: alone, rattled but never running off early, and gone after a Rout
+  expect(r.solo.map(s => s.foes.length)).toEqual([1, 1, 1]);
+  expect(r.solo[0].foes[0].x).toBeLessThan(0);
+  expect(r.solo[1].foes[0].x).toBeGreaterThan(0);
+  expect(r.solo[1].rattled).toBe(true);
+  expect(r.solo[1].shy).toBe(0);
+  expect(r.solo[2].foes[0].x).toBeLessThan(0);
+  expect(r.giant.n).toBe(1);              // a giant Big Bad is one enormous creature
 });
 
 test('a phone with a slow CPU plays the pixel battle in under 16 ms a frame', async ({page, request}, info) => {

@@ -4,7 +4,7 @@
 // fight was settled by the server; this only replays it. The words (each round, the result, who
 // was there) sit in RPG windows drawn smooth on top.
 import { towerPicture, towerKey } from './pixeltower.js';
-import { drawWizard, drawMinion, drawFoe, hash, SCHOOLS, LOOK, LIGHT } from '../figures.js';
+import { drawWizard, drawMinion, drawFoe, drawGiant, hash, SCHOOLS, LOOK, LIGHT } from '../figures.js';
 import { inset, replay, REPLAY_SECONDS, replayBeats } from '../towerart.js';
 import { frame } from './state.js';
 
@@ -56,9 +56,20 @@ function backdrop(L, W, H, horizon, field, sky){
 
 // where everyone is, at p (0 to 1) through the show
 export function battleState(r, kind, p, W, gy){
+  const march = ease(p/.2), end = ease((p - .72)/.28), foes = [];
+  // one big beast (or one enormous Big Bad): it lumbers in alone, gets rattled but never runs early
+  if (r.solo || (kind === 'bigbad' && r.giant)){
+    const near = Math.round(W*(kind === 'bigbad' ? .3 : .38)), far = -90;
+    let x = far + (near - far)*march, flip = false, alpha = 1;
+    if (p > .72){
+      if (r.outcome === 'rout'){ x += (far - near)*end; flip = true; }
+      else if (r.outcome === 'shenanigans'){ x += (W*.86 - x)*end*.6; }
+    }
+    foes.push({x, y:gy + 6, flip, alpha, nervous:false, i:0, big:true});
+    return {foes, fight:p > .5 && p < .72, n:1, shy:0, solo:true, rattled:kind !== 'bigbad' && (r.scared || 0) > 0};
+  }
   const n = kind === 'bigbad' ? (r.kind === 'horde' ? 8 : 0) : Math.max(4, Math.min(12, Math.round((r.size || 20)/6)));
   const shy = kind === 'bigbad' ? 0 : Math.min(n - 1, Math.round(n*(r.scared || 0)/Math.max(1, r.size || 1)));
-  const march = ease(p/.2), end = ease((p - .72)/.28), foes = [];
   for (let i = 0; i < n; i++){
     const rank = Math.floor(i/3), file = i % 3, nervous = i >= n - shy;
     const near = Math.round(W*.42 - rank*20 - file*6), far = -30 - rank*14;
@@ -109,7 +120,9 @@ export function drawPixelBattle(P, t, dt, tw){
   for (const f of st.foes){
     P.layer.x.save(); P.layer.x.globalAlpha = f.alpha;
     let x = f.x; if (st.fight) x += Math.round(Math.sin(t*14 + f.i*1.7)*2);
-    drawFoe(P.layer, kind === 'bigbad' ? 'knights' : r.foe, x, f.y, {frame:Math.floor(t*(p < .2 || f.flip ? 8 : 3) + f.i) % 2, flip:f.flip});
+    const fr = Math.floor(t*(p < .2 || f.flip ? 8 : 3) + f.i) % 2;
+    if (kind === 'bigbad' && r.giant) drawGiant(P.layer, r.giant, x, f.y, {frame:fr, flip:f.flip});
+    else drawFoe(P.layer, kind === 'bigbad' ? 'knights' : r.foe, x, f.y, {frame:fr, flip:f.flip});
     P.layer.x.restore();
   }
   // your side: you, up to two friends who stood with you, and a couple of minions
@@ -122,7 +135,7 @@ export function drawPixelBattle(P, t, dt, tw){
   if (st.fight && targets.length){
     for (let s = 0; s < 3; s++){
       const ph = (t*1.6 + s/3) % 1, tg = targets[(Math.floor(t*1.6 + s/3) + s) % targets.length];
-      const sx = wx - 9, sy = gy - 42, ex = tg.x, ey = tg.y - 14, x = sx + (ex - sx)*ph, y = sy + (ey - sy)*ph - Math.sin(ph*Math.PI)*24;
+      const sx = wx - 9, sy = gy - 42, ex = tg.x, ey = tg.y - (tg.big ? 40 : 14), x = sx + (ex - sx)*ph, y = sy + (ey - sy)*ph - Math.sin(ph*Math.PI)*24;
       for (let tr = 0; tr < 5; tr++){ const q = Math.max(0, ph - tr*.03), tx = sx + (ex - sx)*q, ty = sy + (ey - sy)*q - Math.sin(q*Math.PI)*24; P.layer.rect(tx, ty, tr ? 1 : 2, tr ? 1 : 2, tr % 2 ? hex(spell) : '#fff4d0'); }
       P.lights.push({x, y, r:9, col:spell, a:.6});
       if (ph > .9) P.lights.push({x:ex, y:ey, r:18, col:[255, 230, 170], a:.7});
@@ -131,13 +144,13 @@ export function drawPixelBattle(P, t, dt, tw){
   // the words: this round's beat at the top, who came and how it ended below
   const beats = replayBeats(kind, r).filter(([a, b]) => p >= a && p < b);
   const word = p > .75 ? (kind === 'bigbad' ? {rout:'Held off!', standoff:'Weathered it', shenanigans:'What a mess!'} : {rout:'Routed!', standoff:'A Standoff', shenanigans:'Shenanigans!'})[r.outcome] || '' : '';
-  const shyNow = p > .22 && p < .5 ? st.foes.filter(f => f.nervous).slice(0, 1) : [];   // one label says it for the lot
+  const shyNow = p > .22 && p < .5 ? (st.rattled ? st.foes : st.foes.filter(f => f.nervous)).slice(0, 1) : [];   // one label says it for the lot
   P.post.push((c, ps2) => {
     const kk = ps2/toArt, cw = freeW*toArt;   // canvas px per CSS px; the free width in CSS px
     c.save(); c.setTransform(kk, 0, 0, kk, 0, 0);
     const win = (x, y, w, h) => { c.fillStyle = 'rgba(16,20,58,.88)'; c.strokeStyle = '#c9a24a'; c.lineWidth = 2; c.beginPath(); c.roundRect(x, y, w, h, 8); c.fill(); c.stroke(); };
     // the band's name and size, top left
-    const title = kind === 'bigbad' ? r.name : `${r.name}${st.n ? ` ×${Math.max(0, st.n - (p > .4 ? st.shy : 0))}` : ''}`;
+    const title = kind === 'bigbad' || st.solo ? r.name : `${r.name}${st.n ? ` ×${Math.max(0, st.n - (p > .4 ? st.shy : 0))}` : ''}`;
     // the band's window sits on the field below them, clear of the chips along the top
     c.font = '700 17px Almendra, serif'; const tw2 = Math.min(cw - 24, c.measureText(title).width + 24), ty = (gy + 30)*toArt;
     win(12, ty, tw2, 34); c.fillStyle = '#f0e8ff'; c.textAlign = 'left'; c.fillText(title, 24, ty + 23, tw2 - 24);
@@ -146,12 +159,12 @@ export function drawPixelBattle(P, t, dt, tw){
       const by = horizon*toArt - 24; win((cw - bw)/2, by, bw, 30); c.fillStyle = '#e8f4ff'; c.textAlign = 'center'; c.fillText(words, cw/2, by + 20, bw - 20);
     }
     for (const f of shyNow){ c.font = '700 14px Almendra, serif'; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = 'rgba(10,8,30,.85)';
-      const x = f.x*toArt, y = (f.y - 36)*toArt - Math.abs(Math.sin(t*6 + f.i))*6; c.strokeText('Scared off!', x, y); c.fillStyle = '#ffd36e'; c.fillText('Scared off!', x, y); }
+      const say = f.big ? 'Rattled!' : 'Scared off!', x = f.x*toArt, y = (f.y - (f.big ? 90 : 36))*toArt - Math.abs(Math.sin(t*6 + f.i))*6; c.strokeText(say, x, y); c.fillStyle = '#ffd36e'; c.fillText(say, x, y); }
     if (word){
       c.globalAlpha = ease((p - .75)/.1); c.font = '700 36px Almendra, serif'; c.textAlign = 'center'; c.lineWidth = 6; c.strokeStyle = 'rgba(10,8,30,.85)';
       const y = (gy - 62)*toArt; c.strokeText(word, cw/2, y); c.fillStyle = r.outcome === 'shenanigans' ? '#ff9a7a' : '#ffd36e'; c.fillText(word, cw/2, y);
     }
     c.restore();
   });
-  window.wbBattle = {kind, p, foes:st.foes.length, shy:st.shy, fight:st.fight, word, friends:friends.length, sky};
+  window.wbBattle = {kind, p, foes:st.foes.length, solo:!!st.solo, rattled:!!st.rattled, shy:st.shy, fight:st.fight, word, friends:friends.length, sky};
 }

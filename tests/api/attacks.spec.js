@@ -230,3 +230,27 @@ test('the last attack carries what its replay needs', async ({request}) => {
   expect(r.story.length).toBeGreaterThan(20);
   expect(r.story).not.toContain('%s');
 });
+
+test('one big beast: a little weaker than the band it replaces, and half as easy to scare', async ({request}) => {
+  const w = await towerFor(request);
+  await addFloors(w.id, ['mirrors', 'menagerie', 'music']);
+  await sql(`update wb.towers set minions = 60 where wizard_id = $1`, [w.id]);
+  await band([w.id], 'geese');
+  const crowd = (await tower(request, w)).attacks[0];
+  const v = await band([w.id], 'dragon');
+  const t = await tower(request, w), beast = t.attacks[0];
+  expect(crowd.solo).toBe(false);
+  expect(beast.solo).toBe(true);
+  const [{e}] = await sql(`select value as e from wb.config where key = 'econ'`);
+  expect(beast.size).toBeCloseTo(crowd.size * e.solo_size, -1);
+  expect(beast.scared / beast.size).toBeCloseTo((crowd.scared / crowd.size) * e.solo_scare, 1);
+  // the replay knows it was one beast
+  await arrive(v.id);
+  const after = await tower(request, w);
+  expect(after.last_raid.solo).toBe(true);
+  expect(after.last_raid.name).toBe('A Dragon With a Poem');
+  // the lone beasts are all on the roster, with words for every outcome
+  const solos = await sql(`select key, rout, standoff, mess from wb.foes where solo order by key`);
+  expect(solos.map(f => f.key)).toEqual(['dragon', 'eagle', 'griffin', 'wyvern']);
+  expect(solos.every(f => f.rout.includes('%s') && f.standoff && f.mess)).toBe(true);
+});

@@ -100,6 +100,8 @@ def rooms():
 def foes():
     for key in F.FOES:
         for fr in range(2): add('foes', f'foe_{key}_{fr}', F.foe(key, fr))
+    for key in F.GIANTS:
+        for fr in range(2): add('foes', f'giant_{key}_{fr}', F.giant(key, fr))
 
 
 def ui():
