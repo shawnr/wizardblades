@@ -5,7 +5,8 @@ The game's pixel art is drawn by code, in Python with Pillow and numpy.
 - `px.py` is the small engine: region-map sprites (`Pen`), colour ramps (`M`), `shade()` (light from the upper left, dark outline, dithering), glows and windows.
 - `icons.py` draws the UI icons into `art/ui/` (14x14 PNGs for the HTML, shown with `image-rendering: pixelated`).
 - `scenery.py` draws props, walls and furniture.
-- `figures.py` draws the characters as stackable layers (wizard: staff, robe, skin, beard, face shadow, hat, eyes; apprentice: body, skin, hair, prop), plus minions, the goose and every attack foe. `js/figures.js` stacks them.
+- `figures.py` draws the characters as stackable layers (wizard: staff, robe, skin, beard, face shadow, hat, eyes; apprentice: body, skin, hair, prop), plus minions. `js/figures.js` stacks them.
+- `beasts.py` draws every attacker (band members, lone beasts, giant Big Bads, the goose) with `sculpt.py`: creatures built from named parts (`part`, `limb`, `wing`, `feathers`, `mark`) that are lit as rounded volumes, with dark seams and short shadows where a part in front overlaps one behind. Use it for anything with anatomy; `px.shade()` still suits robes, furniture and walls.
 - `build.py` packs every sprite into `art/<sheet>.png` and writes `art/atlas.json` (position, size and anchor of each sprite). `js/pixel.js` reads it and draws sprites by name.
 
 The page `/play/art.html` shows every sprite and runs a test scene on the pixel stage.
