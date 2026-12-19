@@ -177,7 +177,7 @@ export function renderTower(){
     ? `Your ${named} apprentices are conjuring minions on their own (+${fmt(S.tw.rates.minions)} a minute).${S.tw.floors.some(q => q.kind === 'hall') ? ' The Conjuring Hall helps.' : ' A Conjuring Hall would add more.'}`
     : `Conjure minions to do the work. Your Wisdom (${wis}) makes each spell stronger. At ${S.tw.conjure_at} minions, your apprentices learn to conjure them on their own.`;
   $('conjure').disabled = full;
-  if (full) $('ln-app').textContent = `Every nook is full. Each new floor makes room for ${S.tw.nooks_per_floor} more minions.` + (S.tw.conjuring ? ' Your apprentices will keep conjuring as room opens up.' : '');
+  if (full) $('ln-app').textContent = `Every nook is full. Each new floor makes room for ${S.tw.nooks_per_floor} more minions${S.tw.nooks_floor ? `, and Minion Nooks for ${S.tw.nooks_per_floor + S.tw.nooks_floor}` : ''}.` + (S.tw.conjuring ? ' Your apprentices will keep conjuring as room opens up.' : '');
   teaLane(L);
   // floors lane
   $('ln-floors').textContent = `${S.tw.floors.length} built`;
@@ -308,7 +308,7 @@ export function renderShop(){
     for (const p of S.tw.pranks || []){ const li = document.createElement('li'); li.textContent = `${p.kind === 'gift' ? 'A gift' : 'A prank'} from ${p.from}: ${p.name}. ${p.does}`; pr.appendChild(li); }
   }
   const shelves = mine ? ['decoration'] : ['prank', 'gift'];
-  const sig = [mine, Math.floor(s.odd), s.prank_ready, S.tw.no_pranks, s.items.map(i => i.key + i.price + i.owned + i.active).join()].join('|');
+  const sig = [mine, Math.floor(s.odd), s.prank_ready, S.tw.no_pranks, s.items.map(i => i.key + i.price + i.owned + i.active + i.locked).join()].join('|');
   const box = $('odd-shelves');
   if (box.dataset.sig !== sig){
     box.dataset.sig = sig; box.innerHTML = '';
@@ -317,9 +317,10 @@ export function renderShop(){
       const row = document.createElement('div'); row.className = 'picks'; row.dataset.shelf = k;
       for (const i of s.items.filter(x => x.kind === k)){
         const b = document.createElement('button'); b.type = 'button'; b.dataset.item = i.key;
-        const why = i.owned ? 'On your tower.' : i.active ? 'They already have one.' : '';
+        // the Joke Shop's pranks need one in your own tower
+        const why = i.owned ? 'On your tower.' : i.active ? 'They already have one.' : i.locked ? `Needs a ${kname(i.needs)} in your tower.` : '';
         b.innerHTML = `<b>${esc(i.name)}</b><span>${esc(i.does)} ${why ? `<i>${why}</i>` : `<i class="cost">${i.price} Odd Things</i>`}</span>`;
-        b.disabled = i.owned || i.active || s.odd < i.price || (k === 'prank' && (!s.prank_ready || S.tw.no_pranks));
+        b.disabled = i.owned || i.active || i.locked || s.odd < i.price || (k === 'prank' && (!s.prank_ready || S.tw.no_pranks));
         if (i.owned) b.setAttribute('aria-pressed', 'true');
         const ask = k === 'prank' ? `Tap again to play this prank (${i.price} Odd Things)` : k === 'gift' ? `Tap again to send it (${i.price} Odd Things)` : `Tap again to buy it (${i.price} Odd Things)`;
         twoTap(b, 'shop:' + i.key, ask, async () => {
