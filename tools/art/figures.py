@@ -7,6 +7,7 @@ schools), so no recolouring happens in the browser.
 """
 from PIL import Image
 from px import M, Pen, shade, ramp
+import beasts as B
 
 # game look keys -> material ramps
 SCHOOLS = {'fire': 'red', 'hedge': 'green', 'seeing': 'blue', 'trickery': 'purple', 'weather': 'teal'}
@@ -252,153 +253,22 @@ def minion(tint, frame):
 
 # ---------------------------------------------------------------- goose and foes
 def goose(frame=0):
-    p = OffPen(21, 17, 3, 1)
-    p.poly([(3, 8), (7, 6), (13, 6), (15, 9), (13, 12), (7, 13), (3, 11)], 'W')
-    if frame == 0:
-        p.poly([(3, 1), (5, 0), (6, 2), (6, 8), (4, 8), (4, 3)], 'W'); p.poly([(0, 2), (3, 1), (3, 3), (1, 3)], 'O'); p.pt([(4, 1)], 'K')
-    else:   # honk: neck out low, beak open
-        p.poly([(0, 6), (3, 5), (6, 7), (6, 9), (3, 8), (1, 8)], 'W'); p.pt([(-1, 5), (-2, 5), (-1, 7), (-2, 8)], 'O'); p.pt([(2, 6)], 'K')
-    l = 1 if frame else 0
-    p.line([(7, 13), (7 - l, 14)], 'O'); p.line([(10, 13), (10 + l, 14)], 'O')
-    return shade(p, {'W': 'white', 'O': 'orange'})
+    """The goose faces left (js/figures.js flips it), drawn by beasts.goose() facing right."""
+    return B.goose(frame).transpose(Image.FLIP_LEFT_RIGHT)
+
+
+BAND = {'auditors': B.goblin, 'knights': B.knight, 'choir': B.singer, 'damp': B.damp, 'weeds': B.weed}
+SOLO = {'dragon': B.dragon, 'griffin': B.griffin, 'wyvern': B.wyvern, 'eagle': B.eagle}
 
 
 def foe(key, frame):
-    step = frame
-    if key == 'auditors':   # goblins with ledgers and a quill behind the ear
-        p = OffPen(26, 32)
-        p.rect([6, 13 - step, 16, 22], 'L'); p.rect([8, 14 - step, 14, 19], 'B')
-        p.line([(6, 14), (3, 21)], 'G', 2); p.line([(16, 14), (19, 19)], 'G', 2)
-        p.rect([7, 23, 9, 27], 'G'); p.rect([13, 23, 15, 27], 'G')
-        p.rect([5 - step, 27, 9 - step, 28], 'L'); p.rect([13 + step, 27, 17 + step, 28], 'L')
-        p.ell([6, 3 - step, 16, 13 - step], 'G')
-        p.poly([(0, 4), (7, 7), (7, 9)], 'G'); p.poly([(22, 4), (15, 7), (15, 9)], 'G')
-        p.rect([8, 7, 9, 8], 'E'); p.rect([13, 7, 14, 8], 'E'); p.pt([(9, 8), (13, 8)], 'K')
-        p.line([(9, 11), (13, 11)], 'K')
-        p.rect([17, 13, 23, 21], 'X'); p.line([(18, 15), (22, 15)], 'K'); p.line([(18, 17), (22, 17)], 'K')
-        p.line([(16, 2), (19, 0)], 'C')
-        return shade(p, {'L': 'leath', 'B': 'brown', 'G': 'goblin', 'X': 'paper', 'C': 'cream'})
-    if key == 'knights':    # armour, a plume, a very small sword
-        p = OffPen(24, 40)
-        p.ell([5, 0, 11, 10], 'P')
-        p.rect([4, 8 - step, 16, 18 - step], 'M'); p.ell([4, 4 - step, 16, 14 - step], 'M'); p.rect([6, 9 - step, 14, 10 - step], 'K')
-        p.rect([3, 18, 17, 31], 'M'); p.rect([3, 22, 17, 24], 'Y')
-        p.rect([5, 31, 8, 37], 'M'); p.rect([12, 31, 15, 37], 'M')
-        p.rect([4 - step, 37, 8 - step, 38], 'L'); p.rect([12 + step, 37, 16 + step, 38], 'L')
-        p.line([(17, 26), (22, 20)], 'M'); p.line([(16, 25), (18, 27)], 'Y')
-        return shade(p, {'M': 'metal', 'P': 'red', 'Y': 'gold', 'L': 'leath'})
-    if key == 'damp':       # a soggy cloud with worried eyes; see-through
-        p = OffPen(34, 24)
-        p.ell([2, 6 + step, 31, 22], 'D'); p.ell([6, 2 + step, 18, 14 + step], 'D'); p.ell([15, 0 + step, 28, 13 + step], 'D')
-        p.pt([(12, 12), (20, 12)], 'K')
-        for x in (6, 14, 22, 28):
-            p.pt([(x, 23 - step)], 'b')
-        im = shade(p, {'D': 'grey', 'b': 'blue'})
-        a = im.getchannel('A').point(lambda v: v*160//255)
-        im.putalpha(a)
-        return im
-    if key == 'dragon':     # one big, embarrassed dragon holding its epic poem
-        p = OffPen(108, 78)
-        up = -6 if step else 0
-        p.poly([(44, 34), (30, 4 + up), (22, 0 + up), (24, 14 + up), (12, 10 + up), (16, 24 + up), (4, 24 + up), (26, 40)], 'W')   # the far wing
-        p.line([(42, 34), (24, 4 + up)], 'H', 2); p.line([(36, 36), (14, 14 + up)], 'H'); p.line([(32, 38), (8, 26 + up)], 'H')
-        p.poly([(28, 52), (14, 58), (4, 56), (0, 62), (10, 66), (20, 62), (32, 60)], 'R')   # the tail
-        p.poly([(0, 62), (-1, 54), (6, 58)], 'H')
-        p.ell([22, 32, 76, 68], 'R')
-        p.ell([40, 46, 74, 68], 'B')
-        for x in (44, 52, 60, 68): p.line([(x, 49), (x - 2, 66)], 'A')
-        p.rect([28, 60, 36, 74], 'R'); p.rect([58, 60, 66, 74], 'R')
-        p.rect([26 - step, 73, 38 - step, 76], 'H'); p.rect([56 + step, 73, 68 + step, 76], 'H')
-        p.poly([(60, 40), (72, 16), (82, 18), (72, 44)], 'R')   # the neck
-        for i, y in enumerate((22, 28, 34)): p.poly([(66 - i*2, y), (62 - i*2, y - 4), (64 - i*2, y + 2)], 'H')
-        p.ell([70, 4, 94, 24], 'R'); p.poly([(88, 8), (106, 12), (106, 20), (88, 22)], 'R')   # head and snout
-        p.poly([(74, 6), (68, -1), (78, 4)], 'H'); p.poly([(82, 4), (80, -2), (86, 4)], 'H')
-        p.pt([(103, 13)], 'K'); p.rect([84, 10, 86, 12], 'E'); p.pt([(85, 11)], 'K')
-        p.line([(92, 20), (104, 20)], 'K')
-        p.pt([(88, 16), (89, 17), (90, 16)], 'P')   # a blush
-        p.poly([(52, 46), (70, 42), (74, 48), (58, 52)], 'R')   # an arm round the poem
-        p.poly([(70, 34), (96, 30), (100, 62), (74, 66)], 'X'); p.ell([68, 32, 74, 38], 'Y'); p.ell([72, 62, 78, 68], 'Y')
-        for y in range(38, 60, 4): p.line([(76, y + 1), (94, y - 2)], 'K')
-        p.poly([(70, 48), (77, 46), (78, 52), (71, 54)], 'R')   # a claw holding it
-        return shade(p, {'R': 'red', 'W': 'plum', 'H': 'cream', 'B': 'orange', 'A': 'red', 'X': 'paper', 'Y': 'paper', 'P': 'plum'})
-    if key == 'griffin':    # a griffin with a library book sixteen years overdue
-        p = OffPen(96, 72)
-        up = -6 if step else 0
-        p.poly([(40, 30), (28, 4 + up), (14, 2 + up), (18, 12 + up), (6, 14 + up), (14, 22 + up), (4, 28 + up), (24, 38)], 'Q')   # wing
-        for i in range(4): p.line([(36 - i*6, 32), (22 - i*5, 8 + i*5 + up)], 'C')
-        p.poly([(10, 44), (2, 40), (0, 46), (4, 50), (12, 50)], 'L')   # the lion's tail, with its tuft
-        p.ell([-2, 38, 6, 46], 'T')
-        p.ell([10, 34, 62, 62], 'L')
-        p.rect([14, 54, 22, 68], 'L'); p.rect([28, 56, 36, 68], 'L')
-        p.rect([12 - step, 67, 24 - step, 70], 'T'); p.rect([26 + step, 67, 38 + step, 70], 'T')
-        p.ell([46, 20, 78, 56], 'F')   # feathered chest
-        for y in (30, 38, 46): p.line([(54, y), (58, y + 3), (62, y)], 'C')
-        p.rect([54, 52, 60, 68], 'G'); p.rect([66, 50, 72, 68], 'G')
-        p.line([(52, 69), (62, 69)], 'G'); p.line([(64, 69), (74, 69)], 'G')
-        p.ell([58, 2, 84, 28], 'F')   # head
-        p.poly([(80, 10), (94, 14), (92, 22), (82, 20)], 'G'); p.line([(84, 18), (92, 17)], 'K')
-        p.rect([72, 9, 74, 11], 'E'); p.pt([(73, 10)], 'K')
-        p.poly([(62, 4), (58, -2), (66, 2)], 'F')
-        p.poly([(72, 30), (90, 26), (92, 44), (74, 48)], 'B')   # the book
-        p.line([(74, 31), (76, 46)], 'Y'); p.rect([80, 34, 86, 36], 'Y')
-        p.poly([(66, 36), (76, 32), (78, 38), (68, 42)], 'F')
-        return shade(p, {'L': 'gold', 'T': 'brown', 'Q': 'brown', 'C': 'cream', 'F': 'white', 'G': 'orange', 'B': 'blue', 'Y': 'gold'})
-    if key == 'wyvern':     # a wyvern with the hiccups; each hic is a little smoke ring
-        p = OffPen(104, 72)
-        up = -8 if step else 0
-        p.poly([(30, 50), (14, 56), (4, 54), (0, 60), (12, 64), (34, 58)], 'G')   # tail
-        p.poly([(0, 60), (-1, 52), (6, 56)], 'S')
-        p.poly([(44, 30), (36, 2 + up), (26, 0 + up), (20, 14 + up), (8, 16 + up), (12, 28 + up), (2, 32 + up), (30, 44)], 'W')   # wing-arm
-        p.line([(44, 30), (30, 0 + up)], 'S', 2); p.line([(40, 34), (10, 16 + up)], 'S'); p.line([(36, 38), (4, 32 + up)], 'S')
-        p.ell([24, 30, 66, 60], 'G'); p.ell([38, 40, 64, 60], 'B')
-        p.rect([34, 56, 42, 68], 'G'); p.rect([50, 56, 58, 68], 'G')
-        p.rect([32 - step, 67, 44 - step, 70], 'S'); p.rect([48 + step, 67, 60 + step, 70], 'S')
-        p.poly([(54, 36), (66, 14), (76, 16), (64, 42)], 'G')   # neck
-        p.ell([64, 6, 84, 24], 'G'); p.poly([(80, 10), (96, 14), (96, 22), (80, 22)], 'G')
-        p.poly([(68, 8), (60, 2), (70, 6)], 'S'); p.poly([(74, 6), (70, 0), (76, 5)], 'S')
-        p.rect([76, 10, 78, 12], 'E'); p.pt([(77, 11)], 'K'); p.pt([(94, 15)], 'K')
-        p.ell([86, 20, 92, 24], 'K')   # a mouth mid-hic
-        if step:
-            p.ell([96, 8, 104, 16], 'M'); p.ell([98, 10, 102, 14], '.')
-        else:
-            p.ell([94, 20, 100, 26], 'M'); p.ell([96, 22, 98, 24], '.')
-        return shade(p, {'G': 'green', 'B': 'moss', 'W': 'teal', 'S': 'cream', 'M': 'grey'})
-    if key == 'eagle':      # a very large eagle, looking for somewhere to nest
-        p = OffPen(100, 76)
-        up = -8 if step else 0
-        p.poly([(50, 28), (34, 4 + up), (16, 0 + up), (22, 10 + up), (6, 10 + up), (14, 20 + up), (0, 24 + up), (16, 32 + up), (34, 44)], 'W')
-        for i in range(5): p.line([(46 - i*4, 30 + i*2), (30 - i*7, 6 + i*5 + up)], 'D')
-        p.poly([(22, 50), (2, 58), (4, 64), (28, 58)], 'D')   # tail feathers
-        p.ell([24, 26, 72, 64], 'B')
-        p.ell([40, 36, 68, 62], 'C')
-        for y in (42, 48, 54): p.line([(46, y), (50, y + 3), (54, y), (58, y + 3), (62, y)], 'B')
-        p.rect([42, 60, 48, 70], 'Y'); p.rect([56, 60, 62, 70], 'Y')
-        p.line([(38 - step, 71), (50 - step, 71)], 'Y', 2); p.line([(52 + step, 71), (64 + step, 71)], 'Y', 2)
-        p.ell([58, 4, 86, 32], 'H')   # white head
-        p.poly([(82, 12), (98, 16), (96, 24), (90, 28), (84, 24)], 'Y'); p.line([(86, 22), (94, 22)], 'K')
-        p.poly([(68, 12), (80, 10), (80, 13), (70, 15)], 'K')   # a stern brow over a worried eye
-        p.rect([74, 14, 76, 16], 'E'); p.pt([(75, 15)], 'K')
-        p.line([(30, 64), (6, 70)], 'T', 2); p.line([(24, 66), (16, 60)], 'T')   # a twig for the nest
-        return shade(p, {'W': 'brown', 'D': 'brown', 'B': 'brown', 'C': 'cream', 'Y': 'gold', 'H': 'white', 'T': 'wood'})
-    if key == 'weeds':      # a weed of unusual size, with eyes
-        p = OffPen(20, 44)
-        sw = 1 if step else -1
-        p.line([(10, 42), (9, 28), (10 + sw, 14), (10 + sw*2, 4)], 'G', 3)
-        p.ell([1, 24, 10, 29], 'L'); p.ell([11, 16, 19, 21], 'L'); p.ell([2, 10, 9, 14], 'L')
-        p.ell([6 + sw*2, 0, 15 + sw*2, 7], 'F')
-        p.pt([(8 + sw*2, 3), (12 + sw*2, 3)], 'K')
-        return shade(p, {'G': 'green', 'L': 'moss', 'F': 'gold'})
-    if key == 'choir':      # robed singers, mouths open
-        p = OffPen(20, 40)
-        p.poly([(10, 8), (18, 38), (2, 38)], 'R'); p.ell([5, 1 - step, 15, 11 - step], 'S')
-        p.rect([2, 20, 9, 26], 'X')
-        p.ell([8, 6 - step, 11, 10 + step - step], 'K'); p.pt([(7, 4 - step), (12, 4 - step)], 'K')
-        return shade(p, {'R': 'purple', 'S': 'skin3', 'X': 'paper'})
+    """One attacker: a band member (several are drawn together) or a lone beast. Sculpted in beasts.py."""
+    if key in BAND: return BAND[key](frame)
+    if key in SOLO: return SOLO[key](frame)
     if key == 'rivals':     # a rival guild wizard in dark red with a black hat
-        im = wizard_whole('fire', 'wide', 'short', 'cloak', 'crystal', 'skin3', 'hairk', frame=2 + step)
-        return im
+        return wizard_whole('fire', 'wide', 'short', 'cloak', 'crystal', 'skin3', 'hairk', frame=2 + frame)
     if key == 'geese':
-        return goose(step)
+        return goose(frame)
     raise ValueError(key)
 
 
@@ -407,41 +277,9 @@ FOES = ['auditors', 'choir', 'damp', 'dragon', 'eagle', 'geese', 'griffin', 'kni
 
 # Big Bads that come as one enormous creature, drawn big so they tower over the towers.
 def giant(key, frame):
-    step = frame
-    if key == 'newt':       # the Enormous Newt, up on its hind legs, looking for a warm rock
-        p = OffPen(150, 130)
-        p.poly([(40, 96), (20, 110), (4, 112), (0, 120), (16, 124), (40, 118), (56, 108)], 'O')   # tail
-        p.ell([34, 44, 96, 120], 'O')   # body, upright
-        p.ell([48, 60, 92, 118], 'B')
-        for i in range(6): p.poly([(40 + i*2, 50 + i*10), (30 + i*2, 54 + i*10), (40 + i*2, 58 + i*10)], 'C')   # a crest down its back
-        p.rect([44, 112, 58, 126], 'O'); p.rect([72, 112, 86, 126], 'O')
-        for x in (42, 50, 70, 78): p.ell([x + (step if x > 60 else -step), 122, x + 10 + (step if x > 60 else -step), 128], 'O')
-        p.ell([56, 8, 116, 52], 'O')   # a big round head
-        p.poly([(100, 20), (138, 26), (140, 40), (104, 46)], 'O')
-        p.ell([72, 12, 90, 30], 'X'); p.ell([78, 16 - step, 88, 28 - step], 'K'); p.pt([(81, 19 - step)], 'X')   # big eye
-        p.line([(104, 40), (114, 44), (126, 42), (136, 38)], 'K')   # a little smile
-        p.pt([(132, 30), (128, 30)], 'K')
-        for x, y in ((62, 34), (70, 44), (94, 14), (104, 30), (42, 70), (50, 92), (86, 72)): p.ell([x, y, x + 5, y + 5], 'S')
-        p.poly([(86, 66), (112, 60 - step*4), (116, 66 - step*4), (90, 74)], 'O')   # a little arm, waving
-        p.ell([110, 54 - step*4, 122, 66 - step*4], 'O')
-        return shade(p, {'O': 'orange', 'B': 'gold', 'C': 'red', 'S': 'gold'})
-    if key == 'moth':       # the Moth the Size of a Mountain, drawn to every lit window
-        p = OffPen(160, 110)
-        lift = 10 if step else 0
-        p.poly([(80, 46), (40, 4 + lift), (8, 6 + lift), (0, 30 + lift), (20, 56), (70, 60)], 'W')    # far top wing
-        p.poly([(80, 52), (30, 64), (14, 88 - lift//2), (34, 104 - lift//2), (76, 76)], 'V')       # far low wing
-        p.poly([(84, 46), (120, 4 + lift), (152, 6 + lift), (160, 30 + lift), (140, 56), (90, 60)], 'W')
-        p.poly([(84, 52), (130, 64), (146, 88 - lift//2), (126, 104 - lift//2), (88, 76)], 'V')
-        for cx, cy in ((34, 28 + lift), (126, 28 + lift)):
-            p.ell([cx - 10, cy - 10, cx + 10, cy + 10], 'C'); p.ell([cx - 5, cy - 5, cx + 5, cy + 5], 'K'); p.pt([(cx - 2, cy - 2)], 'X')
-        for cx, cy in ((36, 84), (124, 84)): p.ell([cx - 6, cy - 6, cx + 6, cy + 6], 'C')
-        p.ell([70, 30, 90, 96], 'F')   # fuzzy body
-        for y in range(50, 92, 8): p.line([(72, y), (88, y)], 'D')
-        p.ell([68, 18, 92, 42], 'F')   # head
-        p.ell([72, 26, 79, 33], 'K'); p.ell([81, 26, 88, 33], 'K'); p.pt([(74, 28), (83, 28)], 'X')
-        p.line([(74, 20), (62, 2), (54, 0)], 'D', 2); p.line([(86, 20), (98, 2), (106, 0)], 'D', 2)   # feathery antennae
-        for i in range(4): p.line([(66 - i*3, 8 + i*0), (62 - i*3, 2 + i)], 'D'); p.line([(94 + i*3, 8), (98 + i*3, 2 + i)], 'D')
-        return shade(p, {'W': 'cream', 'V': 'brown', 'C': 'gold', 'F': 'white', 'D': 'brown'})
+    """Big Bads that come as one enormous creature, drawn big so they tower over the towers."""
+    if key == 'newt': return B.newt(frame)
+    if key == 'moth': return B.moth(frame)
     raise ValueError(key)
 
 
