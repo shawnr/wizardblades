@@ -1,7 +1,8 @@
 // The tower screen: resources, lanes, research, the Odd Things shop, apprentices and Tea.
 import { c, VW, VH } from '../art.js';
 import { store, rpc } from '../api.js';
-import { STATS } from '../traits.js';
+import { STATS, describe } from '../traits.js';
+import { SCH } from '../art.js';
 import { KINDS, hits, cam, inset, view as towerView, replay, REPLAY_SECONDS, follow } from '../towerart.js';
 import { S, $, frame, esc, day, fmt, names, MESS } from './state.js';
 import { show, chips } from '../play.js';
@@ -104,7 +105,7 @@ $('hire').onclick = () => act({act:'foreman'});
 $('clipboard').onclick = () => act({act:'clipboard'});
 $('archivist').onclick = () => act({act:'archivist'});
 $('tw-up').onclick = () => { S.floorIdx = null; follow.name = null; renderTower(); };
-$('tw-mine').onclick = () => { closeCard(); follow.name = null; S.watching = null; S.floorIdx = null; S.tw = null; loadTower().catch(() => {}); };
+$('tw-mine').onclick = () => { closeCard(); closeWiz(); follow.name = null; S.watching = null; S.floorIdx = null; S.tw = null; loadTower().catch(() => {}); };
 const stepFloor = d => { if (!S.tw || S.floorIdx === null) return; const ids = S.tw.floors.map(f => f.idx); const i = ids.indexOf(S.floorIdx) + d; if (i >= 0 && i < ids.length){ S.floorIdx = ids[i]; renderTower(); } };
 $('tw-prev').onclick = () => stepFloor(-1); $('tw-next').onclick = () => stepFloor(1);
 setInterval(() => { if (S.view === 'tower' && !document.hidden) loadTower().catch(() => {}); }, 15000);
@@ -153,8 +154,9 @@ export function renderTower(){
   const f = S.floorIdx === null ? null : S.tw.floors.find(q => q.idx === S.floorIdx);
   $('tw-where').textContent = f ? `${kname(f.kind)}${f.level ? ` · level ${f.level}` : ''} · floor ${f.idx + 1} of ${S.tw.floors.length}` : '';
   // the four stats, as they stand now (floors grow them; how much each floor adds is for players to work out)
-  $('tw-stats').textContent = `${mine ? 'Your' : 'Their'} stats: ` + STATS.map(([k, label]) => `${label} ${Math.floor(S.tw.stats[k] ?? 0)}`).join(' · ');
+  $('tw-stats').textContent = `${mine ? 'Your' : 'Their'} stats: ` + STATS.map(([k, label]) => `${label} ${Math.floor(S.tw.stats[k] ?? 0)}`).join(' · ') + ' ›';
   $('tw-stats').title = STATS.map(([, label, what]) => `${label}: ${what}`).join('\n');
+  if (!$('wiz-card').classList.contains('hidden')) fillWiz();
   $('tw-up').classList.toggle('hidden', !f); $('tw-prev').classList.toggle('hidden', !f); $('tw-next').classList.toggle('hidden', !f);
   if (f){ const ids = S.tw.floors.map(q => q.idx), i = ids.indexOf(f.idx); $('tw-prev').disabled = i <= 0; $('tw-next').disabled = i >= ids.length - 1; }
   $('tw-mine').classList.toggle('hidden', mine);
@@ -346,6 +348,7 @@ async function openApprentice(id){
     || 'Still getting to know everyone.';
   const dl = $('ap-diary'); dl.innerHTML = '';
   for (const d of app.diary){ const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = day(d.day + 'T12:00:00'); li.append(b, d.text); dl.appendChild(li); }
+  closeWiz(false);
   if (!wideUI.matches && $('app-card').classList.contains('hidden')){ cardDrawer = !$('s-tower').classList.contains('closed'); setDrawer(false, false); }
   if ($('app-card').classList.contains('hidden')) cardFrom = document.activeElement;
   $('app-card').classList.remove('hidden'); $('app-card').scrollTop = 0;
@@ -353,6 +356,46 @@ async function openApprentice(id){
 }
 // closes the apprentice card; the drawer comes back if the card pushed it aside
 let cardDrawer = false, cardFrom = null;
+// the wizard's character sheet: tap the name on the scene (or the stats line in the panel).
+// It shows the four stats as they stand and what each does, never how much a floor adds.
+let wizDrawer = false, wizFrom = null;
+function fillWiz(){
+  const t = S.tw, mine = t.you, sch = SCH[t.look.school] || {name: t.look.school}, d = describe(t.look, t.name, sch.name, t.title || '');
+  $('wz-school').textContent = `${sch.name} wizard`;
+  $('wz-name').textContent = d.title;
+  const top = Math.max(10, ...STATS.map(([k]) => t.stats[k] ?? 0)), ul = $('wz-stats'); ul.innerHTML = '';
+  for (const [k, label, what] of STATS){
+    const v = Math.floor(t.stats[k] ?? 0), li = document.createElement('li'); li.dataset.stat = k;
+    li.innerHTML = `<b>${label}</b><span class="n">${v}</span><span class="bar" aria-hidden="true"><span class="fill" style="width:${Math.round(100*v/top)}%"></span></span><small>${esc(what)}</small>`;
+    ul.appendChild(li);
+  }
+  $('wz-grow').textContent = mine ? 'Your stats grow as your tower does. Every kind of floor helps a different stat, some more than others.'
+    : 'Stats grow as a tower does. Every kind of floor helps a different stat.';
+  const list = (id, xs) => { const u = $(id); u.innerHTML = ''; for (const x of xs){ const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = x.from + ': '; li.append(b, x.text); u.appendChild(li); } };
+  list('wz-good', d.strengths); list('wz-bad', d.quirks);
+}
+export function openWiz(){
+  if (!S.tw || !S.tw.look) return;
+  closeCard(); closeBook();
+  if ($('wiz-card').classList.contains('hidden')){
+    wizFrom = document.activeElement;
+    if (!wideUI.matches){ wizDrawer = !$('s-tower').classList.contains('closed'); setDrawer(false, false); }
+  }
+  fillWiz();
+  $('wiz-card').classList.remove('hidden'); $('wiz-card').scrollTop = 0;
+  $('wz-close').focus({preventScroll:true});
+}
+export function closeWiz(back = true){
+  if ($('wiz-card').classList.contains('hidden')) return;
+  $('wiz-card').classList.add('hidden');
+  if (wizDrawer && back){ setDrawer(true, false); }
+  wizDrawer = false;
+  const from = wizFrom; wizFrom = null;
+  if (back && from && from.isConnected && from.offsetParent) from.focus({preventScroll:true});
+}
+$('wz-close').onclick = () => closeWiz();
+$('tw-stats').onclick = openWiz;
+$('wiz-card').addEventListener('keydown', e => { if (e.key === 'Escape'){ e.preventDefault(); closeWiz(); } });
 export function closeCard(){
   if ($('app-card').classList.contains('hidden')) return;
   $('app-card').classList.add('hidden');
@@ -478,7 +521,7 @@ frame.addEventListener('pointerup', e => {
   drag = null;
 });
 frame.addEventListener('wheel', e => { if (S.view === 'tower' && S.floorIdx === null && !onTop(e)){ e.preventDefault(); cam.y -= e.deltaY*.8; } }, {passive:false});
-export function visit(id){ closeCard(); follow.name = null; S.watching = id; S.floorIdx = null; S.tw = null; S.view = 'none'; show('tower'); }
+export function visit(id){ closeCard(); closeWiz(); follow.name = null; S.watching = id; S.floorIdx = null; S.tw = null; S.view = 'none'; show('tower'); }
 window.wbDebugFloor = i => { S.floorIdx = i; renderTower(); };   // for screenshot tours
 window.wbWatch = visit;   // look in on another tower, for tests
 window.wbTowerHits = () => hits;   // where each floor is drawn, for tests

@@ -10,7 +10,7 @@ import { loadAtlas, ready as atlasReady } from './pixel.js';
 import { mapPicture, isLand, worldSprite, U as MAP_U } from './pixelmap.js';
 import { FOES, LIGHT, foeFlip } from './figures.js';
 import { drawPixelMaker, hatThumb, SKIN_SWATCH, HAIR_SWATCH, SKIN_NAMES, HAIR_NAMES } from './play/pixelmaker.js';
-import { loadTower, renderTower, closeCard, drawTowerScreen, visit, pixelTower } from './play/tower.js';
+import { loadTower, renderTower, closeCard, closeWiz, openWiz, drawTowerScreen, visit, pixelTower } from './play/tower.js';
 import { renderBoard, badge } from './play/board.js';
 import { renderSettings } from './play/settings.js';
 
@@ -37,7 +37,7 @@ export function show(name){
     renderTower(); return;
   }
   if (name === 'tower' && $('s-tower').classList.contains('hidden')) { if (!S.watching) S.floorIdx = null; cam.y = 0; }
-  if (name !== 'tower') closeCard();
+  if (name !== 'tower') { closeCard(); closeWiz(false); }
   for (const s of SCREENS) $('s-' + s).classList.toggle('hidden', s !== name);
   S.view = DRAWN[name] || 'none';
   st.wake();
@@ -236,7 +236,11 @@ export function chips(){
   const L = $('chipL'), R = $('chipR');
   if (S.view === 'maker'){ L.textContent = 'The wizard maker · click your wizard'; R.textContent = ''; return; }
   if (!S.me || !S.world){ L.textContent = ''; R.textContent = ''; return; }
-  if (S.view === 'tower'){ L.innerHTML = S.tw ? `${esc(S.tw.name + (S.tw.title ? ' ' + S.tw.title : ''))} · <i>${SCH[S.tw.look.school].name}</i>` : ''; R.innerHTML = S.tw && !S.tw.you ? 'Visiting' : ''; return; }
+  // on the tower the name is a button that opens the wizard's character sheet
+  const tap = S.view === 'tower' && !!S.tw; L.classList.toggle('tap', tap);
+  if (tap){ L.setAttribute('role', 'button'); L.tabIndex = 0; L.setAttribute('aria-label', `${S.tw.name}: open the character sheet`); }
+  else { L.removeAttribute('role'); L.removeAttribute('tabindex'); L.removeAttribute('aria-label'); }
+  if (S.view === 'tower'){ L.innerHTML = S.tw ? `${esc(S.tw.name + (S.tw.title ? ' ' + S.tw.title : ''))} · <i>${SCH[S.tw.look.school].name}</i> <span class="more" aria-hidden="true">›</span>` : ''; R.innerHTML = S.tw && !S.tw.you ? 'Visiting' : ''; return; }
   L.innerHTML = S.view === 'map' ? `<i>${S.world.wizards}</i> ${S.world.wizards === 1 ? 'wizard' : 'wizards'} on the map` : `${esc(S.me.name + (S.me.title ? ' ' + S.me.title : ''))} · <i>${SCH[S.me.look.school].name}</i>`;
   R.innerHTML = countdown();
 }
@@ -419,3 +423,7 @@ async function retry(){
 $('go-retry').onclick = retry;
 addEventListener('online', retry);
 function alertMsg(m){ $('e-return').textContent = m; }
+
+// the name on the tower scene opens the character sheet
+$('chipL').addEventListener('click', () => { if ($('chipL').classList.contains('tap')) openWiz(); });
+$('chipL').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && $('chipL').classList.contains('tap')){ e.preventDefault(); openWiz(); } });
