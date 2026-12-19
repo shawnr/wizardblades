@@ -318,3 +318,39 @@ test('a few squabbles become long rivalries, told from both sides, until a truce
     if (rivals[0].day < today) expect(p.story.map(s => s.text).join()).toMatch(/Started a rivalry with/);
   }
 });
+
+// Shawn, Dec 19: crazes for six skill toys. You learn tricks on them and "play" them; nobody wins.
+const TOYS = ['knucklebones', 'begleri', 'chetki', 'dubulo', 'yoyo', 'kendama'];
+test('skill toy crazes: knucklebones, begleri, chetki, dubulo, yoyo and kendama, each with tricks and fallout', async () => {
+  const rows = await sql(`select key, say, extra from wb.life_events where grp = 'fad' and key = any($1)`, [TOYS]);
+  expect(rows.map(r => r.key).sort()).toEqual([...TOYS].sort());
+  const TRICKS = {begleri: /flip|roll/i, chetki: /spin|flip/i, dubulo: /roll|swing|flow/i, yoyo: /sleeper|walk the dog|bind|around the world|trapeze/i,
+    kendama: /big cup|spike|moshikame|lighthouse|airplane/i, knucklebones: /roll|knuckle/i};
+  for (const r of rows){
+    expect(r.extra.name).toBe(r.key);
+    expect(r.say.start.length).toBeGreaterThanOrEqual(2);
+    expect(r.say.doing.length).toBeGreaterThanOrEqual(4);
+    expect(r.say.over.length).toBeGreaterThanOrEqual(1);
+    // they are toys you do tricks with, never a game someone wins or loses
+    const said = [...r.say.start, ...r.say.doing, ...r.say.over].join(' ');
+    expect(said).toMatch(TRICKS[r.key]);
+    expect(said).not.toMatch(/\b(won|lost|game)\b/i);
+    // a craze's own lines are written with nobody else named: the one who starts it may have no one to name
+    expect(said).not.toMatch(/\{\w+\}/);
+    expect(r.extra.fallout.length).toBeGreaterThanOrEqual(4);
+    for (const f of r.extra.fallout) { expect(f.c).toContain('{wizard}'); expect(f.d.length).toBeGreaterThan(10); }
+  }
+  // the old dice-and-bones knucklebones lines are gone
+  const kb = rows.find(r => r.key === 'knucklebones');
+  expect(JSON.stringify(kb)).not.toMatch(/soup bone|learned a game/i);
+});
+
+test('an apprentice who takes up begleri writes about playing it', async ({request}) => {
+  await setLife({fad: 0, happening: 0, event: 0, sick: 0, feud: 0, hard: 0});
+  const {w, ids} = await crowd(request, 3);
+  const d = (await sql(`select wb.game_day(now()) - 2 as d`))[0].d;
+  await sql(`insert into wb.life_marks (apprentice_id, day, kind, key, step, len) values ($1, $2::date, 'fad', 'begleri', 1, 5)`, [ids[0], d]);
+  await life(request, w, ids[0]);
+  const text = (await pages(w)).filter(p => p.id === ids[0]).map(p => p.text).join(' ');
+  expect(text).toMatch(/begleri/i);
+});
