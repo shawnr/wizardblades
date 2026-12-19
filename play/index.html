@@ -192,11 +192,13 @@
   <section id="s-tower" class="screen drawer hidden tower" aria-label="Tower controls">
     <div class="peek" id="tw-peek">
       <div class="res" id="res" aria-live="off"></div>
+      <div class="visit-peek hidden" id="visit-peek" aria-live="off"><b id="vp-name"></b><span class="small" id="vp-sub"></span></div>
       <button id="tw-handle" class="handle" aria-expanded="true" aria-controls="tw-body" aria-label="Hide the controls"><span aria-hidden="true">▾</span></button>
     </div>
     <div class="drawer-body" id="tw-body">
     <p class="muted small" id="tw-hint"></p>
     <p class="small tw-stats" id="tw-stats"></p>
+    <h3 class="visit-head hidden" id="visit-head"></h3>
     <nav class="jump" id="tw-jump" aria-label="Jump to a part of the tower"></nav>
     <div class="lanes" id="lanes">
       <div class="lane card" id="lane-min">
@@ -223,9 +225,9 @@
       </div>
       <div class="lane card" id="lane-floors">
         <h3>Floors <span class="muted small" id="ln-floors"></span></h3>
-        <p class="muted small" id="ln-floor"></p>
+        <p class="muted small steady" id="ln-floor"></p>
         <div id="building" class="hidden">
-          <progress id="build-prog" max="1" value="0"></progress>
+          <div class="progrow"><progress id="build-prog" max="1" value="0"></progress><span class="count" id="build-count"></span></div>
           <button class="primary big" id="stone">Lay a stone <span class="small">(hold to keep laying)</span></button>
         </div>
         <div id="queue-wrap" class="hidden">
@@ -238,9 +240,9 @@
       </div>
       <div class="lane card" id="lane-rs">
         <h3>Research <span class="muted small" id="ln-rs"></span></h3>
-        <p class="muted small" id="rs-note"></p>
+        <p class="muted small steady" id="rs-note"></p>
         <div id="studying" class="hidden">
-          <progress id="rs-prog" max="1" value="0"></progress>
+          <div class="progrow"><progress id="rs-prog" max="1" value="0"></progress><span class="count" id="rs-count"></span></div>
           <button class="primary big" id="page">Turn a page <span class="small">(hold to keep reading)</span></button>
         </div>
         <div class="picks" id="rs-pick"></div>

@@ -47,6 +47,20 @@ button.primary,button[aria-pressed=true]{background:linear-gradient(180deg,#ffe0
 
 /* resource tiles */
 .tower .stat{background:rgba(10,12,40,.55);border:1px solid var(--trim-soft);border-radius:8px}
-.tower .stat span{display:flex;align-items:center;gap:4px}
+.tower .stat span{display:flex;align-items:center;gap:3px}
 .tower .stat span img.ico{width:14px;height:14px;flex:none}
-.tower .stat b{font-family:var(--body);font-weight:800;font-size:18px}
+.tower .stat b{font-family:var(--body);font-weight:800;font-size:clamp(12px,30cqi,18px)}
+
+/* visiting someone else's tower: the drawer turns teal with silver trim (home is navy and gold),
+   the peek names whose tower it is, and a heading sits over what a guest can do */
+.drawer.visiting{
+  --win-top:rgba(18,72,78,.96);--win-bot:rgba(6,30,36,.96);
+  --trim:#8fd8cc;--trim-soft:rgba(143,216,204,.45);
+  --win:linear-gradient(180deg,var(--win-top),var(--win-bot))}
+.drawer.visiting .lane h3,.drawer.visiting .visit-head{color:#a8f0e2}
+.drawer.visiting button:not(.primary):not(.fold){background:linear-gradient(180deg,#1f6670,#0f3a44);border-color:var(--trim-soft)}
+.drawer.visiting .jump button.all{background:none}
+.visit-peek{flex:1;min-width:0;display:grid;align-content:center;gap:2px;padding:6px 12px;border:1px solid var(--trim-soft);border-radius:8px;background:rgba(4,20,26,.55);cursor:pointer}
+.visit-peek b{font:700 19px var(--head);color:#a8f0e2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.visit-peek span{color:#d4f2ec;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.visit-head{margin:2px 0 4px;font-size:1.1em}

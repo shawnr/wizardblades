@@ -21,7 +21,8 @@ test('the Tea lane: brewing against drinking, the kettle, and a tea party', asyn
   await page.goto('/play/?db=local');
   await visible(page, 'tower');
   // Mood: 60% of the Tea (50%), plus a tidy tower with no trouble coming (40%)
-  await expect(page.locator('#res .stat.tea')).toContainText('Mood · Fine');
+  await expect(page.locator('#res .stat.tea span')).toHaveText('Mood');
+  await expect(page.locator('#res .stat.tea .feel')).toHaveText('Fine');
   await expect(page.locator('#res .stat.tea b')).toHaveText('70%');
   await expect(page.locator('#lane-tea h3')).toContainText('Mood');
   await expect(page.locator('#ln-tea')).toContainText('Fine · 70%');

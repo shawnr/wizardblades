@@ -87,7 +87,8 @@ export async function flush(){
 function holdable(btn, act){
   let iv = null;
   const stop = () => { clearInterval(iv); iv = null; };
-  btn.addEventListener('pointerdown', e => { e.preventDefault(); click(act); stop(); iv = setInterval(() => click(act), 200); });
+  // capture the pointer so the hold keeps going even if something on the page shifts under the finger
+  btn.addEventListener('pointerdown', e => { e.preventDefault(); try { btn.setPointerCapture(e.pointerId); } catch {} click(act); stop(); iv = setInterval(() => click(act), 200); });
   for (const ev of ['pointerup', 'pointerleave', 'pointercancel', 'lostpointercapture']) btn.addEventListener(ev, stop);
   document.addEventListener('pointerup', stop); document.addEventListener('pointercancel', stop);
   btn.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); click(act); } });
@@ -109,6 +110,29 @@ $('tw-prev').onclick = () => stepFloor(-1); $('tw-next').onclick = () => stepFlo
 setInterval(() => { if (S.view === 'tower' && !document.hidden) loadTower().catch(() => {}); }, 15000);
 setInterval(() => { if (S.view === 'tower' && S.tw && !document.hidden) renderTower(); }, 1000);
 
+// visiting someone else: the drawer changes colour, the peek says whose tower this is instead of
+// showing their numbers, and the lanes are named for what a guest can do (help, send Tea, prank or gift)
+const GUEST = {'lane-def': ['Help defend', 'Help'], 'lane-tea': ['Send Tea', 'Tea'], 'lane-odd': ['Pranks and gifts', 'Pranks']};
+const HOME = {'lane-def': ['Defenses', ''], 'lane-tea': ['Mood', ''], 'lane-odd': ['Odd Things shop', 'Shop']};
+let lastMine = null;
+function visitLook(mine, mood, md){
+  $('s-tower').classList.toggle('visiting', !mine);
+  $('res').classList.toggle('hidden', !mine); $('visit-peek').classList.toggle('hidden', mine);
+  $('visit-head').classList.toggle('hidden', mine);
+  if (!mine){
+    $('vp-name').textContent = `Visiting ${S.tw.name}`;
+    $('vp-sub').textContent = `Their apprentices: ${mood} · ${md}%`;
+    $('visit-head').textContent = `What you can do at ${S.tw.name}'s tower`;
+  }
+  if (lastMine === mine) return; lastMine = mine;
+  // a guest's lanes come in the order a guest uses them: the fun first, then tea, then help
+  const order = mine ? ['lane-min', 'lane-tea', 'lane-odd', 'lane-floors', 'lane-rs', 'lane-def'] : ['lane-odd', 'lane-tea', 'lane-def'];
+  for (const id of order) $('lanes').appendChild($(id));
+  for (const [id, [name, chip]] of Object.entries(mine ? HOME : GUEST)){
+    const lane = $(id), n = lane.querySelector('.fold-name'); if (n) n.textContent = name;
+    if (chip) lane.dataset.chip = chip; else delete lane.dataset.chip;
+  }
+}
 export function renderTower(){
   if (!S.tw) return;
   const L = live(), mine = S.tw.you;
@@ -117,11 +141,14 @@ export function renderTower(){
   const res = [['Mana', fmt(L.mana), S.tw.rates.mana], ['Lore', fmt(L.lore), S.tw.rates.lore], ['Odd', Math.floor(L.odd), 0], ['Blades', fmt(L.blades), S.tw.rates.blades]];
   const ico = k => `<img class="ico" src="../art/ui/${k}.png" alt="" width="14" height="14">`, ICO = {Mana: 'mana', Lore: 'lore', Odd: 'odd', Blades: 'blade'};
   for (const [label, v, r] of res){ if (label === 'Blades' && !L.blades && !r) continue; if (label === 'Odd' && !L.odd) continue;
-    const d = document.createElement('div'); d.className = 'stat'; d.innerHTML = `<span>${ico(ICO[label])}${label}</span><b>${v}</b>${r > 0 ? `<i>+${fmt(r)}/min</i>` : ''}`; $('res').appendChild(d); }
+    const d = document.createElement('div'); d.className = 'stat'; d.innerHTML = `<span>${ico(ICO[label])}${label}</span><b>${v}</b><i>${r > 0 ? `+${fmt(r)}/min` : ''}</i>`; $('res').appendChild(d); }
   const C = S.tw.teacup || {}, mood = MOODS[teaMood(L.mood)], md = Math.round(L.mood*100);
   const t = document.createElement('div'); t.className = 'stat tea'; t.dataset.mood = teaMood(L.mood);
   t.title = C.drink != null ? `Tea ${tea}%: brewing ${Math.round(C.brew ?? S.tw.rates.brew)} cups an hour, drinking ${Math.round(C.drink ?? S.tw.rates.drink)}. Happy apprentices work faster.` : '';
-  t.innerHTML = `<span>${ico('tea')}Mood · ${mood}</span><b>${md}%</b><meter min="0" max="100" low="45" high="75" optimum="90" value="${md}"></meter>`; $('res').appendChild(t);
+  // three short lines like the other tiles: the word "Mood", the percent, and how the apprentices feel
+  t.setAttribute('aria-label', `Mood: ${mood}, ${md}%`);
+  t.innerHTML = `<span>${ico('tea')}Mood</span><b>${md}%</b><i class="feel">${mood}</i><meter min="0" max="100" low="45" high="75" optimum="90" value="${md}"></meter>`; $('res').appendChild(t);
+  visitLook(mine, mood, md);
   // where we are
   const f = S.floorIdx === null ? null : S.tw.floors.find(q => q.idx === S.floorIdx);
   $('tw-where').textContent = f ? `${kname(f.kind)}${f.level ? ` · level ${f.level}` : ''} · floor ${f.idx + 1} of ${S.tw.floors.length}` : '';
@@ -133,7 +160,7 @@ export function renderTower(){
   $('tw-mine').classList.toggle('hidden', mine);
   const feast = S.tw.feast_until ? ` Victory feast: every floor works 15% better until ${new Date(S.tw.feast_until).toLocaleTimeString(undefined, {weekday: 'short', hour: 'numeric', minute: '2-digit'})}.` : '';
   $('tw-hint').textContent = f ? `${messLine(f)}${(KINDS[f.kind] || KINDS.hearth).does}${f.kind === S.tw.affinity ? ' Your school runs this floor half again as well.' : ''} Swipe sideways for the next floor, or tap “Whole tower” to zoom out.`
-    : 'Tap a floor to look inside. Drag to scroll up and down the tower.' + (mine ? '' : ' You are visiting.') + feast;
+    : 'Tap a floor to look inside. Drag to scroll up and down the tower.' + feast;
   $('lanes').classList.toggle('hidden', !mine && !(S.me && S.me.tower));
   $('lanes').classList.toggle('visiting', !mine);   // visitors only see the Defenses lane, to help or tidy
   // minions lane
@@ -150,8 +177,10 @@ export function renderTower(){
   $('building').classList.toggle('hidden', !S.tw.building);
   if (S.tw.building){
     $('build-prog').value = L.done / S.tw.building.need;
-    $('ln-floor').textContent = `Raising a ${kname(S.tw.building.kind)}: ${Math.floor(L.done)} of ${S.tw.building.need} stones laid.`
-      + (S.tw.builders ? ` Builders are laying ${fmt(S.tw.rates.stones)} a minute.` : ` After ${S.tw.builders_after} floors, idle minions start building on their own.`);
+    // the count sits beside the bar at a fixed width, so the button under it never moves while you hold it
+    $('build-count').textContent = `${Math.floor(L.done)} / ${S.tw.building.need}`;
+    $('ln-floor').textContent = `Raising a ${kname(S.tw.building.kind)}.`
+      + (S.tw.builders ? ` Builders are laying ${fmt(S.tw.rates.stones)} stones a minute.` : ` After ${S.tw.builders_after} floors, idle minions start building on their own.`);
   } else $('ln-floor').textContent = `The next floor costs ${S.tw.floor_cost} Mana or more (a kind you already have costs extra).${S.tw.foreman ? ' Your Foreman starts the next one whenever there is Mana to spare.' : ''}`;
   // with a Foreman you queue floors; he builds the front of the list and picks only when it is empty
   const Q = S.tw.queue || [], room = Q.length < (S.tw.queue_slots || 0);
@@ -224,7 +253,8 @@ function research(L){
   if (!S.tw.can_research) $('rs-note').textContent = 'Build a Library or a Scriptorium to start research. Studies cost Lore and make the whole tower better.';
   else if (cur){
     $('rs-prog').value = L.read / cur.need;
-    $('rs-note').textContent = `Studying ${U ? U.name : cur.key} (level ${lv(cur.key) + 1}): ${Math.floor(L.read)} of ${cur.need} pages.`
+    $('rs-count').textContent = `${Math.floor(L.read)} / ${cur.need}`;
+    $('rs-note').textContent = `Studying ${U ? U.name : cur.key} (level ${lv(cur.key) + 1}).`
       + (S.tw.rates.pages > 0 ? ` Scribes are turning ${fmt(S.tw.rates.pages)} a minute.` : ' Minions in a Library or Scriptorium turn pages on their own.');
   } else $('rs-note').textContent = `Pick a study. It costs Lore up front, then pages to read.${S.tw.archivist ? ' Your Archivist starts the cheapest one whenever the scribes are free.' : ''}`;
   const pick = $('rs-pick');
@@ -403,7 +433,7 @@ export function setDrawer(open, keep = true){
 }
 setDrawer(localStorage.getItem('wb.drawer') !== 'closed', false);
 $('tw-handle').onclick = () => setDrawer($('s-tower').classList.contains('closed'));
-$('res').onclick = () => setDrawer($('s-tower').classList.contains('closed'));
+$('res').onclick = $('visit-peek').onclick = () => setDrawer($('s-tower').classList.contains('closed'));
 // keep the tower and the room clear of whatever part of the scene the panel covers
 function measureInset(){
   const d = $('s-tower'); inset.b = 0; inset.r = 0;

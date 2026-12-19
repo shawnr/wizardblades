@@ -150,7 +150,8 @@ test('research: pick a study, turn its pages, and the upgrade goes up a level', 
   const quills = page.locator('#rs-pick button[data-up=quills]');
   await expect(quills).toContainText('15 Lore');
   await quills.click();
-  await expect(page.locator('#rs-note')).toContainText('Studying Sharper Quills (level 1): 0 of 20 pages');
+  await expect(page.locator('#rs-note')).toContainText('Studying Sharper Quills (level 1).');
+  await expect(page.locator('#rs-count')).toHaveText('0 / 20');
   // most of the pages are read already (the click limit is tested in the API suite)
   await sql(`update wb.towers set click_at = now() - interval '1 minute', research = jsonb_set(research, '{done}', '15') where wizard_id = $1`, [w.id]);
   for (let i = 0; i < 6; i++) await page.locator('#page').click({delay: 5});
