@@ -101,3 +101,58 @@ test('a phone with a slow CPU plays the pixel battle in under 16 ms a frame', as
   console.log(`pixel battle median frame on a 4x slower phone: ${ms.toFixed(2)} ms`);
   expect(ms).toBeLessThan(16);
 });
+
+// Comic book touches (js/play/comic.js): each battle gets one ink and its own words, the same every
+// time it plays, and each moment of the fight draws its effect.
+test('battles get comic book bursts, sweat, shouts, stars and focus lines, varied per battle', async ({page, request}) => {
+  await attacked(page, request, 'Comic Cleo');
+  await page.evaluate(() => window.wbReplayEnd());
+  const r = await page.evaluate(async () => {
+    const B = await import('/js/play/pixelbattle.js'), T = await import('/js/towerart.js'), X = await import('/js/pixel.js'), C = await import('/js/play/comic.js');
+    const P = {layer: new X.Layer(300, 400), static: new X.Layer(300, 400), lights: [], post: [], scale: 3, k: 2, w: 300, h: 400, bloomK: .45};
+    const tw = {id: 'x', look: {school: 'trickery'}, floors: [{idx: 0, kind: 'hearth'}]};
+    const c = document.createElement('canvas').getContext('2d');
+    const at = (kind, rr, p, t = 10) => {
+      T.replay.r = rr; T.replay.kind = kind; T.replay.start = t - p*T.REPLAY_SECONDS; P.lights.length = 0; P.post.length = 0; P.layer.clear();
+      B.drawPixelBattle(P, t, .016, tw); for (const f of P.post) f(c, 3); return {...window.wbComic};
+    };
+    const band = {id: 'b1', name: 'Geese', foe: 'geese', outcome: 'rout', size: 36, scared: 12, rounds: {}};
+    const dragon = {id: 'd1', name: 'A Dragon', foe: 'dragon', solo: true, outcome: 'shenanigans', size: 36, scared: 9, rounds: {}};
+    // a fight frame that has a spell landing: try a few clock times
+    let fight = null; for (let t = 10; t < 12 && !(fight && fight.bursts); t += .05) fight = at('attack', band, .6, t);
+    const out = {
+      open: at('attack', band, .05), march: at('attack', band, .1), nerve: at('attack', band, .3), cry: at('attack', band, .55), fight,
+      rout: at('attack', band, .9), rattled: at('attack', dragon, .3), shen: at('attack', dragon, .9),
+      storm: at('bigbad', {id: 'g1', name: 'The Damp', kind: 'deluge', outcome: 'standoff', rounds: {}}, .5),
+    };
+    T.replay.r = null;
+    const inks = new Set(Array.from({length: 60}, (_, i) => C.comicPlan({id: `battle-${i}`}, 'attack', 'fire').ink));
+    const captions = new Set(Array.from({length: 60}, (_, i) => C.comicPlan({id: `battle-${i}`}, 'attack', 'fire').caption));
+    const hitWords = new Set(Array.from({length: 30}, (_, i) => C.word(C.WORDS.hit.fire, 7, `h${i}`)));
+    return {out, inks: inks.size, allInks: Object.keys(C.INKS).length, captions: captions.size, hitWords: hitWords.size,
+      same: JSON.stringify(C.comicPlan(band, 'attack', 'hedge')) === JSON.stringify(C.comicPlan(band, 'attack', 'hedge')),
+      odd: C.comicPlan({id: 'z'}, 'attack', 'no-such-school').school,
+      rattledWord: C.WORDS.rattled.includes(C.comicPlan(dragon, 'attack', 'fire').shout), eekWord: C.WORDS.eek.includes(C.comicPlan(band, 'attack', 'fire').shout)};
+  });
+  const o = r.out;
+  expect(o.open.caption).toBe(true);           // "Meanwhile..." opens the show
+  expect(o.march.lines).toBeGreaterThan(0);     // speed lines behind the band as it comes in
+  expect(o.nerve.sweat).toBeGreaterThan(0);     // flop sweat on the ones losing their nerve
+  expect(o.nerve.shout).toBe(true);             // and one of them shouts as they bolt
+  expect(o.nerve.lines).toBeGreaterThan(0);     // speed lines as they run
+  expect(o.cry.cry).toBe(true);                 // your battle cry as the fight begins
+  expect(o.fight.bursts).toBeGreaterThan(0);    // POW! where a spell lands
+  expect(o.rout.stars).toBeGreaterThan(0);      // dizzy stars over a routed band
+  expect(o.rout.focus).toBeGreaterThan(0);      // lines rush in behind the result
+  expect(o.rattled.sweat).toBeGreaterThan(0);   // a big beast sweats when it is rattled
+  expect(o.rattled.shout).toBe(true);
+  expect(o.shen.stars).toBe(0);                 // nobody is seeing stars after Shenanigans
+  expect(o.storm.storm).toBeGreaterThan(0);     // sound words drift through a Big Bad's sky
+  expect(r.same).toBe(true);                    // the same battle always looks the same
+  expect(r.inks).toBe(r.allInks);               // across battles, every ink turns up
+  expect(r.captions).toBeGreaterThan(2);
+  expect(r.hitWords).toBeGreaterThan(3);        // hits in one battle say different things
+  expect(r.odd).toBe('fire');
+  expect(r.rattledWord).toBe(true);
+  expect(r.eekWord).toBe(true);
+});
