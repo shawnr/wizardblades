@@ -25,6 +25,9 @@ img.ico,.px{image-rendering:pixelated;image-rendering:crisp-edges}
 
 /* headings in windows read gold, like the mock-ups */
 .lane h3,.screen h2,.screen h3,.bench h3,.replay-card h3,.app-card h4,.towerdef h4,.bigbad h4{color:var(--gold);letter-spacing:.01em}
+/* notes on the Notice Board are parchment: dark ink, never the gold screen headings */
+.screen .post h3{color:#2a1c10}
+.post button:disabled{opacity:1;color:#5a4634;border-style:dashed}
 .lane h3{font-size:1.15em}
 .appbar h1{font-weight:700;letter-spacing:.02em}
 
