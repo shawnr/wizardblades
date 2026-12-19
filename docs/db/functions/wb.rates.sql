@@ -15,7 +15,7 @@ declare e jsonb := wb.cfg('econ'); k double precision := (e->>'stat_k')::float; 
         wis double precision := 1 + k*(st->>'wisdom')::float; men double precision := 1 + k*(st->>'mending')::float;
         mig double precision := 1 + k*(st->>'might')::float; mis double precision := 1 + k*(st->>'mischief')::float;
         lvls int[] := coalesce(nullif(current_setting('wb.lvls', true), '')::int[],   -- wb.settle works these out once for all its steps
-          (select array_agg(wb.floor_level(f.wizard_id, f.built_at) order by f.idx) from wb.floors f where f.wizard_id = t.wizard_id));
+          wb.floor_levels(t.wizard_id));
         grow double precision := coalesce((e->>'level_bonus')::float, 0);
         mus timestamptz[] := (select array_agg(f.mess_until order by f.idx) from wb.floors f where f.wizard_id = t.wizard_id);
         fade double precision := 3600 * (e->>'mess_fade_h')::float / men; works double precision[] := '{}';

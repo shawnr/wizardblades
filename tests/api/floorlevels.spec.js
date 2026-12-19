@@ -86,3 +86,17 @@ test('the Foreman pays the repeated-kind price too', async ({request}) => {
   expect(t.building).toMatchObject({kind: 'garden'});
   expect(t.mana).toBeLessThan(10);
 });
+
+test('floor levels come out the same counted once per tower as floor by floor', async ({request}) => {
+  const w = await towerFor(request);
+  for (const [i, k] of ['kitchen', 'library', 'armory', 'kitchen'].entries())
+    await sql(`insert into wb.floors (wizard_id, idx, kind, built_at) values ($1, $2, $3, now() - make_interval(days => $4))`, [w.id, i + 1, k, [40, 13, 3, 0][i]]);
+  await visited(w.id, 45);
+  const [r] = await sql(`select wb.floor_levels($1) as fast, (select array_agg(wb.floor_level(f.wizard_id, f.built_at) order by f.idx) from wb.floors f where f.wizard_id = $1) as slow`, [w.id]);
+  expect(r.fast).toEqual(r.slow);
+  expect(r.fast.slice(1)).toEqual([10, 5, 2, 1]);
+  const t = await tower(request, w);
+  expect(t.floors.map(f => f.level)).toEqual(r.slow);
+  expect(t.floors[1].days).toBe(41);
+});
+

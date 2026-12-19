@@ -24,8 +24,7 @@ begin
   if mins > 0 then
     steps := greatest(1, least(240, ceil(mins)::int)); dt := mins / steps;
     -- floor levels change once a day at most, so work them out once instead of in every step's wb.rates
-    perform set_config('wb.lvls', coalesce((select array_agg(wb.floor_level(f.wizard_id, f.built_at) order by f.idx)
-      from wb.floors f where f.wizard_id = wid), '{}')::text, true);
+    perform set_config('wb.lvls', wb.floor_levels(wid)::text, true);
     for i in 1..steps loop
       r := wb.rates(t, kinds, st, w.look->>'school', named, t.settled_at + make_interval(secs => (i - 0.5) * dt * 60));
       t.mana := t.mana + dt * (r->>'mana')::float;
