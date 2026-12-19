@@ -50,9 +50,9 @@ test('each new floor does its own work', async ({request}) => {
   expect(r.blades).toBeGreaterThan(0);                  // Armory
   expect(r.odd).toBeGreaterThan(0);                     // Alchemy Lab, Menagerie
   expect(r.brew).toBeGreaterThan(before.brew);          // Bell Tower, Tea Room
-  expect(r.drink).toBeLessThan(before.drink);           // the Bathhouse calms everyone's thirst
+  // 14 floors need 2.8 points of Comfort: the Hearth and Garden give 1.5, the Bathhouse, Tea Room and Music Room the rest
+  expect(r.comfort).toBe(1);
   expect(r.minions).toBeGreaterThan(before.minions);    // Dormitory
-  expect(r.mood).toBeGreaterThan(before.mood);          // Music Room
   expect(r.tinker).toBeGreaterThan(1.3);                // Workshop
   // the names show up in the chronicle when one is raised
   const name = await sql(`select wb.floor_name('belfry') as n`);

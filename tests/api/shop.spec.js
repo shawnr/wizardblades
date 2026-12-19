@@ -132,7 +132,7 @@ test('gifts: scones fill the Tea, a fern decorates, a crate surprises, a frog fi
   const gained = (r.body.mana - res0.mana) + (r.body.lore - res0.lore) + (r.body.blades - res0.blades);
   expect(gained).toBeGreaterThanOrEqual(8);
   const [log] = await sql(`select text from wb.chronicle where wizard_id = $1 order by id desc limit 1`, [b.id]);
-  expect(log.text).toMatch(/mystery crate\. It contained \d+ (Mana|Lore|Blades)\./);
+  expect(log.text).toMatch(/mystery crate\. It contained \d+ (Mana|Lore|pieces of Arsenal gear)\./);
   // a frog: one of their apprentices adopts it
   await sql(`insert into wb.apprentices (wizard_id, name, quirk) values ($1, 'Pip', 'hums')`, [b.id]);
   r = await shop(request, a, 'frog', b);
@@ -146,4 +146,18 @@ test('gifts: scones fill the Tea, a fern decorates, a crate surprises, a frog fi
   // gifts aren't limited to one a day
   r = await shop(request, a, 'stick', b);
   expect(r.ok).toBe(true);
+});
+
+// Shawn, Dec 19: a rainbow flag a wizard can be proud of
+test('the Rainbow Flag is a decoration you can fly from your roof', async ({request}) => {
+  const w = await towerFor(request);
+  const t = await tower(request, w);
+  const flag = item(t, 'pride_flag');
+  expect(flag).toBeTruthy();
+  expect(flag.kind).toBe('decoration');
+  expect(flag.name).toBe('Rainbow Flag');
+  const r = await shop(request, w, 'pride_flag');
+  expect(r.ok).toBe(true);
+  expect(r.body.decor).toEqual(['pride_flag']);
+  expect(r.body.odd).toBe(500 - flag.price);
 });

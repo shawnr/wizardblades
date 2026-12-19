@@ -6,37 +6,37 @@ import { cv, VW, reduce, rng } from './art.js';
 
 export const KINDS = {
   hearth:      {name:'Hearth',          wall:'#3a2140', warm:'#ffb060', does:'The heart of the tower. The wizard\'s own kettle: a little Mana, a little Tea.'},
-  kitchen:     {name:'Kitchen',         wall:'#3e2a22', warm:'#ffbf70', does:'Brews Tea. One full Kitchen brews enough for about a hundred workers.'},
+  kitchen:     {name:'Kitchen',         wall:'#3e2a22', warm:'#ffbf70', does:'Brews Tea. One full Kitchen brews enough for about a hundred workers. Stews a few pots of dangerously bitter tea for the Arsenal.'},
   library:     {name:'Library',         wall:'#24234a', warm:'#ffd88a', does:'Makes Lore.'},
   garden:      {name:'Garden',          wall:'#1c3a2c', warm:'#c8ff9a', does:'Grows the tea leaves: the best brewer, short of a Tea Room.'},
   observatory: {name:'Observatory',     wall:'#141c46', warm:'#9cc6ff', does:'Makes Lore, and will spot invaders early.'},
-  forge:       {name:'Forge',           wall:'#3a1a1a', warm:'#ff8a40', does:'Makes Blades, which help in every battle.'},
+  forge:       {name:'Forge',           wall:'#3a1a1a', warm:'#ff8a40', does:'Hammers out sword-staffs for the Arsenal, which fights in every battle.'},
   mirrors:     {name:'Hall of Mirrors', wall:'#34183e', warm:'#ff9ee8', does:'Turns up Odd Things.'},
-  rooftop:     {name:'Rooftop',         wall:'#173c48', warm:'#8ff6ee', does:'Lifts the work of every floor a little.'},
+  rooftop:     {name:'Rooftop',         wall:'#173c48', warm:'#8ff6ee', does:'Lifts the work of every floor a little. Battle brooms launch from up here.'},
   hall:        {name:'Conjuring Hall', wall:'#2e2a18', warm:'#ffe08a', does:'Conjures minions on its own.'},
-  workshop:    {name:'Tinker\'s Workshop', wall:'#2e2a22', warm:'#ffc070', does:'Gadgets for the builders, so floors go up faster.'},
+  workshop:    {name:'Tinker\'s Workshop', wall:'#2e2a22', warm:'#ffc070', does:'Gadgets for the builders, so floors go up faster. Tinkers wand-swords for the Arsenal on the side.'},
   bathhouse:   {name:'Bathhouse',       wall:'#1c3040', warm:'#a8e0ff', does:'A long soak calms everyone, so the tower drinks less Tea. Colds go quicker too.'},
-  armory:      {name:'Armory',          wall:'#2a2a34', warm:'#c8d0f0', does:'Makes a few Blades, and makes every Blade count for more against invaders.'},
+  armory:      {name:'Armory',          wall:'#2a2a34', warm:'#c8d0f0', does:'Keeps a little of every kind of gear, and makes the whole Arsenal count for more against invaders.'},
   scriptorium: {name:'Scriptorium',     wall:'#2a2440', warm:'#ffe0a8', does:'Copies out old books: a steady trickle of Lore.'},
   belfry:      {name:'Bell Tower',      wall:'#2a2236', warm:'#ffd36e', does:'Spots invaders early and rings the alarm. The tea bell brews a little Tea.'},
   alchemy:     {name:'Alchemy Lab',     wall:'#1e2e24', warm:'#9effa8', does:'Bubbling flasks: Odd Things and a little extra Mana.'},
   dormitory:   {name:'Dormitory',       wall:'#2a2238', warm:'#e0c8ff', does:'Well-rested apprentices conjure minions faster.'},
   menagerie:   {name:'Menagerie',       wall:'#2a3420', warm:'#ffe08a', does:'Strange creatures turn up Odd Things. Mischief helps.'},
   music:       {name:'Music Room',      wall:'#38203a', warm:'#ffa8d8', does:'The apprentices practise, and every floor works a little happier.'},
-  tearoom:     {name:'Tea Room',        wall:'#3a2430', warm:'#ffc8a0', does:'Brews the most Tea of any floor, and throws a tea party once a day for every tower in reach.'},
+  tearoom:     {name:'Tea Room',        wall:'#3a2430', warm:'#ffc8a0', does:'Brews the most Tea of any floor, and throws a tea party once a day for every tower in reach. Keeps a pot of dangerously bitter tea for emergencies.'},
   // later floors: something new to build once the first ones are levelling up
   nooks:       {name:'Minion Nooks',     wall:'#2a2236', warm:'#c8b0ff', does:'Rows of cosy round nooks: room for 40 more minions.'},
   gameroom:    {name:'Game Room',        wall:'#22302a', warm:'#b8ff9a', does:'Knucklebones and wizard chess. Apprentices unwind here, so the tower drinks less Tea.'},
   sauna:       {name:'Sauna',            wall:'#3a2a1e', warm:'#ffb080', does:'A long sweat calms everyone down, so the tower drinks less Tea.'},
   gym:         {name:'Workout Room',     wall:'#2e2a30', warm:'#ffd0a0', does:'Very small dumbbells. A little calmer, a little stronger.'},
-  laundry:     {name:'Laundry',          wall:'#1e2e3a', warm:'#bfe6ff', does:'Clean sheets for everyone. Messes clear up a bit quicker.'},
-  pantry:      {name:'Pantry',           wall:'#33281c', warm:'#ffd890', does:'Tea and biscuits: brews a little Tea.'},
+  laundry:     {name:'Laundry',          wall:'#1e2e3a', warm:'#bfe6ff', does:'Clean sheets for everyone. Messes clear up a bit quicker. Rugs beaten on the line turn into flying war carpets.'},
+  pantry:      {name:'Pantry',           wall:'#33281c', warm:'#ffd890', does:'Tea and biscuits: brews a little Tea, and the odd pot of dangerously bitter tea for the Arsenal.'},
   jokeshop:    {name:'Joke Shop',        wall:'#3a1e34', warm:'#ff9ee8', does:'Whoopee cushions and custard pies. Opens new pranks in the Odd Things shop.'},
   lostfound:   {name:'Lost and Found',   wall:'#2a2a22', warm:'#e8d8a0', does:'Odd socks, lost wands, a goose\'s umbrella: turns up Odd Things.'},
   gallery:     {name:'Portrait Gallery', wall:'#2e1e2a', warm:'#ffd8a8', does:'The portraits gossip and remember everything: a little Lore.'},
   ballroom:    {name:'Ballroom',         wall:'#2a1e3a', warm:'#ffe0f0', does:'The calmest floor of all. Dancing keeps the Tea from running low.'},
-  hatroom:     {name:'Hat Room',         wall:'#26203a', warm:'#d8b8ff', does:'Every hat a wizard ever wore. Each holds a little magic: extra Mana.'},
-  trophy:      {name:'Trophy Room',      wall:'#2e2a1a', warm:'#ffe070', does:'Shiny cups for every win. A few Blades, and the tower feels mighty.'},
+  hatroom:     {name:'Hat Room',         wall:'#26203a', warm:'#d8b8ff', does:'Every hat a wizard ever wore. Each holds a little magic: extra Mana, and battle hats for the Arsenal.'},
+  trophy:      {name:'Trophy Room',      wall:'#2e2a1a', warm:'#ffe070', does:'Shiny cups for every win. Old cups make fine shields: a little of every kind of gear, and the tower feels mighty.'},
   owlery:      {name:'Owlery',           wall:'#2a2418', warm:'#f0d0a0', does:'Owls carry letters and help further afield.'},
   maze:        {name:'Hedge Maze',       wall:'#16301c', warm:'#9cff9a', does:'An indoor maze. Wonderful for mischief, and for hiding.'},
 };
@@ -96,7 +96,7 @@ function luckCount(R){
   return Math.max(1, Math.round(Math.abs(size - size/luck)));
 }
 export function battleLines(kind, r){
-  const R = r.rounds || {}, solo = !!r.solo, it = solo ? 'it' : 'they', them = solo ? 'it' : 'them';
+  const R = r.rounds || {}, solo = !!r.solo, it = solo ? 'it' : 'they', them = solo ? 'it' : 'them', side = r.arms || 'your side';
   if (kind === 'bigbad'){
     const pct = Math.round(Math.abs((R.luck || 1) - 1)*100);
     return {
@@ -116,7 +116,7 @@ export function battleLines(kind, r){
     scared: !m ? null : solo
       ? (m.scared > 0 ? [`It got rattled, and fought at ${Math.max(1, 100 - Math.round(m.scared/Math.max(1, m.size)*100))}% of its fury.`, 'It is rattled'] : ['It was not the least bit spooked.', 'It is not spooked'])
       : (m.scared > 0 ? [`${m.scared} of the ${m.size} lost their nerve and ran home.`, `${m.scared} of ${m.size} ran home`] : ['Nobody ran home this time.', 'Nobody ran home']),
-    fight: R.might ? [Number(R.might.odds) >= 1 ? `When it came to it, your side outmatched ${them} ${odds(R.might.odds)}.` : `When it came to it, ${it} outmatched your side ${odds(1/Number(R.might.odds))}.`,
+    fight: R.might ? [Number(R.might.odds) >= 1 ? `When it came to it, ${side} outmatched ${them} ${odds(R.might.odds)}.` : `When it came to it, ${it} outmatched ${side} ${odds(1/Number(R.might.odds))}.`,
                       `Odds ${odds(R.might.odds)}`] : null,
   };
 }

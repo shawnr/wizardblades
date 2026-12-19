@@ -53,7 +53,14 @@
     "blades": {
       "armory": 0.02,
       "forge": 0.05,
-      "trophy": 0.01
+      "hatroom": 0.005,
+      "kitchen": 0.0025,
+      "laundry": 0.005,
+      "pantry": 0.0025,
+      "rooftop": 0.005,
+      "tearoom": 0.0025,
+      "trophy": 0.01,
+      "workshop": 0.005
     },
     "blades_used": {
       "rout": 0,
@@ -104,6 +111,104 @@
     "foe_base": 10,
     "foe_per_floor": 4,
     "foreman_lore": 40,
+    "gear": {
+      "all": [
+        "armory",
+        "trophy"
+      ],
+      "kinds": [
+        {
+          "from": [
+            "forge"
+          ],
+          "key": "swordstaff",
+          "lost": "got bent",
+          "many": "sword-staffs",
+          "name": "Sword-staffs",
+          "one": "sword-staff",
+          "says": "A staff with a sword on the end, or a sword with a staff on the end. Nobody agrees."
+        },
+        {
+          "from": [
+            "workshop"
+          ],
+          "key": "wandsword",
+          "lost": "snapped at the wand end",
+          "many": "wand-swords",
+          "name": "Wand-swords",
+          "one": "wand-sword",
+          "says": "Point it, then point it harder."
+        },
+        {
+          "from": [
+            "rooftop"
+          ],
+          "key": "broom",
+          "lost": "came back bald",
+          "many": "battle brooms",
+          "name": "Battle brooms",
+          "one": "battle broom",
+          "says": "Flying brooms with the bristles reinforced, mostly."
+        },
+        {
+          "from": [
+            "laundry"
+          ],
+          "key": "carpet",
+          "lost": "flew off to sulk on the roof",
+          "many": "flying war carpets",
+          "name": "Flying war carpets",
+          "one": "flying war carpet",
+          "says": "Magic carpets that fly into battle. Beaten on the washing line until they started beating back."
+        },
+        {
+          "from": [
+            "kitchen",
+            "tearoom",
+            "pantry"
+          ],
+          "key": "tea",
+          "lost": "got drunk, every drop",
+          "many": "pots of dangerously bitter tea",
+          "name": "Dangerously bitter tea",
+          "one": "pot of dangerously bitter tea",
+          "says": "Stewed for nine hours. One sip and the band reconsiders. Brewed on the side, so it never costs anyone their cuppa."
+        },
+        {
+          "from": [
+            "hatroom"
+          ],
+          "key": "hat",
+          "lost": "got squashed",
+          "many": "battle hats",
+          "name": "Battle hats",
+          "one": "battle hat",
+          "says": "Pointy, padded, and very hard to take seriously until one hits you."
+        }
+      ],
+      "ready": [
+        [
+          2,
+          "Bristling"
+        ],
+        [
+          1.4,
+          "Ready"
+        ],
+        [
+          0.9,
+          "Could go either way"
+        ],
+        [
+          0.6,
+          "Thin"
+        ],
+        [
+          0,
+          "Bare"
+        ]
+      ]
+    },
     "guard_base": 10,
     "guard_per_floor": 3,
     "heart_lore": 50,
@@ -140,16 +245,42 @@
       0
     ],
     "mood": {
-      "bigbad_h": 6,
+      "bigbad_h": 24,
+      "comfort": 0.2,
+      "comfort_floors": {
+        "ballroom": 1.5,
+        "bathhouse": 1,
+        "gameroom": 1,
+        "garden": 0.5,
+        "gym": 1,
+        "hearth": 1,
+        "music": 1.5,
+        "sauna": 1,
+        "tearoom": 0.5
+      },
+      "comfort_per": 5,
+      "dread": {
+        "band": 0.2,
+        "bigbad": 0.3,
+        "bigbad_mid": 0.15,
+        "bigbad_mid_h": 6,
+        "both": 0.05,
+        "pledge_cut": 0.5,
+        "pledge_per_floor": 2
+      },
       "hard": 0.03,
       "hard_max": 0.09,
       "mess": 0.2,
       "mess_full": 6,
-      "tea": 0.6,
-      "threat": 0.2
+      "relief": {
+        "rout": 0.1,
+        "rout_h": 2,
+        "standoff": 0.05,
+        "standoff_h": 1
+      },
+      "tea": 0.6
     },
     "mood_bonus": 2,
-    "music": 0.004,
     "named_at": [
       5,
       15,
@@ -209,12 +340,11 @@
     "stat_k": 0.08,
     "steep_after": 10,
     "steep_growth": 1.35,
+    "tag_max": 3,
     "tea_spilled": 0.3,
     "teacups": {
       "away_days": 3,
       "away_floor": 0.4,
-      "bath_calm": 0.1,
-      "bath_calm_max": 0.5,
       "brew": {
         "belfry": 1,
         "garden": 6,
@@ -224,13 +354,6 @@
         "tearoom": 8
       },
       "calm": 0.75,
-      "calm_floors": {
-        "ballroom": 0.12,
-        "bathhouse": 0.1,
-        "gameroom": 0.08,
-        "gym": 0.06,
-        "sauna": 0.1
-      },
       "chaos": 6,
       "drift": 0.1,
       "drink_minion": 1,
@@ -238,19 +361,23 @@
       "duty_bad": 0.9,
       "duty_good": 1.2,
       "fine": 0.45,
+      "grace_floor": 0.6,
       "home_at": 0.6,
       "home_hours": 6,
       "host_min": 0.7,
       "jittery": 0.2,
       "kettle": 0.05,
+      "kettle_dread": 0.1,
       "kettle_secs": 30,
       "leave_hours": 12,
       "party": 0.1,
+      "party_dread": 2,
       "pot": 0.15,
       "pot_mana": 10,
       "souvenir_lore": 25,
       "souvenir_odd": 2,
-      "teapot_cut": 0.15
+      "teapot_cut": 0.15,
+      "thirst_per_floor": 0.04
     },
     "threat_after": {
       "rout": 1.2,

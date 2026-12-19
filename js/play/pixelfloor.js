@@ -5,7 +5,9 @@
 import { drawRoom } from '../roomart.js';
 import { drawMinion, drawApprentice, apprenticeLook, hash } from '../figures.js';
 import { floorScene, JOBS, KINDS, inset, view, follow } from '../towerart.js';
-import { frame } from './state.js';
+import { frame, sky } from './state.js';
+import { tint } from '../pixel.js';
+import { step } from '../daylight.js';
 
 // the furniture each kind of work happens at; some floors use their own piece for a job
 const AT = {stir:'cauldron', chop:'table', hammer:'anvil', pump:'bellows', dust:'bookshelf', read:'lectern', water:'planter', weed:'planter',
@@ -38,10 +40,10 @@ export function stations(kind){
 }
 
 let room = null, roomKey = '', roomCanvas = null;
-function roomPicture(tw, f, w, h, floorY){
-  const key = `${tw.id}|${f.idx}|${f.kind}|${w}x${h}|${floorY}`;
+function roomPicture(tw, f, w, h, floorY, D){
+  const key = `${tw.id}|${f.idx}|${f.kind}|${w}x${h}|${floorY}|${step(D.m)}`;
   if (key !== roomKey){
-    room = drawRoom(f.kind, w, h, floorY, hash(`${tw.id}:${f.idx}`));
+    room = drawRoom(f.kind, w, h, floorY, hash(`${tw.id}:${f.idx}`), D);
     roomCanvas = document.createElement('canvas'); roomCanvas.width = w; roomCanvas.height = h;
     roomCanvas.getContext('2d').putImageData(new ImageData(room.pix.d, w, h), 0, 0);
     roomKey = key;
@@ -63,7 +65,7 @@ export function drawPixelFloor(P, t, dt, tw, idx){
   const {W:Wf, R:Ri} = view(true), W = Wf - Ri;
   const {f, agents, extra} = floorScene(tw, idx, W, dt);
   const floorY = Math.round(freeH*(freeH > 160 ? .7 : .66)), sx = freeW/W;
-  const {room: Rm, canvas} = roomPicture(tw, f, freeW, freeH, floorY);
+  const D = sky(), {room: Rm, canvas} = roomPicture(tw, f, freeW, freeH, floorY, D);
   // the room is the static layer, so bloom picks up its lit window and sconces
   P.static.cached(roomKey, L => { L.rect(0, 0, L.w, L.h, '#0b0920'); L.x.drawImage(canvas, 0, 0); });
   P.layer.blit(P.static);
@@ -132,7 +134,11 @@ export function drawPixelFloor(P, t, dt, tw, idx){
     }
     c.restore();
   });
+  // the time of day reaches inside more softly than out on the meadow (the roof garden is outdoors)
+  const inside = f.kind === 'rooftop' ? D.tint : D.tint.map(v => Math.round(255 - (255 - v)*.5));
+  tint(P.layer, inside);
+  P.vignette = Math.max(.4, D.vignette);
   // for tests: where the followed apprentice is, in CSS pixels from the frame's left
-  window.wbFloorView = {kind:f.kind, followed:labels.find(l => l.followed) || null, width:freeW*toArt, agents:agents.length, mess:f.mess || null,
+  window.wbFloorView = {kind:f.kind, sky:{phase:D.phase, m:D.m, tint:inside}, followed:labels.find(l => l.followed) || null, width:freeW*toArt, agents:agents.length, mess:f.mess || null,
     named:agents.filter(a => !a.minion).map(a => ({name:a.named, what:a.what, asleep:a.asleep}))};
 }

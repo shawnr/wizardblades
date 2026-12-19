@@ -16,7 +16,11 @@ async function subscriber(request, email, level = 'letters'){
 }
 // a time today, Pacific
 const today = hour => `(date_trunc('day', now() at time zone 'America/Los_Angeles') + interval '${hour} hours') at time zone 'America/Los_Angeles'`;
-const build = (hour = 12) => sql(`select wb.build_digests(${today(hour)}) n`).then(r => r[0].n);
+// the bag's items count as ready by then (they were queued "now", which may be later than that hour)
+const build = async (hour = 12) => {
+  await sql(`update wb.mailbag set ready_at = least(ready_at, ${today(hour)}) where ready_at <= now()`);
+  return (await sql(`select wb.build_digests(${today(hour)}) n`))[0].n;
+};
 const alert = (kind, subject, body) => sql('select wb.send_alert($1, $2, $3)', [kind, subject, body]);
 const dragon = (request, from, to) => call(request, 'wb_post', {spell: from.spell, courier: 'dragon', heading: 'Hi', body: '', signature: '', to_id: to.id});
 const digests = email => sql(`select subject, body from wb.outbox where kind = 'digest' and to_email = $1 order by id`, [email]);

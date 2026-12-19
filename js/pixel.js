@@ -59,6 +59,21 @@ export class Layer {
   }
 }
 
+// Light a layer with a colour: every drawn pixel is multiplied by col ([r, g, b]), the empty ones
+// stay empty (so a sky can go in behind afterwards). White changes nothing and costs nothing.
+const scratch = pixCanvas(1, 1);
+export function tint(L, col){
+  if (!col || (col[0] >= 255 && col[1] >= 255 && col[2] >= 255)) return false;
+  const S = scratch;
+  if (S.cv.width !== L.w || S.cv.height !== L.h){ S.cv.width = L.w; S.cv.height = L.h; } else S.x.clearRect(0, 0, L.w, L.h);
+  S.x.drawImage(L.cv, 0, 0);
+  const X = L.x; X.save(); X.setTransform(1, 0, 0, 1, 0, 0);
+  X.globalCompositeOperation = 'multiply'; X.fillStyle = `rgb(${col[0]},${col[1]},${col[2]})`; X.fillRect(0, 0, L.w, L.h);
+  X.globalCompositeOperation = 'destination-in'; X.drawImage(S.cv, 0, 0);
+  X.restore();
+  return true;
+}
+
 // how many canvas pixels one art pixel covers: about 1.5 CSS px, whole numbers only so pixels stay square
 export const pixelScale = k => Math.max(1, Math.round(1.5*k));
 

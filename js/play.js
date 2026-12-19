@@ -6,12 +6,12 @@ import { TRAITS, STATS, describe } from './traits.js';
 import { bench } from './bench.js';
 import { cam } from './towerart.js';
 import { resetZoom } from './play/pixeltower.js';
-import { S, $, frame, esc, day, until } from './play/state.js';
+import { S, $, frame, esc, day, until, sky } from './play/state.js';
 import { loadAtlas, ready as atlasReady } from './pixel.js';
 import { mapPicture, isLand, worldSprite, U as MAP_U } from './pixelmap.js';
 import { FOES, LIGHT, foeFlip } from './figures.js';
 import { drawPixelMaker, hatThumb, SKIN_SWATCH, HAIR_SWATCH, SKIN_NAMES, HAIR_NAMES } from './play/pixelmaker.js';
-import { loadTower, renderTower, closeCard, closeWiz, openWiz, drawTowerScreen, visit, pixelTower } from './play/tower.js';
+import { loadTower, renderTower, closeCard, closeWiz, openWiz, drawTowerScreen, visit, pixelTower, unfollow } from './play/tower.js';
 import { renderBoard, badge } from './play/board.js';
 import { renderSettings } from './play/settings.js';
 import { sfx, muteButton } from './sound.js';
@@ -63,6 +63,15 @@ export function show(name){
   chips(); scene();
 }
 for (const b of document.querySelectorAll('[data-go]')) b.addEventListener('click', () => show(b.dataset.go));
+// the "Wizard Blades" title is the home button: back to your own whole tower, from anywhere in the game.
+// Only before you have a wizard does it lead out to the front page (and never off the wizard maker by accident).
+export function goHome(e){
+  if (!S.me){ if (S.view === 'maker') e.preventDefault(); return; }
+  e.preventDefault();
+  closeCard(); closeWiz(false); unfollow();
+  show('tower');
+}
+$('home').addEventListener('click', goHome);
 
 // ---------------------------------------------------------------- the canvas
 
@@ -135,16 +144,18 @@ function mapMarks(t){
 // the map in pixel art: the island picture under the map camera, soft lights for lit towers and
 // bands, pixel foes, then the smooth marks (names, rings) on top at full resolution
 function pixelMapDraw(P, t){
-  const pic = mapPicture(towers()), k = P.cam;
-  P.vignette = .4; P.bloomK = 0;
+  const pic = mapPicture(towers()), k = P.cam, D = sky();
+  P.vignette = Math.min(.4, D.vignette); P.bloomK = 0;
   P.under.push(cv => {
     cv.setTransform(1, 0, 0, 1, 0, 0); cv.fillStyle = '#0a1430'; cv.fillRect(0, 0, cv.canvas.width, cv.canvas.height);
     cv.imageSmoothingEnabled = false; cv.setTransform(k.s*MAP_U, 0, 0, k.s*MAP_U, k.ox, k.oy); cv.drawImage(pic.canvas, 0, 0);
     cv.setTransform(1, 0, 0, 1, 0, 0);
+    // the time of day (js/daylight.js) lies over the whole island and the sea around it
+    if (D.tint.some(v => v < 255)){ cv.globalCompositeOperation = 'multiply'; cv.fillStyle = `rgb(${D.tint})`; cv.fillRect(0, 0, cv.canvas.width, cv.canvas.height); cv.globalCompositeOperation = 'source-over'; }
   });
   // lights in art pixels of the stage layer: world point -> canvas pixel -> art pixel
   const light = (x, y, r, col, a) => P.lights.push({x:(k.ox + x*k.s)/P.scale - .5, y:(k.oy + y*k.s)/P.scale - .5, r:r*k.s/P.scale, col, a});
-  for (const m of pic.marks) light(m.x, m.y - 20, m.you ? 70 : 40, m.you ? [255, 211, 110] : LIGHT[m.school] || [255, 200, 140], m.you ? .22 : .1);
+  for (const m of pic.marks) light(m.x, m.y - 20, m.you ? 70 : 40, m.you ? [255, 211, 110] : LIGHT[m.school] || [255, 200, 140], (m.you ? .22 : .1)*(.5 + .5*D.glow));
   const foes = !placing && S.world && S.world.attacks ? S.world.attacks : [];
   for (const a of foes) light(a.x - 80, a.y + 20, 60, a.you ? [255, 122, 106] : [255, 176, 112], .16 + .06*Math.sin(t*3));
   P.post.push(cv => {
@@ -154,7 +165,7 @@ function pixelMapDraw(P, t){
     mapMarks(t);
     cv.setTransform(1, 0, 0, 1, 0, 0);
   });
-  window.wbMap = {marks:pic.marks, land:isLand, bands:foes};
+  window.wbMap = {marks:pic.marks, land:isLand, bands:foes, sky:{phase:D.phase, m:D.m, tint:D.tint}};
 }
 frame.addEventListener('pointermove', e => {
   const p = st.toWorld(e); hoverPt = p;

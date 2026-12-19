@@ -1,7 +1,7 @@
 // Attacks and the Big Bad: forecasts, the siege, siege chat, defenses and replays.
 import { store, rpc } from '../api.js';
 import { KINDS, replay, battleLines, REPLAY_SECONDS } from '../towerart.js';
-import { S, $, esc, fmt, until, names, MESS } from './state.js';
+import { S, $, esc, fmt, until, names, MESS, gearMix, gearLost, armsPhrase, readyWord } from './state.js';
 import { twoTap, say } from './confirm.js';
 import { sfx } from '../sound.js';
 import { took, flush, renderTower, renderShop, help, tidyUp, setDrawer, closeCard, closeWiz } from './tower.js';
@@ -22,6 +22,26 @@ function towerAlarm(t){
   if (t.bigbad && new Date(t.bigbad.arrives_at) - Date.now() < 864e5) return `☄ ${short(t.bigbad.name)} · ${until(t.bigbad.arrives_at)}`;
   return '';
 }
+// a lookout's report on what the band makes of your gear: the biggest pile, never the numbers
+function scout(a){
+  const top = gearMix()[0]; if (!top || top.n < 1) return '';
+  return a.solo ? ` It has noticed your ${top.many} and is pretending it hasn't.` : ` The band has noticed your ${top.many} and is pretending it hasn't.`;
+}
+// the Arsenal: what is on the racks, pile by pile
+function arsenal(L){
+  const mix = gearMix(L.blades), mine = S.tw.you, on = L.blades >= 1 || S.tw.rates.blades > 0;
+  $('arsenal').classList.toggle('hidden', !on); if (!on) return;
+  $('ar-sum').textContent = `${fmt(L.blades)} pieces of gear`;
+  const sig = JSON.stringify(mix.map(k => [k.key, Math.floor(k.n)])) + mine;
+  const box = $('ar-list'); if (box.dataset.sig === sig) return; box.dataset.sig = sig; box.innerHTML = '';
+  for (const k of mix){
+    const li = document.createElement('li'); li.dataset.gear = k.key;
+    li.innerHTML = `<b>${Math.floor(k.n)}</b> ${esc(Math.floor(k.n) === 1 ? k.one : k.many)} <span class="muted small">${esc(k.says)}</span>`;
+    box.appendChild(li);
+  }
+  $('ar-note').textContent = mine ? 'The whole Arsenal fights in every attack and against the Big Bad. Each floor makes its own gear: Forges, Workshops, Rooftops, Laundries, kitchens and Hat Rooms all chip in.'
+    : `${S.tw.name}'s Arsenal fights for them in every attack.`;
+}
 export function defenses(L){
   const list = S.tw.attacks || [], bb = S.tw.bigbad, mine = S.tw.you;
   const purse = mine ? L : {mana: Infinity, blades: Infinity};   // a visitor's own purse isn't on this page; the server checks it
@@ -30,7 +50,7 @@ export function defenses(L){
   $('tw-alert').textContent = alarm;
   $('ln-def').textContent = list.length ? list.length === 1 && list[0].solo ? 'A beast in sight' : `${list.length} band${list.length > 1 ? 's' : ''} in sight` : '';
   $('def-note').textContent = list.length ? '' : 'No bands in sight. Small bands of marauders go after a tower or two every hour or so; the lookouts shout half an hour ahead.'
-    + (mine ? ' Observatories and Bell Towers see them sooner. Anyone can send Mana or Blades to help, from anywhere on the map.' : '');
+    + (mine ? ' Observatories and Bell Towers see them sooner. Anyone can send Mana or gear from their Arsenal to help, from anywhere on the map.' : '');
   // one card per band, with its odds and the help buttons
   const box = $('attacks'), sig = JSON.stringify(list.map(a => [a.id, a.ratio, a.ward, a.helped, Math.round((new Date(a.arrives_at) - Date.now())/6e4)])) + Math.floor(purse.mana) + Math.floor(purse.blades) + !!S.me;
   if (box.dataset.sig !== sig){
@@ -40,12 +60,12 @@ export function defenses(L){
       const who = a.targets.map(x => x.name), r = Math.max(0, Math.min(2, Number(a.ratio)));
       d.innerHTML = `<p class="small"><b>${esc(a.name)}</b> ${PLURAL.includes(a.foe) ? 'are' : 'is'} after ${a.you ? (who.length > 1 ? `you and ${esc(names(who.filter(n => n !== S.me.name)))}` : 'you') : esc(names(who))}. ${until(a.arrives_at) === 'any moment' ? 'Any moment now.' : `${until(a.arrives_at)} away.`}</p>
         <div class="odds"><div class="mbar" aria-hidden="true"><i style="width:${Math.round(r/2*100)}%"></i></div>
-        <p class="muted small">Defenders ${a.power} against ${a.size}${a.scared ? (a.solo ? ', and it already looks a little nervous' : `, and ${a.scared} of them already look nervous`) : ''}. ${oddsWord(r)}${a.helped ? ` You sent ${[a.helped.mana && `${Math.round(a.helped.mana)} Mana`, a.helped.blades && `${Math.round(a.helped.blades)} Blades`].filter(Boolean).join(' and ')}.` : ''}</p></div>`;
+        <p class="muted small">Defenders ${a.power} against ${a.size}${a.scared ? (a.solo ? ', and it already looks a little nervous' : `, and ${a.scared} of them already look nervous`) : ''}. ${a.you && mine && readyWord(r) ? `Your Arsenal: ${readyWord(r)}.${scout(a)}` : oddsWord(r)}${a.helped ? ` You sent ${[a.helped.mana && `${Math.round(a.helped.mana)} Mana`, a.helped.blades && `${Math.round(a.helped.blades)} gear`].filter(Boolean).join(' and ')}.` : ''}</p></div>`;
       if (S.me && S.me.tower){
         const row = document.createElement('div'); row.className = 'pledges help';
         for (const args of S.tw.rules.help){   // the help sizes come from the server (econ.help_sizes)
           const [k, v] = Object.entries(args)[0];
-          const b = document.createElement('button'); b.type = 'button'; b.textContent = `Send ${v} ${k === 'mana' ? 'Mana' : 'Blades'}`; b.disabled = purse[k] < v;
+          const b = document.createElement('button'); b.type = 'button'; b.textContent = `Send ${v} ${k === 'mana' ? 'Mana' : 'gear'}`; b.disabled = purse[k] < v;
           b.onclick = () => help(a.id, args); row.appendChild(b);
         }
         d.appendChild(row);
@@ -53,6 +73,7 @@ export function defenses(L){
       box.appendChild(d);
     }
   }
+  arsenal(L);
   renderShop();
   // messes here that you can reach to tidy
   const messy = S.tw.floors.filter(f => f.mess_level > 0);
@@ -105,7 +126,7 @@ export function defenses(L){
   $('again-bb').classList.toggle('hidden', !(mine && lb && lb.active && lb.id));
   $('def-last').textContent = (last ? `Last attack: ${OUTCOME[last.outcome]} against ${lower(last.name)}. `
     + [last.odd > 0 && `+${Math.round(last.odd)} Odd Things`, last.lore > 0 && `+${Math.round(last.lore)} Lore`,
-       last.mana < 0 && `${Math.round(-last.mana)} Mana went missing`, last.blades < 0 && `${Math.round(-last.blades)} Blades blunted`,
+       last.mana < 0 && `${Math.round(-last.mana)} Mana went missing`, last.blades < 0 && (gearLost(-last.blades) || `${Math.round(-last.blades)} gear dented`),
        last.mess_floor != null && `floor ${last.mess_floor + 1} left in a mess`].filter(Boolean).join(', ') + '. ' : '')
     + (lb ? `Last Big Bad: ${OUTCOME[lb.outcome]} against ${lower(lb.name)}. `
        + (!lb.active ? 'This wizard was away.' : [`+${Math.round(lb.mana)} Mana`, lb.odd > 0 && `+${Math.round(lb.odd)} Odd Things`,
@@ -300,6 +321,7 @@ const seen = () => { try { return JSON.parse(localStorage.getItem('wb.seen')) ||
 function playReplay(kind, r){
   if (!replay.r && $('replay-card').classList.contains('hidden')) replay.drawer = !$('s-tower').classList.contains('closed');
   setDrawer(false, false);   // the panel steps aside so the show can be seen; it comes back after
+  if (kind === 'attack' && !r.arms) r.arms = armsPhrase();   // the fight line names your biggest piles of gear
   replay.r = r; replay.kind = kind; replay.start = S.nowT; S.floorIdx = null;
   const s = seen(); s[kind] = r.id; localStorage.setItem('wb.seen', JSON.stringify(s));
   $('replay-card').classList.add('hidden'); $('tw-skip').classList.remove('hidden'); $('tw-alert').classList.add('hidden');
@@ -329,7 +351,7 @@ export function endReplay(){
        r.feast && `A victory feast: every floor works ${r.feast_pct ?? S.tw.rules.feast_pct}% better for a day`,
        messes.length && `${r.mess_levels || messes.length} level${(r.mess_levels || messes.length) > 1 ? 's' : ''} of mess on ${names(messes.map(roomName))}`]
     : [r.odd > 0 && `+${Math.round(r.odd)} Odd Things`, r.lore > 0 && `+${Math.round(r.lore)} Lore`,
-       r.mana < 0 && `${Math.round(-r.mana)} Mana went missing`, r.blades < 0 && `${Math.round(-r.blades)} Blades blunted`,
+       r.mana < 0 && `${Math.round(-r.mana)} Mana went missing`, r.blades < 0 && (gearLost(-r.blades) || `${Math.round(-r.blades)} gear dented`),
        messes.length && `${names(messes.map(roomName))} left in a mess`];
   // one line per round of the fight: what happened, never the stat behind it
   const R = r.rounds || {}, L = battleLines(kind, r), say = x => x && x[0];

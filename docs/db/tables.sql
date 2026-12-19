@@ -381,9 +381,12 @@ create table wb.mailbag (
   subject text not null,
   body text not null,
   created_at timestamp with time zone default now() not null,
+  post_id bigint,
+  ready_at timestamp with time zone default now() not null,
   PRIMARY KEY (id),
+  FOREIGN KEY (post_id) REFERENCES wb.posts(id) ON DELETE CASCADE,
   FOREIGN KEY (wizard_id) REFERENCES wb.wizards(id) ON DELETE CASCADE,
-  CHECK ((kind = ANY (ARRAY['alert'::text, 'letter'::text])))
+  CHECK ((kind = ANY (ARRAY['alert'::text, 'letter'::text, 'tag'::text])))
 );
 CREATE INDEX mailbag_wizard ON wb.mailbag USING btree (wizard_id);
 
@@ -485,6 +488,15 @@ create table wb.pledges (
   FOREIGN KEY (invasion_id) REFERENCES wb.invasions(id) ON DELETE CASCADE,
   FOREIGN KEY (wizard_id) REFERENCES wb.wizards(id) ON DELETE CASCADE
 );
+
+create table wb.post_tags (
+  post_id bigint not null,
+  wizard_id uuid not null,
+  PRIMARY KEY (post_id, wizard_id),
+  FOREIGN KEY (post_id) REFERENCES wb.posts(id) ON DELETE CASCADE,
+  FOREIGN KEY (wizard_id) REFERENCES wb.wizards(id) ON DELETE CASCADE
+);
+CREATE INDEX post_tags_wizard ON wb.post_tags USING btree (wizard_id);
 
 create table wb.posts (
   id bigint generated always as identity not null,
@@ -716,6 +728,8 @@ create table wb.towers (
   tea_away integer default 0 not null,
   tea_guests integer default 0 not null,
   feast_until timestamp with time zone,
+  tea_grace_until timestamp with time zone,
+  gear jsonb default '{}'::jsonb not null,
   PRIMARY KEY (wizard_id),
   FOREIGN KEY (wizard_id) REFERENCES wb.wizards(id) ON DELETE CASCADE
 );

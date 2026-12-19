@@ -35,6 +35,11 @@ legend{color:var(--soft);font-weight:600;margin-bottom:6px}
 .post{background:#efe4c8;color:#2a1c10;border-radius:4px 14px 6px 12px;padding:14px 16px 10px;box-shadow:0 6px 18px rgba(0,0,0,.35);transform:rotate(var(--r,0deg))}
 .post.pinned{background:#fff3c4;box-shadow:0 0 0 3px var(--gold),0 6px 18px rgba(0,0,0,.35)}
 .post.letter{background:#e6dcff}
+.post.tagged{box-shadow:0 0 0 3px #7a5cff,0 6px 18px rgba(0,0,0,.35)}
+.post .tag{font-weight:700;color:#4a2f9a}
+.post .tagmark{font-weight:700;color:#4a2f9a}
+.tag-suggest{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 8px}
+.tag-suggest button{min-height:36px;padding:0 12px;font-size:14px}
 .post h3{font:700 18px var(--head);margin:0 0 6px;color:#2a1c10;overflow-wrap:anywhere}
 .post p{margin:0 0 8px;white-space:pre-wrap;overflow-wrap:anywhere}
 .post .meta{display:flex;flex-wrap:wrap;gap:6px 12px;justify-content:space-between;align-items:center;font-size:14px;color:#6a5440}
@@ -396,3 +401,12 @@ button.cooling:disabled{opacity:.85;font-variant-numeric:tabular-nums;border-sty
 .sliders input[type=range]{width:100%;min-height:32px;accent-color:var(--gold)}
 /* wide screens: the tabs fill the right of the top bar, so the speaker sits by the title */
 @media (min-width: 900px){ .snd{margin-left:10px} }
+/* the Arsenal: battlemage gear, pile by pile */
+#arsenal{margin:8px 0 10px}
+#arsenal summary{cursor:pointer;font-family:var(--head);color:#ffd36e}
+#arsenal summary b{font-weight:normal}
+#arsenal ul{list-style:none;margin:6px 0;padding:0;display:grid;gap:6px}
+#arsenal li{line-height:1.35}
+#arsenal li b{display:inline-block;min-width:2.5em;color:#ffd36e}
+#arsenal li .small{display:block;padding-left:2.9em}
+#res .stat.arsenal{cursor:pointer}

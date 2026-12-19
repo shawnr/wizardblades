@@ -15,7 +15,9 @@ export function suggestFloors(tw){
     !has(have, 'kitchen') && ['kitchen', 'Tea keeps your apprentices happy.'],
     !has(have, 'library', 'scriptorium') && ['library', 'Lore pays for research, a Foreman and defenses.'],
     thirsty && [['tearoom', 'garden', 'kitchen'].find(open), 'Your Tea is running low.'],
-    !has(have, 'forge', 'armory') && ['forge', 'Blades help in every battle.'],
+    C.comfort < 1 && [Object.keys(C.comfort_floors || {}).filter(k => k !== 'hearth' && open(k))
+      .sort((a, b) => (have[a] || 0) - (have[b] || 0) || C.comfort_floors[b] - C.comfort_floors[a])[0], 'The tower could use somewhere to unwind.'],
+    !has(have, 'forge', 'armory') && ['forge', 'Sword-staffs for the Arsenal, which fights in every battle.'],
     !has(have, 'observatory', 'belfry') && ['observatory', 'Spots invaders early, and makes Lore.'],
     !has(have, 'workshop') && ['workshop', 'Floors go up faster.'],
     !has(have, 'hall') && ['hall', 'Conjures minions on its own.'],

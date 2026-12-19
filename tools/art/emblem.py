@@ -137,7 +137,7 @@ def share(kind):
     text(bg, (152, 46), 'THE', fill=(246, 208, 96), f='mid')
     text(bg, (152, 66), 'WIZARD', fill=(255, 244, 220), f='huge')
     text(bg, (152, 94), 'BLADES', fill=(255, 244, 220), f='huge')
-    text(bg, (153, 128), 'a society of wizards', fill=(184, 130, 228), f='big')
+    text(bg, (153, 128), 'Friends are magic', fill=(184, 130, 228), f='big')
     return bg.resize((1200, 632), Image.NEAREST).crop((0, 1, 1200, 631))
 
 

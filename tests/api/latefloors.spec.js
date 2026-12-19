@@ -1,5 +1,5 @@
 // The late floors: fourteen more kinds for a tall tower, most unlocking from 10 floors up.
-// Minion Nooks make room for minions, calm floors cut the tower's Tea, others make Lore, Odd
+// Minion Nooks make room for minions, calm floors make it cosier, others make Lore, Odd
 // Things, Mana or Blades, the Joke Shop opens new pranks, and every one has pastimes, diary lines
 // and messes of its own.
 import { test, expect } from '@playwright/test';
@@ -61,14 +61,15 @@ test('Minion Nooks make room for forty more minions', async ({request}) => {
   expect(c.minions).toBeGreaterThan(before + 30);
 });
 
-test('each late floor does its own work: calm floors cut the Tea drunk, others make things', async ({request}) => {
+test('each late floor does its own work: calm floors make the tower cosy, others make things', async ({request}) => {
   const w = await towerFor(request);
   await addFloors(w.id, BASE);
   await sql(`update wb.towers set minions = 200, tea = 0.5 where wizard_id = $1`, [w.id]);
   const before = (await tower(request, w)).rates;
   await addFloors(w.id, Object.keys(LATE), BASE.length + 1);
   const r = (await tower(request, w)).rates;
-  expect(r.drink).toBeLessThan(before.drink * 0.7);   // Sauna, Game Room, Workout Room, Ballroom: about a third less thirsty
+  expect(r.comfort).toBeGreaterThan(before.comfort);   // Sauna, Game Room, Workout Room, Ballroom: cosier
+  expect(r.drink).toBeGreaterThan(before.drink);       // and every floor makes everyone thirstier
   expect(r.odd).toBeGreaterThan(before.odd);           // Lost and Found
   expect(r.lore).toBeGreaterThan(before.lore);         // Portrait Gallery
   expect(r.blades).toBeGreaterThan(before.blades);     // Trophy Room
