@@ -47,7 +47,7 @@ begin
         t.chaos_hour := h;
         if wb.pick(wid::text || ':' || h || ':chaos', (tc->>'chaos')::int) = 0 then perform wb.tea_chaos_event(wid, step_at); end if;
       end if;
-      cap := wb.beds(array_length(kinds, 1));
+      cap := wb.beds(array_length(kinds, 1), wid);
       t.minions := least(greatest(cap, t.minions), t.minions + dt * (r->>'minions')::float);
       if not t.conjuring and t.minions >= (e->>'conjure_at')::float then
         t.conjuring := true;

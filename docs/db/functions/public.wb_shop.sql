@@ -15,6 +15,10 @@ begin
   if not wb.allow(w.id::text, 'shop', 60, '1 hour') then perform wb.fail('The shopkeeper needs a little sit-down. Try again later.'); end if;
   select * into i from wb.shop_items s where s.key = wb_shop.item;
   if i.key is null then perform wb.fail('The shop has never heard of that.'); end if;
+  -- the Joke Shop's pranks need one in your own tower
+  if i.effect ? 'needs' and not exists (select 1 from wb.floors f where f.wizard_id = w.id and f.kind = i.effect->>'needs') then
+    perform wb.fail(format('That one needs a %s in your tower.', wb.floor_name(i.effect->>'needs')));
+  end if;
   price := wb.shop_price(i.price, wb.tower_stats(w.id));
   ef := i.effect;
   if i.kind = 'decoration' then

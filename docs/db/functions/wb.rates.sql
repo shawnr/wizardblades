@@ -55,7 +55,7 @@ begin
     mana := mana + s * (e->>'mana_per_minion')::float * a * mood * roof;
     if e->'lore' ? kinds[i] then lore := lore + s * (e->'lore'->>kinds[i])::float * a * mood * roof * wis; end if;
     if tc->'brew' ? kinds[i] then brew := brew + s * (tc->'brew'->>kinds[i])::float * a * men; end if;
-    if kinds[i] = 'bathhouse' then calm := calm + (tc->>'bath_calm')::float; end if;
+    if tc->'calm_floors' ? kinds[i] then calm := calm + (tc->'calm_floors'->>kinds[i])::float; end if;   -- Bathhouse, Sauna, Game Room, Workout Room, Ballroom
     if e->'blades' ? kinds[i] then blades := blades + s * (e->'blades'->>kinds[i])::float * a * mood * roof * mig; end if;
     if e->'odd' ? kinds[i] then odd := odd + s * (e->'odd'->>kinds[i])::float * a * mood * roof * mis; end if;
     if e->'extra_mana' ? kinds[i] then mana := mana + s * (e->'extra_mana'->>kinds[i])::float * a * mood * roof; end if;
