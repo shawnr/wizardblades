@@ -5,6 +5,7 @@ import { store, rpc } from './api.js';
 import { TRAITS, STATS, describe } from './traits.js';
 import { bench } from './bench.js';
 import { cam } from './towerart.js';
+import { resetZoom } from './play/pixeltower.js';
 import { S, $, frame, esc, day, until } from './play/state.js';
 import { loadAtlas, ready as atlasReady } from './pixel.js';
 import { mapPicture, isLand, worldSprite, U as MAP_U } from './pixelmap.js';
@@ -32,11 +33,11 @@ export function show(name){
   if (name === 'tower' && S.me && !S.me.tower && !S.watching){ startPlacing(); return; }
   // the Tower tab again, while on the tower: zoom back out to the whole tower (your own)
   if (name === 'tower' && S.view === 'tower' && !$('s-tower').classList.contains('hidden')){
-    const away = !!S.watching; S.floorIdx = null; cam.y = 0;
+    const away = !!S.watching; S.floorIdx = null; cam.y = 0; resetZoom();
     if (away){ S.watching = null; S.tw = null; loadTower().catch(() => {}); }
     renderTower(); return;
   }
-  if (name === 'tower' && $('s-tower').classList.contains('hidden')) { if (!S.watching) S.floorIdx = null; cam.y = 0; }
+  if (name === 'tower' && $('s-tower').classList.contains('hidden')) { if (!S.watching) S.floorIdx = null; cam.y = 0; resetZoom(); }
   if (name !== 'tower') { closeCard(); closeWiz(false); }
   for (const s of SCREENS) $('s-' + s).classList.toggle('hidden', s !== name);
   S.view = DRAWN[name] || 'none';
