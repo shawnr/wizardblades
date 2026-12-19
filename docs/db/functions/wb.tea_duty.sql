@@ -29,6 +29,6 @@ begin
                    'My turn on the kettle. Ran out of cups and served the last few in bowls. Everyone felt very fancy.'])
             [1 + wb.pick(a.id || d::text || 'kl', 5)];
   end if;
-  insert into wb.tea_notes (apprentice_id, day, text) values (a.id, d, line);
+  insert into wb.tea_notes (apprentice_id, day, text) values (a.id, wb.game_day(now()), line);   -- the diary runs on game days
   return t;
 end $function$;

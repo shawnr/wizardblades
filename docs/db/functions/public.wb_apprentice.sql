@@ -5,7 +5,7 @@ CREATE OR REPLACE FUNCTION public.wb_apprentice(spell text, id bigint)
  SECURITY DEFINER
  SET search_path TO ''
 AS $function$
-declare w wb.wizards := wb.who(spell); a wb.apprentices; f wb.floors; today date := (now() at time zone 'America/Los_Angeles')::date;
+declare w wb.wizards := wb.who(spell); a wb.apprentices; f wb.floors; today date := wb.game_day(now());
 begin
   if w.id is null then return wb.denied(); end if;
   select * into a from wb.apprentices x where x.id = wb_apprentice.id;
@@ -18,7 +18,7 @@ begin
     'home', a.home, 'before', a.before, 'why', a.why, 'story', a.story,
     'floor', json_build_object('idx', f.idx, 'kind', f.kind),
     -- today so far, with real times, and where they are now
-    'today', (select jsonb_build_object('off', x.r->'off', 'owl', x.r->'owl', 'dorm', x.r->'dorm', 'now', wb.routine_now(x.r),
+    'today', (select jsonb_build_object('day', today, 'n', wb.game_day_n(today), 'off', x.r->'off', 'owl', x.r->'owl', 'dorm', x.r->'dorm', 'now', wb.routine_now(x.r),
                 'blocks', (select jsonb_agg(b || jsonb_build_object('start', wb.routine_at(today, (b->>'from')::int), 'end', wb.routine_at(today, (b->>'to')::int))
                                             order by (b->>'from')::int) from jsonb_array_elements(x.r->'blocks') b
                             -- only what has happened so far: nobody gets to read ahead
@@ -31,7 +31,7 @@ begin
             where m.apprentice_id = a.id and m.day = today and m.kind <> 'rival' and (m.step < m.len or m.kind = 'sick')),
     'people', (select coalesce(json_agg(json_build_object('id', o.id, 'name', o.name, 'kind', b.kind, 'since', b.since) order by b.kind desc, o.name), '[]')
                from wb.bonds b join wb.apprentices o on o.id = case when b.a = a.id then b.b else b.a end where a.id in (b.a, b.b)),
-    'diary', (select coalesce(json_agg(json_build_object('day', d.day, 'text', d.text || coalesce(' ' || (select string_agg(n.text, ' ' order by n.id) from wb.tea_notes n where n.apprentice_id = a.id and n.day = d.day), '')) order by d.day desc), '[]') from (select * from wb.diary x where x.apprentice_id = a.id order by x.day desc limit 14) d),
+    'diary', (select coalesce(json_agg(json_build_object('day', d.day, 'n', wb.game_day_n(d.day), 'text', d.text || coalesce(' ' || (select string_agg(n.text, ' ' order by n.id) from wb.tea_notes n where n.apprentice_id = a.id and n.day = d.day), '')) order by d.day desc), '[]') from (select * from wb.diary x where x.apprentice_id = a.id order by x.day desc limit 14) d),
     'pets', (select coalesce(json_agg(json_build_object('kind', p.kind, 'name', p.name, 'from', z.name, 'at', p.at) order by p.at), '[]')
              from wb.pets p left join wb.wizards z on z.id = p.from_id where p.apprentice_id = a.id),
     'away', case when a.away_since is not null then json_build_object('since', a.away_since, 'at', coalesce((select o.name || '''s tower' from wb.wizards o where o.id = a.away_to), 'the Crossroads Teahouse')) end);

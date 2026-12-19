@@ -4,5 +4,5 @@ CREATE OR REPLACE FUNCTION wb.routine_at(d date, m integer)
  LANGUAGE sql
  STABLE
 AS $function$
-  select (d::timestamp + make_interval(mins => m)) at time zone 'America/Los_Angeles'
+  select wb.game_start(d) + make_interval(secs => m * (wb.cfg('clock')->>'day_s')::float / 1440)
 $function$;

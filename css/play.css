@@ -131,6 +131,10 @@ body.scene main.wrap{padding:0}
 .onscene .side{position:absolute;top:calc((100% - var(--ib,0px))/2 - 32px);width:44px;height:64px;min-height:0;padding:0;font-size:30px;line-height:1;border-radius:14px;background:rgba(23,18,58,.7)}
 .onscene .side.l{left:8px}.onscene .side.r{right:calc(8px + var(--ir,0px))}
 .onscene .side:disabled{opacity:.25}
+/* zoom in and out on the whole tower (pinch and ctrl+scroll work too) */
+.onscene .zoom{position:absolute;left:8px;top:calc((100% - var(--ib,0px))/2 - 46px);display:flex;flex-direction:column;gap:6px}
+.onscene .zoom button{width:44px;height:44px;min-height:0;padding:0;font-size:26px;line-height:1;border-radius:14px;background:rgba(23,18,58,.7)}
+.onscene .zoom button:disabled{opacity:.3}
 
 /* the tower's control panel: a sheet over the bottom of the scene on phones,
    a column on the right on wide screens. It slides away to a slim bar. */

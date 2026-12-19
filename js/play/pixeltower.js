@@ -6,6 +6,40 @@ import { drawTower as hodgeTower, WARM } from '../hodge.js';
 import { drawWizard, drawMinion, drawFoe } from '../figures.js';
 import { KINDS, cam, inset, view, mill, stepMill, setHits } from '../towerart.js';
 import { frame } from './state.js';
+
+// ---------------------------------------------------------------- zoom
+// Pinch, ctrl+scroll or the +/- buttons bring the whole tower up to MAX_ZOOM times closer, so
+// the decorations read. tz.x/tz.y: where the zoomed picture's top left sits, in CSS px from the
+// frame's top left (0 or less). The picture is drawn at whole canvas pixels per art pixel, so the
+// art stays crisp; taps and the floor labels follow the zoom.
+export const MAX_ZOOM = 3;
+export const tz = {z:1, x:0, y:0};
+let lastScale = 1;
+// the zoom the picture is actually drawn at: a whole number of canvas pixels per art pixel
+const shown = z => Math.max(1, Math.round(lastScale*Math.min(MAX_ZOOM, Math.max(1, z)))/lastScale);
+export const zoomShown = () => shown(tz.z);
+export function resetZoom(){ tz.z = 1; tz.x = 0; tz.y = 0; }
+// zoom by a factor, keeping the point (fx, fy) (CSS px in the frame) still
+export function zoomAt(f, fx, fy){
+  const a = shown(tz.z); tz.z = Math.min(MAX_ZOOM, Math.max(1, tz.z*f)); const b = shown(tz.z);
+  tz.x = fx - (fx - tz.x)*b/a; tz.y = fy - (fy - tz.y)*b/a;
+  clampZoom();
+}
+// the part of the frame the tower is laid out in (what the control panel leaves clear)
+function free(){ const r = frame.getBoundingClientRect(); return {w:Math.max(1, (r.width || 1) - inset.r), h:Math.max(1, (r.height || 1) - inset.b), cssW:r.width || 1}; }
+function clampZoom(){
+  const Z = shown(tz.z), {w, h} = free();
+  if (Z <= 1){ tz.x = 0; tz.y = 0; return; }
+  tz.x = Math.min(0, Math.max(w*(1 - Z), tz.x)); tz.y = Math.min(0, Math.max(h*(1 - Z), tz.y));
+}
+// drag the picture by (dx, dy) CSS px: zoomed in, it pans; what's left of an up or down drag
+// (or all of it, not zoomed) climbs the tower the way scrolling always has
+export function panTower(dx, dy){
+  const Z = shown(tz.z), y0 = tz.y;
+  tz.x += dx; tz.y += dy; clampZoom();
+  const rest = dy - (tz.y - y0);
+  if (rest) cam.y = Math.max(0, cam.y + rest/Z*VW/free().cssW/view().z);
+}
 import { drawDecor, drawPranks } from '../decor.js';
 
 // decor.js draws in the old art's units (a floor about 200 wide); here one art pixel is 1/DS of those
@@ -63,6 +97,9 @@ function sky(L, W, H, ground){
 
 export function drawPixelTower(P, t, dt, tw){
   const W = P.w, H = P.h, ps = P.scale, k = P.k;
+  lastScale = ps; clampZoom();
+  const Z = shown(tz.z), zx = Math.round(tz.x*k), zy = Math.round(tz.y*k);   // the zoom, and its offset in canvas px
+  P.view = {z:Z, ox:zx, oy:zy};
   const box = frame.getBoundingClientRect(), cssW = box.width || 1;
   const toArt = ps/k;                       // CSS px per art pixel
   const freeW = Math.max(40, Math.floor((cssW - inset.r)/toArt)), freeH = Math.max(40, Math.floor(((box.height || 1) - inset.b)/toArt));
@@ -88,11 +125,12 @@ export function drawPixelTower(P, t, dt, tw){
   const arts = new Set((tw.pranks || []).map(p => p.art).filter(Boolean));
   if (arts.size || (tw.decor || []).length) trimmings(P.layer, T, ox, oy, ground + 1, tw, arts, t, scroll);
   if (!scroll) P.layer.rect(0, ground + 1, W, 1, '#2c4a2a');
-  const hits = [], unit = toArt*VW/cssW;   // 1600-wide units per art pixel, for taps
+  // hit boxes in screen (1600-wide) units, zoom included, so a tap needs no unzooming
+  const hits = [], unit = toArt*VW/cssW*Z, hx = zx/k*VW/cssW, hy = zy/k*VW/cssW;
   // floors: hit boxes, lit windows, figures inside, labels
   for (const [i, f] of T.floors.entries()){
     const y0 = f.y0 + oy, y1 = f.y1 + oy;
-    hits.push({idx:f.idx, x:(f.x0 + ox)*unit, y:y0*unit, w:(f.x1 - f.x0)*unit, h:(y1 - y0)*unit});
+    hits.push({idx:f.idx, x:hx + (f.x0 + ox)*unit, y:hy + y0*unit, w:(f.x1 - f.x0)*unit, h:(y1 - y0)*unit});
     if (y1 < -20 || y0 > H) continue;
     const data = (tw.floors || []).find(q => q.idx === f.idx) || {}, warm = rgb(WARM[f.kind] || '#ffb060');
     const busy = Math.min(1, (data.staff || 0)/8);
@@ -109,10 +147,11 @@ export function drawPixelTower(P, t, dt, tw){
     const label = data.level > 1 ? `Level ${data.level} · ` : '';
     P.post.push((c, ps) => {
       const kk = ps/toArt;   // canvas px per CSS px
-      c.save(); c.setTransform(kk, 0, 0, kk, 0, 0); c.textAlign = 'left'; c.lineWidth = 3; c.strokeStyle = 'rgba(8,6,24,.8)';
-      c.font = '700 15px Almendra, serif'; c.fillStyle = 'rgba(240,232,255,.95)'; c.strokeText(K.name, lx, ly); c.fillText(K.name, lx, ly);
+      // the labels stay the same size and ride along with the zoom
+      c.save(); c.setTransform(kk, 0, 0, kk, zx, zy); c.textAlign = 'left'; c.lineWidth = 3; c.strokeStyle = 'rgba(8,6,24,.8)';
+      c.font = '700 15px Almendra, serif'; c.fillStyle = 'rgba(240,232,255,.95)'; c.strokeText(K.name, lx*Z, ly*Z); c.fillText(K.name, lx*Z, ly*Z);
       c.font = '500 12px "Alegreya Sans", sans-serif'; c.fillStyle = f.kind === tw.affinity ? '#ffd36e' : 'rgba(200,190,240,.85)';
-      const sub = `${label}${Math.round(data.staff || 0)} at work${f.kind === tw.affinity ? ' · ✦' : ''}`; c.strokeText(sub, lx, ly + 15); c.fillText(sub, lx, ly + 15);
+      const sub = `${label}${Math.round(data.staff || 0)} at work${f.kind === tw.affinity ? ' · ✦' : ''}`; c.strokeText(sub, lx*Z, ly*Z + 15); c.fillText(sub, lx*Z, ly*Z + 15);
       c.restore();
     });
   }
@@ -135,5 +174,5 @@ export function drawPixelTower(P, t, dt, tw){
     for (let i = 0; i < n; i++){ const side = i % 2 ? 1 : -1, rank = Math.floor(i/2), far = side < 0 ? -20 : freeW + 20, near = cx + side*(inv.solo ? 72 : 40 + rank*12);
       drawFoe(P.layer, inv.foe, far + (near - far)*p*.9, ground + 4 + (rank % 2)*3, {frame:Math.floor(t*3 + i) % 2, flip:side > 0}); }
   }
-  return {scrollable:maxUp > 0};
+  return {scrollable:maxUp > 0 || Z > 1};
 }

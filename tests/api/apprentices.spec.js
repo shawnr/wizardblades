@@ -62,7 +62,7 @@ test('a diary page for each day, the same every time it is read', async ({reques
   const w = await towerFor(request);
   const t = await call(request, 'wb_tower', {spell: w.spell});
   const id = t.apprentices[0].id;
-  await sql(`update wb.apprentices set joined_at = now() - interval '9 days' where id = $1`, [id]);
+  await sql(`update wb.apprentices set joined_at = now() - interval '27 hours' where id = $1`, [id]);   // nine game days of 3 hours
   const p = await life(request, w, id);
   expect(p.diary.length).toBeGreaterThanOrEqual(9);
   expect(p.diary.length).toBeLessThanOrEqual(11);
@@ -136,7 +136,7 @@ test('colds and crazes spread to floor-mates and friends, and wear off', async (
   expect(names.some(s => text.includes(s))).toBe(true);
   // what they're going through today shows on their card
   const sickNow = await sql(`select m.apprentice_id from wb.life_marks m join wb.apprentices a on a.id = m.apprentice_id where a.wizard_id = $1 and m.kind = 'sick'
-    and m.day = (now() at time zone 'America/Los_Angeles')::date limit 1`, [w.id]);
+    and m.day = wb.game_day(now()) limit 1`, [w.id]);
   expect(sickNow).toHaveLength(1);   // someone comes down with something every day at these rates
   expect((await life(request, w, sickNow[0].apprentice_id)).now.join(' ')).toMatch(/has /);
 });
@@ -218,8 +218,8 @@ test('an attack turns up in the diary that day', async ({request}) => {
   const t = await call(request, 'wb_tower', {spell: w.spell});
   await sql(`update wb.apprentices set joined_at = now() - interval '3 days' where wizard_id = $1`, [w.id]);
   await sql('delete from wb.invasions');
-  // yesterday's attack, since a diary page is written once the day is over
-  await sql(`insert into wb.invasions (foe, warned_at, arrives_at, targets, x, y) values ('geese', now() - interval '1 day 40 minutes', now() - interval '1 day', array[$1::uuid], 0, 0)`, [w.id]);
+  // yesterday's attack (game days are 3 hours), since a diary page is written once the day is over
+  await sql(`insert into wb.invasions (foe, warned_at, arrives_at, targets, x, y) values ('geese', now() - interval '3 hours 40 minutes', now() - interval '3 hours', array[$1::uuid], 0, 0)`, [w.id]);
   await call(request, 'wb_tower', {spell: w.spell});
   const p = await life(request, w, t.apprentices[0].id);
   expect(p.diary[0].text).toContain('Gaggle of Geese came to the tower');

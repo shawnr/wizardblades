@@ -82,3 +82,55 @@ test('a phone with a slow CPU draws the pixel tower in under 16 ms a frame', asy
   console.log(`pixel tower median frame on a 4x slower phone: ${ms.toFixed(2)} ms`);
   expect(ms).toBeLessThan(16);
 });
+
+// the whole tower zooms in at least twice as close, so its decorations read; a tap still opens a floor
+const zoom = page => page.evaluate(() => window.wbTowerZoom());
+const width = (page, i) => page.evaluate(i => window.wbTowerHits().find(h => h.idx === i).w, i);
+test('the whole tower zooms in with + and -, pans, and a tap still opens a floor', async ({page, request}) => {
+  const errors = []; page.on('pageerror', e => errors.push(e.message));
+  await tallTower(page, request, 'Zoomy Zed');
+  await expect(page.locator('#tw-zoom')).toBeVisible();
+  await expect(page.locator('#tw-zout')).toBeDisabled();
+  const w1 = await width(page, 1);
+  await page.locator('#tw-zin').click(); await page.locator('#tw-zin').click(); await page.locator('#tw-zin').click();
+  await expect.poll(() => zoom(page)).toBeGreaterThanOrEqual(2);
+  await expect(page.locator('#tw-zin')).toBeDisabled();   // as close as it goes
+  await expect.poll(() => width(page, 1)).toBeGreaterThanOrEqual(w1*2 - 1);
+  // zoomed in, a sideways drag pans the picture
+  const x0 = (await page.evaluate(() => window.wbTowerHits()[1].x)), fr = await page.locator('#frame').boundingBox();
+  await page.mouse.move(fr.x + fr.width*.5, fr.y + fr.height*.3); await page.mouse.down();
+  await page.mouse.move(fr.x + fr.width*.5 + 60, fr.y + fr.height*.3, {steps: 6}); await page.mouse.up();
+  await expect.poll(() => page.evaluate(() => window.wbTowerHits()[1].x)).not.toBeCloseTo(x0, 0);
+  // the tap goes to the floor under the finger, zoomed or not
+  const tall = fr.height*1600/fr.width, first = (await page.evaluate(() => window.wbTowerHits())).find(h => h.y + h.h/2 > tall*.12 && h.y + h.h/2 < tall*.32);   // above the control panel on a phone
+  await tapFloor(page, first.idx);
+  await expect(page.locator('#tw-where')).toContainText(`floor ${first.idx + 1}`);
+  await expect(page.locator('#tw-zoom')).toBeHidden();
+  await page.locator('#tw-up').click();
+  await expect(page.locator('#tw-zoom')).toBeVisible();
+  // and back out
+  for (let i = 0; i < 6 && await page.locator('#tw-zout').isEnabled(); i++) await page.locator('#tw-zout').click();
+  await expect.poll(() => zoom(page)).toBe(1);
+  await expect(page.locator('#tw-zout')).toBeDisabled();
+  expect(errors).toEqual([]);
+});
+
+test('two fingers pinch the whole tower closer without opening a floor', async ({page, request}) => {
+  await tallTower(page, request, 'Pinchy Pat');
+  const fr = await page.locator('#frame').boundingBox();
+  await page.evaluate(({cx, cy}) => {
+    const f = document.getElementById('frame'), ev = (type, id, x) => f.dispatchEvent(new PointerEvent(type, {pointerId: id, clientX: x, clientY: cy, buttons: type === 'pointerup' ? 0 : 1, pointerType: 'touch', isPrimary: id === 1, bubbles: true}));
+    ev('pointerdown', 1, cx - 30); ev('pointerdown', 2, cx + 30);
+    for (let s = 1; s <= 8; s++){ ev('pointermove', 1, cx - 30 - s*12); ev('pointermove', 2, cx + 30 + s*12); }
+    ev('pointerup', 1, cx - 126); ev('pointerup', 2, cx + 126);
+  }, {cx: fr.x + fr.width/2, cy: fr.y + fr.height*.3});
+  await expect.poll(() => zoom(page)).toBeGreaterThanOrEqual(2);
+  await expect(page.locator('#tw-where')).toHaveText('');   // still the whole tower
+  // ctrl+scroll (a trackpad pinch) zooms too; the Tower tab zooms all the way back out
+  const fr2 = await page.locator('#frame').boundingBox();
+  await page.mouse.move(fr2.x + fr2.width/2, fr2.y + fr2.height*.3);
+  await page.keyboard.down('Control'); await page.mouse.wheel(0, 400); await page.keyboard.up('Control');
+  await expect.poll(() => zoom(page)).toBeLessThan(2);
+  await page.locator('#nav-home').click();
+  await expect.poll(() => zoom(page)).toBe(1);
+});
