@@ -379,7 +379,8 @@ async function openApprentice(id){
   for (const [k, v] of [['Likes', app.likes.join(' and ')], ['Afraid of', app.fear], ['Dreams of', app.goal], ['Strength', app.strength], ['Weakness', app.weakness]]){
     const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = k + ': '; li.append(b, v); tl.appendChild(li);
   }
-  $('ap-bio').textContent = app.home ? `Grew up ${app.home}. Used to be ${app.before}. Came to the tower ${app.why}.` : '';
+  $('ap-bio').textContent = (app.home ? `Grew up ${app.home}. Used to be ${app.before}. Came to the tower ${app.why}.` : '')
+    + (app.condition ? `${app.home ? ' ' : ''}These days ${app.name.split(' ')[0]} ${app.condition}.` : '');
   $('ap-now').textContent = app.now && app.now.length ? `Right now: ${app.now.join(', ')}.` : '';
   const sl = $('ap-story'); sl.innerHTML = '';
   for (const m of app.story || []){ const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = dayName(m.day) + ': '; li.append(b, m.text); sl.appendChild(li); }

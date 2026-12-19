@@ -6,7 +6,9 @@ import { call, makeWizard, sql, resetLimits, clearTowers, freeSpot } from '../he
 
 let rates;
 test.beforeAll(async () => { rates = (await sql(`select value from wb.config where key = 'life'`))[0].value; });
-test.beforeEach(async () => { await resetLimits(); await clearTowers(); });
+// hard times (tests/api/hard.spec.js) start at random; these tests are about other things
+test.beforeEach(async () => { await resetLimits(); await clearTowers();
+  await sql(`update wb.config set value = value || '{"hard": 0}'::jsonb where key = 'life'`); });
 test.afterEach(async () => { await sql(`update wb.config set value = $1 where key = 'life'`, [rates]); });
 const setLife = o => sql(`update wb.config set value = value || $1::jsonb where key = 'life'`, [JSON.stringify(o)]);
 const QUIET = {happening: 0, sick: 0, fad: 0, feud: 0, visit: 0, event: 0, goal: 0, weather: 0};
@@ -26,7 +28,8 @@ const pages = w => sql(`select a.id, d.day::text as day, d.text, d.keys from wb.
 const marks = (w, kind) => sql(`select m.apprentice_id as me, m.other, m.key, m.role, m.place, m.day::text as day from wb.life_marks m
   join wb.apprentices a on a.id = m.apprentice_id where a.wizard_id = $1 and m.kind = $2 order by m.day, m.apprentice_id`, [w.id, kind]);
 const bonds = w => sql(`select b.a, b.b, b.kind, b.by_id, b.since::text as since from wb.bonds b join wb.apprentices x on x.id = b.a where x.wizard_id = $1`, [w.id]);
-const GRIM = /\b(died|dead|death|baby|babies|pregnant|funeral|killed|blood)\b/i;
+// hard times may speak of loss (a gran, a goldfish), but never of babies or violence; no apprentice ever dies (tests/api/hard.spec.js)
+const GRIM = /\b(baby|babies|pregnant|killed|blood)\b/i;
 const page = (all, id, day) => all.find(p => String(p.id) === String(id) && p.day === day);
 
 test('apprentices meet where their day puts them, and the diary says where', async ({request}) => {

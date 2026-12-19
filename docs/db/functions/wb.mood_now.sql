@@ -4,7 +4,10 @@ CREATE OR REPLACE FUNCTION wb.mood_now(wid uuid)
  LANGUAGE sql
  STABLE
 AS $function$
-  select wb.mood_level(coalesce((select t.tea from wb.towers t where t.wizard_id = wid), 0.7),
+  select greatest(0, wb.mood_level(coalesce((select t.tea from wb.towers t where t.wizard_id = wid), 0.7),
     (select coalesce(sum(wb.mess_level(f.mess_until, now(), wb.mess_fade(wb.tower_stats(wid)))), 0)::int from wb.floors f where f.wizard_id = wid),
     wb.mood_threat(wid, now()))
+  -- someone going through a hard time weighs on everyone a little
+  - least((wb.cfg('econ')#>>'{mood,hard_max}')::float,
+          (wb.cfg('econ')#>>'{mood,hard}')::float * (select count(*) from wb.apprentices a where a.wizard_id = wid and wb.hard_now(a.id, wb.game_day(now())))))
 $function$;

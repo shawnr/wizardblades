@@ -14,9 +14,13 @@ const arr = a => a == null ? 'null' : `array[${a.map(q).join(', ')}]::text[]`;
 const ints = a => a == null ? 'null' : `array[${a.join(', ')}]::int[]`;
 const js = o => `${q(JSON.stringify(o))}::jsonb`;
 // every placeholder used must be one the database fills in
-const KNOWN = new Set(['other', 'friend', 'sweetheart', 'like', 'otherlike', 'fear', 'goal', 'floor', 'wizard', 'cause', 'fad', 'ailment', 'tower', 'place', 'gift']);
+const KNOWN = new Set(['other', 'friend', 'sweetheart', 'like', 'otherlike', 'fear', 'goal', 'floor', 'wizard', 'cause', 'fad', 'ailment', 'tower', 'place', 'gift', 'pet', 'petkind', 'kin', 'keepsake']);
+// Hard times (and a small pet's old age) may speak of loss, so only those may say "died"; nothing ever
+// speaks of babies, killing or blood, and no apprentice ever dies.
 const check = (where, t) => { for (const m of t.matchAll(/\{(\w+)\}/g)) if (!KNOWN.has(m[1])) throw new Error(`${where}: unknown {${m[1]}} in "${t}"`);
-  if (/\b(died|dead|death|baby|babies|pregnant|funeral|killed|blood)\b/i.test(t)) throw new Error(`${where}: too grim: "${t}"`); };
+  const sad = /^(hard|pet)\b/.test(where);
+  if (/\b(baby|babies|pregnant|killed|blood)\b/i.test(t) || (!sad && /\b(died|dead|death|funeral)\b/i.test(t))) throw new Error(`${where}: too grim: "${t}"`);
+  if (/\{(other|friend|sweetheart)\} (died|is dead|passed away)/i.test(t)) throw new Error(`${where}: apprentices never die: "${t}"`); };
 
 // Later migrations add lines of their own (Tea, routines, late floors), so only the kinds and keys
 // built here are replaced; everything else in the tables is left alone.
@@ -42,7 +46,9 @@ pool('caught', C.caught); pool('going_round', C.goingRound); pool('fad_refuse', 
 for (const k of ['start', 'mid', 'end', 'friends', 'sides']) pool('feud_' + k, C.feuds[k]);
 pool('rival_start', C.rivalry.start); pool('caught_visitor', C.visitor.caught); pool('fad_visitor', C.visitor.fad);
 pool('visit_home', C.visits.home); pool('caught_away', C.visits.caughtAway); pool('fad_away', C.visits.fadAway);
-pool('gift', C.love.gifts); pool('single', C.love.single); pool('best_time', C.closeFriends.bestTime);
+pool('gift', C.love.gifts);
+pool('hard_kin', C.hard.home.kin); pool('hard_keepsake', C.hard.keepsake.items); pool('hard_living', C.hard.injury.living);
+pool('pet_kind', C.pets.kinds.map(k => `${k.kind}:${k.names.join('|')}`)); pool('single', C.love.single); pool('best_time', C.closeFriends.bestTime);
 const lineKinds = [...new Set(lines.map(l => l.slice(1, l.indexOf(',')) ))];
 sql.push(`delete from wb.life_lines where kind in (${lineKinds.join(', ')});`);
 sql.push(`insert into wb.life_lines (kind, n, text) values\n  ${lines.join(',\n  ')};`);
@@ -88,6 +94,23 @@ for (const k of ['help', 'tidy', 'errand', 'tournament', 'dance']) { uniq('v_' +
 const letters = {l_penpal: [{a: [C.letters.penpal[0]], b: [C.letters.penpal[1]]}, 'good'], l_letter: [{a: C.letters.send, b: C.letters.got}, 'good'],
   l_love: [{a: C.letters.love, b: C.letters.love}, 'good'], l_pine: [{a: C.letters.pine}, 'meh']};
 for (const [key, [say, tone]] of Object.entries(letters)) { uniq(key); add('letter', {key, tone}, say); }
+// hard times (part 4): a serious illness or an injury is a 'sick' mark with one of these keys; the rest are 'hard' marks
+const H = C.hard;
+H.illness.name.forEach((name, i) => { uniq('hd_ill_' + i); add('hard', {key: 'hd_ill_' + i, tone: 'bad'},
+  {start: H.illness.start, mid: H.illness.mid, worse: H.illness.worse, visited: H.illness.visited, better: H.illness.better, over: H.illness.over, lasting: H.illness.lasting},
+  {name, days: [7, 12], catch: 0, lasting: ['cough', 'tired']}); });
+const INJ = [['a broken leg', 'cane'], ['a twisted back', 'cane'], ['a bad burn', 'hand'], ['a broken arm', 'hand'], ['a bad knock on the head', 'eye']];
+H.injury.cause.forEach((cause, i) => { uniq('hd_inj_' + i); add('hard', {key: 'hd_inj_' + i, tone: 'bad'},
+  {start: H.injury.start.map(t => t.replace('{cause}', cause)), mid: H.injury.mid, visited: H.injury.visited, healed: H.injury.healed, lasting: H.injury.lasting[INJ[i][1]]},
+  {name: INJ[i][0], cause, days: [4, 8], catch: 0, lasting: [INJ[i][1]]}); });
+const hardOnes = {hd_heartbreak: {a: H.heartbreak.a, b: H.heartbreak.b, after: H.heartbreak.after, mend: H.heartbreak.mend},
+  hd_home: {death: H.home.death, flood: H.home.flood, trouble: H.home.trouble, after: H.home.after},
+  hd_dream: {broken: H.dream.broken, after: H.dream.after, next: H.dream.newDream}, hd_rift: {start: H.rift.start, after: H.rift.after},
+  hd_keepsake: {lost: H.keepsake.lost, kindness: H.keepsake.kindness}, hd_worry: {a: H.friendWorried}};
+for (const [key, say] of Object.entries(hardOnes)) { uniq(key); add('hard', {key, tone: key === 'hd_worry' ? 'meh' : 'bad'}, say); }
+const P = C.pets;
+const petOnes = {p_get: [P.get, 'good'], p_day: [P.day, 'good'], p_old: [P.old, 'meh'], p_lost: [P.lost, 'bad'], p_ran: [P.ranAway, 'bad'], p_grieve: [P.grieve, 'bad'], p_memory: [P.memory, 'meh']};
+for (const [key, [t, tone]] of Object.entries(petOnes)) { uniq(key); add('pet', {key, tone}, {t}); }
 for (const f of C.feuds.causes) { uniq('feud_' + f.key); add('feud', {key: 'feud_' + f.key, floor: f.floor, tone: 'bad'}, {}, {cause: f.cause}); }
 sql.push(`delete from wb.life_events where key in (${[...keys].map(q).join(', ')});`);
 sql.push(`insert into wb.life_events (key, grp, tone, floor, needs, fear, memo, say, next, gap, milestone, step, cool, extra) values\n  ${ev.join(',\n  ')};`);
@@ -148,6 +171,8 @@ md.push(`## Falling in love\n\nLove comes in stages: a crush only they know abou
 md.push(`## Visits between towers\n\nNow and then an apprentice goes over to another tower for an evening: carrying help during an attack, helping tidy up after one, running an errand, or for a match when both towers have the same craze. They are always home for bed. Visitors walk around the tower they visit, and both sides write about it. Colds and crazes travel with them.\n\n${['help', 'tidy', 'errand', 'tournament', 'dance'].map(k => `**${k}**\n\nThe visitor:\n${li(C.visits[k].a)}\n\nAt the other tower:\n${li(C.visits[k].b)}`).join('\n\n')}\n\nHome again:\n${li(C.visits.home)}\n\nCaught something while away:\n${li([...C.visits.caughtAway, ...C.visits.fadAway])}`);
 md.push(`## Dance nights, promises and partings\n\nA tower with a Ballroom holds a dance night now and then. Sweethearts and friends from other towers come first, then a few neighbours. The world Chronicle hears of a dance when three or more towers turn up. A pair who have been steady for a long while may make a promise there and swap hats for good. They still live in their own towers. Now and then (rarely) a pair agree, kindly, to be friends instead.\n\nA promise:\n${li([...C.love.promise.a, ...C.love.promise.b])}\n\nWatching one:\n${li(C.love.promiseSeen)}\n\nA kind parting:\n${li([...C.love.part.a, ...C.love.part.b])}\n\nA line of jealousy (never more):\n${li(C.love.jealous)}`);
 md.push(`## Letters\n\nApprentices with a friend or a sweetheart in another tower write to them when either tower has an Owlery or a Bell Tower.\n\nThe first letter:\n${li(C.letters.penpal)}\n\nWriting:\n${li(C.letters.send)}\n\nGetting one:\n${li(C.letters.got)}\n\nLove letters:\n${li(C.letters.love)}\n\nMissing someone far away:\n${li(C.letters.pine)}`);
+md.push(`## Small pets\n\nNow and then an apprentice finds a small pet (a goldfish, a beetle, a tiny lizard and so on). Pets from the wizard's shop never die. A found pet grows old after a couple of months and dies quietly, or now and then runs off. Towers with gentle diaries keep their found pets for good.\n\nKinds: ${P.kinds.map(k => `${k.kind} (${k.names.join(', ')})`).join('; ')}\n\nFinding one:\n${li(P.get)}\n\nDays with it:\n${li(P.day)}\n\nGrowing old:\n${li(P.old)}\n\nGone:\n${li([...P.lost, ...P.ranAway])}\n\nAfter:\n${li([...P.grieve, ...P.memory])}`);
+md.push(`## Hard times\n\nRare, sincere, and never caused by a wizard or a player. Nobody is a villain and no apprentice ever dies. A wizard can turn them off for their tower with the gentle diaries switch in Settings. Someone going through one dips the tower's Mood a little, and their friends write about worrying.\n\n**A serious illness** (${H.illness.name.join(', ')}): 7 to 12 days in bed. About 1 in 10 leaves something that lasts.\n${li([...H.illness.start, ...H.illness.mid, ...H.illness.worse, ...H.illness.visited, ...H.illness.better, ...H.illness.over, ...H.illness.lasting])}\n\n**An accident** (${H.injury.cause.join(', ')}): 4 to 8 days. About 1 in 10 leaves a cane, a stiff hand or a weak eye, and they keep working their way.\n${li([...H.injury.start, ...H.injury.mid, ...H.injury.visited, ...H.injury.healed, ...Object.values(H.injury.lasting).flat(), ...H.injury.living])}\n\n**Heartbreak**: a sweetheart's feelings change.\n${li([...H.heartbreak.a, ...H.heartbreak.b, ...H.heartbreak.after, ...H.heartbreak.mend])}\n\n**News from home** (${H.home.kin.join(', ')}):\n${li([...H.home.death, ...H.home.flood, ...H.home.trouble, ...H.home.after])}\n\n**A dream that will not happen**:\n${li([...H.dream.broken, ...H.dream.after, ...H.dream.newDream])}\n\n**A falling-out for good**:\n${li([...H.rift.start, ...H.rift.after])}\n\n**A lost keepsake** (${H.keepsake.items.join(', ')}):\n${li([...H.keepsake.lost, ...H.keepsake.kindness])}\n\n**Friends worry**:\n${li(H.friendWorried)}`);
 md.push(`## The everyday frame\n\nEvery page starts with the day's work (never the same wording two days running).\n\nWork, by floor:\n${Object.entries(C.work).map(([k, l]) => `- **${FLOORS[k]}**: ${l.join(' / ')}`).join('\n')}\n\nHow work is told (%s is the job):\n${li(C.workFrames)}\n\nWeather (the same across the island each day):\n${li(C.weather)}\n\nA little something on a quiet day:\n${li(C.small)}\n\nLooking back a few days (%s is something memorable):\n${li(C.callbacks)}`);
 md.push(`Endings, by the day's mood:\n${Object.entries(C.closers).map(([k, l]) => `- **${tones[k]}**: ${l.join(' / ')}`).join('\n')}`);
 md.push(`## Who they are\n\nEvery apprentice gets two likes, a fear, a dream, a strength, a weakness, where they grew up, what they did before, and why they came. Each trait is picked to be different from their tower-mates' where possible.`);

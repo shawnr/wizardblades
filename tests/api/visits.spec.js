@@ -9,7 +9,7 @@ test.beforeAll(async () => { rates = (await sql(`select value from wb.config whe
 test.beforeEach(async () => { await resetLimits(); await clearTowers(); });
 test.afterEach(async () => { await sql(`update wb.config set value = $1 where key = 'life'`, [rates]); });
 const setLife = o => sql(`update wb.config set value = value || $1::jsonb where key = 'life'`, [JSON.stringify(o)]);
-const QUIET = {happening: 0, sick: 0, fad: 0, feud: 0, event: 0, goal: 0, weather: 0, friend: 0, love: 0, meet: 0, help: 0, tidy: 0, tournament: 0, errand: 0};
+const QUIET = {happening: 0, sick: 0, fad: 0, feud: 0, event: 0, goal: 0, weather: 0, friend: 0, love: 0, meet: 0, help: 0, tidy: 0, tournament: 0, errand: 0, hard: 0};
 
 async function tower(request, n){
   const w = await makeWizard(request);

@@ -54,8 +54,11 @@ create table wb.apprentices (
   story jsonb default '[]'::jsonb not null,
   away_since timestamp with time zone,
   away_to uuid,
+  condition text,
+  condition_on date,
   PRIMARY KEY (id),
-  FOREIGN KEY (wizard_id) REFERENCES wb.towers(wizard_id) ON DELETE CASCADE
+  FOREIGN KEY (wizard_id) REFERENCES wb.towers(wizard_id) ON DELETE CASCADE,
+  CHECK ((condition = ANY (ARRAY['cane'::text, 'hand'::text, 'eye'::text, 'cough'::text, 'tired'::text])))
 );
 CREATE INDEX apprentices_wizard_id_idx ON wb.apprentices USING btree (wizard_id);
 CREATE TRIGGER apprentice_life BEFORE INSERT ON wb.apprentices FOR EACH ROW EXECUTE FUNCTION wb.apprentice_life();
@@ -335,7 +338,7 @@ create table wb.life_events (
   cool integer default 60 not null,
   extra jsonb,
   PRIMARY KEY (key),
-  CHECK ((grp = ANY (ARRAY['day'::text, 'happening'::text, 'ailment'::text, 'fad'::text, 'feud'::text, 'rivalry'::text, 'meet'::text, 'heart'::text, 'visit'::text, 'letter'::text])))
+  CHECK ((grp = ANY (ARRAY['day'::text, 'happening'::text, 'ailment'::text, 'fad'::text, 'feud'::text, 'rivalry'::text, 'meet'::text, 'heart'::text, 'visit'::text, 'letter'::text, 'hard'::text, 'pet'::text])))
 );
 
 create table wb.life_lines (
@@ -357,7 +360,7 @@ create table wb.life_marks (
   place text,
   PRIMARY KEY (apprentice_id, day, kind),
   FOREIGN KEY (apprentice_id) REFERENCES wb.apprentices(id) ON DELETE CASCADE,
-  CHECK ((kind = ANY (ARRAY['sick'::text, 'fad'::text, 'feud'::text, 'rival'::text, 'meet'::text, 'heart'::text, 'visit'::text, 'letter'::text])))
+  CHECK ((kind = ANY (ARRAY['sick'::text, 'fad'::text, 'feud'::text, 'rival'::text, 'meet'::text, 'heart'::text, 'visit'::text, 'letter'::text, 'hard'::text, 'pet'::text])))
 );
 CREATE INDEX life_marks_day_kind_idx ON wb.life_marks USING btree (day, kind);
 
@@ -440,9 +443,14 @@ create table wb.pets (
   name text not null,
   from_id uuid,
   at timestamp with time zone default now() not null,
+  found boolean default false not null,
+  old_on date,
+  gone date,
+  gone_how text,
   PRIMARY KEY (id),
   FOREIGN KEY (apprentice_id) REFERENCES wb.apprentices(id) ON DELETE CASCADE,
-  FOREIGN KEY (from_id) REFERENCES wb.wizards(id) ON DELETE SET NULL
+  FOREIGN KEY (from_id) REFERENCES wb.wizards(id) ON DELETE SET NULL,
+  CHECK ((gone_how = ANY (ARRAY['old'::text, 'ran'::text])))
 );
 CREATE INDEX pets_apprentice_idx ON wb.pets USING btree (apprentice_id);
 
@@ -737,6 +745,7 @@ create table wb.wizards (
   title text,
   look_changed_at timestamp with time zone,
   school_changed_at timestamp with time zone,
+  gentle boolean default false not null,
   UNIQUE (spell_hash),
   PRIMARY KEY (id)
 );

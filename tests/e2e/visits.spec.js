@@ -50,3 +50,18 @@ test('a promise to someone in another tower reads on the card, with where they l
   await expect(page.locator('#ap-people')).toContainText(`Promised to: ${them.name} of Faraway Fen's tower.`);
   expect(errors).toEqual([]);
 });
+
+test('an apprentice who lives with a lasting condition says so on their card', async ({page, request}) => {
+  const errors = []; page.on('pageerror', e => errors.push(e.message));
+  const w = await makeWizard(request, 'Steady Cane');
+  await call(request, 'wb_place', {spell: w.spell, x: 300, y: 470});
+  const [me] = await sql(`select id, name from wb.apprentices where wizard_id = $1 order by id limit 1`, [w.id]);
+  await sql(`update wb.apprentices set condition = 'cane', condition_on = wb.game_day(now()) - 5 where id = $1`, [me.id]);
+  await asWizard(page, w.spell);
+  await page.goto('/play/?db=local');
+  await visible(page, 'tower');
+  await page.locator('#named-wrap summary').click();
+  await page.locator('#named button', {hasText: me.name}).first().click();
+  await expect(page.locator('#ap-bio')).toContainText(`These days ${me.name.split(' ')[0]} walks with a cane.`);
+  expect(errors).toEqual([]);
+});

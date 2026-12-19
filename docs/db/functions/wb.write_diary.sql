@@ -43,7 +43,9 @@ begin
     end if;
     -- the day's work (unless it was their day off), then how they spent the evening (wb.routine)
     rt := wb.routine_of(aid, d);
-    if not coalesce((rt->>'off')::boolean, false) then
+    -- no work while laid up with something serious
+    if not coalesce((rt->>'off')::boolean, false)
+       and not exists (select 1 from wb.life_marks x where x.apprentice_id = aid and x.day = d and x.kind = 'sick' and x.key like 'hd\_%' and x.step < x.len) then
       l := wb.fresh_line('frame', s, aid, d, 4); ks := ks || (l.kind || ':' || l.n); t := l.text;
       l := wb.fresh_line('work_' || coalesce(f.kind, 'hearth'), s, aid, d, 2); ks := ks || (l.kind || ':' || l.n);
       parts := parts || wb.fill(format(t, coalesce(l.text, 'worked hard')), ctx);
@@ -93,7 +95,7 @@ begin
     for m in select lm.*, ev.say, ev.extra, o.name as oname, case when o.wizard_id <> a.wizard_id then ow.name end as otower
              from wb.life_marks lm join wb.life_events ev on ev.key = lm.key
              left join wb.apprentices o on o.id = lm.other left join wb.wizards ow on ow.id = o.wizard_id
-             where lm.apprentice_id = aid and lm.day = d and lm.kind in ('sick', 'fad', 'feud', 'rival') order by lm.kind loop
+             where lm.apprentice_id = aid and lm.day = d and lm.kind in ('sick', 'fad', 'feud', 'rival') and lm.key not like 'hd\_%' order by lm.kind loop
       ctx := ctx || jsonb_build_object('other', m.oname, 'ailment', m.extra->>'name', 'fad', m.extra->>'name', 'cause', m.extra->>'cause', 'tower', m.otower);
       if m.kind = 'sick' then
         if m.step = 1 then
@@ -150,6 +152,17 @@ begin
       end if;
     end loop;
     ctx := ctx || jsonb_build_object('other', other.name);
+    -- hard times and small pets (wb.hard_page); a dream that will not happen makes way for a new one
+    rt := wb.hard_page(aid, d, s, ctx);
+    if rt is not null then
+      parts := parts || array(select jsonb_array_elements_text(rt->'parts')); ks := ks || array(select jsonb_array_elements_text(rt->'keys'));
+      good := good + (rt->>'good')::int; bad := bad + (rt->>'bad')::int;
+      v_story := v_story || coalesce(rt->'story', '[]'); v_memo := coalesce(v_memo, rt->>'memo');
+      if rt->>'goal' is not null then
+        v_life := v_life || jsonb_build_object('goal_step', 0, 'goal_at', d); cur_goal := rt->>'goal';
+        ctx := ctx || jsonb_build_object('goal', cur_goal);
+      end if;
+    end if;
 
     -- what's going on around them that they're not part of
     select ev.extra->>'name', count(*) into t, cnt from wb.life_marks lm join wb.life_events ev on ev.key = lm.key join wb.apprentices x on x.id = lm.apprentice_id
