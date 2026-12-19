@@ -519,7 +519,7 @@ function teaLane(L){
 }
 async function teaAct(args){
   $('e-tower').textContent = '';
-  try { await flush(); S.tw = await rpc('wb_tea', {spell:store.spell, ...args}); twAt = Date.now(); renderTower(); }
+  try { await flush(); took(await rpc('wb_tea', {spell:store.spell, ...args})); renderTower(); }
   catch (err){ $('e-tower').textContent = err.message; }
 }
 $('kettle').onclick = () => teaAct({act:'kettle'});
