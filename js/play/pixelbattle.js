@@ -2,11 +2,12 @@
 // the band comes in from the left, your tower stands at the right with you and any friends in
 // front of it, spells arc across, the nervous ones bolt, and the end shows how it went. The
 // fight was settled by the server; this only replays it. The words (each round, the result, who
-// was there) sit in RPG windows drawn smooth on top.
+// was there) sit in RPG windows drawn smooth on top, with comic book touches under them (js/play/comic.js).
 import { towerPicture, towerKey } from './pixeltower.js';
 import { drawWizard, drawMinion, drawFoe, drawGiant, hash, SCHOOLS, LOOK } from '../figures.js';
 import { inset, replay, REPLAY_SECONDS, replayBeats } from '../towerart.js';
 import { frame } from './state.js';
+import { comicPlan, comicUnder, comicOver, comicPost } from './comic.js';
 
 const ease = x => x < 0 ? 0 : x > 1 ? 1 : x*x*(3 - 2*x);
 // each Big Bad kind brings its own sky; attacks come under a plain night
@@ -116,6 +117,8 @@ export function drawPixelBattle(P, t, dt, tw){
     }
     P.lights.push({x:W*.4, y:horizon*.5, r:W*.5, col, a:.12*storm});
   }
+  // the comic book touches: one ink and one set of words per battle (js/play/comic.js)
+  const plan = comicPlan(r, kind, tw.look && tw.look.school), lines = comicUnder(P.layer, st, p, t, r);
   // the band
   for (const f of st.foes){
     P.layer.x.save(); P.layer.x.globalAlpha = f.alpha;
@@ -125,6 +128,7 @@ export function drawPixelBattle(P, t, dt, tw){
     else drawFoe(P.layer, kind === 'bigbad' ? 'knights' : r.foe, x, f.y, {frame:fr, flip:f.flip});
     P.layer.x.restore();
   }
+  const marks = comicOver(P, st, p, t, r);
   // your side: you, up to two friends who stood with you, and a couple of minions
   const look = tw.look, wx = Math.round(freeW*.68), friends = (r.with || []).slice(0, 2);
   P.lights.push(...drawWizard(P.layer, look, wx, gy, {flip:true, frame:st.fight ? 2 + (Math.floor(t*6) & 1) : Math.floor(t*1.5) % 2}));
@@ -144,10 +148,11 @@ export function drawPixelBattle(P, t, dt, tw){
   // the words: this round's beat at the top, who came and how it ended below
   const beats = replayBeats(kind, r).filter(([a, b]) => p >= a && p < b);
   const word = p > .75 ? (kind === 'bigbad' ? {rout:'Held off!', standoff:'Weathered it', shenanigans:'What a mess!'} : {rout:'Routed!', standoff:'A Standoff', shenanigans:'Shenanigans!'})[r.outcome] || '' : '';
-  const shyNow = p > .22 && p < .5 ? (st.rattled ? st.foes : st.foes.filter(f => f.nervous)).slice(0, 1) : [];   // one label says it for the lot
   P.post.push((c, ps2) => {
     const kk = ps2/toArt, cw = freeW*toArt;   // canvas px per CSS px; the free width in CSS px
     c.save(); c.setTransform(kk, 0, 0, kk, 0, 0);
+    // the comic layer goes first, so the windows with the facts in them always sit on top
+    const comic = comicPost(c, {toArt, cw, horizon, gy, st, p, t, r, kind, wx, targets, word}, plan);
     const win = (x, y, w, h) => { c.fillStyle = 'rgba(16,20,58,.88)'; c.strokeStyle = '#c9a24a'; c.lineWidth = 2; c.beginPath(); c.roundRect(x, y, w, h, 8); c.fill(); c.stroke(); };
     // the band's name and size, top left
     const title = kind === 'bigbad' || st.solo ? r.name : `${r.name}${st.n ? ` ×${Math.max(0, st.n - (p > .4 ? st.shy : 0))}` : ''}`;
@@ -158,13 +163,8 @@ export function drawPixelBattle(P, t, dt, tw){
       c.font = '600 15px "Alegreya Sans", sans-serif'; const bw = Math.min(cw - 24, c.measureText(words).width + 28);
       const by = horizon*toArt - 24; win((cw - bw)/2, by, bw, 30); c.fillStyle = '#e8f4ff'; c.textAlign = 'center'; c.fillText(words, cw/2, by + 20, bw - 20);
     }
-    for (const f of shyNow){ c.font = '700 14px Almendra, serif'; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = 'rgba(10,8,30,.85)';
-      const say = f.big ? 'Rattled!' : 'Scared off!', x = f.x*toArt, y = (f.y - (f.big ? 90 : 36))*toArt - Math.abs(Math.sin(t*6 + f.i))*6; c.strokeText(say, x, y); c.fillStyle = '#ffd36e'; c.fillText(say, x, y); }
-    if (word){
-      c.globalAlpha = ease((p - .75)/.1); c.font = '700 36px Almendra, serif'; c.textAlign = 'center'; c.lineWidth = 6; c.strokeStyle = 'rgba(10,8,30,.85)';
-      const y = (gy - 62)*toArt; c.strokeText(word, cw/2, y); c.fillStyle = r.outcome === 'shenanigans' ? '#ff9a7a' : '#ffd36e'; c.fillText(word, cw/2, y);
-    }
     c.restore();
+    window.wbComic = {ink:plan.ink, words:plan, lines, ...marks, ...comic};
   });
   window.wbBattle = {kind, p, foes:st.foes.length, solo:!!st.solo, rattled:!!st.rattled, shy:st.shy, fight:st.fight, word, friends:friends.length, sky};
 }
