@@ -18,6 +18,7 @@ export function renderSettings(){
   if (e && e.alerts) for (const x of document.querySelectorAll('input[name=alert]')) x.checked = e.alerts.includes(x.value);
   showAlerts();
   $('e-mail').textContent = e ? (e.confirmed ? 'Confirmed.' : 'Waiting for you to confirm. Check your inbox.') : '';
+  $('mail-nudge').classList.toggle('hidden', !!(e && e.confirmed));
   $('gnome').checked = !!S.me.no_pranks;
   $('gentle').checked = !!S.me.gentle;
   $('my-spell').classList.add('hidden'); $('show-spell').textContent = 'Show it';
@@ -29,7 +30,7 @@ for (const r of document.querySelectorAll('input[name=level]')) r.onchange = sho
 $('f-mail').onsubmit = async ev => {
   ev.preventDefault(); const level = ev.target.level.value;
   const alerts = [...document.querySelectorAll('input[name=alert]:checked')].map(x => x.value);
-  try { const r = await rpc('wb_email_set', {spell:store.spell, email:$('mail-in').value, level, alerts}); S.me.email = r; $('e-mail').textContent = r.confirmed ? 'Saved.' : 'Saved. A crow is bringing a confirmation link to your inbox.'; }
+  try { const r = await rpc('wb_email_set', {spell:store.spell, email:$('mail-in').value, level, alerts}); S.me.email = r; $('mail-nudge').classList.toggle('hidden', !!r.confirmed); $('e-mail').textContent = r.confirmed ? 'Saved.' : 'Saved. A crow is bringing a confirmation link to your inbox.'; }
   catch (err){ $('e-mail').textContent = err.message; }
 };
 $('gnome').onchange = async () => { try { const r = await rpc('wb_prefs', {spell:store.spell, no_pranks:$('gnome').checked}); S.me.no_pranks = r.no_pranks; } catch { $('gnome').checked = !$('gnome').checked; } };

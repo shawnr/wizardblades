@@ -338,6 +338,13 @@ $('f-lost').onsubmit = async e => {
   catch (err){ $('e-lost').textContent = err.message; }
 };
 
+// no crow on file: the distress beacon reaches the founder
+$('f-beacon').onsubmit = async e => {
+  e.preventDefault();
+  try { await rpc('wb_plea', {name:$('beacon-name').value, note:$('beacon-note').value}); $('e-beacon').textContent = 'The beacon blazes on the hilltop. The founder has been summoned, and will find you with new words.'; e.target.reset(); }
+  catch (err){ $('e-beacon').textContent = err.message; }
+};
+
 // ---------------------------------------------------------------- placing the tower
 function renderMapNote(){
   $('place-btn').classList.toggle('hidden', !(placing && chosen));
