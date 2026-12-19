@@ -8,7 +8,7 @@ test.describe.configure({mode: 'serial'});
 test.use({hour: null});   // follow the clock, which these tests move
 let clock;
 test.beforeAll(async () => { clock = (await sql(`select value from wb.config where key = 'clock'`))[0].value; });
-test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.towers'); });
+test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.towers'); await sql('delete from wb.invasions'); });
 test.afterEach(async () => { await sql(`update wb.config set value = $1 where key = 'clock'`, [clock]); });
 
 // start today's game day so that it is now `hour` o'clock on the game clock
@@ -17,12 +17,18 @@ const setHour = hour => sql(`update wb.config set value = value || jsonb_build_o
 async function home(page, request, name, q = ''){
   const w = await makeWizard(request, name);
   await call(request, 'wb_place', {spell: w.spell, x: 800, y: 470});
+  // a far-off band headed for a neighbour fills the island's one band slot, so no band picks this
+  // tower and lands in front of the sky the tests read (a Very Large Eagle once did, in CI)
+  const n = await makeWizard(request, `${name} Next Door`);
+  await call(request, 'wb_place', {spell: n.spell, x: 1000, y: 520});
+  await sql(`insert into wb.invasions (foe, warned_at, arrives_at, targets, x, y) values ('knights', now() + interval '5 hours', now() + interval '6 hours', array[$1::uuid], 1000, 520)`, [n.id]);
   for (const [i, k] of ['kitchen', 'library', 'observatory'].entries()) await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, $2, $3)`, [w.id, i + 1, k]);
   await asWizard(page, w.spell);
   await page.goto(`/play/?db=local&art=pixel${q}`);
   await visible(page, 'tower');
   await expect.poll(() => page.evaluate(() => (window.wbTowerScene || {}).sky?.phase || null)).toBeTruthy();
   await frames(page, 4);
+  expect((await sql(`select count(*)::int n from wb.invasions where outcome is null and $1 = any(targets)`, [w.id]))[0].n).toBe(0);
   return w;
 }
 // the average colour of a patch of the screen canvas, in CSS px from the frame's top left
