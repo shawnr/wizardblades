@@ -4,7 +4,7 @@ import { store, rpc } from '../api.js';
 import { STATS, describe } from '../traits.js';
 import { SCH } from '../art.js';
 import { KINDS, hits, cam, inset, view as towerView, replay, REPLAY_SECONDS, follow } from '../towerart.js';
-import { S, $, frame, esc, day, fmt, names, MESS, wait, toPacificMidnight } from './state.js';
+import { S, $, frame, esc, day, fmt, names, MESS, wait, toPacificMidnight, gameNow, hm, dayName } from './state.js';
 import { show, chips } from '../play.js';
 import { defenses, maybeReplay, endReplay, closeBook } from './battle.js';
 import { syncJump, reveal } from './folds.js';
@@ -159,7 +159,9 @@ export function renderTower(){
   followStep();
   // where we are
   const f = S.floorIdx === null ? null : S.tw.floors.find(q => q.idx === S.floorIdx);
-  $('tw-where').textContent = f ? `${kname(f.kind)}${f.level ? ` · level ${f.level}` : ''} · floor ${f.idx + 1} of ${S.tw.floors.length}` : '';
+  // on the whole tower, the game clock: a game day every three hours, so a visitor sees day and night
+  const g = gameNow();
+  $('tw-where').textContent = f ? `${kname(f.kind)}${f.level ? ` · level ${f.level}` : ''} · floor ${f.idx + 1} of ${S.tw.floors.length}` : g ? `Day ${g.n} · ${hm(g.m)}` : '';
   // the four stats, as they stand now (floors grow them; how much each floor adds is for players to work out)
   $('tw-stats').textContent = `${mine ? 'Your' : 'Their'} stats: ` + STATS.map(([k, label]) => `${label} ${Math.floor(S.tw.stats[k] ?? 0)}`).join(' · ') + ' ›';
   $('tw-stats').title = STATS.map(([, label, what]) => `${label}: ${what}`).join('\n');
@@ -374,14 +376,14 @@ async function openApprentice(id){
   $('ap-bio').textContent = app.home ? `Grew up ${app.home}. Used to be ${app.before}. Came to the tower ${app.why}.` : '';
   $('ap-now').textContent = app.now && app.now.length ? `Right now: ${app.now.join(', ')}.` : '';
   const sl = $('ap-story'); sl.innerHTML = '';
-  for (const m of app.story || []){ const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = day(m.day + 'T12:00:00') + ': '; li.append(b, m.text); sl.appendChild(li); }
+  for (const m of app.story || []){ const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = dayName(m.day) + ': '; li.append(b, m.text); sl.appendChild(li); }
   $('ap-story-wrap').classList.toggle('hidden', !sl.children.length);
   const hearts = app.people.filter(p => p.kind === 'sweetheart'), friends = app.people.filter(p => p.kind === 'friend'), rivals = app.people.filter(p => p.kind === 'rival');
   $('ap-people').textContent = [hearts.length && `Sweetheart: ${names(hearts.map(p => p.name))}.`, friends.length && `Friends: ${names(friends.map(p => p.name))}.`, rivals.length && `Rival: ${names(rivals.map(p => p.name))}.`,
     (app.pets || []).length && `${app.pets.length > 1 ? 'Pets' : 'Pet'}: ${names(app.pets.map(p => p.kind === 'stick' ? `${p.name}, a very good stick` : `${p.name} the ${p.kind}`))}.`].filter(Boolean).join(' ')
     || 'Still getting to know everyone.';
   const dl = $('ap-diary'); dl.innerHTML = '';
-  for (const d of app.diary){ const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = day(d.day + 'T12:00:00'); li.append(b, d.text); dl.appendChild(li); }
+  for (const d of app.diary){ const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = dayName(d.day); li.append(b, d.text); dl.appendChild(li); }
   closeWiz(false);
   if (!wideUI.matches && $('app-card').classList.contains('hidden')){ cardDrawer = !$('s-tower').classList.contains('closed'); setDrawer(false, false); }
   if ($('app-card').classList.contains('hidden')) cardFrom = document.activeElement;
@@ -454,7 +456,6 @@ $('ap-follow').onclick = () => {
   closeCard(); renderTower();
 };
 export function unfollow(){ follow.name = null; follow.id = null; follow.at = null; follow.moved = ''; }
-const clock = iso => new Date(iso).toLocaleTimeString(undefined, {hour:'numeric', minute:'2-digit'});
 // keep the view on the apprentice being followed, and say what they are up to
 let followLoad = 0;
 function followStep(){
@@ -467,7 +468,7 @@ function followStep(){
   if (follow.moved && Date.now() - follow.movedAt > 20000) follow.moved = '';
   if (follow.at !== a.at && S.floorIdx !== null) S.floorIdx = a.at;
   follow.at = a.at;
-  line.textContent = `${follow.moved}Following ${a.name}: ${a.doing}${a.until ? `, until ${clock(a.until)}` : ''}.`;
+  line.textContent = `${follow.moved}Following ${a.name}: ${a.doing}${a.until_m != null ? `, until ${hm(a.until_m % 1440)}` : ''}.`;
   line.classList.remove('hidden');
   // their next thing starts: ask the tower where they went
   if (a.until && Date.now() > Date.parse(a.until) + 2000 && Date.now() - followLoad > 10000){ followLoad = Date.now(); loadTower().catch(() => {}); }
@@ -487,7 +488,7 @@ function dayList(app){
     const end = Date.parse(b.end), start = Date.parse(b.start);
     li.className = end <= t ? 'done' : start <= t ? 'now' : '';
     if (li.className === 'now') li.setAttribute('aria-current', 'time');
-    tm.textContent = clock(b.start);
+    tm.textContent = hm(b.from);
     li.append(tm, ' ', b.doing[0].toUpperCase() + b.doing.slice(1));
     ol.appendChild(li);
   }
