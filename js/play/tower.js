@@ -385,8 +385,8 @@ async function openApprentice(id){
   for (const m of app.story || []){ const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = dayName(m.day) + ': '; li.append(b, m.text); sl.appendChild(li); }
   $('ap-story-wrap').classList.toggle('hidden', !sl.children.length);
   // a crush only ever reaches this card on the side of the one who has it (wb_apprentice)
-  const who = k => app.people.filter(p => p.kind === k).map(p => p.name);
-  const people = [['sweetheart', 'Sweetheart'], ['courting', 'Courting'], ['crush', 'Sweet on'], ['best', 'Best friend'], ['mentor', 'Mentor'],
+  const who = k => app.people.filter(p => p.kind === k).map(p => p.tower ? `${p.name} of ${p.tower}` : p.name);
+  const people = [['promised', 'Promised to'], ['sweetheart', 'Sweetheart'], ['courting', 'Courting'], ['crush', 'Sweet on'], ['best', 'Best friend'], ['mentor', 'Mentor'],
     ['mentee', 'Looking out for'], ['friend', 'Friends'], ['rival', 'Rival']].map(([k, label]) => who(k).length && `${label}: ${names(who(k))}.`);
   $('ap-people').textContent = [...people,
     (app.pets || []).length && `${app.pets.length > 1 ? 'Pets' : 'Pet'}: ${names(app.pets.map(p => p.kind === 'stick' ? `${p.name}, a very good stick` : `${p.name} the ${p.kind}`))}.`].filter(Boolean).join(' ')

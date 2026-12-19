@@ -1771,6 +1771,16 @@ At the other tower:
 - The {tower} lot came over for a {fad} match. {other} was very good. Annoyingly good.
 - {fad} night against {tower}'s tower. Loud, silly, brilliant.
 
+**dance**
+
+The visitor:
+- Dance night at {tower}'s Ballroom! Danced until my feet gave up.
+- Went to the dance at {tower}'s tower. Their fiddler knows every tune.
+
+At the other tower:
+- A dance in our Ballroom tonight. Apprentices from all over. {other} from {tower}'s tower danced like nobody was watching. Everyone was watching.
+- Danced with {other} from {tower}'s tower. They step on toes. I did not mind.
+
 Home again:
 - Back home in time for supper. Home always smells best when you have been away.
 - Home by supper. Told everyone everything. Twice.
@@ -1781,6 +1791,57 @@ Caught something while away:
 - Came back from {tower}'s tower with {ailment}. {other} had it first. I should not have shared their scarf.
 - {other} at {tower}'s tower got me into {fad}. Brought it home with me.
 - Went to {tower}'s tower and came back into {fad}, thanks to {other}.
+
+## Dance nights, promises and partings
+
+A tower with a Ballroom holds a dance night now and then. Sweethearts and friends from other towers come first, then a few neighbours. The world Chronicle hears of a dance when three or more towers turn up. A pair who have been steady for a long while may make a promise there and swap hats for good. They still live in their own towers. Now and then (rarely) a pair agree, kindly, to be friends instead.
+
+A promise:
+- Made a promise to {other} in the Ballroom tonight. We swapped hats, for good. Everyone cheered. I cried a bit. Good crying.
+- {other} and I swapped hats in front of everyone. Theirs is a bit big. I will never give it back.
+
+Watching one:
+- {other} and their sweetheart swapped hats at the party tonight. Not a dry eye in the Ballroom.
+- Went to the hat-swapping. Danced till late. Love is in the air, and also some confetti.
+
+A kind parting:
+- {other} and I talked for a long time. We are better as friends, we think. It is sad and also it is right.
+- {other} and I decided to be friends instead. Nobody did anything wrong. I will miss how it was. I will not miss {other}, because they are staying.
+
+A line of jealousy (never more):
+- {sweetheart} danced with everyone at the party. EVERYONE. Fine. I danced with a hatstand.
+- Watched {sweetheart} laugh at someone else's joke. My joke was better. I will say no more.
+- {sweetheart} spent all evening talking to a visitor. I sulked. Then they brought me cake and I stopped.
+
+## Letters
+
+Apprentices with a friend or a sweetheart in another tower write to them when either tower has an Owlery or a Bell Tower.
+
+The first letter:
+- Wrote to {other} at {tower}'s tower. Hope the owl knows the way.
+- Got a letter from {other} at {tower}'s tower! Pen pals now, I suppose.
+
+Writing:
+- Wrote {other} four pages. Four. About my week. It was not that interesting a week.
+- Sent a letter to {other} by owl. Drew a picture of a minion on the back.
+- Wrote back to {other}. Asked a lot of questions. Answered none of theirs. Will do better.
+
+Getting one:
+- A letter from {other}! Read it at breakfast, lunch and supper.
+- The owl brought a letter from {other}. It smelled faintly of {tower}'s Kitchen.
+- {other} wrote about their week. I feel like I was there.
+- Letter from {other}. They drew me a map of their tower. I will treasure it.
+
+Love letters:
+- A letter from {sweetheart}. I kept it under my pillow.
+- Wrote to {sweetheart}. Crossed out "love" three times, then left it in.
+- Missed {sweetheart} today. Wrote it down, sent it off. Waiting for the owl is the worst part.
+- {sweetheart}'s letter came. Every line made me smile. One made me snort tea.
+
+Missing someone far away:
+- Missed {sweetheart} today. Our towers feel very far apart.
+- Looked out at {sweetheart}'s tower from the window. Waved, just in case.
+- Only six more days until the next dance night. Not that I am counting. Six.
 
 ## The everyday frame
 

@@ -31,7 +31,9 @@ begin
             where m.apprentice_id = a.id and m.day = today and m.kind in ('sick', 'fad', 'feud') and (m.step < m.len or m.kind = 'sick')),
     -- a crush shows only on the card of the one who has it; mentors show from both sides
     'people', (select coalesce(json_agg(json_build_object('id', o.id, 'name', o.name, 'since', b.since, 'met_at', p.met_at,
-                 'kind', case when b.kind = 'crush' and b.by_id <> a.id then 'friend' when b.kind = 'steady' then 'sweetheart'
+                 'tower', case when o.wizard_id <> a.wizard_id then (select z.name || '''s tower' from wb.wizards z where z.id = o.wizard_id) end,
+                 'kind', case when b.kind = 'crush' and b.by_id <> a.id then 'friend' when b.kind = 'steady' and b.promised is not null then 'promised'
+                              when b.kind = 'steady' then 'sweetheart'
                               when b.kind = 'mentor' and b.by_id = a.id then 'mentee' else b.kind end) order by b.kind desc, o.name), '[]')
                from wb.bonds b join wb.apprentices o on o.id = case when b.a = a.id then b.b else b.a end
                left join wb.pairs p on p.a = b.a and p.b = b.b where a.id in (b.a, b.b)),
