@@ -313,6 +313,17 @@ button.big .small{display:block;font-weight:600;font-size:12px;opacity:.75;line-
 .bench-row button{min-height:38px;padding:0 12px;font-size:14px}
 .bench-now{margin:8px 0 0;padding-left:18px}
 .bench-now li{margin:2px 0}
+.bench-flags{margin:6px 0 0;padding-left:18px}
+.bench-flags li{margin:6px 0}
+.bench-flags p{margin:0;overflow-wrap:anywhere}
+.bench textarea,.bench input{width:100%;box-sizing:border-box;font:inherit;font-size:15px}
+.bench form.bench-row input{flex:1 1 160px;width:auto;min-height:38px}
+#fd-link{overflow-wrap:anywhere;user-select:all}
+/* lost-spell help and the email nudge */
+.beacon{display:grid;gap:6px;margin-top:6px}
+.beacon input{min-height:40px}
+.beacon button{justify-self:start;min-height:40px;padding:0 14px}
+.settings .nudge{margin:0 0 10px;padding:10px 12px;border-radius:10px;background:rgba(255,211,110,.1);border:1px solid rgba(255,211,110,.4)}
 .tower .tw-stats{margin:-4px 0 10px;color:#d9cfff;letter-spacing:.01em}
 /* folding parts of the tower panel, and the chips that jump between them */
 .lane h3 .fold{all:unset;box-sizing:border-box;display:flex;align-items:baseline;gap:6px;width:100%;min-height:32px;cursor:pointer;border-radius:8px}

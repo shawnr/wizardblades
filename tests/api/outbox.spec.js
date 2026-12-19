@@ -4,7 +4,7 @@ import { sql } from '../helpers.js';
 
 const asService = async q => { await sql('set role service_role'); try { return await sql(q); } finally { await sql('reset role'); } };
 
-test.beforeEach(() => sql('delete from wb.outbox'));
+test.beforeEach(async () => { await sql('delete from wb.outbox'); await sql('delete from wb.mailbag'); });
 
 test('take leases emails so two senders never grab the same one', async () => {
   await sql(`insert into wb.outbox (to_email, subject, body, kind) select 'o' || g || '@example.com', 's', 'b', 'test' from generate_series(1, 5) g`);

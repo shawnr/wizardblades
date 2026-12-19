@@ -108,3 +108,39 @@ test('attackers are shaded, both frames stand on one spot, and beasts dwarf a ba
   }
   for (const giant of ['newt', 'moth']) expect(r[`giant_${giant}`].h).toBeGreaterThan(r.foe_dragon.h*1.2);
 });
+
+// Each layer is outlined on its own, so a hat brim's or a beard's outline could land on the eyes.
+// With a lit face, no hat, beard or hair may cover the eye whites and pupils.
+test('no hat, beard or hair covers a lit face\'s eyes', async ({page}) => {
+  await ready(page);
+  const covered = await page.evaluate(async () => {
+    const atlas = await (await fetch('/art/atlas.json')).json();
+    const sheets = {};
+    for (const s of ['wizards', 'folk']){
+      const img = new Image(); img.src = `/art/${s}.png`; await img.decode();
+      const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+      const g = c.getContext('2d'); g.drawImage(img, 0, 0); sheets[s] = g.getImageData(0, 0, img.width, img.height);
+    }
+    const alpha = (name, fx, fy) => {   // a sprite's alpha at a point of the shared frame (anchor = 0, 0)
+      const p = atlas.sprites[name], x = fx + p.ax, y = fy + p.ay, d = sheets[p.s];
+      if (x < 0 || y < 0 || x >= p.w || y >= p.h) return 0;
+      return d.data[((p.y + y)*d.width + p.x + x)*4 + 3];
+    };
+    const opaque = name => { const p = atlas.sprites[name], out = [];
+      for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) if (alpha(name, x - p.ax, y - p.ay)) out.push([x - p.ax, y - p.ay]); return out; };
+    const bad = [];
+    const eyes = opaque('wiz_face');
+    for (const n of Object.keys(atlas.sprites).filter(n => /^wiz_(hat|beard)_/.test(n)))
+      if (eyes.some(([x, y]) => alpha(n, x, y))) bad.push(n);
+    // apprentice eyes: dark pixels inside the head (all four neighbours drawn), above the hands
+    const p = atlas.sprites.app_skin_0, d = sheets.folk;
+    const lum = ([x, y]) => { const i = ((p.y + y + p.ay)*d.width + p.x + x + p.ax)*4; return d.data[i] + d.data[i + 1] + d.data[i + 2]; };
+    const skin = opaque('app_skin_0'), has = (x, y) => alpha('app_skin_0', x, y) > 0;
+    const aeyes = skin.filter(([x, y]) => y < -18 && lum([x, y]) < 120 && has(x - 1, y) && has(x + 1, y) && has(x, y - 1) && has(x, y + 1));
+    if (aeyes.length !== 2) bad.push(`apprentice eyes found: ${aeyes.length}`);
+    for (const n of Object.keys(atlas.sprites).filter(n => /^app_hair_/.test(n)))
+      if (aeyes.some(([x, y]) => alpha(n, x, y))) bad.push(n);
+    return bad;
+  });
+  expect(covered).toEqual([]);
+});

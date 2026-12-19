@@ -28,11 +28,9 @@ begin
   insert into wb.posts (wizard_id, courier, heading, body, signature, to_wizard, deliver_at, pinned_until)
     values (w.id, courier, h, b, coalesce(nullif(s, ''), 'a wizard'), rcpt, deliver, pin) returning id into pid;
   if rcpt is not null then
-    insert into wb.outbox (to_email, subject, body, kind)
-      select e.email, 'A paper dragon has landed on your tower',
-             format(E'A sealed letter is waiting for you at your tower.\n\nhttps://wizardblades.com/play/\n\nTo change how much mail the crows bring: https://wizardblades.com/play/mail.html?t=%s', e.token), 'letter'
-      from wb.emails e where e.wizard_id = rcpt and e.confirmed and e.level = 'letters'
-        and not exists (select 1 from wb.outbox o where o.to_email = e.email and o.kind = 'letter' and o.created_at > now() - interval '1 day');
+    insert into wb.mailbag (wizard_id, kind, subject, body)
+      select e.wizard_id, 'letter', 'A paper dragon has landed on your tower', 'A sealed letter is waiting for you at your tower.'
+      from wb.emails e where e.wizard_id = rcpt and e.confirmed and e.level = 'letters';
   end if;
   return json_build_object('id', pid, 'deliver_at', deliver);
 end $function$;

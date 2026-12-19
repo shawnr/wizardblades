@@ -5,7 +5,8 @@
 import { rpc } from './api.js';
 import { loadAtlas, Layer, present, lights } from './pixel.js';
 import { drawWizard, drawApprentice, drawMinion, drawFoe, apprenticeLook, SCHOOLS, LIGHT } from './figures.js';
-import { drawTower, drawRoom } from './hodge.js';
+import { drawTower } from './hodge.js';
+import { drawRoom } from './roomart.js';
 import { stations } from './play/pixelfloor.js';
 import { KINDS } from './towerart.js';
 import { SCH } from './art.js';

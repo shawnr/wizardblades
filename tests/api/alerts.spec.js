@@ -7,9 +7,9 @@ test.describe.configure({mode: 'serial'});
 test.beforeEach(async () => {
   await resetLimits(); await clearTowers(); await sql('delete from wb.bigbads'); await sql('delete from wb.invasions');
 
-  await sql(`delete from wb.outbox where kind = 'alert'`);
+  await sql('delete from wb.mailbag');
 });
-test.afterAll(async () => { await sql('delete from wb.bigbads'); await sql(`delete from wb.outbox where kind = 'alert'`); });
+test.afterAll(async () => { await sql('delete from wb.bigbads'); await sql('delete from wb.mailbag'); });
 
 async function subscriber(request, email, alerts){
   const w = await makeWizard(request);
@@ -18,7 +18,8 @@ async function subscriber(request, email, alerts){
   await call(request, 'wb_email_token', {token, confirm: true});
   return w;
 }
-const alerts = email => sql(`select subject, body from wb.outbox where kind = 'alert' and to_email = $1 order by id`, [email]);
+// alerts wait in the mailbag for the daily bundle (digest.spec.js)
+const alerts = email => sql(`select b.subject, b.body, b.urgent from wb.mailbag b join wb.emails e using (wizard_id) where b.kind = 'alert' and e.email = $1 order by b.id`, [email]);
 const tick = () => sql('select wb.invasion_tick(true)');
 
 test('the forecast goes out once, to confirmed wizards who asked for it', async ({request}) => {
@@ -33,7 +34,6 @@ test('the forecast goes out once, to confirmed wizards who asked for it', async 
   expect(got[0].body).toContain('*** EMERGENCY WIZARD BROADCAST SYSTEM ***');
   expect(got[0].body).toContain('THIS IS NOT A DRILL.');
   expect(got[0].body).toMatch(/Pacific/);
-  expect(got[0].body).toContain('mail.html?t=');
   expect(await alerts('quiet@example.com')).toHaveLength(0);
   expect(await alerts('unconfirmed@example.com')).toHaveLength(0);
   void a;
@@ -47,6 +47,7 @@ test('a one-hour warning, then the result', async ({request}) => {
   let got = await alerts('warned@example.com');
   expect(got.map(m => m.subject.split(':')[0])).toEqual(['EMERGENCY WIZARD BROADCAST', 'ONE HOUR WARNING']);
   expect(got[1].body).toContain('five waves');
+  expect(got.map(m => m.urgent)).toEqual([false, true]);   // only the warning may wake the crows at night
   // the siege comes and goes
   await sql(`update wb.bigbads set arrives_at = now() - interval '16 minutes' where outcome is null`);
   await tick(); await tick();

@@ -8,6 +8,7 @@ schools), so no recolouring happens in the browser.
 from PIL import Image
 from px import M, Pen, shade, ramp
 import beasts as B
+import hs as H
 
 # game look keys -> material ramps
 SCHOOLS = {'fire': 'red', 'hedge': 'green', 'seeing': 'blue', 'trickery': 'purple', 'weather': 'teal'}
@@ -41,128 +42,170 @@ class OffPen(Pen):
     def pt(self, pts, ch): super().pt(self._p(pts), ch)
 
 
-def wpen(): return OffPen(WIZ_W, WIZ_H)
+# ---------------------------------------------------------------- second-pass look (Dec 19)
+# Characters are drawn as region maps with light hints (tools/art/hs.py): shadows slide toward
+# violet and lights toward warm cream, seams where materials meet, and a coloured outline.
+# Each layer is its own canvas, so the browser can still stack any mix in the same frame.
+SCH_HEX = {'fire': '#c8343a', 'hedge': '#3e9a4a', 'seeing': '#3a62c8', 'trickery': '#7a44b4', 'weather': '#2a9aa0'}
+TRIM_HEX = {'fire': '#f0b040', 'hedge': '#e8d070', 'seeing': '#e8e0ff', 'trickery': '#7ae8c8', 'weather': '#f4f0d0'}
+SKIN_HEX = ['#f6d2b0', '#e0a678', '#c08058', '#8e5a3a', '#5e3a26']        # same order as SKINS
+HAIR_HEX = ['#eeeaf4', '#a8a4b8', '#7a4e2c', '#2e2838', '#d86a32']        # same order as HAIRS
+TUNIC_HEX = {'orange': '#d8782a', 'plum': '#a84a7a', 'navy': '#3a4a8a', 'moss': '#58743a', 'brown': '#7e5430', 'cream': '#d8c898'}
+GLOW = (170, 255, 236)
 
 
-# ---------------------------------------------------------------- wizard layers
+def skin_ramp(skin): return H.hsramp(SKIN_HEX[SKINS.index(skin)], 5, dark=.45, light=.22, shift=.02)
+def hair_ramp(hair): return H.hsramp(HAIR_HEX[HAIRS.index(hair)], 5, dark=.45, light=.3)
+
+
+def _frame(im, w, h, dx, dy):
+    """Put a rendered canvas into the shared frame, so its feet land on the anchor."""
+    out = Image.new('RGBA', (w, h)); out.alpha_composite(im, (dx, dy)); return out
+
+
+def _render(cv, mats, flat, face):
+    """Render a layer. Its outline is left off over the face (an ellipse in art pixels), because
+    the layers are outlined one by one and a hat brim's or a fringe's line would cover the eyes."""
+    im = H.render(cv, mats, flat=flat or {}).copy()
+    if face:
+        bare = H.render(cv, mats, flat=flat or {}, outline=False).load()
+        px = im.load(); x0, y0, x1, y1 = face; cx, cy, rx, ry = (x0 + x1)/2, (y0 + y1)/2, (x1 - x0)/2 + .5, (y1 - y0)/2 + .5
+        for y in range(y0, y1 + 1):
+            for x in range(x0, x1 + 1):
+                if ((x - cx)/rx)**2 + ((y - cy)/ry)**2 <= 1 and bare[x + 1, y + 1][3] == 0: px[x + 1, y + 1] = (0, 0, 0, 0)
+    return im
+
+
+WIZ_FACE = (9, 12, 18, 21)
+def wcanvas(): return H.Canvas(30, 48)
+def wframe(cv, mats, flat=None, face=None):
+    # art (x, y) lands at frame (x + 2, y + 1): boots end on the anchor row like before
+    return _frame(_render(cv, mats, flat, face), WIZ_W + 2, WIZ_H + 2, 1, 0)
+
+
 def wiz_staff(staff):
-    p = wpen()
-    p.line([(25, 7), (25, 47)], 'T')
+    cv = wcanvas()
+    cv.line([(25, 9), (25, 46)], 'W')
     if staff == 'orb':
-        p.ell([22, 2, 28, 8], 'e'); p.line([(22, 8), (28, 8)], 'Y')
-    elif staff == 'crook':
-        p.line([(25, 7), (25, 3)], 'T'); p.line([(25, 3), (27, 1), (29, 3), (29, 5)], 'T'); p.pt([(28, 6)], 'e')
+        cv.ell([22, 3, 28, 9], 'e'); cv.pt([(23, 4)], 'E'); cv.line([(23, 9), (27, 9)], 'G')
     elif staff == 'crystal':
-        p.poly([(25, 0), (28, 4), (25, 9), (22, 4)], 'e'); p.line([(22, 9), (28, 9)], 'Y')
-    return shade(p, {'T': 'wood', 'Y': 'gold'})
+        cv.poly([(25, 0), (28, 5), (25, 10), (22, 5)], 'e'); cv.pt([(24, 3)], 'E'); cv.line([(22, 10), (28, 10)], 'G')
+    else:   # crook, with a little glow hanging from it
+        cv.line([(25, 9), (25, 4), (27, 2), (29, 4), (29, 6)], 'W'); cv.pt([(29, 7)], 'e')
+    return wframe(cv, {'W': H.hsramp('#8a5a32', 5), 'G': H.hsramp('#d8a030', 5)}, {'e': GLOW, 'E': (255, 255, 255)})
 
 
 def wiz_robe(robe, school, frame):
     """frame 0-1 idle (the hem sways), 2-3 walking (boots step)."""
-    p = wpen()
-    sway = 1 if frame == 1 else 0
-    if robe == 'cloak':
-        p.poly([(6, 19), (21, 19), (24 + sway, 46), (2 + sway, 46)], 'C')
-        p.poly([(9, 20), (18, 20), (20 + sway, 46), (7 + sway, 46)], 'R')
-        p.rect([8, 19, 19, 21], 'C')
+    cv = wcanvas(); sw = 1 if frame == 1 else 0; hem = 46
+    R = H.hsramp(SCH_HEX[school]); mats = {'R': R, 'r': H.hsramp(SCH_HEX[school], 6, dark=.75)[:4], 'T': H.hsramp(TRIM_HEX[school], 5, light=.3),
+                                           'C': H.hsramp('#3a4680', 5), 'B': H.hsramp('#5a3a28', 5), 'G': H.hsramp('#d8a030', 5), 'P': H.hsramp('#6a4a2a', 5)}
+    if robe == 'cloak':     # a dark travelling cloak over a narrow robe in the school colour
+        cv.poly([(7, 21), (20, 21), (24 + sw, hem), (2 + sw, hem)], 'C')
+        cv.lit([(7, 21), (9, 21), (5 + sw, hem), (2 + sw, hem)], 160)
+        cv.poly([(10, 22), (17, 22), (19 + sw, hem), (8 + sw, hem)], 'R')
+        cv.lit([(10, 22), (12, 22), (10 + sw, hem), (8 + sw, hem)], 150)
+        cv.poly([(8 + sw, hem - 2), (19 + sw, hem - 2), (19 + sw, hem - 1), (8 + sw, hem - 1)], 'T')
+        cv.rect([8, 20, 19, 22], 'C'); cv.pt([(10, 22), (17, 22)], 'G')                 # collar and clasps
     elif robe == 'slim':
-        p.poly([(9, 20), (18, 20), (20 + sway, 46), (7 + sway, 46)], 'R')
-        p.line([(13, 26), (13 + sway, 45)], 'C')
-    else:   # bell
-        p.poly([(8, 20), (19, 20), (23 + sway, 46), (4 + sway, 46)], 'C')
-        p.poly([(9, 20), (18, 20), (21 + sway, 46), (6 + sway, 46)], 'R')
-        p.line([(13, 30), (11 + sway, 45)], 'C'); p.line([(16, 32), (17 + sway, 45)], 'C')
-    # sleeves and belt
-    p.poly([(8, 21), (10, 22), (7, 33), (4, 32)], 'R')
-    p.poly([(17, 21), (19, 21), (25, 28), (23, 30)], 'R')
-    p.rect([8, 31, 20, 32], 'L'); p.rect([13, 31, 14, 32], 'Y')
-    # boots
+        cv.poly([(9, 21), (18, 21), (20 + sw, hem), (7 + sw, hem)], 'R')
+        cv.lit([(9, 21), (11, 21), (9 + sw, hem), (7 + sw, hem)], 155)
+        cv.lit([(17, 23), (18, 21), (20 + sw, hem), (18 + sw, hem)], 90)
+        cv.line([(13, 23), (13 + sw, hem - 1)], 'T')                                     # a trim down the front
+        cv.poly([(7 + sw, hem - 2), (20 + sw, hem - 2), (20 + sw, hem - 1), (7 + sw, hem - 1)], 'T')
+    else:   # bell: shoulders, a flared bell with a lit left side, a trim band at the hem
+        cv.poly([(9, 21), (19, 21), (21, 26), (24 + sw, hem), (3 + sw, hem), (7, 26)], 'R')
+        cv.lit([(9, 21), (11, 21), (7, hem), (4 + sw, hem), (7, 26)], 150)
+        cv.lit([(19, 23), (21, 26), (24 + sw, hem), (20 + sw, hem)], 90)
+        cv.poly([(3 + sw, hem - 2), (24 + sw, hem - 2), (24 + sw, hem - 1), (3 + sw, hem - 1)], 'T')
+        cv.line([(14, 25), (13 + sw, hem - 4)], 'r'); cv.line([(18, 28), (19 + sw, hem - 4)], 'r')
+    # belt and pouch
+    cv.rect([8, 30, 20, 31], 'B'); cv.rect([13, 30, 14, 31], 'G'); cv.rect([17, 31, 19, 34], 'P')
+    # left sleeve hangs, right sleeve lifts to the staff; cuffs in trim
+    cv.poly([(9, 21), (6, 25), (3, 34), (8, 35), (10, 26)], 'R'); cv.lit([(9, 21), (6, 25), (3, 34), (5, 34)], 170)
+    cv.rect([3, 33, 8, 35], 'T')
+    cv.poly([(18, 21), (21, 23), (25, 27), (23, 30), (18, 26)], 'R'); cv.rect([22, 26, 24, 30], 'T')
     l, r = {2: (-2, 1), 3: (1, -2)}.get(frame, (0, 0))
-    p.rect([8 + l, 45, 11 + l, 46], 'L'); p.rect([15 + r, 45, 18 + r, 46], 'L')
-    return shade(p, {'R': SCHOOLS[school], 'C': 'navy', 'L': 'leath', 'Y': 'gold'})
+    cv.rect([8 + l, hem + 1, 11 + l, 47], 'B'); cv.rect([15 + r, hem + 1, 18 + r, 47], 'B')
+    return wframe(cv, mats)
 
 
 def wiz_skin(skin):
-    p = wpen()
-    p.rect([10, 13, 17, 20], 'S')              # head
-    p.rect([4, 33, 7, 35], 'S'); p.rect([23, 26, 26, 29], 'S')   # hands
-    return shade(p, {'S': skin})
+    cv = wcanvas()
+    cv.ell([9, 12, 18, 21], 'S'); cv.pt([(14, 18)], 'S')
+    cv.lit([(9, 12), (18, 12), (18, 14), (9, 14)], 60)          # the brim's shadow on the brow
+    cv.lit([(13, 18), (14, 18)], 80)                             # the nose's shadow
+    cv.rect([4, 36, 7, 37], 'S'); cv.rect([24, 27, 27, 30], 'S')   # hands
+    return wframe(cv, {'S': skin_ramp(skin)})
 
 
 def wiz_beard(beard, hair):
-    p = wpen()
+    cv = wcanvas()
     if beard == 'long':
-        p.poly([(9, 18), (18, 18), (17, 27), (14, 32), (11, 28)], 'W')
-    elif beard == 'short':
-        p.poly([(10, 18), (17, 18), (16, 22), (11, 22)], 'W')
+        cv.poly([(9, 18), (18, 18), (18, 23), (16, 30), (14, 33), (12, 30), (9, 23)], 'H')
+        for x in (11, 13, 15): cv.litline([(x, 21), (x + (1 if x > 13 else 0), 30)], 100)
+        cv.lit([(9, 18), (11, 18), (11, 24), (10, 23)], 175)
     elif beard == 'forked':
-        p.poly([(9, 18), (18, 18), (18, 26), (15, 30), (13, 25), (10, 30), (9, 26)], 'W')
+        cv.poly([(9, 18), (18, 18), (18, 26), (16, 31), (14, 26), (12, 31), (9, 26)], 'H')
+        cv.litline([(13, 21), (13, 27)], 96)
+    elif beard == 'short':
+        cv.poly([(9, 18), (18, 18), (17, 22), (10, 22)], 'H')
     else:   # no beard: hair at the sides of the face
-        p.rect([9, 13, 9, 19], 'W'); p.rect([18, 13, 18, 19], 'W')
-    return shade(p, {'W': hair})
+        cv.rect([9, 14, 9, 19], 'H'); cv.rect([18, 14, 18, 19], 'H')
+    cv.line([(12, 19), (15, 19)], 'H')     # a moustache
+    return wframe(cv, {'H': hair_ramp(hair)}, face=WIZ_FACE)
+
+
+def _over(pixels, size=(WIZ_W + 2, WIZ_H + 2)):
+    im = Image.new('RGBA', size); px = im.load()
+    for x, y, c in pixels: px[x + 2, y + 1] = c
+    return im
 
 
 def wiz_faceshade():
     """The dark under the hat brim: the face is hidden, the beard fades in below it."""
-    im = Image.new('RGBA', (WIZ_W, WIZ_H))
-    px = im.load()
-    for y in range(13, 27):
-        a = int(240*max(0, 1 - (y - 13)/13)**1.3)
-        for x in range(8, 21):
-            px[x + 1, y + 1] = (12, 8, 22, a)
-    return im
+    return _over([(x, y, (12, 8, 22, int(240*max(0, 1 - (y - 12)/14)**1.3))) for y in range(12, 27) for x in range(8, 20)])
 
 
 def wiz_face():
-    """A lit face: a soft shadow under the brim, two eyes with dark pupils, a hint of a nose."""
-    im = Image.new('RGBA', (WIZ_W, WIZ_H))
-    px = im.load()
-    for x in range(10, 18):
-        px[x + 1, 14] = (12, 8, 22, 110)          # the brim's shadow on the brow
-    for x, y, c in ((11, 16, (236, 230, 244, 255)), (12, 16, (26, 16, 34, 255)),
-                    (15, 16, (236, 230, 244, 255)), (16, 16, (26, 16, 34, 255)),
-                    (13, 18, (12, 8, 22, 70)), (14, 18, (12, 8, 22, 40))):
-        px[x + 1, y + 1] = c
-    return im
+    """A lit face: eye whites with dark pupils looking a little to the right."""
+    W, K = (240, 236, 248, 255), (30, 18, 34, 255)
+    return _over([(11, 16, W), (12, 16, K), (15, 16, W), (16, 16, K)])
 
 
 def wiz_eyes():
-    im = Image.new('RGBA', (WIZ_W, WIZ_H))
-    for x, y in ((11, 16), (12, 16), (15, 16), (16, 16)):
-        im.putpixel((x + 1, y + 1), (255, 236, 150, 255))
-    return im
+    return _over([(x, 16, (255, 236, 150, 255)) for x in (11, 12, 15, 16)])
 
 
 def wiz_hat(hat, school):
-    p = wpen()
+    cv = wcanvas()
     if hat == 'cone':
-        p.poly([(4, 13), (23, 12), (22, 14), (5, 15)], 'A')
-        p.poly([(8, 12), (19, 12), (16, 4), (14, 0), (10, 1), (13, 4)], 'A')
-        p.rect([8, 10, 19, 11], 'Y')
-    elif hat == 'bent':
-        p.poly([(3, 13), (24, 12), (22, 15), (5, 15)], 'A')
-        p.poly([(7, 12), (20, 12), (19, 5), (24, 2), (25, 6), (21, 9)], 'A')
-        p.poly([(7, 12), (13, 3), (19, 5), (20, 12)], 'A')
-        p.rect([7, 10, 20, 11], 'Y')
+        cv.ell([3, 11, 24, 15], 'A'); cv.lit([(3, 13), (24, 13), (24, 15), (3, 15)], 80)
+        cv.poly([(8, 13), (19, 13), (17, 6), (15, 2), (13, 0), (11, 1), (13, 3), (11, 8)], 'A')
+        cv.lit([(8, 13), (11, 8), (13, 3), (11, 1), (10, 13)], 175)
+        cv.rect([8, 10, 19, 11], 'T'); cv.pt([(13, 10)], 'G')
     elif hat == 'wide':
-        p.poly([(0, 13), (27, 12), (25, 15), (2, 15)], 'A')
-        p.poly([(8, 12), (19, 12), (17, 5), (10, 5)], 'A')
-        p.rect([8, 10, 19, 11], 'Y')
+        cv.ell([0, 11, 27, 15], 'A'); cv.lit([(0, 13), (27, 13), (27, 15), (0, 15)], 80)
+        cv.poly([(8, 13), (19, 13), (17, 5), (10, 5)], 'A'); cv.rect([8, 10, 19, 11], 'T')
+        cv.lit([(8, 13), (10, 5), (12, 5), (10, 13)], 175)
     elif hat == 'hood':
-        p.poly([(8, 9), (19, 9), (21, 16), (21, 22), (19, 22), (18, 14), (9, 14), (8, 22), (6, 22), (6, 16)], 'A')
-        p.poly([(9, 9), (13, 3), (18, 9)], 'A')
+        cv.poly([(8, 9), (19, 9), (21, 16), (21, 23), (19, 23), (18, 14), (9, 14), (8, 23), (6, 23), (6, 16)], 'A')
+        cv.poly([(9, 9), (13, 3), (18, 9)], 'A'); cv.lit([(6, 16), (8, 9), (9, 9), (8, 23), (6, 23)], 175)
     elif hat == 'crown':
-        p.poly([(6, 13), (21, 13), (19, 15), (8, 15)], 'A')
-        p.poly([(8, 13), (19, 13), (19, 6), (17, 9), (15, 4), (13.5, 8), (12, 4), (10, 9), (8, 6)], 'Y')
-        p.pt([(13, 11)], 'e')
-    return shade(p, {'A': SCHOOLS[school], 'Y': 'gold'})
+        cv.ell([6, 12, 21, 15], 'A')
+        cv.poly([(8, 13), (19, 13), (19, 6), (17, 9), (15, 4), (13.5, 8), (12, 4), (10, 9), (8, 6)], 'G'); cv.pt([(13, 10)], 'e')
+    else:   # bent
+        cv.ell([3, 11, 24, 15], 'A'); cv.poly([(7, 13), (20, 13), (19, 5), (24, 2), (25, 6), (21, 9)], 'A')
+        cv.poly([(7, 13), (13, 3), (19, 5), (20, 13)], 'A'); cv.rect([7, 10, 20, 11], 'T')
+        cv.lit([(7, 13), (13, 3), (14, 4), (9, 13)], 175)
+    return wframe(cv, {'A': H.hsramp(SCH_HEX[school]), 'T': H.hsramp(TRIM_HEX[school], 5, light=.3), 'G': H.hsramp('#d8a030', 5)}, {'e': GLOW}, face=WIZ_FACE)
 
 
-def wizard_whole(school, hat, beard, robe, staff, skin='skin', hair='white', frame=0):
+def wizard_whole(school, hat, beard, robe, staff, skin='skin', hair='white', frame=0, face='shadow'):
     """All layers stacked, the way the browser does it (used for foes and checks)."""
-    im = Image.new('RGBA', (WIZ_W, WIZ_H))
-    for layer in (wiz_staff(staff), wiz_robe(robe, school, frame), wiz_skin(skin), wiz_beard(beard, hair),
-                  wiz_faceshade(), wiz_hat(hat, school), wiz_eyes()):
+    im = Image.new('RGBA', (WIZ_W + 2, WIZ_H + 2))
+    looks = [wiz_faceshade(), wiz_hat(hat, school), wiz_eyes()] if face == 'shadow' else [wiz_face(), wiz_hat(hat, school)]
+    for layer in [wiz_staff(staff), wiz_robe(robe, school, frame), wiz_skin(skin), wiz_beard(beard, hair)] + looks:
         im.alpha_composite(layer)
     return im
 
@@ -171,61 +214,69 @@ def wizard_whole(school, hat, beard, robe, staff, skin='skin', hair='white', fra
 APP_W, APP_H, APP_ANCHOR = 22, 34, (10, 33)
 
 
-def apen(): return OffPen(APP_W, APP_H, 2, 1)
+APP_FACE = (4, 3, 15, 14)
+def acanvas(): return H.Canvas(20, 32)
+def aframe(cv, mats, flat=None, face=None):
+    # art (x, y) lands at frame (x + 2, y + 3): shoes end on the anchor row like before
+    return _frame(_render(cv, mats, flat, face), APP_W + 2, APP_H + 2, 1, 2)
 
 
 def app_body(tunic, frame):
     """frames 0-3: stand, left step, stand (bob), right step."""
-    p = apen()
-    bob = 1 if frame == 2 else 0
-    p.rect([5, 15 + bob, 12, 25], 'T')
-    p.poly([(5, 16 + bob), (3, 24), (5, 24), (6, 18 + bob)], 'T')
-    p.poly([(12, 16 + bob), (14, 24), (12, 24), (11, 18 + bob)], 'T')
-    p.rect([5, 22, 12, 22], 'L')
+    cv = acanvas(); bob = 1 if frame == 2 else 0
     l, r = {1: (-1, 1), 3: (1, -1)}.get(frame, (0, 0))
-    p.rect([6 + l, 26, 8 + l, 29], 'P'); p.rect([9 + r, 26, 11 + r, 29], 'P')
-    p.rect([5 + l, 30, 8 + l, 31], 'L'); p.rect([9 + r, 30, 12 + r, 31], 'L')
-    return shade(p, {'T': tunic, 'L': 'leath', 'P': 'navy'})
+    cv.rect([6 + l, 24, 8 + l, 28], 'P'); cv.rect([10 + r, 24, 12 + r, 28], 'P')
+    cv.rect([5 + l, 29, 8 + l, 30], 'B'); cv.rect([10 + r, 29, 13 + r, 30], 'B')
+    cv.poly([(6, 14 + bob), (13, 14 + bob), (14, 18), (15, 25), (4, 25), (5, 18)], 'T')
+    cv.lit([(6, 14 + bob), (8, 14 + bob), (6, 25), (4, 25), (5, 18)], 172)
+    cv.poly([(7, 14 + bob), (12, 14 + bob), (11, 16 + bob), (8, 16 + bob)], 'C')     # collar
+    cv.rect([4, 21, 15, 22], 'B'); cv.pt([(9, 21)], 'C')                              # belt
+    cv.poly([(6, 15 + bob), (4, 17), (3, 23), (5, 23), (6, 18)], 'T')
+    cv.poly([(13, 15 + bob), (15, 17), (16, 23), (14, 23), (13, 18)], 'T')
+    return aframe(cv, {'T': H.hsramp(TUNIC_HEX[tunic]), 'P': H.hsramp('#3a3e5e', 5), 'B': H.hsramp('#5a3a28', 5), 'C': H.hsramp('#efe4c8', 4, light=.2)})
 
 
 def app_skin(skin):
-    p = apen()
-    p.rect([5, 6, 12, 14], 'S'); p.rect([3, 24, 5, 25], 'S'); p.rect([12, 24, 14, 25], 'S')
-    p.pt([(7, 10), (10, 10)], 'K')
-    return shade(p, {'S': skin})
+    """Head (a little big for the body, friendly), ears, eyes and hands."""
+    cv = acanvas()
+    cv.ell([4, 3, 15, 14], 'S'); cv.pt([(4, 9), (15, 9)], 'S')
+    cv.pt([(7, 10), (12, 10)], 'k'); cv.pt([(9, 12), (10, 12)], 'S'); cv.litline([(9, 12), (10, 12)], 70)
+    cv.rect([3, 23, 5, 24], 'S'); cv.rect([14, 23, 16, 24], 'S')
+    return aframe(cv, {'S': skin_ramp(skin)}, {'k': (30, 18, 34)})
 
 
 def app_hair(style, hair):
-    p = apen()
+    cv = acanvas()
     if style == 'long':
-        p.ell([4, 3, 13, 9], 'H'); p.rect([4, 6, 5, 15], 'H'); p.rect([12, 6, 13, 15], 'H')
+        cv.ell([3, 2, 16, 8], 'H'); cv.rect([3, 6, 5, 16], 'H'); cv.rect([14, 6, 16, 16], 'H')
     elif style == 'bun':
-        p.ell([4, 4, 13, 9], 'H'); p.ell([6, 0, 11, 4], 'H')
+        cv.ell([4, 2, 15, 8], 'H'); cv.ell([7, -1, 12, 3], 'H')
     elif style == 'curly':
-        for x, y in ((4, 5), (7, 3), (10, 3), (13, 5), (4, 8), (13, 8)):
-            p.ell([x - 2, y - 2, x + 1, y + 1], 'H')
+        for x, y in ((5, 4), (8, 2), (11, 2), (14, 4), (4, 7), (15, 7)): cv.ell([x - 2, y - 2, x + 1, y + 1], 'H')
     else:
-        p.ell([4, 3, 13, 9], 'H'); p.rect([4, 6, 5, 10], 'H'); p.rect([12, 6, 13, 8], 'H')
-    return shade(p, {'H': hair})
+        cv.ell([4, 2, 15, 8], 'H'); cv.poly([(5, 6), (9, 6), (7, 8), (5, 9)], 'H'); cv.rect([14, 5, 15, 8], 'H')
+    cv.lit([(5, 3), (9, 2), (6, 5)], 180)
+    return aframe(cv, {'H': hair_ramp(hair)}, face=APP_FACE)
 
 
-# job props, held in the right hand (around x 13-16, y 18-26 of the apprentice frame)
+# job props, held in the right hand (around x 13-17, y 18-26 of the apprentice art)
 def app_prop(item):
-    p = apen()
-    mats = {'B': 'red', 'X': 'paper', 'W': 'wood', 'Y': 'gold', 'M': 'metal', 'G': 'green', 'L': 'leath', 'C': 'cream'}
-    if item == 'book': p.rect([10, 18, 16, 22], 'B'); p.line([(10, 20), (16, 20)], 'X')
-    elif item == 'scroll': p.rect([13, 14, 15, 25], 'X'); p.pt([(14, 13), (14, 26)], 'W')
-    elif item == 'cup': p.rect([13, 20, 16, 23], 'X'); p.pt([(14, 19)], 'e')
-    elif item == 'broom': p.line([(15, 4), (15, 26)], 'W'); p.poly([(13, 26), (17, 26), (18, 31), (12, 31)], 'Y')
-    elif item == 'ladle': p.line([(14, 10), (14, 24)], 'M'); p.ell([12, 7, 17, 11], 'M')
-    elif item == 'hammer': p.line([(14, 14), (14, 25)], 'W'); p.rect([11, 11, 17, 14], 'M')
-    elif item == 'bellows': p.poly([(12, 18), (18, 16), (18, 24), (12, 22)], 'L'); p.line([(18, 20), (20, 20)], 'M')
-    elif item == 'quill': p.line([(14, 24), (17, 14)], 'C'); p.pt([(17, 13), (18, 13), (16, 15)], 'C')
-    elif item == 'pot': p.ell([11, 19, 18, 26], 'M'); p.rect([11, 19, 18, 20], 'M')
-    elif item == 'basket': p.rect([11, 21, 18, 26], 'Y'); p.line([(11, 21), (14, 17), (18, 21)], 'W'); p.pt([(13, 20), (16, 20)], 'G')
-    elif item == 'watering': p.rect([11, 20, 16, 25], 'M'); p.line([(16, 22), (19, 19)], 'M'); p.line([(11, 20), (13, 17), (16, 20)], 'M')
-    elif item == 'telescope': p.line([(10, 24), (18, 14)], 'Y', 2); p.pt([(18, 13)], 'e')
-    return shade(p, mats)
+    cv = acanvas()
+    mats = {'B': H.hsramp('#a8342a', 5), 'X': H.hsramp('#e6d6a8', 4, light=.3), 'W': H.hsramp('#8a5a32', 5), 'Y': H.hsramp('#d8a030', 5),
+            'M': H.hsramp('#8a96b2', 5), 'G': H.hsramp('#4a9a44', 5), 'L': H.hsramp('#6e4426', 5), 'C': H.hsramp('#efe4c8', 4, light=.2)}
+    if item == 'book': cv.rect([12, 18, 18, 23], 'B'); cv.line([(12, 20), (18, 20)], 'X')
+    elif item == 'scroll': cv.rect([14, 13, 16, 24], 'X'); cv.pt([(15, 12), (15, 25)], 'W')
+    elif item == 'cup': cv.rect([14, 19, 17, 22], 'X'); cv.pt([(15, 18)], 'e')
+    elif item == 'broom': cv.line([(16, 4), (16, 26)], 'W'); cv.poly([(14, 26), (18, 26), (19, 31), (13, 31)], 'Y')
+    elif item == 'ladle': cv.line([(15, 12), (15, 24)], 'M'); cv.ell([13, 8, 18, 12], 'M')
+    elif item == 'hammer': cv.line([(15, 13), (15, 24)], 'W'); cv.rect([12, 10, 18, 13], 'M')
+    elif item == 'bellows': cv.poly([(13, 17), (19, 15), (19, 23), (13, 21)], 'L'); cv.line([(19, 19), (19, 19)], 'M')
+    elif item == 'quill': cv.line([(15, 23), (18, 13)], 'C'); cv.pt([(18, 12), (19, 12), (17, 14)], 'C')
+    elif item == 'pot': cv.ell([12, 18, 19, 25], 'M'); cv.rect([12, 18, 19, 19], 'M')
+    elif item == 'basket': cv.rect([12, 20, 19, 25], 'Y'); cv.line([(12, 20), (15, 16), (19, 20)], 'W'); cv.pt([(14, 19), (17, 19)], 'G')
+    elif item == 'watering': cv.rect([12, 19, 17, 24], 'M'); cv.line([(17, 21), (19, 18)], 'M'); cv.line([(12, 19), (14, 16), (17, 19)], 'M')
+    elif item == 'telescope': cv.line([(11, 23), (19, 13)], 'Y', 2); cv.pt([(19, 12)], 'e')
+    return aframe(cv, mats, {'e': GLOW})
 
 
 APP_PROPS = ['book', 'scroll', 'cup', 'broom', 'ladle', 'hammer', 'bellows', 'quill', 'pot', 'basket', 'watering', 'telescope']

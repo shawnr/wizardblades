@@ -373,6 +373,20 @@ create table wb.limits (
 );
 CREATE INDEX limits_slot_idx ON wb.limits USING btree (slot);
 
+create table wb.mailbag (
+  id bigint generated always as identity not null,
+  wizard_id uuid not null,
+  kind text not null,
+  urgent boolean default false not null,
+  subject text not null,
+  body text not null,
+  created_at timestamp with time zone default now() not null,
+  PRIMARY KEY (id),
+  FOREIGN KEY (wizard_id) REFERENCES wb.wizards(id) ON DELETE CASCADE,
+  CHECK ((kind = ANY (ARRAY['alert'::text, 'letter'::text])))
+);
+CREATE INDEX mailbag_wizard ON wb.mailbag USING btree (wizard_id);
+
 create table wb.mess_lines (
   id integer default nextval('wb.mess_lines_id_seq'::regclass) not null,
   kind text,
