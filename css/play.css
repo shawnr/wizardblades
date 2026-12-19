@@ -350,3 +350,8 @@ button .confirm{display:block;margin-top:4px;font-style:normal;font-weight:800;c
 .said.bad{background:rgba(255,122,106,.12);border-color:rgba(255,122,106,.5);color:#ffd2cc}
 /* a button waiting out its cooldown shows the time left, and looks resting rather than broken */
 button.cooling:disabled{opacity:.85;font-variant-numeric:tabular-nums;border-style:dashed}
+
+/* suggested next floor or study (js/play/suggest.js): a gold star and a one-line reason */
+.picks button .star{color:var(--gold);text-shadow:0 0 8px rgba(255,211,110,.6)}
+.picks button .why{display:block;margin-top:4px;font-style:normal;font-size:13px;color:#ffe9a8}
+.picks button.suggest{border-color:rgba(255,211,110,.75)}
