@@ -64,3 +64,7 @@ takes up to 20 at a time and sends them through Resend, staying under the free 1
 `.github/workflows/crows.yml` calls it on both projects every 15 minutes, which also keeps the
 free projects awake. Until `resend_api_key` is set in the project's Edge Function secrets, mail
 just waits in the queue. Failed sends retry up to 5 times; see `select * from wb.outbox where sent_at is null`.
+
+Automated mail (Big Bad alerts, paper dragon notes) waits in `wb.mailbag` instead. Each crow run calls
+`wb.build_digests()` first, which gives each wizard at most one bundled `digest` email per Pacific day,
+sent 7 AM to 10:59 PM unless it carries a one-hour Big Bad warning. Mail a wizard asks for (confirm, Spell of Return) skips the bag.
