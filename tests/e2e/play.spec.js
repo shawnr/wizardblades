@@ -69,6 +69,7 @@ test('a neighbour\'s garden cannot be built on', async ({page, request}) => {
 test('a returning wizard comes back with the spell', async ({page, request}) => {
   const w = await makeWizard(request, 'Returning Rowan');
   await call(request, 'wb_place', {spell: w.spell, x: 640, y: 450});
+  await makeWizard(request, 'Plotless Pat');   // joined, but no plot yet
   await asMember(page);
   await page.goto('/play/?db=local');
   await page.locator('#spell-in').fill('these words are wrong');
@@ -80,6 +81,8 @@ test('a returning wizard comes back with the spell', async ({page, request}) => 
   await expect(page.locator('#chipL')).toContainText('Returning Rowan');
   await nav(page, 'map');
   await expect(page.locator('#map-note')).toContainText('1 tower on the map');
+  // the chip counts the same towers: a wizard who has not placed a plot yet is not on the map
+  await expect(page.locator('#chipL')).toHaveText('1 wizard on the map');
 });
 
 test('a lost spell is replaced from the email link', async ({page, request}, info) => {

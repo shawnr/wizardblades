@@ -221,7 +221,9 @@ export function chips(){
   if (tap){ L.setAttribute('role', 'button'); L.tabIndex = 0; L.setAttribute('aria-label', `${S.tw.name}: open the character sheet`); }
   else { L.removeAttribute('role'); L.removeAttribute('tabindex'); L.removeAttribute('aria-label'); }
   if (S.view === 'tower'){ L.innerHTML = S.tw ? `${esc(S.tw.name + (S.tw.title ? ' ' + S.tw.title : ''))} · <i>${SCH[S.tw.look.school].name}</i> <span class="more" aria-hidden="true">›</span>` : ''; R.innerHTML = S.tw && !S.tw.you ? 'Visiting' : ''; return; }
-  L.innerHTML = S.view === 'map' ? `<i>${S.world.wizards}</i> ${S.world.wizards === 1 ? 'wizard' : 'wizards'} on the map` : `${esc(S.me.name + (S.me.title ? ' ' + S.me.title : ''))} · <i>${SCH[S.me.look.school].name}</i>`;
+  // count the towers standing, the same number the map's caption gives (a wizard who has not placed a plot is not on the map)
+  const n = S.world.towers.length;
+  L.innerHTML = S.view === 'map' ? `<i>${n}</i> ${n === 1 ? 'wizard' : 'wizards'} on the map` : `${esc(S.me.name + (S.me.title ? ' ' + S.me.title : ''))} · <i>${SCH[S.me.look.school].name}</i>`;
   R.textContent = '';
 }
 setInterval(chips, 20000);
