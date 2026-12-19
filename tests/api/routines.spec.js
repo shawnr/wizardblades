@@ -98,6 +98,10 @@ test('one day off a week, early birds and night owls, and colds send them to bed
 
 test('the tower says where everyone is right now, and the card has the day so far', async ({request}) => {
   const {w, ids} = await tower(request, ['kitchen', 'library', 'dormitory'], 5);
+  // open every card once first: a card writes the diary lazily, and that can give someone
+  // a cold, which would move them to bed between the tower call and the card call
+  const first = await call(request, 'wb_tower', {spell: w.spell});
+  for (const x of first.apprentices) await call(request, 'wb_apprentice', {spell: w.spell, id: x.id});
   const t = await call(request, 'wb_tower', {spell: w.spell});
   expect(t.apprentices).toHaveLength(6);
   const idxs = t.floors.map(f => f.idx);
