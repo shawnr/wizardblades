@@ -11,7 +11,7 @@ const shell = () => {
   const src = readFileSync(join(root, 'sw.js'), 'utf8');
   return new Set(JSON.parse(src.match(/const SHELL = (\[[^\]]*\])/)[1].replace(/'/g, '"')));
 };
-const PAGES = ['index.html', 'card/index.html', 'play/index.html', 'play/mail.html'];
+const PAGES = ['index.html', 'card/index.html', 'play/index.html', 'play/mail.html', 'codex/index.html'];
 const web = file => '/' + relative(root, file).split('\\').join('/');
 
 // every module a page loads, following static imports
