@@ -12,7 +12,9 @@ begin
   return json_build_object(
     'now', now(),
     'towers', (select coalesce(json_agg(json_build_object('id', z.id, 'name', z.name, 'title', z.title, 'look', z.look, 'x', t.x, 'y', t.y, 'you', z.id = w.id,
-                 'floors', (select count(*) from wb.floors f where f.wizard_id = t.wizard_id))), '[]')
+                 'floors', (select count(*) from wb.floors f where f.wizard_id = t.wizard_id),
+                 -- the floor kinds, bottom up, so the map's mini tower can echo the real one
+                 'kinds', (select coalesce(json_agg(f.kind order by f.idx), '[]') from wb.floors f where f.wizard_id = t.wizard_id))), '[]')
                from wb.towers t join wb.wizards z on z.id = t.wizard_id),
     'wizards', (select count(*) from wb.wizards),
     'attacks', wb.attacks_view(w.id), 'bigbad', wb.bigbad_view(w.id), 'reach', case when exists (select 1 from wb.towers t where t.wizard_id = w.id) then round(wb.reach(w.id)::numeric) end,
