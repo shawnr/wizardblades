@@ -106,3 +106,40 @@ test('the founder starts their tower over from the bench, with a second tap to b
   await expect(page.locator('#kettle')).toBeEnabled();
   expect(errors).toEqual([]);
 });
+
+// Shawn's phone, Dec 19: after a drill Big Bad from the bench, the tab bar slid under
+// iPhone Safari's toolbar. A busy lever tapped twice zoomed the page, and a scroll past
+// the end of the bench panned it. Taps must not zoom, text fields must not zoom on focus,
+// and the page under the bench must never scroll.
+test('the tab bar stays on screen after a drill Big Bad from the bench', async ({page, request}) => {
+  await enter(page, request, 'Steady Sal', FOUNDER_KEY);
+  const box = page.locator('#bench'), nav = page.locator('#nav');
+  const onScreen = () => page.evaluate(() => {
+    const r = document.getElementById('nav').getBoundingClientRect();
+    return {top: Math.round(r.top), bottom: Math.round(r.bottom), h: innerHeight, x: scrollX, y: scrollY};
+  });
+  await page.locator('#bench-btn').click();
+  const lever = box.locator('[data-bench=bigbad][data-min="0"]');
+  await lever.click();
+  await lever.click();          // the second tap lands while the lever is busy
+  await expect(page.locator('#bench-now')).toContainText('wave 1 of 5');
+  // scroll the bench to its end and keep going: the page must not follow
+  await box.hover();
+  for (let i = 0; i < 4; i++) await page.mouse.wheel(0, 800);
+  await page.evaluate(() => window.scrollTo(30, 200));
+  expect(await page.evaluate(() => [scrollX, scrollY])).toEqual([0, 0]);
+  // nothing on the page zooms on a double tap, and no text field is small enough to zoom on focus
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).touchAction)).toBe('manipulation');
+  const small = await page.evaluate(() => [...document.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select')]
+    .filter(e => parseFloat(getComputedStyle(e).fontSize) < 16).map(e => e.id || e.name || e.outerHTML.slice(0, 60)));
+  expect(small).toEqual([]);
+  await page.locator('#bench-x').click();
+  for (const go of ['tower', 'map']){
+    await page.locator(`#nav button[data-go=${go}]`).click();
+    await expect(nav).toBeVisible();
+    const r = await onScreen();
+    expect(r.bottom).toBeLessThanOrEqual(r.h);
+    expect(r.top).toBeLessThan(r.h);
+    expect([r.x, r.y]).toEqual([0, 0]);
+  }
+});
