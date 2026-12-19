@@ -102,7 +102,7 @@ function session(){
   } else if (keep) keep.pause();
 }
 function unlock(){
-  if (ctx) return;
+  if (ctx){ wake(); return; }   // an iPhone call or lock can interrupt it; any tap brings it back
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
   session();
   // the sounds were made at 32 kHz: decoding at that rate halves the memory the music takes
@@ -233,6 +233,9 @@ function setAmb(key){
   if (amb.key === id) return;
   amb.key = id; const t = ctx.currentTime;
   for (const [name, L] of Object.entries(amb.layers)) if (!mix || !(name in mix)){ L.gain.gain.setTargetAtTime(0, t, .8); stopAll([L.src], t + 4); delete amb.layers[name]; }
+  // hold on to a few recent layers, not every one the player has heard
+  const kept = [...cache.keys()].filter(k => k.startsWith('amb/') && !(mix && k.slice(4, -4) in mix));
+  for (const k of kept.slice(0, Math.max(0, kept.length - 4))) cache.delete(k);
   if (!mix) return;
   for (const [name, level] of Object.entries(mix)){
     const L = amb.layers[name];
