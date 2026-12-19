@@ -201,7 +201,9 @@ function towerDefenses(L){
   const room = built.length < (S.tw.defense_slots || 0);
   $('td-note').textContent = !mine ? `${S.tw.name} has set up ${names(built.map(d => d.name))}.`
     : !S.tw.defense_slots ? 'Every 5 floors make room for one defense. They act on their own in every attack.'
-    : `${built.length} of ${S.tw.defense_slots} built. ${room ? `The next takes ${S.tw.defense_lore} Lore.` : 'Every 5 more floors make room for another.'}`;
+    : `${built.length} of ${S.tw.defense_slots} built. ${!room ? 'Every 5 more floors make room for another.'
+      : list.some(d => d.level && !d.built) ? `The next takes ${S.tw.defense_lore} Lore.`
+      : 'There is room for another, but you have not found one yet: each is found by building the two floors it names.'}`;
   const sig = JSON.stringify([list.map(d => [d.key, d.level, d.built]), room, mine, Math.floor(L.lore) >= (S.tw.defense_lore || 0)]);
   const box = $('td-list'); if (box.dataset.sig === sig) return; box.dataset.sig = sig; box.innerHTML = '';
   for (const d of (mine ? list : built)){
@@ -209,9 +211,9 @@ function towerDefenses(L){
     row.innerHTML = `<b>${esc(d.name)}${d.level > 1 ? ` · level ${d.level}` : ''}</b><span>${ROUND[d.round]}: ${esc(d.does)}${d.level ? '' : ` ${esc(foundWith(d))}`}</span>`;
     if (mine && (d.built || d.level)){
       const b = document.createElement('button'); b.type = 'button';
-      if (d.built){ b.textContent = 'Take down'; twoTap(b, 'def-off:' + d.key, 'Tap again to take it down', async () => {
+      if (d.built){ b.textContent = 'Take down'; twoTap(b, 'def-off:' + d.key, 'Take down?', async () => {
         const err = await defend(d.key, true); say($('td-list'), err || `${d.name} taken down.`, !err); }); }
-      else { b.textContent = 'Build'; b.disabled = !room || L.lore < S.tw.defense_lore; twoTap(b, 'def:' + d.key, `Tap again to build it (${S.tw.defense_lore} Lore)`, async () => {
+      else { b.textContent = 'Build'; b.disabled = !room || L.lore < S.tw.defense_lore; twoTap(b, 'def:' + d.key, 'Build?', async () => {
         const err = await defend(d.key); say($('td-list'), err || `${d.name} built. It acts on its own in every attack.`, !err); }); }
       row.appendChild(b);
     }

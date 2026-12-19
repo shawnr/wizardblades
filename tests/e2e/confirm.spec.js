@@ -19,9 +19,15 @@ async function tower(page, request, name, set = ''){
 test('a floor is picked with one tap and built with the second, and the panel says so', async ({page, request}) => {
   const w = await tower(page, request, 'Careful Cal', ', mana = 500');
   const kitchen = page.locator('#build-pick button[data-kind=kitchen]'), library = page.locator('#build-pick button[data-kind=library]');
+  await kitchen.scrollIntoViewIfNeeded();
+  const before = await kitchen.boundingBox();
   await kitchen.click();
   await expect(kitchen).toHaveClass(/armed/);
-  await expect(kitchen.locator('.confirm')).toHaveText(/^Tap again to build it \(\d+ Mana\)$/);
+  // one word floats over the card, and the card keeps its size
+  await expect(kitchen.locator('.confirm')).toHaveText('Build?');
+  const after = await kitchen.boundingBox();
+  expect(Math.abs(after.height - before.height)).toBeLessThan(1);
+  expect(Math.abs(after.y - before.y)).toBeLessThan(1);
   await expect(page.locator('#building')).toBeHidden();                       // nothing happened yet
   // tapping another floor moves the pick there instead
   await library.click();
@@ -47,7 +53,7 @@ test("with a Foreman, the second tap adds to his list and says where it landed; 
   await expect(page.locator('#queue-wrap')).toBeVisible();
   const forge = page.locator('#build-pick button[data-kind=forge]');
   await forge.click();
-  await expect(forge.locator('.confirm')).toHaveText("Tap again to add it to the Foreman's list");
+  await expect(forge.locator('.confirm')).toHaveText('Queue?');
   await forge.click();
   await expect(page.locator('#lane-floors .said')).toHaveText(/^Forge added to the Foreman's list \(number 1 of \d+\)\.$/);
   await expect(page.locator('#queue li')).toHaveCount(1);
@@ -64,7 +70,7 @@ test('a study is picked, then started, and the panel says so', async ({page, req
   await page.reload(); await visible(page, 'tower');
   const quills = page.locator('#rs-pick button[data-up=quills]');
   await quills.click();
-  await expect(quills.locator('.confirm')).toHaveText(/^Tap again to study it \(\d+ Lore\)$/);
+  await expect(quills.locator('.confirm')).toHaveText('Study?');
   await expect(page.locator('#studying')).toBeHidden();
   await quills.click();
   await expect(page.locator('#studying')).toBeVisible();
@@ -87,4 +93,15 @@ test('the kettle and the tea party show how long until they are ready again', as
   await page.reload(); await visible(page, 'tower');
   await expect(page.locator('#party')).toBeDisabled();
   await expect(page.locator('#party')).toHaveText(/^Tea party thrown today · next in (\d+h \d+m|\d+:\d\d)$/);
+});
+
+test('a free defense slot with nothing found yet says why there is nothing to build', async ({page, request}) => {
+  const w = await tower(page, request, 'Slotty Sam', ', lore = 300');
+  const kinds = ['workshop', 'kitchen', 'library', 'forge', 'kitchen', 'kitchen', 'library', 'library', 'forge'];
+  for (const [i, k] of kinds.entries()) await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, $2, $3)`, [w.id, i + 1, k]);
+  await page.reload(); await visible(page, 'tower');
+  const build = page.locator('[data-def=bucket] button');
+  await build.click(); await expect(build.locator('.confirm')).toHaveText('Build?'); await build.click();
+  await expect(page.locator('#td-note')).toHaveText('1 of 2 built. There is room for another, but you have not found one yet: each is found by building the two floors it names.');
+  await expect(page.locator('#lane-def .said')).toContainText('Bucket Over the Door built.');
 });

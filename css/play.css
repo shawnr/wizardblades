@@ -345,7 +345,10 @@ button.linkish:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 
 /* tap once to pick, tap again to do it (js/play/confirm.js) */
 button.armed{background:linear-gradient(180deg,#3a3f9a,#22266a) !important;color:var(--ink) !important;border-color:var(--gold) !important;box-shadow:0 0 0 2px var(--gold),0 0 14px rgba(255,211,110,.35)}
-button .confirm{display:block;margin-top:4px;font-style:normal;font-weight:800;color:var(--gold)}
+/* one word floats over the middle of the picked card; the card keeps its size */
+button.armed{position:relative}
+button.armed > :not(.confirm){opacity:.35}
+button .confirm{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:6px 16px;border-radius:999px;background:var(--gold);color:#241a10;font:800 17px var(--body);font-style:normal;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.45);pointer-events:none}
 .said{margin:0 0 8px;padding:6px 10px;border-radius:8px;background:rgba(166,242,138,.12);border:1px solid rgba(166,242,138,.45);color:#d8ffc8}
 .said.bad{background:rgba(255,122,106,.12);border-color:rgba(255,122,106,.5);color:#ffd2cc}
 /* a button waiting out its cooldown shows the time left, and looks resting rather than broken */
