@@ -185,7 +185,7 @@ test('the siege: an alert, the wave and its mood, an extra spell, and the waves 
   const w = await enter(page, request, 'Sieging Sal');
   await page.goto('/play/?db=local');
   await visible(page, 'tower');
-  await expect(page.locator('#bb-when')).toContainText('five waves');
+  await expect(page.locator('#bb-when')).toContainText('5 waves, 3 minutes each');
   await sql(`update wb.bigbads set arrives_at = now() - interval '1 minute', moods = '{charge,sneak,charge,charge,charge}' where outcome is null`);
   await page.goto('/play/?db=local');
   await visible(page, 'tower');

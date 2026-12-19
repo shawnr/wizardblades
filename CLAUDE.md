@@ -10,3 +10,4 @@
 8. Migration numbers are never reused, and a migration must not carry the test-only `SET wb.coverage` line (it breaks the prod deploy).
 9. Play-screen code shares mutable state through `S` in `js/play/state.js`. Never read another play module's `let` at the top level of a module (the imports are circular).
 10. The service worker's offline list (`SHELL` in `sw.js`) must name every module, stylesheet and art sheet the pages load; bump `CACHE` when it changes. `tests/api/shell.spec.js` checks the list.
+11. Game numbers live in one place: `wb.config` `econ`. When the screen prints a number (a cost, a threshold, a bonus), send it from the server (`wb.rules()` in every tower answer is the place for rules) and read it in the client. Never type the same number into `js/`.
