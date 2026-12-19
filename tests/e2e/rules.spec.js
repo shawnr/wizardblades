@@ -30,7 +30,7 @@ test('help buttons and the tidy cost follow econ', async ({page, request}) => {
   await page.goto('/play/?db=local');
   await visible(page, 'tower');
   const card = page.locator('#attacks .attack');
-  await expect(card.getByRole('button')).toHaveText(['Send 25 Mana', 'Send 3 Blades']);
+  await expect(card.getByRole('button')).toHaveText(['Send 25 Mana', 'Send 3 gear']);
   const tidy = page.locator('#tidy button', {hasText: 'Tidy Kitchen'});
   await expect(tidy).toContainText('(35 Mana)');
   await expect(tidy).toBeDisabled();          // 30 Mana is not enough for 35

@@ -48,7 +48,7 @@ test('every tower answer carries the game rules, read from econ', async ({reques
     moods: {calm: e.teacups.calm, fine: e.teacups.fine, jittery: e.teacups.jittery},
     tidy_mana: e.tidy_mana, help: e.help_sizes, waves: e.siege_waves, wave_minutes: e.wave_minutes,
     feast_pct: Math.round(e.bb_feast_pct * 100), feast_hours: e.bb_feast_hours,
-    rally_pct: Math.round(e.rally * 100), rally_each_pct: Math.round(e.rally_each * 100),
+    rally_pct: Math.round(e.rally * 100), rally_each_pct: Math.round(e.rally_each * 100), gear: e.gear,
     clock: (await sql(`select value from wb.config where key = 'clock'`))[0].value,
   });
 });

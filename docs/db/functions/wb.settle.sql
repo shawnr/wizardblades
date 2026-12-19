@@ -20,6 +20,7 @@ begin
   t.tea_away := (select count(*) from wb.apprentices a where a.wizard_id = wid and a.away_since is not null);
   t.tea_guests := (select count(*) from wb.apprentices a where a.away_to = wid and a.away_since is not null);
   t := wb.tea_duty(t, wb.pacific_day(upto));
+  t.gear := wb.gear_fit(t.gear, t.blades);
   mins := least(extract(epoch from (upto - t.settled_at)) / 60.0, (e->>'cap_hours')::float * 60);
   if mins > 0 then
     steps := greatest(1, least(240, ceil(mins)::int)); dt := mins / steps;
@@ -31,6 +32,7 @@ begin
       t.lore := t.lore + dt * (r->>'lore')::float;
       t.odd := t.odd + dt * (r->>'odd')::float;
       t.blades := t.blades + dt * (r->>'blades')::float;
+      t.gear := wb.gear_add(t.gear, r->'gear', dt * (r->>'blades')::float);
       -- Tea drifts toward what the tower brews against what it drinks; never under 40% while the wizard is away
       step_at := t.settled_at + make_interval(secs => i * dt * 60);
       awake := wb.tea_active(wid, step_at);
@@ -124,7 +126,7 @@ begin
   -- apprentices off for tea, and home again
   t := wb.tea_moves(t, w, upto);
   t.settled_at := upto;
-  update wb.towers set mana = t.mana, lore = t.lore, odd = t.odd, blades = t.blades, minions = t.minions, tea = t.tea,
+  update wb.towers set mana = t.mana, lore = t.lore, odd = t.odd, blades = t.blades, gear = t.gear, minions = t.minions, tea = t.tea,
     settled_at = t.settled_at, building = t.building, conjuring = t.conjuring, queue = t.queue, research = t.research, levels = t.levels,
     tea_low_since = t.tea_low_since, tea_ok_since = t.tea_ok_since, chaos_hour = t.chaos_hour,
     duty_day = t.duty_day, duty_id = t.duty_id, duty_mult = t.duty_mult, tea_away = t.tea_away, tea_guests = t.tea_guests where wizard_id = wid;

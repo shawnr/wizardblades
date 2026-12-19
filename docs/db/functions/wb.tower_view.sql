@@ -23,7 +23,7 @@ begin
     'id', wid, 'name', w.name, 'title', w.title, 'look', w.look, 'you', wid = viewer, 'stats', st,
     'affinity', wb.affinity(w.look->>'school'),
     'at', t.settled_at,
-    'mana', t.mana, 'lore', t.lore, 'odd', t.odd, 'blades', t.blades, 'tea', t.tea, 'minions', t.minions,
+    'mana', t.mana, 'lore', t.lore, 'odd', t.odd, 'blades', t.blades, 'gear', wb.gear_fit(t.gear, t.blades), 'tea', t.tea, 'minions', t.minions,
     'beds', wb.beds(nf, wid), 'nooks_per_floor', (e->>'beds_per_floor')::int, 'nooks_floor', (e->>'nooks_floor')::int, 'click_minions', (e->>'click_minions')::float, 'rates', r,
     'floors', (select json_agg(json_build_object('idx', f.idx, 'kind', f.kind, 'staff', (r->'staff'->>(f.idx))::float,
                  'level', fa.level, 'days', fa.days,

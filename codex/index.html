@@ -82,7 +82,7 @@
       <li data-co="codex"><b>The Codex.</b> This very book, in a new tab.</li>
       <li data-co="zoom"><b>Zoom.</b> Look closer at the tower; pinching does the same.</li>
       <li data-co="floor"><b>A floor.</b> Each one says what it is and how many are at work. Tap it to look inside.</li>
-      <li data-co="drawer"><b>The drawer.</b> Your Mana, Lore, Odd Things, Blades and Mood. Tap the arrow to pull up everything else.</li>
+      <li data-co="drawer"><b>The drawer.</b> Your Mana, Lore, Odd Things, Arsenal and Mood. Tap the Arsenal to see what gear is on the racks. Tap the arrow to pull up everything else.</li>
       <li data-co="tabs"><b>The tabs.</b> Tower, Map, Board and Settings.</li>
     </ol>
   </figure>
@@ -189,8 +189,10 @@
     <dd>Knowledge, in book form. Libraries, Observatories, Scriptoriums and the gossiping portraits of the Gallery make it, and a Rout or a Standoff leaves a little behind. Lore pays for research, a Foreman, an Archivist, bigger clipboards and your tower's defenses.</dd>
     <dt id="odd-things"><img class="px" src="../art/ui/odd.png" alt="" width="32" height="32"> Odd Things</dt>
     <dd>Socks with too many toes. A jar of mild weather. A spoon that hums. The Hall of Mirrors, the Alchemy Lab, the Menagerie and the Lost and Found turn them up slowly, and the Big Bad leaves a pile of them behind. Spend them in the <a href="#shop">Odd Things shop</a> on decorations, pranks and gifts.</dd>
-    <dt id="blades"><img class="px" src="../art/ui/blade.png" alt="" width="32" height="32"> Blades</dt>
-    <dd>Wizard Blades, naturally. The Forge makes them, the Armory makes each one count for more, and the Trophy Room polishes a few. Blades fight in every battle, and you can send them to a neighbour in trouble.</dd>
+    <dt id="arsenal"><img class="px" src="../art/ui/blade.png" alt="" width="32" height="32"> Arsenal</dt>
+    <dd><span id="blades"></span>Battlemage gear, all of it pointy, bristly or alarmingly strong. Every piece fights in every battle, and you can send gear to a neighbour in trouble. The Armory makes the whole lot count for more, and old Trophy Room cups make fine shields. Each floor makes its own kind:
+      <div class="cx-table-wrap"><table class="cx-table list" id="cx-gear"><thead><tr><th scope="col">Gear</th><th scope="col">Made in</th><th scope="col">What it is</th></tr></thead><tbody></tbody></table></div>
+      A Standoff dents some of it and Shenanigans dent a bit more; a Rout costs nothing. The racks fill back up on their own.</dd>
     <dt id="mood-res"><img class="px" src="../art/ui/tea.png" alt="" width="32" height="32"> Mood</dt>
     <dd>How your apprentices are feeling. Mostly Tea, partly tidiness, partly whether something large and rude is on its way. It gets <a href="#mood">its own chapter</a>, because of course it does.</dd>
   </dl>
@@ -319,16 +321,16 @@
   <h2 id="attacks">Attacks</h2>
   <p>Small bands of marauders go after a tower or two every hour or so. The more wizards are about, the more bands there are. The lookouts shout about half an hour ahead; an Observatory, a Bell Tower, the Long Spyglass study and a high Wisdom spot them sooner. When a band is coming, a red alert shows on your tower and everyone gets a bit jumpy.</p>
   <figure class="cx-fig" data-shot="defenses">
-    <div class="cx-shot"><img src="../art/codex/defenses.webp" width="824" height="1678" alt="The Defenses lane: a gaggle of geese headed for a neighbour's tower, the odds, buttons to send Mana or Blades, and the Big Bad forecast with its waves." loading="lazy" decoding="async"></div>
+    <div class="cx-shot"><img src="../art/codex/defenses.webp" width="824" height="1678" alt="The Defenses lane: a gaggle of geese headed for a neighbour's tower, the odds, buttons to send Mana or gear, and the Big Bad forecast with its waves." loading="lazy" decoding="async"></div>
     <figcaption>Geese on the way to Bramblewick's tower, and the Big Bad on the horizon.</figcaption>
     <ol class="cx-legend">
       <li data-co="band"><b>A band in sight.</b> Who it is after, how long until it lands, and the odds.</li>
-      <li data-co="help"><b>Send help.</b> Mana or Blades, from anywhere on the island.</li>
+      <li data-co="help"><b>Send help.</b> Mana or Arsenal gear, from anywhere on the island.</li>
       <li data-co="bigbad"><b>The Big Bad.</b> What it is, when it comes, how many waves, and what the seers say.</li>
     </ol>
   </figure>
   <h2 id="rounds">How a fight goes</h2>
-  <p>Every battle runs in four rounds. Wisdom sees it coming and raises a Ward. Mischief plays tricks, and some of the band wander off confused. Might stands firm with Blades. Mending patches everyone up afterwards (it never wins or loses a fight; it just makes losing nicer). There is a pinch of luck. Then it ends one of three ways:</p>
+  <p>Every battle runs in four rounds. Wisdom sees it coming and raises a Ward. Mischief plays tricks, and some of the band wander off confused. Might stands firm with the Arsenal. Mending patches everyone up afterwards (it never wins or loses a fight; it just makes losing nicer). There is a pinch of luck. Then it ends one of three ways:</p>
   <dl class="cx-defs">
     <dt id="rout">A Rout</dt><dd>They flee. You get Lore and Odd Things, and a smug feeling. Word gets around, and the next bands come a little bigger.</dd>
     <dt id="standoff">A Standoff</dt><dd>Everyone glares and goes home. A little Lore for your trouble.</dd>
@@ -340,7 +342,7 @@
   <h2 id="messes">Messes</h2>
   <p>Messes come in three sizes: <b>Untidy</b>, <b>Messy</b> and <b>Disaster</b>. A messy floor works worse, and the whole tower's Mood sags. Left alone, a mess fades slowly, one level at a time, and a Disaster drags on the whole tower while it lingers. A mop is faster: tidying a floor costs <span data-n="rules.tidy_mana" data-f="{} Mana">a little Mana</span> a level, and you can mop a neighbour's floors too if they are within your reach. Mending makes your reach longer and your mops quicker. The Hearth never gets messy. It has standards.</p>
   <h2 id="helping">Helping a neighbour</h2>
-  <p>Every band on the island shows in your Defenses lane, with buttons to send Mana or Blades. Help works from anywhere. Whoever helps most may end up the hero of the Chronicle.</p>
+  <p>Every band on the island shows in your Defenses lane, with buttons to send Mana or gear. Help works from anywhere. Whoever helps most may end up the hero of the Chronicle.</p>
   <h2 id="big-bad">The Big Bad</h2>
   <p>Once a week, something enormous comes for every tower at once. The seers spot it days ahead and it goes in the Chronicle (and your inbox, if you like). The forecast says what kind it is, which floors help, and which stat it fears, so the whole island can build for it.</p>
   <div class="cx-table-wrap"><table class="cx-table list" id="cx-bigbads"><thead><tr><th scope="col">Kind</th><th scope="col">Floors that help</th><th scope="col">It fears</th><th scope="col">What the seers say</th></tr></thead><tbody></tbody></table></div>
@@ -362,7 +364,7 @@
   <h1>Concerning Your Wizard</h1>
   <h2 id="stats">The four stats</h2>
   <dl class="cx-defs">
-    <dt id="might">Might</dt><dd>Blades hit harder and the tower stands tougher.</dd>
+    <dt id="might">Might</dt><dd>The Arsenal hits harder and the tower stands tougher.</dd>
     <dt id="wisdom">Wisdom</dt><dd>Early warning, a stronger Ward, and more power behind every spell (conjuring included).</dd>
     <dt id="mending">Mending</dt><dd>Faster healing and tidying, and how far your help reaches. Mending never wins or loses a fight.</dd>
     <dt id="mischief">Mischief</dt><dd>Decoys and tricks that send attackers packing, the best pranks, and cheaper Odd Things.</dd>
@@ -468,7 +470,7 @@
     <dt id="t-spell-missing">A spell or defense never shows up.</dt>
     <dd>Look up what finds it in <a href="#spellbook">the Spellbook list</a>: some need two of the same floor, some need floors at a higher level, and a few need many different kinds of floor.</dd>
     <dt id="t-reach">"Out of your reach."</dt>
-    <dd>That tower is too far for mops and Tea. Mending reaches further, and so does an Owlery. Sending Mana or Blades works from anywhere.</dd>
+    <dd>That tower is too far for mops and Tea. Mending reaches further, and so does an Owlery. Sending Mana or gear works from anywhere.</dd>
     <dt id="t-prank">I can't prank someone.</dt>
     <dd>One prank a day, and not on a tower with the No Pranks gnome out. Gifts always get through.</dd>
     <dt id="t-lost-spell">I lost my Spell of Return.</dt>
@@ -490,10 +492,10 @@
   <dl class="cx-defs cx-glossary">
     <dt id="g-apprentice">Apprentice</dt><dd>A named person who lives in your tower. Has a life, a job and a diary. Never fights, never dies. See <a href="#apprentices">Apprentices</a>.</dd>
     <dt id="g-archivist">Archivist</dt><dd>Starts the cheapest study whenever the scribes are free. See <a href="#research">Research</a>.</dd>
+    <dt id="g-arsenal">Arsenal</dt><dd>Your battlemage gear: sword-staffs, wand-swords, battle brooms, flying war carpets, dangerously bitter tea and battle hats. Fights in every battle. See <a href="#arsenal">Arsenal</a>.</dd>
     <dt id="g-attack">Attack</dt><dd>A small band of marauders after a tower or two. See <a href="#attacks">Attacks</a>.</dd>
     <dt id="g-band">Band</dt><dd>One group of attackers.</dd>
     <dt id="g-bigbad">Big Bad</dt><dd>The weekly calamity that hits every tower at once. See <a href="#big-bad">The Big Bad</a>.</dd>
-    <dt id="g-blades">Blades</dt><dd>Made by the Forge; fight in every battle. See <a href="#blades">Blades</a>.</dd>
     <dt id="g-builders">Builders</dt><dd>Lay stones on their own once you have a few floors.</dd>
     <dt id="g-chronicle">Chronicle</dt><dd>The world's history, on the Board. See <a href="#chronicle">The Chronicle</a>.</dd>
     <dt id="g-clipboard">Clipboard</dt><dd>The Foreman's list. A bigger one holds more floors.</dd>

@@ -47,3 +47,26 @@ export function toPacificMidnight(now = Date.now() + S.clockSkew){
   const g = t => Number(p.find(x => x.type === t).value);
   return ((24 - g('hour'))*3600 - g('minute')*60 - g('second'))*1000;
 }
+// ---------------------------------------------------------------- the Arsenal: battlemage gear
+// The tower's gear mix, scaled to an Arsenal of `total`, biggest pile first. Names come from the server (wb.rules().gear).
+export function gearMix(total = S.tw ? S.tw.blades : 0, t = S.tw){
+  const g = (t && t.gear) || {}, sum = Object.values(g).reduce((a, b) => a + b, 0), kinds = (t && t.rules && t.rules.gear && t.rules.gear.kinds) || [];
+  return kinds.map(k => ({...k, n: sum > 0 ? (g[k.key] || 0) * total / sum : 0})).filter(k => k.n > 0).sort((a, b) => b.n - a.n);
+}
+const gearN = (n, k) => `${n} ${n === 1 ? k.one : k.many}`;
+// "3 battle brooms came back bald and 2 sword-staffs got bent": what a loss of `amt` gear looked like
+export function gearLost(amt, t = S.tw){
+  const mix = gearMix(amt, t), out = mix.map(k => [Math.round(k.n), k]).filter(([n]) => n >= 1).slice(0, 3);
+  if (!out.length && amt >= 0.5 && mix.length) out.push([Math.max(1, Math.round(amt)), mix[0]]);
+  return out.length ? names(out.map(([n, k]) => `${gearN(n, k)} ${k.lost}`)) : '';
+}
+// "your sword-staffs and battle brooms": the two biggest piles, for the fight line
+export function armsPhrase(t = S.tw){
+  const mix = gearMix(undefined, t).filter(k => k.n >= 1).slice(0, 2);
+  return mix.length ? `your ${names(mix.map(k => k.many))}` : '';
+}
+// how ready the Arsenal looks against a band (defenders over attackers), in a word
+export function readyWord(r, t = S.tw){
+  const w = ((t && t.rules && t.rules.gear && t.rules.gear.ready) || []).find(([at]) => r >= at);
+  return w ? w[1] : '';
+}

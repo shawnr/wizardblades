@@ -150,10 +150,10 @@ export function renderTower(){
   const L = live(), mine = S.tw.you;
   const tea = Math.round(L.tea*100);
   $('res').innerHTML = '';
-  const res = [['Mana', fmt(L.mana), S.tw.rates.mana], ['Lore', fmt(L.lore), S.tw.rates.lore], ['Odd', Math.floor(L.odd), 0], ['Blades', fmt(L.blades), S.tw.rates.blades]];
-  const ico = k => `<img class="ico" src="../art/ui/${k}.png" alt="" width="14" height="14">`, ICO = {Mana: 'mana', Lore: 'lore', Odd: 'odd', Blades: 'blade'};
-  for (const [label, v, r] of res){ if (label === 'Blades' && !L.blades && !r) continue; if (label === 'Odd' && !L.odd) continue;
-    const d = document.createElement('div'); d.className = 'stat'; d.innerHTML = `<span>${ico(ICO[label])}${label}</span><b>${v}</b><i>${r > 0 ? `+${fmt(r)}/min` : ''}</i>`; $('res').appendChild(d); }
+  const res = [['Mana', fmt(L.mana), S.tw.rates.mana], ['Lore', fmt(L.lore), S.tw.rates.lore], ['Odd', Math.floor(L.odd), 0], ['Arsenal', fmt(L.blades), S.tw.rates.blades]];
+  const ico = k => `<img class="ico" src="../art/ui/${k}.png" alt="" width="14" height="14">`, ICO = {Mana: 'mana', Lore: 'lore', Odd: 'odd', Arsenal: 'blade'};
+  for (const [label, v, r] of res){ if (label === 'Arsenal' && !L.blades && !r) continue; if (label === 'Odd' && !L.odd) continue;
+    const d = document.createElement('div'); d.className = 'stat' + (label === 'Arsenal' ? ' arsenal' : ''); d.innerHTML = `<span>${ico(ICO[label])}${label}</span><b>${v}</b><i>${r > 0 ? `+${fmt(r)}/min` : ''}</i>`; $('res').appendChild(d); }
   const C = S.tw.teacup || {}, mood = MOODS[teaMood(L.mood)], md = Math.round(L.mood*100);
   const t = document.createElement('div'); t.className = 'stat tea'; t.dataset.mood = teaMood(L.mood);
   t.title = C.drink != null ? `Tea ${tea}%: brewing ${Math.round(C.brew ?? S.tw.rates.brew)} cups an hour, drinking ${Math.round(C.drink ?? S.tw.rates.drink)}. Happy apprentices work faster.` : '';
@@ -590,7 +590,11 @@ export function setDrawer(open, keep = true){
 }
 setDrawer(localStorage.getItem('wb.drawer') !== 'closed', false);
 $('tw-handle').onclick = () => setDrawer($('s-tower').classList.contains('closed'));
-$('res').onclick = $('visit-peek').onclick = () => setDrawer($('s-tower').classList.contains('closed'));
+$('res').onclick = $('visit-peek').onclick = e => {
+  // the Arsenal tile opens the panel at the gear list
+  if (e && e.target.closest && e.target.closest('.stat.arsenal')){ setDrawer(true); reveal('lane-def'); reveal('arsenal'); return; }
+  setDrawer($('s-tower').classList.contains('closed'));
+};
 // keep the tower and the room clear of whatever part of the scene the panel covers
 function measureInset(){
   const d = $('s-tower'); inset.b = 0; inset.r = 0;
