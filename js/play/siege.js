@@ -83,7 +83,7 @@ function renderSiege(){
   const n = bb.wave, secs = Math.max(0, Math.round((new Date(bb.wave_ends) - Date.now())/1000));
   // what the battle draws: the Big Bad's kind and giant, and the friends who are here
   const others = (bb.online || []).filter(x => !S.me || x !== S.me.name);
-  S.siege.r = {id:bb.id, name:bb.name, kind:bb.kind, giant:bb.giant || null, with:others, outcome:null};
+  S.siege.r = {id:bb.id, name:bb.name, kind:bb.kind, giant:bb.giant || null, traits:bb.traits || {}, band:bb.band || null, with:others, outcome:null};
   $('sg-name').textContent = bb.name;
   $('sg-wave').textContent = `Wave ${n} of ${bb.waves_total}`;
   $('sg-left').textContent = `${Math.floor(secs/60)}:${String(secs % 60).padStart(2, '0')} left`;

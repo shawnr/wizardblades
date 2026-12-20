@@ -106,7 +106,35 @@ test('attackers are shaded, both frames stand on one spot, and beasts dwarf a ba
     expect(r[`foe_${beast}`].h).toBeGreaterThan(r.foe_knights.h*1.5);
     expect(r[`foe_${beast}`].w).toBeGreaterThan(r.foe_knights.w*3);
   }
-  for (const giant of ['newt', 'moth']) expect(r[`giant_${giant}`].h).toBeGreaterThan(r.foe_dragon.h*1.2);
+  for (const giant of ['newt', 'moth', 'dragon', 'turtle']) expect(r[`giant_${giant}`].h).toBeGreaterThan(r.foe_dragon.h*1.2);
+});
+
+// A giant's rolled colour picks its skin: the same drawing in different paint, standing on the same spot
+test('giants come in skins picked by the colour a Big Bad rolled', async ({page}) => {
+  await ready(page);
+  const r = await page.evaluate(async () => {
+    const F = await import('/js/figures.js'), X = await import('/js/pixel.js');
+    const out = {};
+    for (const g of F.GIANTS){
+      out[g] = {};
+      for (const skin of F.GIANT_SKINS[g]){
+        const L = new X.Layer(300, 260);
+        F.drawGiant(L, g, 150, 240, {skin: skin[0].toUpperCase() + skin.slice(1)});
+        const d = L.x.getImageData(0, 0, 300, 260).data;
+        let h = 0, n = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 100){ n++; h = (Math.imul(h, 31) + d[i] + d[i + 1]*3 + d[i + 2]*7) | 0; }
+        out[g][skin] = {h, n};
+      }
+    }
+    return {out, plain: F.giantSkin('dragon', 'Plaid'), green: F.giantSkin('saucer', 'Silver'), missing: F.missing()};
+  });
+  expect(r.missing).toEqual([]);
+  for (const [g, skins] of Object.entries(r.out)){
+    const list = Object.values(skins);
+    expect(new Set(list.map(x => x.h)).size, g).toBe(list.length);     // every skin looks different
+    for (const x of list) expect(x.n, g).toBeGreaterThan(2000);
+  }
+  expect(r.plain).toBe('crimson');      // a colour with no skin gets the plain one
+  expect(r.green).toBe('silver');
 });
 
 // Each layer is outlined on its own, so a hat brim's or a beard's outline could land on the eyes.
