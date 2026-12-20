@@ -12,7 +12,7 @@ begin
   return json_build_object(
     'now', now(),
     'clock', wb.cfg('clock'),
-    'towers', (select coalesce(json_agg(json_build_object('id', z.id, 'name', z.name, 'title', z.title, 'look', z.look, 'x', t.x, 'y', t.y, 'you', z.id = w.id,
+    'towers', (select coalesce(json_agg(json_build_object('id', z.id, 'name', z.name, 'title', z.title, 'look', z.look, 'x', t.x, 'y', t.y, 'you', z.id = w.id, 'tier', wb.power_tier(wb.tower_stats(t.wizard_id)),
                  'floors', (select count(*) from wb.floors f where f.wizard_id = t.wizard_id),
                  -- the floor kinds, bottom up, so the map's mini tower can echo the real one
                  'kinds', (select coalesce(json_agg(f.kind order by f.idx), '[]') from wb.floors f where f.wizard_id = t.wizard_id))), '[]')

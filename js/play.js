@@ -159,7 +159,13 @@ function pixelMapDraw(P, t){
   });
   // lights in art pixels of the stage layer: world point -> canvas pixel -> art pixel
   const light = (x, y, r, col, a) => P.lights.push({x:(k.ox + x*k.s)/P.scale - .5, y:(k.oy + y*k.s)/P.scale - .5, r:r*k.s/P.scale, col, a});
-  for (const m of pic.marks) light(m.x, m.y - 20, m.you ? 70 : 40, m.you ? [255, 211, 110] : LIGHT[m.school] || [255, 200, 140], (m.you ? .22 : .1)*(.5 + .5*D.glow));
+  // a stronger wizard's tower glows wider and brighter (its tier, from the server)
+  const tierOf = new Map(towers().map(x => [x.id, x.tier || 0]));
+  for (const m of pic.marks){
+    const k2 = tierOf.get(m.id) || 0;
+    light(m.x, m.y - 20, (m.you ? 70 : 40) + k2*12, m.you ? [255, 211, 110] : LIGHT[m.school] || [255, 200, 140], ((m.you ? .22 : .1) + k2*.03)*(.5 + .5*D.glow));
+    if (k2 >= 2) light(m.x, m.y - 46, 18 + k2*4, LIGHT[m.school] || [255, 200, 140], (.06 + k2*.03)*(.6 + .4*Math.sin(t*1.5 + m.x)));
+  }
   const foes = !placing && S.world && S.world.attacks ? S.world.attacks : [];
   for (const a of foes) light(a.x - 80, a.y + 20, 60, a.you ? [255, 122, 106] : [255, 176, 112], .16 + .06*Math.sin(t*3));
   P.post.push(cv => {
@@ -169,7 +175,7 @@ function pixelMapDraw(P, t){
     mapMarks(t);
     cv.setTransform(1, 0, 0, 1, 0, 0);
   });
-  window.wbMap = {marks:pic.marks, land:isLand, bands:foes, sky:{phase:D.phase, m:D.m, tint:D.tint}};
+  window.wbMap = {tiers:Object.fromEntries(tierOf), marks:pic.marks, land:isLand, bands:foes, sky:{phase:D.phase, m:D.m, tint:D.tint}};
 }
 frame.addEventListener('pointermove', e => {
   const p = st.toWorld(e); hoverPt = p;

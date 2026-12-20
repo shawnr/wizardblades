@@ -66,7 +66,11 @@ begin
     update wb.towers set mana = mana + d_mana, odd = odd + d_odd, lore = lore + d_lore,
       feast_until = case when oc = 'rout' then greatest(coalesce(feast_until, now()), now()) + make_interval(hours => (e->>'bb_feast_hours')::int) else feast_until end,
       tea = least(1, greatest(0, case when oc = 'shenanigans' then tea - (e->>'tea_spilled')::float * (1 - least(0.8, wb.def_sum(t.wizard_id, 'tea_save'))) else tea end
-                  + tea_back + case when feast then (e#>>'{feast,tea}')::float else 0 end))
+                  + tea_back + case when feast then (e#>>'{feast,tea}')::float else 0 end)),
+      -- a real Big Bad leaves everyone who was around a little better at what it tested
+      deeds = case when b.drill_by is null and bk.stat in ('might', 'wisdom', 'mending', 'mischief')
+                   then deeds || jsonb_build_object(bk.stat, round((coalesce((deeds->>bk.stat)::numeric, 0) + (e->>'bb_stat_gain')::numeric), 1))
+                   else deeds end
     where wizard_id = t.wizard_id;
     p := p + coalesce((select mana from wb.bigbad_pledges x where x.bigbad_id = bid and x.wizard_id = t.wizard_id), 0) * (e->>'ward_per_mana')::float
       + coalesce((select sum(x.power) from wb.siege_casts x where x.bigbad_id = bid and x.wizard_id = t.wizard_id), 0);

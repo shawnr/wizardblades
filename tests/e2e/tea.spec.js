@@ -55,12 +55,12 @@ test('the Tea lane: brewing against drinking, the kettle, and a tea party', asyn
   // the Tea Room draws cleanly, and so does a Frazzled tower: no Tea, cups left about, and a band nearly here
   await sql(`update wb.towers set tea = 0.05, minions = 60, settled_at = now() where wizard_id = $1`, [w.id]);
   await sql(`update wb.floors set mess = 'teacups', mess_until = now() + interval '1 day' where wizard_id = $1 and idx = 1`, [w.id]);
-  await sql(`insert into wb.invasions (foe, warned_at, arrives_at, targets, x, y) values ('geese', now() - interval '118 minutes', now() + interval '2 minutes', array[$1::uuid], 800, 470)`, [w.id]);
+  await sql(`insert into wb.invasions (foe, warned_at, arrives_at, targets, x, y) values ('geese', now() - interval '115 minutes', now() + interval '5 minutes', array[$1::uuid], 800, 470)`, [w.id]);   // not yet in the last two minutes, when the fight at the gate takes over the screen
   await page.reload();
   await visible(page, 'tower');
   await expect(page.locator('#res .stat.tea')).toContainText('Frazzled');
   await expect(page.locator('#tea-note')).toContainText('The mess is getting on everyone\'s nerves.');
-  await expect(page.locator('#tea-note')).toContainText(/A band is (a minute|2 minutes) away\. The apprentices keep peeking out of the windows\. A pledge to the fight and a cup of Tea would steady everyone\./);
+  await expect(page.locator('#tea-note')).toContainText(/A band is [45] minutes away\. The apprentices keep peeking out of the windows\. A pledge to the fight and a cup of Tea would steady everyone\./);
   await page.evaluate(() => window.wbDebugFloor(1));
   await expect(page.locator('#tw-where')).toContainText('Tea Room');
   await frames(page, 30);

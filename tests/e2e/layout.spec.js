@@ -24,7 +24,7 @@ test('no page errors and no sideways scrolling on any screen', async ({page, req
     await visible(page, s);
     await noSideScroll();
   }
-  await expect(page.locator('#frame canvas')).toBeVisible();
+  await expect(page.locator('#frame > canvas')).toBeVisible();
   expect(errors).toEqual([]);
 });
 

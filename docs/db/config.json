@@ -48,6 +48,7 @@
     "bb_rout_lore_per_floor": 5,
     "bb_slot_hours": 3,
     "bb_stat": 0.1,
+    "bb_stat_gain": 0.5,
     "bb_stat_other": 0.03,
     "beds_per_floor": 25,
     "blade_guard": 6,
@@ -280,6 +281,7 @@
     ],
     "level_bonus": 0.02,
     "level_exp": 1.6,
+    "level_stat": 0.5,
     "lore": {
       "gallery": 0.15,
       "library": 0.2,
@@ -360,6 +362,64 @@
     "per_floors": 10,
     "plan_slots": 5,
     "pledge_refund": 0.5,
+    "power": {
+      "ranks": [
+        {
+          "at": 0,
+          "word": "Adequate"
+        },
+        {
+          "at": 5,
+          "word": "Respectable"
+        },
+        {
+          "at": 10,
+          "word": "Notable"
+        },
+        {
+          "at": 20,
+          "word": "Alarming"
+        },
+        {
+          "at": 40,
+          "word": "Legendary"
+        },
+        {
+          "at": 80,
+          "word": "Unseemly"
+        },
+        {
+          "at": 160,
+          "word": "Cosmological"
+        }
+      ],
+      "tiers": [
+        {
+          "at": 0,
+          "word": "Freshly hatted"
+        },
+        {
+          "at": 10,
+          "word": "Lit"
+        },
+        {
+          "at": 20,
+          "word": "Glimmering"
+        },
+        {
+          "at": 40,
+          "word": "Airborne"
+        },
+        {
+          "at": 80,
+          "word": "Spangled"
+        },
+        {
+          "at": 160,
+          "word": "Looming"
+        }
+      ]
+    },
     "queue_slots": 3,
     "rally": 0.1,
     "rally_each": 0.02,
