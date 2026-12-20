@@ -82,3 +82,18 @@ test('part 2: each gear says what it does in a fight, the result card says what 
   await expect(page.locator('#rs-pick')).toContainText('Sword-Staff Drills');
   await expect(page.locator('#rs-pick')).not.toContainText('Broom Bristle Drills');   // no Rooftop yet
 });
+
+test('part 2: pour the bitter tea out for a band coming for you', async ({page, request}) => {
+  const w = await armed(request, 'Pouring Pru');
+  await sql(`update wb.towers set blades = 40, gear = '{"tea": 20, "swordstaff": 20}' where wizard_id = $1`, [w.id]);
+  await sql(`insert into wb.invasions (foe, warned_at, arrives_at, targets, x, y) values ('geese', now() - interval '1 minute', now() + interval '20 minutes', array[$1::uuid], 800, 470)`, [w.id]);
+  await asWizard(page, w.spell);
+  await page.goto('/play/?db=local');
+  await visible(page, 'tower');
+  const card = page.locator('#attacks .attack');
+  const b = card.locator('button.pour');
+  await expect(b).toHaveText(/Pour the bitter tea \(\d+ pots\)/);
+  await b.click(); await b.click();   // two taps: it costs pots
+  await expect(card.locator('.poured')).toContainText('You poured the bitter tea.');
+  await expect(card.locator('button.pour')).toHaveCount(0);
+});

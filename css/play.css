@@ -413,3 +413,5 @@ button.cooling:disabled{opacity:.85;font-variant-numeric:tabular-nums;border-sty
 #arsenal li .small{display:block;padding-left:2.9em}
 #res .stat.arsenal{cursor:pointer}
 #arsenal li .perk{display:block;font-style:normal;color:#a6f28a}
+#attacks .pour{margin-top:6px;width:100%}
+#attacks .poured{color:#a6f28a;margin:6px 0 0}
