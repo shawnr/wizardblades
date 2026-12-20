@@ -94,7 +94,7 @@ test('tapping an apprentice in a room opens their card and diary', async ({page,
   const t = await call(request, 'wb_tower', {spell: w.spell});
   const a = t.apprentices.find(x => x.at != null) || t.apprentices[0];
   await page.evaluate(i => window.wbDebugFloor(i), a.at ?? 0);
-  await expect.poll(() => page.evaluate(() => (window.wbFloorView.people || []).length)).toBeGreaterThan(0);
+  await expect.poll(() => page.evaluate(() => ((window.wbFloorView || {}).people || []).length)).toBeGreaterThan(0);
   const tap = (x, y) => info.project.name === 'phone' ? page.touchscreen.tap(x, y) : page.mouse.click(x, y);
   const box = await page.locator('#frame').boundingBox();
   // an empty spot high on the wall opens nothing
