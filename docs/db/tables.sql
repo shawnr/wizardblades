@@ -6,6 +6,19 @@ create table wb.alert_advice (
   PRIMARY KEY (id)
 );
 
+create table wb.annals (
+  wizard_id uuid not null,
+  year integer not null,
+  month integer not null,
+  first_day date not null,
+  last_day date not null,
+  notes jsonb not null,
+  made_at timestamp with time zone default now() not null,
+  PRIMARY KEY (wizard_id, year, month),
+  FOREIGN KEY (wizard_id) REFERENCES wb.towers(wizard_id) ON DELETE CASCADE,
+  CHECK (((month >= 1) AND (month <= 12)))
+);
+
 create table wb.app_visit_days (
   wizard_id uuid not null,
   day date not null,

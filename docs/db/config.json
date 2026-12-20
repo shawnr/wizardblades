@@ -1,4 +1,9 @@
 {
+  "annals": {
+    "lines": 60,
+    "per_run": 3,
+    "quotes": 4
+  },
   "bb_threat": 1,
   "clock": {
     "base": "2026-12-20",
