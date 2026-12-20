@@ -9,7 +9,8 @@ export const LOOK = {hat:['cone', 'bent', 'wide', 'hood', 'crown'], beard:['long
 export const SKIN_TONES = 5, HAIR_COLOURS = 5, TUNICS = 6, MINION_TINTS = 5;
 export const HAIR_STYLES = ['short', 'long', 'bun', 'curly'];
 export const PROPS = ['book', 'scroll', 'cup', 'broom', 'ladle', 'hammer', 'bellows', 'quill', 'pot', 'basket', 'watering', 'telescope'];
-export const FOES = ['auditors', 'choir', 'damp', 'dragon', 'eagle', 'geese', 'griffin', 'knights', 'rivals', 'weeds', 'wyvern'];
+// every attacker in wb.foes (tests check the two lists match)
+export const FOES = ['auditors', 'banshees', 'bards', 'centaurs', 'choir', 'cyclopes', 'damp', 'dragon', 'dwarves', 'eagle', 'elves', 'fairies', 'frogs', 'gargoyles', 'geese', 'ghosts', 'giant', 'gnomes', 'golem', 'golfers', 'griffin', 'hydra', 'imps', 'knights', 'kraken', 'makers', 'medusas', 'merfolk', 'mimics', 'minotaur', 'orcs', 'pegasus', 'phoenix', 'pirates', 'rivals', 'skeletons', 'snails', 'sphinx', 'trolls', 'unicorns', 'vampires', 'weeds', 'werewolves', 'witches', 'wyvern', 'yeti'];
 // Big Bads that come as one enormous creature, each in skins picked by the colour it rolled
 // (tools/art/giants.py); the first skin is the plain one
 export const GIANTS = ['dragon', 'moth', 'newt', 'saucer', 'turtle'];

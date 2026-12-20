@@ -10,7 +10,6 @@ import { took, flush, renderTower, renderShop, help, pour, tidyUp, setDrawer, cl
 // ---------------------------------------------------------------- attacks and the Big Bad
 
 const OUTCOME = {rout:'a Rout', standoff:'a Standoff', shenanigans:'Shenanigans'};
-const PLURAL = ['auditors', 'knights', 'weeds'];
 const short = n => n.replace(/^(The|A) /, '');
 const lower = n => n.replace(/^(The|A|An) /, w => w.toLowerCase());
 
@@ -60,7 +59,7 @@ export function defenses(L){
     for (const a of list){
       const d = document.createElement('div'); d.className = 'attack' + (a.you ? ' you' : ''); d.dataset.attack = a.id;
       const who = a.targets.map(x => x.name), r = Math.max(0, Math.min(2, Number(a.ratio)));
-      d.innerHTML = `<p class="small"><b>${esc(a.name)}</b> ${PLURAL.includes(a.foe) ? 'are' : 'is'} after ${a.you ? (who.length > 1 ? `you and ${esc(names(who.filter(n => n !== S.me.name)))}` : 'you') : esc(names(who))}. ${until(a.arrives_at) === 'any moment' ? 'Any moment now.' : `${until(a.arrives_at)} away.`}</p>
+      d.innerHTML = `<p class="small"><b>${esc(a.name)}</b> ${a.plural ? 'are' : 'is'} after ${a.you ? (who.length > 1 ? `you and ${esc(names(who.filter(n => n !== S.me.name)))}` : 'you') : esc(names(who))}. ${until(a.arrives_at) === 'any moment' ? 'Any moment now.' : `${until(a.arrives_at)} away.`}${a.hint ? ` <span class="muted" data-hint>${esc(a.hint)}</span>` : ''}</p>
         <div class="odds"><div class="mbar" aria-hidden="true"><i style="width:${Math.round(r/2*100)}%"></i></div>
         <p class="muted small">Defenders ${a.power} against ${a.size}${a.scared ? (a.solo ? ', and it already looks a little nervous' : `, and ${a.scared} of them already look nervous`) : ''}. ${a.you && mine && readyWord(r) ? `Your Arsenal: ${readyWord(r)}.${scout(a)}` : oddsWord(r)}${a.helped ? ` You sent ${[a.helped.mana && `${Math.round(a.helped.mana)} Mana`, a.helped.blades && `${Math.round(a.helped.blades)} gear`].filter(Boolean).join(' and ')}.` : ''}</p></div>`;
       if (S.me && S.me.tower){
