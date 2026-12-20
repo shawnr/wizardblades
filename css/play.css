@@ -351,13 +351,14 @@ button.big .small{display:block;font-weight:600;font-size:12px;opacity:.75;line-
 /* pieces inside a part fold on their own (Big Bad, Spellbook, Tower defenses, shop shelves) */
 .lane .sub{margin-top:12px;padding-top:6px;border-top:1px solid rgba(255,255,255,.1)}
 .lane .sub > h4{margin:0 0 4px}
-.sub > h4 .fold{all:unset;box-sizing:border-box;display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 6px;width:100%;min-height:40px;padding:4px 0;cursor:pointer;border-radius:8px;font-family:var(--head);color:#ffd36e}
-.sub > h4 .fold::before{content:'▾';display:inline-block;width:1em;color:var(--gold);transition:transform .15s}
+.sub > h4 .fold{all:unset;box-sizing:border-box;display:block;position:relative;width:100%;min-height:40px;padding:6px 0 4px 1.3em;cursor:pointer;border-radius:8px;font-family:var(--head);color:#ffd36e}
+.sub > h4 .fold::before{content:'▾';position:absolute;left:0;top:6px;width:1em;text-align:center;color:var(--gold);transition:transform .15s}
 .sub.folded > h4 .fold::before{transform:rotate(-90deg)}
 .sub > h4 .fold:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .sub > h4 .fold .muted{font-family:var(--body, sans-serif);font-size:13px;color:var(--soft)}
 .sub.folded > h4{margin:0}
 #bigbad:not(.folded) #bb-sum{display:none}
+.sub > h4 .fold .muted{margin-left:4px}
 .sub.folded > :not(h4){display:none!important}
 /* what isn't ready yet waits in a closed fold at the end of its list */
 details.later{grid-column:1 / -1;margin:2px 0 0}
