@@ -57,8 +57,12 @@ begin
     update wb.towers set queue = queue || kind where wizard_id = w.id;
     perform wb.settle(w.id);   -- starts it now if the builders are free and there is Mana
   elsif act = 'unqueue' then
+    -- the list may have moved up since the page last looked (the top floor started), so trust the kind over the number
+    if kind is not null and t.queue[n] is distinct from kind then n := array_position(t.queue, kind); end if;
     if n is null or n < 1 or n > coalesce(array_length(t.queue, 1), 0) then perform wb.fail('That is not on the Foreman''s list.'); end if;
-    update wb.towers set queue = queue[:n-1] || queue[n+1:] where wizard_id = w.id;
+    -- a floor that was only tall enough to queue because of the one taken off comes off too
+    update wb.towers set queue = coalesce((select array_agg(q.k order by q.i) from unnest(t.queue[:n-1] || t.queue[n+1:]) with ordinality q(k, i)
+        where nf + (case when t.building is null then 0 else 1 end) + q.i - 1 >= wb.floor_unlock(q.k)), '{}') where wizard_id = w.id;
   elsif act = 'clipboard' then
     if not t.foreman then perform wb.fail('A clipboard is no use without a Foreman to hold it.'); end if;
     if t.clipboard >= jsonb_array_length(e->'clipboard_lore') then perform wb.fail('The Foreman''s clipboard is already as big as a door.'); end if;
@@ -82,6 +86,32 @@ begin
     if t.lore < (e#>>'{research,archivist_lore}')::float then perform wb.fail(format('An Archivist wants %s Lore before they will sign on.', e#>>'{research,archivist_lore}')); end if;
     update wb.towers set lore = lore - (e#>>'{research,archivist_lore}')::float, archivist = true where wizard_id = w.id;
     insert into wb.chronicle (text, kind) values (format('In this year %s hired an Archivist, who alphabetized the apprentices.', w.name), 'tower');
+  elsif act = 'list_study' then
+    -- put a study on the Archivist's reading list; Lore is paid when the study starts
+    if not t.archivist then perform wb.fail('Only an Archivist keeps a reading list. Hire one first.'); end if;
+    select * into u from wb.upgrades where key = kind;
+    if u.key is null then perform wb.fail('The scribes have never heard of that.'); end if;
+    if not exists (select 1 from wb.floors f where f.wizard_id = w.id and f.kind in ('library', 'scriptorium')) then perform wb.fail('Research needs a Library or a Scriptorium.'); end if;
+    if u.needs <> '{}' and not exists (select 1 from wb.floors f where f.wizard_id = w.id and f.kind = any(u.needs)) and coalesce((t.levels->>u.key)::int, 0) = 0
+      then perform wb.fail(format('The scribes need a %s to study %s.', wb.floor_name(u.needs[1]), u.name)); end if;
+    -- levels done, the one being read and the ones already listed all count
+    if coalesce((t.levels->>u.key)::int, 0) + (case when t.research->>'key' = u.key then 1 else 0 end)
+       + (select count(*) from unnest(t.study_queue) q where q = u.key) >= u.max
+      then perform wb.fail(format('%s will be as good as it gets once the list is read.', u.name)); end if;
+    if coalesce(array_length(t.study_queue, 1), 0) >= wb.study_slots(t.reading_list)
+      then perform wb.fail('The Archivist''s reading list is full. Wait for a study to start, or get a longer list.'); end if;
+    update wb.towers set study_queue = study_queue || u.key where wizard_id = w.id;
+    perform wb.settle(w.id);   -- starts it now if the scribes are free and there is Lore
+  elsif act = 'unlist_study' then
+    if kind is not null and t.study_queue[n] is distinct from kind then n := array_position(t.study_queue, kind); end if;
+    if n is null or n < 1 or n > coalesce(array_length(t.study_queue, 1), 0) then perform wb.fail('That is not on the Archivist''s list.'); end if;
+    update wb.towers set study_queue = study_queue[:n-1] || study_queue[n+1:] where wizard_id = w.id;
+  elsif act = 'longer_list' then
+    if not t.archivist then perform wb.fail('A reading list is no use without an Archivist to keep it.'); end if;
+    if t.reading_list >= jsonb_array_length(e#>'{research,list_lore}') then perform wb.fail('The Archivist''s reading list already reaches the floor.'); end if;
+    if t.lore < (e#>'{research,list_lore}'->>t.reading_list)::float then perform wb.fail(format('A longer reading list costs %s Lore.', e#>'{research,list_lore}'->>t.reading_list)); end if;
+    update wb.towers set lore = lore - (e#>'{research,list_lore}'->>t.reading_list)::float, reading_list = reading_list + 1 where wizard_id = w.id;
+    insert into wb.chronicle (text, kind) values (format('In this year the Archivist of %s was given a longer reading list, and has not been seen since.', w.name), 'tower');
   elsif act = 'pledge' then
     -- pour Mana into the shared Ward against the coming Big Bad (Wisdom makes each drop count for more)
     select * into b from wb.bigbads where outcome is null order by arrives_at limit 1;

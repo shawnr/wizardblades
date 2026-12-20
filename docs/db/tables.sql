@@ -770,6 +770,8 @@ create table wb.towers (
   tea_grace_until timestamp with time zone,
   gear jsonb default '{}'::jsonb not null,
   deeds jsonb default '{}'::jsonb not null,
+  study_queue text[] default '{}'::text[] not null,
+  reading_list integer default 0 not null,
   PRIMARY KEY (wizard_id),
   FOREIGN KEY (wizard_id) REFERENCES wb.wizards(id) ON DELETE CASCADE
 );

@@ -51,7 +51,6 @@ begin
     'builders', nf >= (e->>'builders_after')::int, 'builders_after', (e->>'builders_after')::int,
     'foreman', t.foreman, 'foreman_lore', (e->>'foreman_lore')::int,
     'heart', t.foreman or 'hall' = any(kinds), 'heart_lore', (e->>'heart_lore')::int,
-    'next_floor', wb.next_floor(kinds, w.look->>'school'),
     'unlocks', e->'unlock',
     'queue', to_json(t.queue), 'queue_slots', wb.queue_slots(t.clipboard), 'clipboard', t.clipboard,
     'clipboard_lore', case when t.clipboard < jsonb_array_length(e->'clipboard_lore') then (e->'clipboard_lore'->>t.clipboard)::int end,
@@ -86,5 +85,9 @@ begin
     'no_pranks', w.no_pranks, 'shop', wb.shop_view(wid, viewer), 'mess_fade_h', round((wb.mess_fade(st) / 3600)::numeric, 1),
     'log', (select coalesce(json_agg(json_build_object('at', l.at, 'text', l.text) order by l.at desc), '[]') from (
       select c.at, c.text from wb.chronicle c where c.wizard_id = wid and wb.tower_news(c.kind) and c.at <= now() order by c.at desc limit 20) l)
-  ) || jsonb_build_object('rules', wb.rules(), 'visitors', wb.visitors_now(wid, today, mnow), 'standing', wb.standing(wid), 'tier', wb.power_tier(st)))::json;
+  ) || jsonb_build_object('rules', wb.rules(), 'visitors', wb.visitors_now(wid, today, mnow), 'standing', wb.standing(wid), 'tier', wb.power_tier(st),
+    -- the Foreman's clipboard and the Archivist's reading list (jsonb_build_object takes 100 arguments at most, so they live here)
+    'clipboard_more', (e->>'clipboard_slots')::int,
+    'study_queue', to_jsonb(t.study_queue), 'study_slots', wb.study_slots(t.reading_list), 'list_more', (e#>>'{research,list_extra}')::int,
+    'list_lore', case when t.reading_list < jsonb_array_length(e#>'{research,list_lore}') then (e#>'{research,list_lore}'->>t.reading_list)::int end))::json;
 end $function$;

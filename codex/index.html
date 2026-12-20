@@ -121,7 +121,10 @@
       <tr><th scope="row">Apprentices conjure minions for you</th><td>from <span data-n="conjure_at" data-f="{} minions">enough minions</span></td></tr>
       <tr><th scope="row">Your second named apprentice</th><td>arrives at <span data-n="named_at" data-f="{} minions">a few minions</span>, with more at later milestones</td></tr>
       <tr><th scope="row">Builders lay stones for you</th><td>from <span data-n="builders_after" data-f="{} floors">a few floors</span></td></tr>
-      <tr><th scope="row">A Foreman</th><td><span data-n="foreman_lore" data-f="{} Lore">some Lore</span>, with <span data-n="queue_slots" data-f="{} places">a few places</span> on the list</td></tr>
+      <tr><th scope="row">A Foreman</th><td><span data-n="foreman_lore" data-f="{} Lore">some Lore</span>, with <span data-n="queue_slots" data-f="{} place on the list">a place on the list</span></td></tr>
+      <tr><th scope="row">A bigger clipboard</th><td><span data-n="clipboard_lore" data-f="{} Lore">some Lore</span>, for <span data-n="clipboard_more" data-f="{} more place">one more place</span></td></tr>
+      <tr><th scope="row">An Archivist</th><td><span data-n="archivist_lore" data-f="{} Lore">some Lore</span>, with <span data-n="list_slots" data-f="{} place on the reading list">a place on the reading list</span></td></tr>
+      <tr><th scope="row">A longer reading list</th><td><span data-n="list_lore" data-f="{} Lore">some Lore</span>, for <span data-n="list_more" data-f="{} more place">one more place</span></td></tr>
       <tr><th scope="row">Room for a tower defense</th><td>every <span data-n="floors_per_defense" data-f="{} floors">few floors</span></td></tr>
       <tr><th scope="row">Your school's favourite floor</th><td>works <span data-n="affinity_pct" data-f="{}% better">noticeably better</span></td></tr>
       <tr><th scope="row">Mopping a mess</th><td><span data-n="rules.tidy_mana" data-f="{} Mana">a little Mana</span> a level</td></tr>
@@ -257,13 +260,13 @@
   <ol class="steps">
     <li>In the Floors lane, tap a kind, then tap again to start it.</li>
     <li>Hold <i>Lay a stone</i> to raise it. Once you have <span data-n="builders_after" data-f="{} floors">a few floors</span>, builders lay stones on their own. A Tinker's Workshop and the Sturdy Scaffolds study make them quicker.</li>
-    <li>If you have a Foreman, tapping a kind puts it on his list instead, and he builds them in order. See <a href="#foreman">The Foreman</a>.</li>
+    <li>If you have a Foreman, tapping a kind puts it on his list instead, and he starts it when the builders are free. See <a href="#foreman">The Foreman</a>.</li>
   </ol>
   <figure class="cx-fig" data-shot="floors">
     <div class="cx-shot"><img src="../art/codex/floors.webp" width="824" height="1678" alt="The Floors lane: the cost of the next floor, the Foreman's list holding a Menagerie and an Alchemy Lab, and cards for each floor kind." loading="lazy" decoding="async"></div>
     <figcaption>The Floors lane, with a Foreman on the job.</figcaption>
     <ol class="cx-legend">
-      <li data-co="queue"><b>The Foreman's list.</b> He builds from the top. Tap × to take one off.</li>
+      <li data-co="queue"><b>The Foreman's list.</b> He builds from the top. Tap × to take a floor off.</li>
       <li data-co="picks"><b>Floor cards.</b> What each kind does. A gold star marks a sensible choice for now.</li>
     </ol>
   </figure>
@@ -315,9 +318,9 @@
   <h1>Letting the tower run itself</h1>
   <p class="lede">Most of what a tower needs doing can be handed to someone else. The usual price is Lore.</p>
   <h2 id="foreman">The Foreman</h2>
-  <p>A Foreman costs <span data-n="foreman_lore" data-f="{} Lore">some Lore</span>, and once he is hired the floors go up without you. Tap floor kinds to put them on his list, which has <span data-n="queue_slots" data-f="{} places">a few places</span> to start with. A bigger clipboard costs Lore and holds more. He builds from the top of the list whenever there is Mana for it. If the list is empty he picks something himself, and has never explained how.</p>
+  <p>A Foreman costs <span data-n="foreman_lore" data-f="{} Lore">some Lore</span>. Tap floor kinds to put them on his list, which has <span data-n="queue_slots" data-f="{} place">one place</span> to start with. A bigger clipboard costs <span data-n="clipboard_lore" data-f="{} Lore">more Lore</span> and adds <span data-n="clipboard_more" data-f="{} more">one more</span>, and that is as big as clipboards get. He starts the top floor on the list when the builders are free and there is Mana for it. When the list is empty the builders finish what they are on and then wait for you. Nobody picks a floor for you.</p>
   <h2 id="research">Research</h2>
-  <p>A Library or a Scriptorium lets you study. Each study costs Lore to begin and then has pages to get through, which you can turn by hand or leave to your scribes. Each level costs more than the one before. An Archivist, once hired, starts the cheapest study whenever the scribes are free. Each kind of <a href="#arsenal">Arsenal</a> gear has a study of its own, which appears once you have a floor that makes it.</p>
+  <p>A Library or a Scriptorium lets you study. Each study costs Lore to begin and then has pages to get through, which you can turn by hand or leave to your scribes. Each level costs more than the one before. An Archivist costs <span data-n="archivist_lore" data-f="{} Lore">some Lore</span> and keeps a reading list with <span data-n="list_slots" data-f="{} place">one place</span>, and a longer list (<span data-n="list_lore" data-f="{} Lore">more Lore</span>) adds <span data-n="list_more" data-f="{} more">one more</span>. Tap a study to put it on the list, even while the scribes are reading something else. The Archivist starts the top study when the scribes are free and pays its Lore then. With nothing on the list, the scribes wait for you. Each kind of <a href="#arsenal">Arsenal</a> gear has a study of its own, which appears once you have a floor that makes it.</p>
   <div class="cx-table-wrap"><table class="cx-table list" id="cx-studies"><thead><tr><th scope="col">Study</th><th scope="col">What each level does</th><th scope="col">Levels</th></tr></thead><tbody></tbody></table></div>
   <h2 id="defenses">Tower defenses</h2>
   <p>Every <span data-n="floors_per_defense" data-f="{} floors">few floors</span> makes room for one defense. Defenses act on their own in every attack, each in its own round of the fight. You find a defense by building the floors it names, sometimes at a higher level, and then pay Lore to put it up.</p>
@@ -474,7 +477,7 @@
   <ul>
     <li><b>Build a Kitchen and a Library first.</b> Tea keeps everyone working, and most of what comes later costs Lore.</li>
     <li><b>Follow the gold stars</b> until you have ideas of your own. They follow simple rules and are sometimes wrong.</li>
-    <li><b>Hire a Foreman early.</b> After that the tower builds itself and you can stop holding the button.</li>
+    <li><b>Hire a Foreman early.</b> Queue the next floor and he starts it as soon as the last one is done, so you can stop holding the button. Check back to choose the one after.</li>
     <li><b>Build different kinds of floor.</b> Many spells and defenses want two kinds together, and each kind helps a stat.</li>
     <li><b>Read the forecast.</b> It says what the Big Bad fears, days ahead, which is time enough to build for it.</li>
     <li><b>Visit your neighbours.</b> You can help in their attacks, mop their messes and send Tea. The Big Bad is settled for the whole island at once, so their towers are partly your business.</li>
@@ -515,19 +518,19 @@
   <h1>Glossary</h1>
   <dl class="cx-defs cx-glossary">
     <dt id="g-apprentice">Apprentice</dt><dd>A named person who lives in your tower, with a job and a diary. Does not fight. See <a href="#apprentices">Apprentices</a>.</dd>
-    <dt id="g-archivist">Archivist</dt><dd>Starts the cheapest study whenever the scribes are free. See <a href="#research">Research</a>.</dd>
+    <dt id="g-archivist">Archivist</dt><dd>Keeps a short reading list and starts the next study on it when the scribes are free. See <a href="#research">Research</a>.</dd>
     <dt id="g-arsenal">Arsenal</dt><dd>Your battlemage gear: sword-staffs, wand-swords, battle brooms, flying war carpets, dangerously bitter tea and battle hats. Fights in every battle. See <a href="#arsenal">Arsenal</a>.</dd>
     <dt id="g-attack">Attack</dt><dd>A small band of marauders after a tower or two. See <a href="#attacks">Attacks</a>.</dd>
     <dt id="g-band">Band</dt><dd>One group of attackers.</dd>
     <dt id="g-bigbad">Big Bad</dt><dd>The very large thing that comes for every tower once a week. See <a href="#big-bad">The Big Bad</a>.</dd>
     <dt id="g-builders">Builders</dt><dd>Lay stones on their own once you have a few floors.</dd>
     <dt id="g-chronicle">Chronicle</dt><dd>The world's history, on the Board. See <a href="#chronicle">The Chronicle</a>.</dd>
-    <dt id="g-clipboard">Clipboard</dt><dd>The Foreman's list. A bigger one holds more floors.</dd>
+    <dt id="g-clipboard">Clipboard</dt><dd>The Foreman's list. A bigger one holds one more floor.</dd>
     <dt id="g-crow-post">Crow post</dt><dd>Email from the game. See <a href="#crow-post">Crow post</a>.</dd>
     <dt id="g-defense">Defense</dt><dd>A trap or ward that acts on its own in every attack. See <a href="#defenses">Tower defenses</a>.</dd>
     <dt id="g-diary">Diary</dt><dd>What an apprentice wrote about their day. It is on their card.</dd>
     <dt id="g-feast">Feast</dt><dd>Better work on every floor for a while after a Big Bad is beaten.</dd>
-    <dt id="g-foreman">Foreman</dt><dd>Builds floors from his list on his own. See <a href="#foreman">The Foreman</a>.</dd>
+    <dt id="g-foreman">Foreman</dt><dd>Builds the floors on his list, one after another. See <a href="#foreman">The Foreman</a>.</dd>
     <dt id="g-game-day">Game day</dt><dd>Apprentice time. One passes every <span data-n="game_hours" data-f="{} real hours">few real hours</span>.</dd>
     <dt id="g-gnome">Gnome</dt><dd>The No Pranks Please gnome. Keeps pranks off your tower.</dd>
     <dt id="g-hourglass">Hourglass</dt><dd>Keeper of the Chronicle. Does not take requests.</dd>
@@ -541,6 +544,7 @@
     <dt id="g-pledge">Pledge</dt><dd>Mana given to the shared Ward before the Big Bad.</dd>
     <dt id="g-rally">Rally</dt><dd>Extra spell power for every wizard online during a siege.</dd>
     <dt id="g-reach">Reach</dt><dd>How far your mops, Tea and some spells go. Grows with Mending. See <a href="#reach">Your reach</a>.</dd>
+    <dt id="g-reading">Reading list</dt><dd>The Archivist's list of studies to read next. A longer one holds one more. See <a href="#research">Research</a>.</dd>
     <dt id="g-rout">Rout</dt><dd>A win: the attackers run. See <a href="#rounds">How a fight goes</a>.</dd>
     <dt id="g-school">School</dt><dd>Fire, Nature, Seeing, Trickery or Weather. See <a href="#schools">The five schools</a>.</dd>
     <dt id="g-shenanigans">Shenanigans</dt><dd>A loss: they got in, and things are messy.</dd>

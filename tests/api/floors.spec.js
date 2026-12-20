@@ -27,7 +27,7 @@ test('new floors unlock as the tower grows', async ({request}) => {
   t = await call(request, 'wb_act', {spell: w.spell, act: 'build', kind: 'workshop'});
   expect(t.building.kind).toBe('workshop');
   // queued floors count toward the height: with a Foreman you can plan ahead
-  await sql(`update wb.towers set foreman = true, clipboard = 3 where wizard_id = $1`, [w.id]);
+  await sql(`update wb.towers set foreman = true, clipboard = 1 where wizard_id = $1`, [w.id]);
   r = await rpc(request, 'wb_act', {spell: w.spell, act: 'queue', kind: 'scriptorium'});
   expect(r.error).toContain('need 5 floors');
   await call(request, 'wb_act', {spell: w.spell, act: 'queue', kind: 'armory'});   // 3 built + 1 building = 4
@@ -73,15 +73,13 @@ test('a Workshop makes the builders faster', async ({request}) => {
   expect(t.rates.stones).toBeGreaterThan(slow);
 });
 
-test('the Foreman picks new floors once the old ones are built', async ({request}) => {
+test('a Foreman with plenty of Mana builds nothing until you queue a floor', async ({request}) => {
   const w = await towerFor(request);
   await addFloors(w.id, ['garden', 'kitchen', 'library', 'hall', 'observatory']);
-  await sql(`update wb.towers set foreman = true, mana = 100000 where wizard_id = $1`, [w.id]);
+  await sql(`update wb.towers set foreman = true, mana = 100000, settled_at = now() - interval '5 hours' where wizard_id = $1`, [w.id]);
   let t = await tower(request, w);
-  expect(t.next_floor).toBe('workshop');
-  await sql(`update wb.towers set building = null where wizard_id = $1`, [w.id]);
-  const picks = await sql(`select wb.next_floor(array['hearth','kitchen','library','garden'], 'hedge') as a,
-                                  wb.next_floor(array['hearth'], 'fire') as b`);
-  expect(picks[0].a).toBe('hall');
-  expect(picks[0].b).toBe('forge');
+  expect(t.building).toBeNull();
+  expect(t.next_floor).toBeUndefined();
+  t = await call(request, 'wb_act', {spell: w.spell, act: 'queue', kind: 'workshop'});
+  expect(t.building).toMatchObject({kind: 'workshop', by: 'queue'});
 });

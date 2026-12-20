@@ -81,11 +81,9 @@
     "click_stones": 1,
     "clicks_per_sec": 6,
     "clipboard_lore": [
-      30,
-      80,
-      200
+      120
     ],
-    "clipboard_slots": 2,
+    "clipboard_slots": 1,
     "conjure": {
       "dormitory": 0.025,
       "hall": 0.05
@@ -421,7 +419,7 @@
         }
       ]
     },
-    "queue_slots": 3,
+    "queue_slots": 1,
     "rally": 0.1,
     "rally_each": 0.02,
     "reach_base": 200,
@@ -436,6 +434,11 @@
       "archivist_lore": 120,
       "base": 15,
       "growth": 1.7,
+      "list_extra": 1,
+      "list_lore": [
+        150
+      ],
+      "list_slots": 1,
       "pages": 20,
       "pages_growth": 1.5,
       "scribe_rate": 0.02
