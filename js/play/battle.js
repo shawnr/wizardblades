@@ -36,7 +36,7 @@ function arsenal(L){
   const box = $('ar-list'); if (box.dataset.sig === sig) return; box.dataset.sig = sig; box.innerHTML = '';
   for (const k of mix){
     const li = document.createElement('li'); li.dataset.gear = k.key;
-    li.innerHTML = `<b>${Math.floor(k.n)}</b> ${esc(Math.floor(k.n) === 1 ? k.one : k.many)} <span class="muted small">${esc(k.says)}</span>`;
+    li.innerHTML = `<b>${Math.floor(k.n)}</b> ${esc(Math.floor(k.n) === 1 ? k.one : k.many)} <span class="muted small">${esc(k.says)}${k.perk ? ` <i class="perk">${esc(k.perk)}</i>` : ''}</span>`;
     box.appendChild(li);
   }
   $('ar-note').textContent = mine ? 'The whole Arsenal fights in every attack and against the Big Bad. Each floor makes its own gear: Forges, Workshops, Rooftops, Laundries, kitchens and Hat Rooms all chip in.'
@@ -355,7 +355,7 @@ export function endReplay(){
        messes.length && `${names(messes.map(roomName))} left in a mess`];
   // one line per round of the fight: what happened, never the stat behind it
   const R = r.rounds || {}, L = battleLines(kind, r), say = x => x && x[0];
-  const rounds = kind === 'bigbad' ? [say(L.ward), say(L.fear), say(L.luck)] : [say(L.seen), say(L.luck), say(L.scared), say(L.fight)];
+  const rounds = kind === 'bigbad' ? [say(L.ward), say(L.fear), say(L.luck)] : [say(L.seen), ...(L.gear || []), say(L.luck), say(L.scared), say(L.fight)];
   if (kind === 'bigbad' && R.waves && R.waves.length){
     const won = R.waves.filter(w => w.power >= w.size).length;
     rounds.push(`The siege: your side held ${won} of ${R.waves.length} waves with ${R.spells} spells${R.live ? `, and ${R.live} wizard${R.live > 1 ? 's were' : ' was'} there live` : ''}.`);

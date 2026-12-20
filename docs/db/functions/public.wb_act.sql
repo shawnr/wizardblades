@@ -68,6 +68,8 @@ begin
   elsif act = 'research' then
     select * into u from wb.upgrades where key = kind;
     if u.key is null then perform wb.fail('The scribes have never heard of that.'); end if;
+    if u.needs <> '{}' and not exists (select 1 from wb.floors f where f.wizard_id = w.id and f.kind = any(u.needs)) and coalesce((t.levels->>u.key)::int, 0) = 0
+      then perform wb.fail(format('The scribes need a %s to study %s.', wb.floor_name(u.needs[1]), u.name)); end if;
     if not exists (select 1 from wb.floors f where f.wizard_id = w.id and f.kind in ('library', 'scriptorium')) then perform wb.fail('Research needs a Library or a Scriptorium.'); end if;
     if t.research is not null then perform wb.fail('The scribes are already studying something. One book at a time.'); end if;
     lvl := coalesce((t.levels->>u.key)::int, 0);

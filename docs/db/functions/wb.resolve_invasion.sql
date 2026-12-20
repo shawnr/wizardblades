@@ -6,7 +6,7 @@ AS $function$
 declare e jsonb := wb.cfg('econ'); v wb.invasions; f wb.foes; odds jsonb; oc text; t wb.towers; w wb.wizards; tid uuid;
         k double precision := (e->>'stat_k')::float; best double precision := -1; hero_id uuid; hero_name text; helpers text;
         d_mana double precision; d_blades double precision; d_odd double precision; d_lore double precision; messes int[]; hours double precision; nf int; pl record;
-        b_luck double precision; b_size double precision; b_scared double precision; b_power double precision; b_ratio double precision; wis double precision := 0;
+        b_luck double precision; b_size double precision; b_scared double precision; b_power double precision; b_ratio double precision; wis double precision := 0; gw double precision := 0; gs double precision := 0; gg double precision := 0;
 begin
   select * into v from wb.invasions where id = iid for update;
   if v.outcome is not null then return v; end if;
@@ -14,6 +14,9 @@ begin
   foreach tid in array coalesce(v.targets, '{}') loop
     perform wb.settle(tid, greatest(v.arrives_at, (select settled_at from wb.towers where wizard_id = tid)));
     wis := greatest(wis, coalesce((wb.tower_stats(tid)->>'wisdom')::float, 0));
+    -- what the gear did, for the result card
+    gw := gw + coalesce((wb.gear_perks(tid)->>'ward')::float, 0); gg := gg + coalesce((wb.gear_perks(tid)->>'guard')::float, 0);
+    gs := gs + coalesce((wb.gear_perks(tid)->>'scare')::float, 0);
   end loop;
   odds := wb.attack_odds(v);
   b_luck := coalesce(v.luck, 1);
@@ -69,6 +72,8 @@ begin
       'mischief', jsonb_build_object('scared', round(b_scared::numeric), 'size', round(b_size::numeric)),
       'might',    jsonb_build_object('defense', round((b_power - v.ward)::numeric), 'odds', round(b_ratio::numeric, 2)),
       'luck',     round(b_luck::numeric, 3),
+      'gear',     jsonb_build_object('ward', round(gw::numeric), 'guard', round(gg::numeric),
+                    'carried', round(least(b_scared, b_size * gs)::numeric)),
       'defenses', (select coalesce(jsonb_agg(jsonb_build_object('name', dk.name, 'round', dk.round, 'tower', z.name) order by dk.ord), '[]')
                    from wb.defenses df join wb.defense_kinds dk on dk.key = df.key join wb.wizards z on z.id = df.wizard_id
                    where df.wizard_id = any(coalesce(v.targets, '{}'))))

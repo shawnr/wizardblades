@@ -19,7 +19,7 @@ AS $function$
     'cap_hours', (e->>'cap_hours')::int,
     'affinity_pct', round(((e->>'affinity')::numeric - 1) * 100),
     'rules', wb.rules(),
-    'studies', (select json_agg(json_build_object('name', u.name, 'does', u.does, 'max', u.max) order by u.ord) from wb.upgrades u),
+    'studies', (select json_agg(json_build_object('name', u.name, 'does', u.does, 'max', u.max, 'needs', u.needs) order by u.ord) from wb.upgrades u),
     'defenses', (select json_agg(json_build_object('name', d.name, 'stat', d.round, 'does', d.does, 'kinds', d.kinds,
                    'min_level', d.min_level, 'distinct_kinds', d.distinct_kinds) order by d.ord) from wb.defense_kinds d),
     'spells', (select json_agg(json_build_object('name', s.name, 'stat', s.stat, 'does', s.does, 'kinds', s.kinds,
