@@ -41,10 +41,6 @@ test('every late floor unlocks at its height, with a name, a stat, pastimes, dia
   await addFloors(w.id, BASE);
   const b = await call(request, 'wb_act', {spell: w.spell, act: 'build', kind: 'sauna'});
   expect(b.building.kind).toBe('sauna');
-  // the Foreman gets round to the late floors once the old ones are built
-  const [{n}] = await sql(`select wb.next_floor(array['hearth','kitchen','library','hall','garden','observatory','workshop','forge','bathhouse','nooks','armory',
-    'mirrors','scriptorium','belfry','rooftop','alchemy','tearoom','dormitory','menagerie','music'], 'fire') as n`);
-  expect(n).toBe('sauna');
 });
 
 test('Minion Nooks make room for forty more minions', async ({request}) => {

@@ -97,28 +97,36 @@ test('the Wardrobe changes school freely in the first two days', async ({page, r
   expect(row.look).toMatchObject({school: 'fire', hat: 'crown'});
 });
 
-test('with a Foreman you queue floors, take one off, and he builds from the top', async ({page, request}) => {
+test('with a Foreman you queue a floor, take it off, get a second place, and the builders wait when the list is empty', async ({page, request}) => {
   const w = await wizardWithTower(request, 'Quentin Queue');
-  await sql(`update wb.towers set foreman = true, mana = 10, lore = 100 where wizard_id = $1`, [w.id]);
+  const [{e}] = await sql(`select value as e from wb.config where key = 'econ'`);
+  await sql(`update wb.towers set foreman = true, mana = 10, lore = 500 where wizard_id = $1`, [w.id]);
   await asWizard(page, w.spell);
   await page.goto('/play/?db=local');
   await visible(page, 'tower');
-  await expect(page.locator('#queue-note')).toContainText('list is empty, so he will pick');
+  await expect(page.locator('#queue-note')).toContainText('list is empty, so the builders are waiting');
   await pick(page.locator('#build-pick button', {hasText: 'Library'}));
-  await pick(page.locator('#build-pick button', {hasText: 'Forge'}));
-  await pick(page.locator('#build-pick button', {hasText: 'Hall of Mirrors'}));
-  await expect(page.locator('#queue li')).toHaveCount(3);
-  await expect(page.locator('#build-pick')).toBeHidden();   // the list is full
-  await page.locator('#queue li', {hasText: 'Forge'}).getByRole('button').click();
-  await expect(page.locator('#queue li')).toHaveText([/Library/, /Hall of Mirrors/]);
-  // a bigger clipboard
+  await expect(page.locator('#queue li')).toHaveCount(1);
+  await expect(page.locator('#build-pick')).toBeHidden();   // one place, and it is taken
+  await expect(page.locator('#queue-note')).toContainText('1 of 1');
+  await page.locator('#queue li', {hasText: 'Library'}).getByRole('button').click();
+  await expect(page.locator('#queue li')).toHaveCount(0);
+  // a bigger clipboard: the price comes from the server, and there is only one
+  await expect(page.locator('#clipboard')).toHaveText(`A bigger clipboard (${e.clipboard_lore[0]} Lore): one more place on the Foreman's list`);
   await page.locator('#clipboard').click();
-  await expect(page.locator('#queue-note')).toContainText('2 of 5');
-  // with Mana, the Foreman starts the top of the list
+  await expect(page.locator('#clipboard')).toBeHidden();
+  await pick(page.locator('#build-pick button', {hasText: 'Library'}));
+  await pick(page.locator('#build-pick button', {hasText: 'Hall of Mirrors'}));
+  await expect(page.locator('#queue-note')).toContainText('2 of 2');
+  // with Mana, the Foreman starts the top of the list the next time anything happens; the × still takes off
+  // the floor it was next to, though the list moved up under it
   await sql(`update wb.towers set mana = 500 where wizard_id = $1`, [w.id]);
-  await pick(page.locator('#build-pick button', {hasText: 'Garden'}));
+  await page.locator('#queue li', {hasText: 'Hall of Mirrors'}).getByRole('button').click();
   await expect(page.locator('#ln-floor')).toContainText('Raising a Library');
-  await expect(page.locator('#queue li')).toHaveText([/Hall of Mirrors/, /Garden/]);
+  await expect(page.locator('#queue li')).toHaveCount(0);
+  await expect(page.locator('#queue-note')).toContainText("The Foreman's list is empty. Tap a floor");
+  await pick(page.locator('#build-pick button', {hasText: 'Garden'}));
+  await expect(page.locator('#queue li')).toHaveText([/Garden/]);
 });
 
 test('locked floors show when they unlock, and open up as the tower grows', async ({page, request}) => {
@@ -158,10 +166,23 @@ test('research: pick a study, turn its pages, and the upgrade goes up a level', 
   await expect(page.locator('#rs-pick button[data-up=quills]')).toContainText('●○○○○', {timeout: 10_000});
   await expect(page.locator('#rs-pick button[data-up=quills]')).toContainText('26 Lore');
   await expect(page.locator('#ln-rs')).toContainText('1 of 35 studied');
-  // the Archivist takes over
+  // the Archivist keeps a reading list; nothing starts until you list a study
   await page.locator('#archivist').click();
   await expect(page.locator('#archivist')).toBeHidden();
-  await expect(page.locator('#rs-note')).toContainText(/Archivist|Studying/);
+  await expect(page.locator('#rs-queue-note')).toContainText('reading list is empty, so the scribes are waiting');
+  const cauldrons = page.locator('#rs-pick button[data-up=cauldrons]');
+  await cauldrons.click();
+  await expect(cauldrons.locator('.confirm')).toHaveText('List?');
+  await cauldrons.click();
+  await expect(page.locator('#rs-note')).toContainText('Studying Bigger Cauldrons');
+  await expect(page.locator('#rs-queue li')).toHaveCount(0);
+  // while it is read, the next one waits on the list
+  await pick(page.locator('#rs-pick button[data-up=quills]'));
+  await expect(page.locator('#rs-queue li')).toHaveText([/Sharper Quills/]);
+  await expect(page.locator('#rs-pick')).toBeHidden();
+  await expect(page.locator('#longer-list')).toContainText("one more place on the Archivist's list");
+  await page.locator('#rs-queue li').getByRole('button').click();
+  await expect(page.locator('#rs-queue li')).toHaveCount(0);
 });
 
 test('a kind you already have costs more', async ({page, request}) => {

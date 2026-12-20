@@ -14,6 +14,12 @@ test('wb_codex answers without a spell, straight from econ', async ({request}) =
   expect(c.floors_per_defense).toBe(e.floors_per_defense);
   expect(c.foreman_lore).toBe(e.foreman_lore);
   expect(c.queue_slots).toBe(e.queue_slots);
+  expect(c.clipboard_lore).toBe(e.clipboard_lore[0]);
+  expect(c.clipboard_more).toBe(e.clipboard_slots);
+  expect(c.archivist_lore).toBe(e.research.archivist_lore);
+  expect(c.list_slots).toBe(e.research.list_slots);
+  expect(c.list_lore).toBe(e.research.list_lore[0]);
+  expect(c.list_more).toBe(e.research.list_extra);
   expect(c.cap_hours).toBe(e.cap_hours);
   expect(c.affinity_pct).toBe(Math.round((e.affinity - 1) * 100));
   expect(c.schools).toEqual({fire: 'forge', hedge: 'garden', seeing: 'observatory', trickery: 'mirrors', weather: 'rooftop'});
@@ -33,8 +39,8 @@ test('wb_codex answers without a spell, straight from econ', async ({request}) =
   for (const i of c.shop){ expect(['decoration', 'prank', 'gift']).toContain(i.kind); expect(i.price).toBeGreaterThan(0); }
   // nothing about anyone
   expect(JSON.stringify(c)).not.toMatch(/email|wizard_id|"spell"|"card"/i);
-  expect(Object.keys(c).sort()).toEqual(['affinity_pct', 'bigbads', 'builders_after', 'cap_hours', 'conjure_at', 'defenses', 'floor_cost',
-    'floors_per_defense', 'foes', 'foreman_lore', 'named_at', 'queue_slots', 'rules', 'schools', 'shop', 'spells', 'start_mana', 'studies', 'unlock']);
+  expect(Object.keys(c).sort()).toEqual(['affinity_pct', 'archivist_lore', 'bigbads', 'builders_after', 'cap_hours', 'clipboard_lore', 'clipboard_more', 'conjure_at', 'defenses', 'floor_cost',
+    'floors_per_defense', 'foes', 'foreman_lore', 'list_lore', 'list_more', 'list_slots', 'named_at', 'queue_slots', 'rules', 'schools', 'shop', 'spells', 'start_mana', 'studies', 'unlock']);
 });
 
 test('a change to econ shows up in the Codex at once', async ({request}) => {

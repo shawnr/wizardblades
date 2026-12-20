@@ -112,10 +112,11 @@ async function act(args){
   try { await flush(); took(await rpc('wb_act', {spell:store.spell, ...args})); renderTower(); sfx(ACTED[args.act] || 'ui_confirm'); return null; }
   catch (err){ $('e-tower').textContent = err.message; return err.message; }
 }
-const ACTED = {queue:'queue_add', unqueue:'ui_close', pledge:'ward_up'};
+const ACTED = {queue:'queue_add', unqueue:'ui_close', list_study:'queue_add', unlist_study:'ui_close', pledge:'ward_up'};
 $('hire').onclick = () => act({act:'foreman'});
 $('clipboard').onclick = () => act({act:'clipboard'});
 $('archivist').onclick = () => act({act:'archivist'});
+$('longer-list').onclick = () => act({act:'longer_list'});
 $('tw-up').onclick = () => { S.floorIdx = null; unfollow(); renderTower(); };
 $('tw-mine').onclick = () => { closeCard(); closeWiz(); unfollow(); S.watching = null; S.floorIdx = null; S.tw = null; loadTower().catch(() => {}); };
 // looking at another floor by hand stops following
@@ -201,19 +202,19 @@ export function renderTower(){
     $('build-count').textContent = `${Math.floor(L.done)} / ${S.tw.building.need}`;
     $('ln-floor').textContent = `Raising a ${kname(S.tw.building.kind)}.`
       + (S.tw.builders ? ` Builders are laying ${fmt(S.tw.rates.stones)} stones a minute.` : ` After ${S.tw.builders_after} floors, idle minions start building on their own.`);
-  } else $('ln-floor').textContent = `The next floor costs ${S.tw.floor_cost} Mana or more (a kind you already have costs extra).${S.tw.foreman ? ' Your Foreman starts the next one whenever there is Mana to spare.' : ''}`;
-  // with a Foreman you queue floors; he builds the front of the list and picks only when it is empty
+  } else $('ln-floor').textContent = `The next floor costs ${S.tw.floor_cost} Mana or more (a kind you already have costs extra).${S.tw.foreman ? ' Your Foreman starts the next floor on his list when there is Mana.' : ''}`;
+  // with a Foreman you queue floors; he builds the front of the list, and with nothing on it the builders wait for you
   const Q = S.tw.queue || [], room = Q.length < (S.tw.queue_slots || 0);
   $('queue-wrap').classList.toggle('hidden', !S.tw.foreman);
   if (S.tw.foreman){
     $('queue-note').textContent = Q.length
-      ? `The Foreman's list (${Q.length} of ${S.tw.queue_slots}). He builds from the top whenever there is Mana.`
-      : `The Foreman's list is empty, so he will pick (next: ${kname(S.tw.next_floor)}). Tap a floor below to queue it.`;
+      ? `The Foreman's list (${Q.length} of ${S.tw.queue_slots}). He starts it once the builders are free and there is Mana.`
+      : `The Foreman's list is empty${S.tw.building ? '' : ', so the builders are waiting'}. Tap a floor below to queue it.`;
     const ol = $('queue'), qsig = Q.join();
     if (ol.dataset.sig !== qsig){ ol.dataset.sig = qsig; ol.innerHTML = '';
     Q.forEach((k, i) => { const li = document.createElement('li'); li.textContent = kname(k) + (k === S.tw.affinity ? ' ✦' : '');
       const x = document.createElement('button'); x.type = 'button'; x.className = 'x'; x.textContent = '×'; x.setAttribute('aria-label', `Take ${kname(k)} off the list`);
-      x.onclick = () => act({act:'unqueue', n:i + 1}); li.appendChild(x); ol.appendChild(li); }); }
+      x.onclick = () => act({act:'unqueue', n:i + 1, kind:k}); li.appendChild(x); ol.appendChild(li); }); }
   }
   const pick = $('build-pick');
   const picking = S.tw.foreman ? room : !S.tw.building;
@@ -250,9 +251,9 @@ export function renderTower(){
   }
   if (rest) pick.appendChild(rest.el);
   $('clipboard').classList.toggle('hidden', !S.tw.foreman || S.tw.clipboard_lore == null);
-  if (S.tw.clipboard_lore != null){ $('clipboard').textContent = `A bigger clipboard (${S.tw.clipboard_lore} Lore): 2 more places on the Foreman's list`; $('clipboard').disabled = L.lore < S.tw.clipboard_lore; }
+  if (S.tw.clipboard_lore != null){ $('clipboard').textContent = `A bigger clipboard (${S.tw.clipboard_lore} Lore): ${S.tw.clipboard_more === 1 ? 'one more place' : `${S.tw.clipboard_more} more places`} on the Foreman's list`; $('clipboard').disabled = L.lore < S.tw.clipboard_lore; }
   $('hire').classList.toggle('hidden', S.tw.foreman);
-  $('hire').textContent = `Hire a Foreman (${S.tw.foreman_lore} Lore): builds floors on their own`;
+  $('hire').textContent = `Hire a Foreman (${S.tw.foreman_lore} Lore): builds the floors you queue`;
   $('hire').disabled = L.lore < S.tw.foreman_lore;
   research(L);
   defenses(L);
@@ -297,21 +298,45 @@ function research(L){
     $('rs-count').textContent = `${Math.floor(L.read)} / ${cur.need}`;
     $('rs-note').textContent = `Studying ${U ? U.name : cur.key} (level ${lv(cur.key) + 1}).`
       + (S.tw.rates.pages > 0 ? ` Scribes are turning ${fmt(S.tw.rates.pages)} a minute.` : ' Minions in a Library or Scriptorium turn pages on their own.');
-  } else $('rs-note').textContent = `Pick a study. It costs Lore up front, then pages to read.${S.tw.archivist ? ' Your Archivist starts the cheapest one whenever the scribes are free.' : ''}`;
+  } else $('rs-note').textContent = S.tw.archivist ? 'Pick a study for the Archivist\'s list. Lore is paid when it starts.' : 'Pick a study. It costs Lore up front, then pages to read.';
+  // with an Archivist you list studies; the scribes start the top one when they are free, and wait when the list is empty
+  const A = S.tw.archivist && S.tw.can_research, RQ = S.tw.study_queue || [], rroom = RQ.length < (S.tw.study_slots || 0);
+  $('rs-queue-wrap').classList.toggle('hidden', !A);
+  if (A){
+    const top = RQ[0] && ups.find(u => u.key === RQ[0]);
+    $('rs-queue-note').textContent = RQ.length
+      ? `The Archivist's reading list (${RQ.length} of ${S.tw.study_slots}). The next study starts when the scribes are free${top && L.lore < top.cost ? ` and you have ${top.cost} Lore` : ''}.`
+      : `The Archivist's reading list is empty${cur ? '' : ', so the scribes are waiting'}. Tap a study below to list it.`;
+    const ol = $('rs-queue'), qsig = RQ.join();
+    if (ol.dataset.sig !== qsig){ ol.dataset.sig = qsig; ol.innerHTML = '';
+    RQ.forEach((k, i) => { const u = ups.find(x => x.key === k), li = document.createElement('li'); li.textContent = u ? u.name : k;
+      const x = document.createElement('button'); x.type = 'button'; x.className = 'x'; x.textContent = '×'; x.setAttribute('aria-label', `Take ${u ? u.name : k} off the list`);
+      x.onclick = () => act({act:'unlist_study', n:i + 1, kind:k}); li.appendChild(x); ol.appendChild(li); }); }
+  }
+  const lb = $('longer-list');
+  lb.classList.toggle('hidden', !A || S.tw.list_lore == null);
+  if (A && S.tw.list_lore != null){ lb.textContent = `A longer reading list (${S.tw.list_lore} Lore): ${S.tw.list_more === 1 ? 'one more place' : `${S.tw.list_more} more places`} on the Archivist's list`; lb.disabled = L.lore < S.tw.list_lore; }
+  // a study counts as spoken for once it is being read or is on the list
+  const taken = k => lv(k) + (cur && cur.key === k ? 1 : 0) + RQ.filter(q => q === k).length;
+  const picking = S.tw.can_research && (A ? rroom : !cur);
   const pick = $('rs-pick');
-  pick.classList.toggle('hidden', !S.tw.can_research || !!cur);
+  pick.classList.toggle('hidden', !picking);
   const st = S.tw.you ? suggestStudy(S.tw) : null;
-  const rsig = S.tw.can_research && !cur ? JSON.stringify([st, ups.map(u => [u.key, u.level, u.cost, L.lore >= u.cost])]) : '';
+  const rsig = picking ? JSON.stringify([st, A, RQ, cur && cur.key, ups.map(u => [u.key, u.level, u.cost, L.lore >= u.cost])]) : '';
   if (pick.dataset.sig !== rsig){ pick.dataset.sig = rsig; pick.innerHTML = ''; }
   const full = ups.filter(u => u.level >= u.max);
-  const rest = S.tw.can_research && !cur && !pick.children.length && full.length > 1 ? later('studied', `Fully studied (${full.length})`) : null;
+  const rest = picking && !pick.children.length && full.length > 1 ? later('studied', `Fully studied (${full.length})`) : null;
   if (rest) rest.box.className = 'picks';
-  if (S.tw.can_research && !cur && !pick.children.length) for (const u of ups){
+  if (picking && !pick.children.length) for (const u of ups){
     const b = document.createElement('button'); b.type = 'button'; b.dataset.up = u.key;
     const maxed = u.level >= u.max;
     const tip = st && st.key === u.key;
     b.innerHTML = `<b>${tip ? '<span class="star" aria-hidden="true">★</span> ' : ''}${esc(u.name)} <span class="lv">${'●'.repeat(u.level)}${'○'.repeat(u.max - u.level)}</span></b><span>${esc(u.does)}${maxed ? ' Fully studied.' : ` ${u.cost} Lore.`}</span>${tip ? `<em class="why">Suggested: ${st.why}</em>` : ''}`;
     if (tip) b.classList.add('suggest');
+    if (A){ b.disabled = taken(u.key) >= u.max; twoTap(b, 'study:' + u.key, 'List?', async () => {
+      const err = await act({act:'list_study', kind:u.key}), q = S.tw.study_queue || [];
+      say($('rs-pick'), err || (S.tw.research && S.tw.research.key === u.key && !q.includes(u.key) ? `Studying ${u.name}.` : `${u.name} added to the Archivist's list (number ${q.length} of ${S.tw.study_slots}).`), !err);
+    }); (rest && maxed ? rest.box : pick).appendChild(b); continue; }
     b.disabled = maxed || L.lore < u.cost;
     twoTap(b, 'study:' + u.key, 'Study?', async () => {
       const err = await act({act:'research', kind:u.key});
@@ -321,7 +346,7 @@ function research(L){
   }
   if (rest) pick.appendChild(rest.el);
   $('archivist').classList.toggle('hidden', !S.tw.can_research || S.tw.archivist);
-  $('archivist').textContent = `Hire an Archivist (${S.tw.archivist_lore} Lore): starts the next study on their own`;
+  $('archivist').textContent = `Hire an Archivist (${S.tw.archivist_lore} Lore): keeps a reading list of studies for you`;
   $('archivist').disabled = L.lore < S.tw.archivist_lore;
 }
 

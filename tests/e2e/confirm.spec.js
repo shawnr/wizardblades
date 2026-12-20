@@ -48,7 +48,7 @@ test('a floor is picked with one tap and built with the second, and the panel sa
 });
 
 test("with a Foreman, the second tap adds to his list and says where it landed; one pick never queues twice", async ({page, request}) => {
-  const w = await tower(page, request, 'Queueing Quinn', ', mana = 0, lore = 500');
+  const w = await tower(page, request, 'Queueing Quinn', ', mana = 0, lore = 500, clipboard = 1');
   await page.locator('#hire').click();
   await expect(page.locator('#queue-wrap')).toBeVisible();
   const forge = page.locator('#build-pick button[data-kind=forge]');

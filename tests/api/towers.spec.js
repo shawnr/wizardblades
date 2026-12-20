@@ -94,7 +94,7 @@ test('apprentices learn to conjure minions at 15', async ({request}) => {
   expect(chron[0].text).toContain(w.name);
 });
 
-test('idle minions build after three floors, and a Foreman starts floors on their own', async ({request}) => {
+test('idle minions build after three floors, and a Foreman builds what you queue, then stops', async ({request}) => {
   const w = await towerFor(request);
   await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, 1, 'kitchen'), ($1, 2, 'library')`, [w.id]);
   await sql(`update wb.towers set minions = 80, mana = 500, lore = 100 where wizard_id = $1`, [w.id]);
@@ -108,10 +108,15 @@ test('idle minions build after three floors, and a Foreman starts floors on thei
   expect(t.foreman).toBe(true);
   expect(t.heart).toBe(true);
   expect((await rpc(request, 'wb_act', {spell: w.spell, act: 'foreman'})).error).toMatch(/already have a Foreman/);
-  await sql(`update wb.towers set mana = 10000 where wizard_id = $1`, [w.id]);
+  await sql(`update wb.towers set mana = 10000, clipboard = 1 where wizard_id = $1`, [w.id]);
+  await act(request, w, {act: 'queue', kind: 'forge'});
+  t = await act(request, w, {act: 'queue', kind: 'observatory'});
+  expect(t.building.kind).toBe('forge');
+  expect(t.queue).toEqual(['observatory']);
   await rewind(w.id, 600);
   t = await tower(request, w);
-  expect(t.floors.length).toBeGreaterThan(4);
+  expect(t.floors.map(f => f.kind)).toEqual(['hearth', 'kitchen', 'library', 'garden', 'forge', 'observatory']);
+  expect(t.building).toBeNull();   // nothing left on the list, so the builders wait
 });
 
 test('a school runs its own floor better: Fire gets more Blades from a Forge', async ({request}) => {

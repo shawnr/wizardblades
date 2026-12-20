@@ -57,7 +57,7 @@ test('turning pages by hand finishes a study and raises the upgrade a level', as
   expect(r.error).toContain('Nothing is being researched');
 });
 
-test('scribes turn pages on their own, and the Archivist starts the next study', async ({request}) => {
+test('scribes turn pages on their own, and wait for you when nobody has listed a study', async ({request}) => {
   const w = await towerFor(request);
   await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, 1, 'library'), ($1, 2, 'scriptorium')`, [w.id]);
   await sql(`update wb.towers set lore = 300, minions = 60 where wizard_id = $1`, [w.id]);
@@ -67,19 +67,90 @@ test('scribes turn pages on their own, and the Archivist starts the next study',
   t = await tower(request, w);
   expect(t.levels.quills).toBe(1);
   expect(t.research).toBeNull();            // no Archivist: the scribes wait for you
-  let r = await rpc(request, 'wb_act', {spell: w.spell, act: 'archivist'});
+  let r = await rpc(request, 'wb_act', {spell: w.spell, act: 'list_study', kind: 'quills'});
+  expect(r.error).toContain('Hire one first');
+  r = await rpc(request, 'wb_act', {spell: w.spell, act: 'archivist'});
   expect(r.ok).toBe(true);
   t = r.body;
   expect(t.archivist).toBe(true);
+  expect(t.study_queue).toEqual([]);
   r = await rpc(request, 'wb_act', {spell: w.spell, act: 'archivist'});
   expect(r.error).toContain('already have an Archivist');
+  // an Archivist with an empty list picks nothing, however long you are away
   await sql(`update wb.towers set lore = 1000 where wizard_id = $1`, [w.id]);
   await rewind(w.id, 600);
   t = await tower(request, w);
-  // the Archivist goes for the lowest level first, so the upgrades rise evenly
-  const lv = t.upgrades.map(u => u.level);
-  expect(Math.min(...lv)).toBeGreaterThanOrEqual(1);
-  expect(Math.max(...lv) - Math.min(...lv)).toBeLessThanOrEqual(1);
+  expect(t.research).toBeNull();
+  expect(t.upgrades.reduce((n, u) => n + u.level, 0)).toBe(1);
+});
+
+test('the Archivist works down a short reading list, paying Lore as each study starts', async ({request}) => {
+  const w = await towerFor(request);
+  await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, 1, 'library')`, [w.id]);
+  await sql(`update wb.towers set archivist = true, lore = 10, minions = 60 where wizard_id = $1`, [w.id]);
+  let t = await tower(request, w);
+  expect(t.study_slots).toBe(1);
+  // not enough Lore: the study waits at the top of the list
+  t = await act(request, w, {act: 'list_study', kind: 'cauldrons'});
+  expect(t.research).toBeNull();
+  expect(t.study_queue).toEqual(['cauldrons']);
+  let r = await rpc(request, 'wb_act', {spell: w.spell, act: 'list_study', kind: 'quills'});
+  expect(r.error).toContain('reading list is full');
+  r = await rpc(request, 'wb_act', {spell: w.spell, act: 'list_study', kind: 'nonsense'});
+  expect(r.error).toContain('never heard of that');
+  t = await act(request, w, {act: 'unlist_study', n: 1});
+  expect(t.study_queue).toEqual([]);
+  r = await rpc(request, 'wb_act', {spell: w.spell, act: 'unlist_study', n: 1});
+  expect(r.error).toContain('not on the Archivist');
+  // with Lore it starts at once, which frees the place again
+  await sql(`update wb.towers set lore = 200 where wizard_id = $1`, [w.id]);
+  t = await act(request, w, {act: 'list_study', kind: 'quills'});
+  expect(t.research).toMatchObject({key: 'quills', by: 'archivist'});
+  expect(t.study_queue).toEqual([]);
+  expect(t.lore).toBeCloseTo(200 - 15, 0);
+  // a longer list: one more place, for Lore
+  const [{e}] = await sql(`select value as e from wb.config where key = 'econ'`);
+  expect(t.list_lore).toBe(e.research.list_lore[0]);
+  expect(t.list_more).toBe(1);
+  await sql(`update wb.towers set lore = 1000 where wizard_id = $1`, [w.id]);
+  t = await act(request, w, {act: 'longer_list'});
+  expect(t.study_slots).toBe(2);
+  expect(t.list_lore).toBeNull();
+  r = await rpc(request, 'wb_act', {spell: w.spell, act: 'longer_list'});
+  expect(r.error).toContain('reaches the floor');
+  await act(request, w, {act: 'list_study', kind: 'teapot'});
+  t = await act(request, w, {act: 'list_study', kind: 'quills'});
+  expect(t.study_queue).toEqual(['teapot', 'quills']);
+  t = await act(request, w, {act: 'unlist_study', n: 1, kind: 'quills'});   // the kind wins over a stale number
+  expect(t.study_queue).toEqual(['teapot']);
+  t = await act(request, w, {act: 'list_study', kind: 'quills'});
+  // finish the current study: the top of the list starts, and the rest waits its turn
+  await sql(`update wb.towers set research = jsonb_set(research, '{done}', research->'need') where wizard_id = $1`, [w.id]);
+  await rewind(w.id, 1);
+  t = await tower(request, w);
+  expect(t.levels.quills).toBe(1);
+  expect(t.research.key).toBe('teapot');
+  expect(t.study_queue).toEqual(['quills']);
+  const chron = await sql(`select text from wb.chronicle where text like '%longer reading list%' and wizard_id = $1`, [w.id]);
+  expect(chron).toHaveLength(1);
+});
+
+test('a study cannot be listed past its last level, counting the one being read', async ({request}) => {
+  const w = await towerFor(request);
+  await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, 1, 'library')`, [w.id]);
+  const [{max}] = await sql(`select max from wb.upgrades where key = 'quills'`);
+  await sql(`update wb.towers set archivist = true, reading_list = 1, lore = 0, levels = jsonb_build_object('quills', $2::int - 2) where wizard_id = $1`, [w.id, max]);
+  let t = await act(request, w, {act: 'list_study', kind: 'quills'});
+  t = await act(request, w, {act: 'list_study', kind: 'quills'});
+  expect(t.study_queue).toEqual(['quills', 'quills']);
+  let r = await rpc(request, 'wb_act', {spell: w.spell, act: 'list_study', kind: 'quills'});
+  expect(r.error).toContain('as good as it gets once the list is read');
+  // a study that reached its last level some other way comes off the list when its turn comes
+  await sql(`update wb.towers set levels = jsonb_build_object('quills', $2::int), lore = 1000 where wizard_id = $1`, [w.id, max]);
+  await rewind(w.id, 1);
+  t = await tower(request, w);
+  expect(t.research).toBeNull();
+  expect(t.study_queue).toEqual([]);
 });
 
 test('upgrades do what they say', async ({request}) => {

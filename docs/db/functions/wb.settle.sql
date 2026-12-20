@@ -68,23 +68,19 @@ begin
           t.building := null;
         end if;
       end if;
-      -- scribes turn the pages of the current research; the Archivist starts the next one
+      -- scribes turn the pages of the current research; the Archivist starts the next one on the reading list
       if t.research is not null then
         t.research := jsonb_set(t.research, '{done}', to_jsonb(least((t.research->>'need')::float, (t.research->>'done')::float + dt * (r->>'pages')::float)));
       end if;
       t := wb.finish_research(t, w, t.settled_at + make_interval(secs => i * dt * 60));
       if t.archivist and t.research is null then t := wb.archivist_picks(t); end if;
-      -- the Foreman builds what is queued first, and picks only when the queue is empty
-      if t.foreman and t.building is null
-         and t.mana >= wb.kind_cost(kinds, coalesce(t.queue[1], wb.next_floor(kinds, w.look->>'school'))) then
+      -- the Foreman builds what is on his list, in order; with nothing on it the builders stop and wait for you
+      if t.foreman and t.building is null and coalesce(array_length(t.queue, 1), 0) > 0
+         and t.mana >= wb.kind_cost(kinds, t.queue[1]) then
         nf := array_length(kinds, 1);
-        t.mana := t.mana - wb.kind_cost(kinds, coalesce(t.queue[1], wb.next_floor(kinds, w.look->>'school')));
-        if coalesce(array_length(t.queue, 1), 0) > 0 then
-          t.building := jsonb_build_object('kind', t.queue[1], 'need', wb.floor_work(nf), 'done', 0, 'by', 'queue');
-          t.queue := t.queue[2:];
-        else
-          t.building := jsonb_build_object('kind', wb.next_floor(kinds, w.look->>'school'), 'need', wb.floor_work(nf), 'done', 0, 'by', 'foreman');
-        end if;
+        t.mana := t.mana - wb.kind_cost(kinds, t.queue[1]);
+        t.building := jsonb_build_object('kind', t.queue[1], 'need', wb.floor_work(nf), 'done', 0, 'by', 'queue');
+        t.queue := t.queue[2:];
       end if;
     end loop;
     perform set_config('wb.lvls', '', true);
@@ -98,8 +94,9 @@ begin
           end if;
     t.building := null;
   end if;
-  -- research finished by hand
+  -- research finished by hand, and the Archivist starts the next study on the list right away
   t := wb.finish_research(t, w, now());
+  if t.archivist and t.research is null then t := wb.archivist_picks(t); end if;
   -- the Foreman starts a floor right away when you queue one (no time has passed)
   if t.foreman and t.building is null and coalesce(array_length(t.queue, 1), 0) > 0
      and t.mana >= wb.kind_cost(kinds, t.queue[1]) then
@@ -127,7 +124,7 @@ begin
   t := wb.tea_moves(t, w, upto);
   t.settled_at := upto;
   update wb.towers set mana = t.mana, lore = t.lore, odd = t.odd, blades = t.blades, gear = t.gear, minions = t.minions, tea = t.tea,
-    settled_at = t.settled_at, building = t.building, conjuring = t.conjuring, queue = t.queue, research = t.research, levels = t.levels,
+    settled_at = t.settled_at, building = t.building, conjuring = t.conjuring, queue = t.queue, study_queue = t.study_queue, research = t.research, levels = t.levels,
     tea_low_since = t.tea_low_since, tea_ok_since = t.tea_ok_since, chaos_hour = t.chaos_hour,
     duty_day = t.duty_day, duty_id = t.duty_id, duty_mult = t.duty_mult, tea_away = t.tea_away, tea_guests = t.tea_guests where wizard_id = wid;
   return t;
