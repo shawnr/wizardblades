@@ -1,7 +1,7 @@
 // Attacks and the Big Bad: forecasts, the siege, siege chat, defenses and replays.
 import { store, rpc } from '../api.js';
 import { KINDS, replay, battleLines, REPLAY_SECONDS } from '../towerart.js';
-import { S, $, esc, fmt, until, names, MESS, gearMix, gearLost, armsPhrase, readyWord } from './state.js';
+import { S, $, esc, fmt, until, dateName, dayAt, names, MESS, gearMix, gearLost, armsPhrase, readyWord } from './state.js';
 import { twoTap, say } from './confirm.js';
 import { sfx } from '../sound.js';
 import { siegeTick, liveBigBad, join } from './siege.js';
@@ -111,7 +111,7 @@ export function defenses(L){
     $('bb-name').textContent = `The Big Bad: ${bb.name}`;
     $('bb-sum').textContent = bb.wave >= 1 ? 'here now' : `in ${until(bb.arrives_at)}`;
     $('bb-when').textContent = bb.wave >= 1 ? `It is here, against every tower, until ${new Date(bb.ends_at).toLocaleTimeString(undefined, {hour: 'numeric', minute: '2-digit'})}. Your plan fires each wave even if you look away.`
-      : `${at.toLocaleString(undefined, {weekday: 'long', hour: 'numeric', minute: '2-digit'})}, in ${until(bb.arrives_at)}. It comes against every tower in ${S.tw.rules.waves} waves, ${S.tw.rules.wave_minutes} minutes each.`;
+      : `${at.toLocaleString(undefined, {weekday: 'long', hour: 'numeric', minute: '2-digit'})} (${dateName(dayAt(bb.arrives_at))} by the wizards' calendar), in ${until(bb.arrives_at)}. It comes against every tower in ${S.tw.rules.waves} waves, ${S.tw.rules.wave_minutes} minutes each.`;
     $('bb-hint').textContent = bb.hint;
     // the wise read more of the forecast
     const STATN = {might:'Might', wisdom:'Wisdom', mending:'Mending', mischief:'Mischief'};

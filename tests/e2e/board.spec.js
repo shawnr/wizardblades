@@ -103,8 +103,8 @@ test('notice text is dark ink on parchment, readable in every kind of note', asy
   await nav(page, 'board');
   const post = page.locator('#posts li.post').first();
   await expect(post.locator('h3')).toHaveText('Readable heading');
-  await post.locator('.meta button').click();
-  await expect(post.locator('.meta button')).toHaveText('Flagged');
+  await post.locator('.meta button.flag').click();
+  await expect(post.locator('.meta button.flag')).toHaveText('Flagged');
   // WCAG contrast of each piece of text against the note's own paper
   const ratios = await post.evaluate(li => {
     const rgb = c => c.match(/[\d.]+/g).map(Number);
@@ -112,7 +112,7 @@ test('notice text is dark ink on parchment, readable in every kind of note', asy
       .reduce((a, v, i) => a + v*[.2126, .7152, .0722][i], 0);
     const paper = rgb(getComputedStyle(li).backgroundColor);
     const out = {};
-    for (const [k, sel] of Object.entries({heading:'h3', body:'p', meta:'.meta span', flag:'.meta button'})){
+    for (const [k, sel] of Object.entries({heading:'h3', body:'p', meta:'.meta span', date:'.meta button.date', flag:'.meta button.flag'})){
       const el = li.querySelector(sel), cs = getComputedStyle(el);
       const a = Number(cs.opacity), ink = rgb(cs.color).slice(0, 3).map((v, i) => v*a + paper[i]*(1 - a));
       const [hi, lo] = [lum(ink), lum(paper)].sort((x, y) => y - x);

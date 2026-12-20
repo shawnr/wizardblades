@@ -1,6 +1,6 @@
 // The Notice Board: notes by courier, @-tags, the unread badge.
 import { store, rpc } from '../api.js';
-import { S, $, day } from './state.js';
+import { S, $, dateName, dayAt, byDay, stamp } from './state.js';
 import { refresh } from '../play.js';
 
 // ---------------------------------------------------------------- @-tags
@@ -52,9 +52,16 @@ function postEl(p, letter){
   const m = document.createElement('div'); m.className = 'meta';
   const s = document.createElement('span'); s.className = 'sig'; s.textContent = '— ' + p.signature; m.appendChild(s);
   if (p.tagged){ const t = document.createElement('span'); t.className = 'tagmark'; t.textContent = 'tagged you'; m.appendChild(t); }
-  const w = document.createElement('span'); w.textContent = `${letter ? 'sealed letter' : COURIER[p.courier]}, ${day(p.at)}`; m.appendChild(w);
+  // the game date it was posted; a tap on it shows the real time too, in the reader's own time zone
+  const w = document.createElement('span'); w.className = 'when'; w.textContent = `${letter ? 'sealed letter' : COURIER[p.courier]}, `;
+  const d = document.createElement('button'); d.type = 'button'; d.className = 'date'; d.textContent = dateName(dayAt(p.at));
+  d.setAttribute('aria-expanded', 'false'); d.title = 'Tap to see when it was posted in real time';
+  const real = document.createElement('time'); real.className = 'real hidden'; real.dateTime = p.at;
+  real.textContent = ` (posted ${new Date(p.at).toLocaleString(undefined, {weekday:'short', month:'short', day:'numeric', hour:'numeric', minute:'2-digit'})}, your time)`;
+  d.onclick = () => { const open = real.classList.toggle('hidden') === false; d.setAttribute('aria-expanded', String(open)); };
+  w.append(d, real); m.appendChild(w);
   if (!letter){
-    const f = document.createElement('button'); f.textContent = p.flagged ? 'Flagged' : 'Flag'; f.disabled = p.flagged;
+    const f = document.createElement('button'); f.className = 'flag'; f.textContent = p.flagged ? 'Flagged' : 'Flag'; f.disabled = p.flagged;
     f.setAttribute('aria-label', 'Flag this notice for review');
     f.onclick = async () => { try { await rpc('wb_flag', {spell:store.spell, post_id:p.id}); p.flagged = true; f.textContent = 'Flagged'; f.disabled = true; } catch (err){ f.textContent = err.message; } };
     m.appendChild(f);
@@ -72,8 +79,7 @@ export function renderBoard(){
   for (const t of S.world.towers.filter(t => !t.you).sort((a, b) => a.name.localeCompare(b.name))){ const o = document.createElement('option'); o.value = t.id; o.textContent = t.name; sel.appendChild(o); }
   sel.value = cur;
   if (S.world.pending && !$('e-post').textContent) $('e-post').textContent = `${S.world.pending} of your notices ${S.world.pending > 1 ? 'are' : 'is'} still on the way by snail.`;
-  const cl = $('chron'); cl.innerHTML = '';
-  for (const e of S.world.chronicle){ const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = day(e.at); li.append(b, document.createTextNode(e.text)); cl.appendChild(li); }
+  byDay($('chron'), S.world.chronicle, e => dayAt(e.at), (li, e) => { stamp(li, e.at); li.append(document.createTextNode(e.text)); });
   if (S.world.letters.length) localStorage.setItem(seenKey(), S.world.letters[0].at);
   const tags = S.world.posts.filter(p => p.tagged).map(p => p.at).sort();
   if (tags.length) localStorage.setItem(seenKey('Tag'), tags[tags.length - 1]);

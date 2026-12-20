@@ -6,7 +6,6 @@ export const S = {me: null, world: null, view: 'none', clockSkew: 0, nowT: 0, tw
 export const $ = id => document.getElementById(id);
 export const frame = $('frame');
 export const esc = s => s.replace(/[&<>"']/g, ch => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[ch]));
-export function day(iso){ const d = new Date(iso); return d.toLocaleDateString('en-US', {month:'long', day:'numeric'}); }
 // the game clock (wb.rules().clock): one game day every day_s real seconds, Day 1 starting at epoch.
 // Apprentice life runs on it; dates from clock.base on are game days, older ones real dates.
 // The map has no tower answer, so the world answer carries the clock too.
@@ -16,20 +15,61 @@ const theClock = () => (S.tw && S.tw.rules && S.tw.rules.clock) || (S.world && S
 // the same way (localStorage wb.hour), so colours they sample don't depend on when they run.
 const askedHour = (() => { let v = new URLSearchParams(location.search).get('hour'); try { v ??= localStorage.getItem('wb.hour'); } catch {}
   const h = parseFloat(v); return h >= 0 && h < 24 ? h : null; })();
-export function gameNow(ms = Date.now() + S.clockSkew){
+// the game day and minute a real moment fell on (a log entry's time), whatever hour is asked for
+export function gameAt(ms){
   const c = theClock(); if (!c) return null;
   const s = (ms - Date.parse(c.epoch))/1000, k = Math.floor(s/c.day_s);
-  return {n: k + 1, m: askedHour !== null ? Math.floor(askedHour*60) : Math.min(1439, Math.floor((s - k*c.day_s)/c.day_s*1440))};
+  return {n: k + 1, m: Math.min(1439, Math.floor((s - k*c.day_s)/c.day_s*1440))};
+}
+export function gameNow(ms = Date.now() + S.clockSkew){
+  const g = gameAt(ms); if (g && askedHour !== null) g.m = Math.floor(askedHour*60);
+  return g;
+}
+// ---------------------------------------------------------------- the wizards' calendar
+// Game day n is the nth day counting from January 1 of clock.year (Year 1), on a calendar like ours,
+// so a game year passes in about 45 real days. Days from before the clock are just "Long ago".
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+export function calDate(n){
+  const c = theClock(); if (!c || !(n >= 1)) return null;
+  const d = new Date(0); d.setUTCFullYear(c.year ?? 1, 0, n);   // day n of January rolls on into the months and years
+  return {y: d.getUTCFullYear(), mo: d.getUTCMonth(), d: d.getUTCDate(), wd: d.getUTCDay()};
+}
+// "January 3, Year 1"; long adds the weekday, short abbreviates the month ("Jan 3, Year 1")
+export function dateName(n, how = ''){
+  const c = calDate(n); if (!c) return 'Long ago';
+  const s = `${how === 'short' ? MONTHS[c.mo].slice(0, 3) : MONTHS[c.mo]} ${c.d}, Year ${c.y}`;
+  return how === 'long' ? `${WEEKDAYS[c.wd]}, ${s}` : s;
+}
+// the game day of a log entry's real time, and of a stored game date (diaries, life stories)
+export const dayAt = iso => { const g = gameAt(Date.parse(iso)); return g ? g.n : 0; };
+export function dayOf(d){ const c = theClock(); return c ? Math.round((Date.parse(d) - Date.parse(c.base))/864e5) + 1 : 0; }
+// a diary or story date on the wizards' calendar
+export const dayName = (d, how) => dateName(dayOf(d), how);
+// a list under one heading per game day, the way the tower log, the Chronicle and life stories read:
+// <li class="day"><b class="dh">Monday, January 3, Year 1</b><ul><li>...</li></ul></li>. fill(li, entry) draws an entry.
+export function byDay(el, list, nOf, fill){
+  el.innerHTML = '';
+  let ul = null, last = null;
+  for (const e of list){
+    const n = Math.max(0, nOf(e));
+    if (n !== last){
+      const day = document.createElement('li'), h = document.createElement('b'); day.className = 'day';
+      h.className = 'dh'; h.textContent = dateName(n, 'long'); ul = document.createElement('ul');
+      day.append(h, ul); el.appendChild(day); last = n;
+    }
+    const li = document.createElement('li'); fill(li, e); ul.appendChild(li);
+  }
+}
+// an entry's game time of day, as a small "9:30 am" before its text
+export function stamp(li, iso){
+  const g = gameAt(Date.parse(iso)); if (!g) return;
+  const t = document.createElement('time'); t.className = 'tm'; t.dateTime = iso; t.textContent = hm(g.m); li.append(t, ' ');
 }
 // how the scenes are lit right now (js/daylight.js). No clock yet: night, as it always was.
 export function sky(){ const g = gameNow(); return light(g ? g.m : 0); }
 // minutes past game midnight as a clock face: 570 -> "9:30 am"
 export const hm = m => { const h = Math.floor(m/60) % 24; return `${h % 12 || 12}:${String(m % 60).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`; };
-// a diary or story date: "Day 12" for game days, the real date for days from before the clock
-export function dayName(d){
-  const c = S.tw && S.tw.rules && S.tw.rules.clock, n = c ? Math.round((Date.parse(d) - Date.parse(c.base))/864e5) + 1 : 0;
-  return n >= 1 ? `Day ${n}` : day(d + 'T12:00:00');
-}
 export const fmt = n => n >= 1e6 ? (n/1e6).toFixed(1) + 'M' : n >= 1e4 ? (n/1e3).toFixed(1) + 'k' : n >= 100 ? Math.floor(n).toString() : (Math.floor(n*10)/10).toString();
 export const until = iso => { const m = Math.round((new Date(iso) - Date.now())/6e4); return m <= 0 ? 'any moment' : m < 60 ? `${m}m` : m < 2880 ? `${Math.floor(m/60)}h ${m % 60}m` : `${Math.round(m/1440)} days`; };
 export const names = list => list.length < 2 ? list.join('') : `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}`;

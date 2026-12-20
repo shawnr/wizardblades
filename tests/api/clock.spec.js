@@ -68,3 +68,16 @@ test('floor levels, the daily prank and kettle duty stay on real days', async ()
     expect(await one(`select pg_get_functiondef($1::regproc) like '%pacific_day%'`, [f])).toBe(true);
   expect(await one(`select pg_get_functiondef('wb.tea_duty'::regproc) like '%game_day(now())%'`)).toBe(true);   // only its diary note moves
 });
+
+test('the wizards\' calendar counts game days from January 1, Year 1, like ours', async () => {
+  const c = await one(`select value from wb.config where key = 'clock'`);
+  expect(c.year).toBe(1);
+  expect(await one(`select wb.game_date(1)::text`)).toBe('0001-01-01');
+  expect(await one(`select wb.game_date(32)::text`)).toBe('0001-02-01');
+  expect(await one(`select wb.game_date(366)::text`)).toBe('0002-01-01');   // Year 1 is no leap year
+  expect(await one(`select wb.game_date(0)`)).toBeNull();                   // before the clock: no date
+  const at = h => `('${c.epoch}'::timestamptz + interval '${h} hours')`;
+  expect(await one(`select wb.game_date_words(${at(1)})`)).toBe('1st of January, Year 1');
+  expect(await one(`select wb.game_date_words(${at(3 * 31 + 1)})`)).toBe('1st of February, Year 1');
+  expect(await one(`select wb.game_date_words(${at(-1)})`)).toBeNull();
+});
