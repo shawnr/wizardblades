@@ -97,3 +97,25 @@ test('part 2: pour the bitter tea out for a band coming for you', async ({page, 
   await expect(card.locator('.poured')).toContainText('You poured the bitter tea.');
   await expect(card.locator('button.pour')).toHaveCount(0);
 });
+
+test('part 2: every gear has its own pixel icon, in the Arsenal, the Codex and the battle', async ({page, request}) => {
+  const w = await armed(request, 'Iconic Ivo');
+  await sql(`insert into wb.invasions (foe, warned_at, arrives_at, targets, x, y) values ('geese', now() - interval '40 minutes', now() - interval '1 second', array[$1::uuid], 800, 470)`, [w.id]);
+  await call(request, 'wb_tower', {spell: w.spell});   // the band arrives
+  await asWizard(page, w.spell);
+  await page.goto('/play/?db=local');
+  await visible(page, 'tower');
+  await expect(page.locator('#tw-skip')).toBeVisible();
+  // the two biggest piles fly in with the spells
+  await expect.poll(() => page.evaluate(() => window.wbBattle && window.wbBattle.gear)).toEqual(['swordstaff', 'carpet']);
+  await page.evaluate(() => window.wbReplayEnd());
+  await page.locator('#rc-ok').click();
+  await page.locator('#res .stat.arsenal').click();
+  const icons = page.locator('#arsenal li img.gico');
+  await expect(icons).toHaveCount(2);
+  await expect.poll(() => icons.evaluateAll(ims => ims.map(i => i.complete && i.naturalWidth))).toEqual([14, 14]);
+  await page.goto('/codex/?db=local#arsenal');
+  const rows = page.locator('#cx-gear tbody tr img.gico');
+  await expect(rows).toHaveCount(6);
+  await expect.poll(() => rows.evaluateAll(ims => ims.every(i => i.complete && i.naturalWidth === 14))).toBe(true);
+});
