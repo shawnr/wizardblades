@@ -44,6 +44,10 @@ begin
   delete from wb.tea_chaos_seen s where s.at < upto - keep;
   get diagnostics n = row_count; out := out || jsonb_build_object('tea_chaos_seen', n);
 
+  -- Notice Board posts hidden by flags and never put back
+  delete from wb.posts p where p.hidden and p.created_at < upto - keep;
+  get diagnostics n = row_count; out := out || jsonb_build_object('hidden_posts', n);
+
   -- the tap-by-tap detail of long-settled battles (the results, raids and Chronicle lines stay)
   delete from wb.strikes s using wb.invasions i where i.id = s.invasion_id and i.resolved_at < upto - keep;
   get diagnostics n = row_count; out := out || jsonb_build_object('strikes', n);
