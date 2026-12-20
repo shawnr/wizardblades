@@ -181,7 +181,7 @@ test('the spellbook: found spells go into a five-wave plan that is saved', async
   await expect(page.locator('#sb-plan select[data-wave="2"]')).toHaveValue('firebolt');
 });
 
-test('the siege takes over the screen: the wave and its mood, an extra spell, and the waves so far', async ({page, request}) => {
+test('the siege takes over the screen: the wave and its mood, spells that recharge, and the waves so far', async ({page, request}) => {
   const w = await enter(page, request, 'Sieging Sal');
   await page.goto('/play/?db=local');
   await visible(page, 'tower');
@@ -204,18 +204,30 @@ test('the siege takes over the screen: the wave and its mood, an extra spell, an
   // the spells are a bar along the bottom; this wave is charging, so Might spells are marked
   await expect(page.locator('#sg-cmds .cmd.fav').first()).toBeVisible();
   for (const b of await page.locator('#sg-cmds .cmd.fav').all()) await expect(b).toContainText('Might');
-  await page.locator('#sg-cmds .cmd[data-key=shimmer]').click();
-  await expect(page.locator('#sg-done')).toContainText('You cast Shimmer this wave');
-  await expect(page.locator('#sg-cast')).toBeHidden();
+  await expect(page.locator('#sg-speed')).toContainText(/spells (come )?back/);
+  // tap a spell: it goes dark and counts down while it comes back; the others stay ready
+  const shimmer = page.locator('#sg-cmds .cmd[data-key=shimmer]'), spark = page.locator('#sg-cmds .cmd[data-key=spark]');
+  await shimmer.click();
+  await expect(page.locator('#sg-done')).toContainText('Last cast: Shimmer');
+  await expect(shimmer).toBeDisabled();
+  await expect(shimmer.locator('.wait')).toHaveText(/^\d+s$/);
   await expect.poll(async () => (await sql('select spell from wb.siege_casts where wizard_id = $1 and slot = 2', [w.id]))[0]?.spell).toBe('shimmer');
   await expect.poll(() => page.evaluate(() => window.wbBattle.casts)).toBe(1);   // a burst over the foe
+  await expect(spark).toBeEnabled();
+  await spark.click();
+  await expect(page.locator('#sg-done')).toContainText('Last cast: Spark');
+  await expect.poll(() => page.evaluate(() => window.wbBattle.casts)).toBe(2);
+  // once a spell has come back, its button is ready again
+  await sql(`update wb.siege_casts set cast_at = now() - interval '5 minutes' where wizard_id = $1 and spell = 'shimmer'`, [w.id]);
+  await page.goto('/play/?db=local');
+  await expect(page.locator('#sg-cmds .cmd[data-key=shimmer]')).toBeEnabled();
   // a wave later, the first one is counted
   await sql(`update wb.bigbads set arrives_at = now() - interval '4 minutes' where outcome is null`);
   await page.goto('/play/?db=local');
   await expect(hud).toBeVisible();
   await expect(page.locator('#sg-wave')).toHaveText('Wave 2 of 5');
   await expect(page.locator('#sg-waves li')).toHaveCount(1);
-  await expect(page.locator('#sg-cast')).toBeVisible();
+  await expect(page.locator('#sg-cmds .cmd[data-key=shimmer]')).toBeEnabled();
 });
 
 test('leaving the siege leaves a way back in, on the tower and on every screen', async ({page, request}) => {

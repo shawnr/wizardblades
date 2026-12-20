@@ -59,7 +59,9 @@ begin
        * case when ek.stat in ('might', 'wisdom', 'mischief', 'mending') then 1 + k * coalesce((st->>ek.stat)::float, 0) else 1 end
        * case when ek.stat = mood.stat or (mood.stat = 'luck' and ek.stat in ('luck', 'any')) then (e->>'mood_bonus')::float else 1 end
        * case when c.live then 1 + (e->>'rally')::float + (e->>'rally_each')::float * greatest(0, online - 1) else 1 end
-       * case when dbl and c.live then 2 else 1 end;
+       * case when dbl and c.live then 2 else 1 end
+       -- a tap while you're there is quick and small; the plan's spell is the big one
+       * case when c.slot >= 2 then (e->>'tap_power')::float else 1 end;
     eff := ek.effect; amt := ek.amount; p := 0; s := 0;
     if eff = 'hit' or eff = 'ward' then p := amt * m * sp;
     elsif eff = 'ward2' then p := amt * m * sp; carry_out := carry_out + p;
