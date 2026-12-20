@@ -11,7 +11,7 @@ import { syncJump, reveal } from './folds.js';
 import { twoTap, say } from './confirm.js';
 import { suggestFloors, suggestStudy } from './suggest.js';
 import { drawPixelTower, zoomAt, panTower, zoomShown, MAX_ZOOM } from './pixeltower.js';
-import { drawPixelFloor, floorZoom } from './pixelfloor.js';
+import { drawPixelFloor, floorZoom, personAt } from './pixelfloor.js';
 import { drawPixelBattle } from './pixelbattle.js';
 import { sfx } from '../sound.js';
 import { liveBattle, join } from './siege.js';
@@ -641,6 +641,9 @@ frame.addEventListener('pointerdown', e => {
   drag = {x:e.clientX, y:e.clientY, moved:0, t:performance.now()};
 });
 frame.addEventListener('pointermove', e => {
+  // a mouse over an apprentice in a room shows they can be clicked
+  if (e.pointerType === 'mouse' && !e.buttons){ const r = frame.getBoundingClientRect();
+    frame.style.cursor = S.view === 'tower' && S.floorIdx !== null && !onTop(e) && personAt(e.clientX - r.left, e.clientY - r.top) ? 'pointer' : ''; }
   if (S.view !== 'tower' || !drag || !(e.buttons & 1) && e.pointerType === 'mouse') return;
   if (fingers.has(e.pointerId)) fingers.set(e.pointerId, {x:e.clientX, y:e.clientY});
   if (drag.pinch){
@@ -662,6 +665,11 @@ frame.addEventListener('pointerup', e => {
   if (drag.pinch){ if (!fingers.size) drag = null; else { const [f] = fingers.values(); drag = {x:f.x, y:f.y, moved:99}; } return; }
   const dx = e.clientX - drag.x;
   if (S.floorIdx !== null && Math.abs(dx) > 50 && drag.moved > 40){ stepFloor(dx < 0 ? 1 : -1); drag = null; return; }
+  // a tap on an apprentice in a room opens their card and diary
+  if (drag.moved < 10 && S.floorIdx !== null){
+    const r = frame.getBoundingClientRect(), who = personAt(e.clientX - r.left, e.clientY - r.top);
+    if (who) openApprentice(who.id);
+  }
   if (drag.moved < 10 && S.floorIdx === null){
     const r = frame.getBoundingClientRect(), p = {x:(e.clientX - r.left)/r.width*VW, y:(e.clientY - r.top)/r.width*VW}, h = hits.find(b => p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h);
     if (h){ S.floorIdx = h.idx; renderTower(); }

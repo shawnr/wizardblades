@@ -86,3 +86,31 @@ test('a followed apprentice stays on screen, and messes draw', async ({page, req
   expect(await page.evaluate(() => window.wbFloorView.mess)).toBe('puddle');
   expect(errors).toEqual([]);
 });
+
+// Shawn (Dec 20): tap an apprentice in a room to pull up their card and diary
+test('tapping an apprentice in a room opens their card and diary', async ({page, request}, info) => {
+  const errors = []; page.on('pageerror', e => errors.push(e.message));
+  const w = await tower(page, request, 'Tappy Tam', ['kitchen', 'library']);
+  const t = await call(request, 'wb_tower', {spell: w.spell});
+  const a = t.apprentices.find(x => x.at != null) || t.apprentices[0];
+  await page.evaluate(i => window.wbDebugFloor(i), a.at ?? 0);
+  await expect.poll(() => page.evaluate(() => (window.wbFloorView.people || []).length)).toBeGreaterThan(0);
+  const tap = (x, y) => info.project.name === 'phone' ? page.touchscreen.tap(x, y) : page.mouse.click(x, y);
+  const box = await page.locator('#frame').boundingBox();
+  // an empty spot high on the wall opens nothing
+  await tap(box.x + 6, box.y + 6);
+  await frames(page, 5);
+  await expect(page.locator('#app-card')).toBeHidden();
+  // where they are right now (they stroll, so read it just before the tap), on the figure itself
+  const p = await page.evaluate(() => { const q = window.wbFloorView.people[0]; return {id: q.id, name: q.name, x: q.x, y: q.bottom - 14}; });
+  const at = {x: box.x + p.x, y: box.y + p.y};
+  expect(await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.id, [at.x, at.y]), 'nothing covers them').toBe('cv');
+  await tap(at.x, at.y);
+  await expect(page.locator('#app-card')).toBeVisible();
+  await expect(page.locator('#ap-name')).toHaveText(p.name);
+  await expect(page.locator('#ap-diary')).toBeAttached();
+  // and Follow still works from a card opened this way
+  await page.locator('#ap-follow').click();
+  await expect.poll(() => page.evaluate(() => window.wbFollowing())).toBe(p.name);
+  expect(errors).toEqual([]);
+});
