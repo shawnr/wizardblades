@@ -48,8 +48,10 @@ test('an apprentice\'s life, diary, and following them on screen', async ({page,
   const today = (await sql(`select wb.game_day_n(wb.game_day(now())) n`))[0].n;
   const [{d: yday}] = await sql(`select to_char(wb.game_date($1), 'FMDay, FMMonth FMDD') || ', Year ' || extract(year from wb.game_date($1))::int d`, [today - 1]);
   await expect(page.locator('#ap-diary li b').first()).toHaveText(yday);
-  await expect(page.locator('#ap-story li.day b.dh')).toHaveText(['Long ago']);
-  await expect(page.locator('#ap-story li.day li')).toHaveText(['Got a new wand']);
+  // (the life sim may have added a line of its own today, under today's date)
+  const old = page.locator('#ap-story > li.day').filter({has: page.locator('b.dh', {hasText: 'Long ago'})});
+  await expect(old).toHaveCount(1);
+  await expect(old.locator('li')).toHaveText(['Got a new wand']);
   await page.locator('#ap-follow').click();
   await expect(card).toBeHidden();
   await expect(page.locator('#tw-where')).toContainText('Hearth');
