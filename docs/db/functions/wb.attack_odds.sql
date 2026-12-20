@@ -16,6 +16,8 @@ begin
     -- wand-swords and bitter tea hold up the Ward; battle hats make the tower harder to knock about
     power := power + coalesce((wb.gear_perks(tid)->>'ward')::float, 0) + coalesce((wb.gear_perks(tid)->>'guard')::float, 0);
     scare := scare + wb.tower_scare(tid);
+    -- a tower that poured the bitter tea out for this band
+    if exists (select 1 from wb.pours x where x.invasion_id = v.id and x.wizard_id = tid) then scare := scare + (e#>>'{gear,pour,scare}')::float; end if;
     hush := greatest(hush, wb.def_sum(tid, 'ward_pct'));   -- a Hush Field makes the Ward count for more
     home := home + wb.def_sum(tid, 'home_ward');            -- Lookout Owls put up a Ward of their own
   end loop;
