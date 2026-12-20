@@ -5,7 +5,7 @@ CREATE OR REPLACE FUNCTION wb.attacks_view(viewer uuid)
  STABLE
 AS $function$
   select coalesce(json_agg(x order by x->>'arrives_at'), '[]') from (
-    select json_build_object('id', v.id, 'foe', v.foe, 'name', f.name, 'solo', f.solo, 'arrives_at', v.arrives_at, 'x', v.x, 'y', v.y,
+    select json_build_object('id', v.id, 'foe', v.foe, 'name', f.name, 'solo', f.solo, 'plural', f.plural, 'hint', f.hint, 'arrives_at', v.arrives_at, 'x', v.x, 'y', v.y,
       'targets', (select json_agg(json_build_object('id', z.id, 'name', z.name, 'x', t.x, 'y', t.y)) from unnest(v.targets) u join wb.wizards z on z.id = u join wb.towers t on t.wizard_id = u),
       'you', viewer = any(v.targets),
       'size', round((o->>'size')::numeric), 'scared', round((o->>'scared')::numeric), 'power', round((o->>'power')::numeric), 'ratio', o->'ratio',

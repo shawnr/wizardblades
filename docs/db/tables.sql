@@ -286,7 +286,13 @@ create table wb.foes (
   mess text not null,
   mark text not null,
   solo boolean default false not null,
-  PRIMARY KEY (key)
+  plural boolean default false not null,
+  size_k double precision default 1 not null,
+  nerve double precision default 1 not null,
+  hint text,
+  PRIMARY KEY (key),
+  CHECK (((nerve >= (0.2)::double precision) AND (nerve <= (2)::double precision))),
+  CHECK (((size_k >= (0.5)::double precision) AND (size_k <= (2)::double precision)))
 );
 
 create table wb.invasions (

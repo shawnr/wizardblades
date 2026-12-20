@@ -202,7 +202,7 @@ function lists(){
     foes.innerHTML = '';
     for (const f of R.foes){
       const li = document.createElement('li'); li.id = `foe-${f.key}`;
-      li.innerHTML = `<b>${esc(f.name)}</b>${f.solo ? ' <span class="muted">(comes alone)</span>' : ''}`;
+      li.innerHTML = `<b>${esc(f.name)}</b>${f.hint ? ` <span class="muted">${esc(f.hint)}</span>` : f.solo ? ' <span class="muted">(comes alone)</span>' : ''}`;
       foes.append(li);
     }
   } else if (foes && rules === false) foes.innerHTML = '<li class="muted">The crows could not fetch this list. Try again when you are online.</li>';
