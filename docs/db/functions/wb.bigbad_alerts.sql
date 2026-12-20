@@ -17,17 +17,17 @@ begin
       perform wb.send_alert('result',
         case b.outcome when 'rout' then 'ALL CLEAR: ' when 'standoff' then 'STAND DOWN (MOSTLY): ' else 'CLEAN-UP IN AISLE EVERYWHERE: ' end || v.name,
         head || case b.outcome when 'rout' then E'ALL CLEAR. The danger has passed.\n\n' || format(v.rout, coalesce((select name from wb.wizards where id = b.hero), 'Nobody in particular'))
-                                    || E'\n\nEvery wizard who was around gets triple Mana, Lore, Odd Things and a victory feast: every floor works 15% better for a day.'
+                                    || format(E'\n\nEvery wizard who was around gets extra Mana, Lore and Odd Things, and a victory feast: every floor works %s%% better for %s hours.', round((wb.cfg('econ')->>'bb_feast_pct')::numeric * 100), wb.cfg('econ')->>'bb_feast_hours')
                                when 'standoff' then E'STAND DOWN. Nobody won, but nobody minded much.\n\n' || v.standoff
-                                    || E'\n\nEvery wizard who was around gets the usual Mana and 2 Odd Things, and one floor left Untidy.'
+                                    || E'\n\nEvery wizard who was around gets the usual Mana and a few Odd Things, and one floor left Untidy.'
                                else E'THE BIG BAD GOT THE BETTER OF US.\n\n' || v.mess
                                     || E'\n\nEvery wizard who was around gets a little Mana and a mess to tidy. Mops are in the cupboard.' end
              || E'\n\nCome and see the replay:' || link);
       update wb.bigbads set alerted = alerted || array['forecast', 'hour', 'result'] where id = b.id;
     elsif b.arrives_at <= now() + interval '1 hour' then
       perform wb.send_alert('hour', 'ONE HOUR WARNING: ' || v.name,
-        head || format(E'THIS IS NOT A DRILL. %s arrives in about an hour, on %s.\n\n%s\n\nThe siege lasts 15 minutes, in five waves. Your plan casts its spells even if you look away, but wizards who are there can cast an extra spell every wave. The siege chat is open.\n\n%s',
-                       v.name, wb.alert_time(b.arrives_at), k.hint, adv) || link);
+        head || format(E'THIS IS NOT A DRILL. %s arrives in about an hour, on %s.\n\n%s\n\nThe siege lasts %s minutes, in %s waves. Your plan casts its spells even if you look away, and wizards who are there can tap spells again each time they come back. The siege chat is open.\n\n%s',
+                       v.name, wb.alert_time(b.arrives_at), k.hint, (wb.cfg('econ')->>'wave_minutes')::int * (wb.cfg('econ')->>'siege_waves')::int, wb.cfg('econ')->>'siege_waves', adv) || link);
       update wb.bigbads set alerted = alerted || array['forecast', 'hour'] where id = b.id;
     else
       perform wb.send_alert('forecast', 'EMERGENCY WIZARD BROADCAST: ' || v.name || ' forecast',

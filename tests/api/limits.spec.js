@@ -15,7 +15,7 @@ test('a hundred tower polls make one counter row, not a hundred', async ({reques
   const ip = newIp(), w = await makeWizard(request);
   await resetLimits();
   for (let i = 0; i < 100; i++) await call(request, 'wb_me', {spell: w.spell}, ip);
-  const rows = await sql(`select n from wb.limits where action = 'spell'`);
+  const rows = await sql(`select n from wb.limits where action = 'spell' and who = $1`, [ip]);   // the wizard has a counter of their own too
   expect(rows.length).toBeLessThanOrEqual(2);          // a slot boundary can split them in two
   expect(rows.reduce((a, r) => a + r.n, 0)).toBe(100);
 });

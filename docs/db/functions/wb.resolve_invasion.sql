@@ -55,7 +55,13 @@ begin
   end loop;
   -- helpers: a thank-you on a Rout, half their Mana back
   for pl in select * from wb.pledges where invasion_id = iid loop
-    if oc = 'rout' then update wb.towers set odd = odd + 1, mana = mana + pl.mana * (e->>'pledge_refund')::float where wizard_id = pl.wizard_id; end if;
+    -- the thank-you Odd Thing is for real help from another tower: at least the smallest help the page offers
+    if oc = 'rout' and not (pl.wizard_id = any(v.targets))
+       and (pl.mana >= (select min((h->>'mana')::float) from jsonb_array_elements(e->'help_sizes') h where h ? 'mana')
+            or pl.blades >= (select min((h->>'blades')::float) from jsonb_array_elements(e->'help_sizes') h where h ? 'blades')) then
+      update wb.towers set odd = odd + 1 where wizard_id = pl.wizard_id;
+    end if;
+    if oc = 'rout' then update wb.towers set mana = mana + pl.mana * (e->>'pledge_refund')::float where wizard_id = pl.wizard_id; end if;
   end loop;
   -- the chronicle notes it only when someone came to help: that is the news
   select string_agg(z.name, ' and ' order by z.name) into helpers from wb.pledges p join wb.wizards z on z.id = p.wizard_id

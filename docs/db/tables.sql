@@ -166,6 +166,7 @@ create table wb.bonds (
   CHECK ((a < b)),
   CHECK ((kind = ANY (ARRAY['friend'::text, 'best'::text, 'mentor'::text, 'crush'::text, 'courting'::text, 'sweetheart'::text, 'steady'::text, 'rival'::text])))
 );
+CREATE INDEX bonds_b_idx ON wb.bonds USING btree (b);
 
 create table wb.chronicle (
   id bigint generated always as identity not null,
@@ -325,6 +326,7 @@ create table wb.invasions (
   CHECK ((outcome = ANY (ARRAY['rout'::text, 'standoff'::text, 'shenanigans'::text])))
 );
 CREATE INDEX invasions_arrives_at_idx ON wb.invasions USING btree (arrives_at) WHERE (outcome IS NULL);
+CREATE INDEX invasions_targets_gin ON wb.invasions USING gin (targets);
 CREATE TRIGGER drill_settled AFTER UPDATE OF outcome ON wb.invasions FOR EACH ROW WHEN (((old.outcome IS NULL) AND (new.outcome IS NOT NULL) AND new.drill)) EXECUTE FUNCTION wb.drill_settled();
 CREATE TRIGGER invasion_ward AFTER UPDATE OF ward ON wb.invasions FOR EACH ROW WHEN ((old.ward IS DISTINCT FROM new.ward)) EXECUTE FUNCTION wb.odds_stale('attack');
 
@@ -560,6 +562,7 @@ create table wb.raids (
   FOREIGN KEY (invasion_id) REFERENCES wb.invasions(id) ON DELETE CASCADE,
   FOREIGN KEY (wizard_id) REFERENCES wb.wizards(id) ON DELETE CASCADE
 );
+CREATE INDEX raids_wizard_id_idx ON wb.raids USING btree (wizard_id);
 
 create table wb.rekeys (
   token text default encode(extensions.gen_random_bytes(18), 'hex'::text) not null,
@@ -659,6 +662,14 @@ create table wb.spell_kinds (
 create table wb.spell_words (
   word text not null,
   PRIMARY KEY (word)
+);
+
+create table wb.stat_cache (
+  wizard_id uuid not null,
+  st jsonb not null,
+  at timestamp with time zone default now() not null,
+  PRIMARY KEY (wizard_id),
+  FOREIGN KEY (wizard_id) REFERENCES wb.wizards(id) ON DELETE CASCADE
 );
 
 create table wb.strikes (

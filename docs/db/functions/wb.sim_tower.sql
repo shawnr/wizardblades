@@ -23,7 +23,8 @@ begin
     select count(*) into crew from sim_crew;
     -- every tower's visits for the day are settled first, so both sides of a visit agree
     perform wb.plan_dance(f.wizard_id, d) from (select distinct x.wizard_id from wb.floors x where x.kind = 'ballroom') f;
-    perform wb.plan_visits(o.wizard_id, d) from wb.towers o where exists (select 1 from wb.apprentices z where z.wizard_id = o.wizard_id);
+    perform wb.plan_visits(o.wizard_id, d) from wb.towers o where exists (select 1 from wb.apprentices z where z.wizard_id = o.wizard_id)
+      and not exists (select 1 from wb.app_visit_days x where x.wizard_id = o.wizard_id and x.day = d);   -- already planned
 
     -- something happens to the whole tower
     hap := null;

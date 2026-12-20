@@ -19,22 +19,28 @@ begin
     where p.wizard_id = t.wizard_id;
   delete from wb.invasions i where i.outcome is null and i.targets is not null
     and not exists (select 1 from wb.towers t where t.wizard_id = any(i.targets));
+  -- a band some of whose towers have gone keeps coming for the rest
+  update wb.invasions i set targets = array(select u from unnest(i.targets) u where exists (select 1 from wb.towers t where t.wizard_id = u))
+    where i.outcome is null and i.targets is not null and exists (select 1 from unnest(i.targets) u where not exists (select 1 from wb.towers t where t.wizard_id = u));
   for v in select * from wb.invasions where outcome is null and arrives_at <= now() order by arrives_at loop
-    perform wb.resolve_invasion(v.id);
+    -- one battle that can't be settled must not stop the clock for everyone
+    begin perform wb.resolve_invasion(v.id); exception when others then raise warning 'band % not settled: %', v.id, sqlerrm; end;
   end loop;
   for b in select * from wb.bigbads where outcome is null and arrives_at <= now() order by arrives_at loop
     -- a wave is over once its 3 minutes are up
-    for i in b.done + 1 .. least(nwaves, wb.siege_wave(b) - 1) loop perform wb.resolve_wave(b.id, i); end loop;
-    if wb.siege_wave(b) > nwaves then perform wb.resolve_bigbad(b.id); end if;
+    begin
+      for i in b.done + 1 .. least(nwaves, wb.siege_wave(b) - 1) loop perform wb.resolve_wave(b.id, i); end loop;
+      if wb.siege_wave(b) > nwaves then perform wb.resolve_bigbad(b.id); end if;
+    exception when others then raise warning 'Big Bad % not settled: %', b.id, sqlerrm; end;
   end loop;
   -- one band for every five wizards who have been around
   slots := ceil((select count(*) from wb.active_towers(now())) / (e->>'wizards_per_band')::float)::int;
-  select count(*) into pending from wb.invasions where outcome is null;
+  select count(*) into pending from wb.invasions where outcome is null and not drill;   -- a founder's drill isn't a real band
   while pending < slots loop
     exit when wb.schedule_attack() is null;
     pending := pending + 1;
   end loop;
-  if not exists (select 1 from wb.bigbads where outcome is null) then perform wb.schedule_bigbad(); end if;
+  if not exists (select 1 from wb.bigbads where outcome is null and not drill) then perform wb.schedule_bigbad(); end if;
   perform wb.chat_sweep();
   perform wb.bigbad_alerts();   -- the Emergency Wizard Broadcast System
 end $function$;

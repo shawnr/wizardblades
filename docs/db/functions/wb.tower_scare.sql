@@ -7,6 +7,7 @@ AS $function$
 declare e jsonb := wb.cfg('econ'); st jsonb := wb.tower_stats(wid); t wb.towers; w wb.wizards; kinds text[]; named int; r jsonb; mirrors double precision := 0; i int;
 begin
   select * into t from wb.towers where wizard_id = wid;
+  if t.wizard_id is null then return 0; end if;   -- a tower that has gone scares nobody
   select * into w from wb.wizards where id = wid;
   select array_agg(kind order by idx) into kinds from wb.floors where wizard_id = wid;
   kinds := coalesce(kinds, '{}');

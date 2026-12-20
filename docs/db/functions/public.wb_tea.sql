@@ -45,7 +45,7 @@ begin
       update wb.towers set tea = least(1, tea + (tc->>'party')::float
         * case when o.wizard_id = w.id and wb.dread(w.id, now()) > 0 then (tc->>'party_dread')::float else 1 end) where wizard_id = o.wizard_id;
       insert into wb.tea_notes (apprentice_id, day, text)
-        select a.id, today, case when o.wizard_id = w.id
+        select a.id, wb.game_day(now()), case when o.wizard_id = w.id
           then 'We threw a tea party in the Tea Room. Tiny sandwiches, and nobody fought over the last one. Almost nobody.'
           else format('Went to a tea party at %s''s Tea Room. Tiny sandwiches! I put two in my pocket for later.', w.name) end
         from wb.apprentices a where a.wizard_id = o.wizard_id and a.away_since is null;

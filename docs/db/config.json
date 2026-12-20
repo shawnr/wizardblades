@@ -421,6 +421,7 @@
     },
     "queue_slots": 1,
     "rally": 0.1,
+    "rally_cap": 20,
     "rally_each": 0.02,
     "reach_base": 200,
     "reach_per_mending": 40,
@@ -448,6 +449,7 @@
     "rout_lore_per_floor": 5,
     "rout_odd": 1,
     "same_kind_growth": 1.6,
+    "scare_crowd": 20,
     "scare_max": 0.5,
     "scare_per_mirror": 0.01,
     "scare_per_mischief": 0.02,
@@ -462,6 +464,7 @@
     "standoff_lore_per_floor": 2,
     "start_mana": 40,
     "stat_k": 0.08,
+    "stat_ttl_s": 90,
     "steep_after": 10,
     "steep_growth": 1.35,
     "strike_power": 0.25,
@@ -627,6 +630,6 @@
     "worry": 50,
     "yes": 70
   },
-  "plot_gap": 120,
+  "plot_gap": 80,
   "threat": 1
 }

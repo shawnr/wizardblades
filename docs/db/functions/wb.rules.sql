@@ -13,6 +13,10 @@ AS $function$
     'rally_pct', round((e->>'rally')::numeric * 100), 'rally_each_pct', round((e->>'rally_each')::numeric * 100),
     'gear', e->'gear',
     'clock', wb.cfg('clock'),
-    'power', e->'power')
+    'power', e->'power',
+    -- numbers the page prints in its own words (CLAUDE.md rule 11)
+    'stat_k', (e->>'stat_k')::float, 'rout_at', (e->>'rout_at')::float, 'standoff_at', (e->>'standoff_at')::float,
+    'attack_warn_minutes', (e->>'attack_warn_minutes')::int, 'chat_after_minutes', (e->>'chat_after_minutes')::int,
+    'floors_per_defense', (e->>'floors_per_defense')::int, 'plot_gap', (wb.cfg('plot_gap') #>> '{}')::int)
   from (select wb.cfg('econ') e) c
 $function$;

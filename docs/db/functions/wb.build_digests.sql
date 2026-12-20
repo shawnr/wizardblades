@@ -11,7 +11,9 @@ begin
     or not exists (select 1 from wb.emails e where e.wizard_id = b.wizard_id and e.confirmed and e.level <> 'none'
                    and (b.kind = 'alert' or e.level = 'letters'))
     -- a notice the moderators hid takes its tags with it
-    or b.kind = 'tag' and exists (select 1 from wb.posts p where p.id = b.post_id and p.hidden);
+    or b.kind = 'tag' and exists (select 1 from wb.posts p where p.id = b.post_id and p.hidden)
+    -- a one-hour warning that couldn't go out within the hour is no use tomorrow
+    or b.urgent and b.created_at < at - interval '1 hour';
   for r in
     select e.wizard_id, e.email, e.token from wb.emails e
     where exists (select 1 from wb.mailbag b where b.wizard_id = e.wizard_id and b.ready_at <= at and (awake or b.urgent))

@@ -21,11 +21,11 @@ begin
                          else format('Your floors have not found %s yet.', sk.name) end);
   end if;
   if not wb.strike_ok(sk.effect) then perform wb.fail(format('%s won''t help in a fight at the gate. Save it for the Big Bad.', sk.name)); end if;
+  perform pg_advisory_xact_lock(hashtext('strike:' || w.id::text));   -- before the recharge check
   select max(x.cast_at) into last from wb.strikes x where x.invasion_id = v.id and x.wizard_id = w.id and x.spell = sk.key;
   if last is not null and last + make_interval(secs => wb.recharge_s(w.id, sk)) > now() then
     perform wb.fail(format('%s is still coming back: %s more seconds.', sk.name, ceil(extract(epoch from last + make_interval(secs => wb.recharge_s(w.id, sk)) - now()))::int));
   end if;
-  perform pg_advisory_xact_lock(hashtext('strike:' || w.id::text));
   r := wb.strike_of(w.id, sk, v);
   insert into wb.strikes (invasion_id, wizard_id, n, spell, as_spell, power, scare)
     values (v.id, w.id, coalesce((select max(x.n) from wb.strikes x where x.invasion_id = v.id and x.wizard_id = w.id), 0) + 1, sk.key, r->>'as', (r->>'power')::float, (r->>'scare')::float);

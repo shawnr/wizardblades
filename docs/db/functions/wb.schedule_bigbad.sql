@@ -6,7 +6,7 @@ AS $function$
 declare b wb.bigbads; last_at timestamptz; wk timestamp; arrive timestamptz; v wb.bigbad_variants; k wb.bigbad_kinds; local timestamp; hr text;
         last_slot int; mins int; tries int := 0; slot_m int := 60 * (wb.cfg('econ')->>'bb_slot_hours')::int;
 begin
-  select arrives_at into last_at from wb.bigbads order by arrives_at desc limit 1;
+  select arrives_at into last_at from wb.bigbads where not drill order by arrives_at desc limit 1;
   last_slot := case when last_at is null then null else floor(extract(epoch from (last_at at time zone 'America/Los_Angeles')::time) / 60 / slot_m)::int end;
   -- the Monday that starts the Big Bad's week, Pacific time
   wk := date_trunc('week', (coalesce(last_at + interval '7 days', now() + interval '1 day')) at time zone 'America/Los_Angeles');

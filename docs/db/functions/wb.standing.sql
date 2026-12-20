@@ -4,7 +4,7 @@ CREATE OR REPLACE FUNCTION wb.standing(wid uuid)
  LANGUAGE sql
  STABLE
 AS $function$
-  with s as (select t.wizard_id as id, wb.tower_stats(t.wizard_id) as st from wb.towers t),
+  with s as materialized (select t.wizard_id as id, case when t.wizard_id = wid then wb.tower_stats(wid) else wb.cached_stats(t.wizard_id) end as st from wb.towers t),
        v as (select id, (st->>'might')::float as might, (st->>'wisdom')::float as wisdom, (st->>'mending')::float as mending,
                     (st->>'mischief')::float as mischief from s),
        me as (select * from v where id = wid),
