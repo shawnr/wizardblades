@@ -233,3 +233,22 @@ test('screenshots carry numbered callouts that match their legends', async ({pag
   await expect(fig.locator('g.co[data-co=drawer]')).toHaveClass(/on/);
   expect(errors).toEqual([]);
 });
+
+test('the Codex keeps up with the game: tags, the home title, day and night, Arsenal readiness', async ({page}) => {
+  const [{value: e}] = await sql(`select value from wb.config where key = 'econ'`);
+  await page.goto('/codex/?db=local#tags');
+  await expect(page.locator('#neighbours')).toBeVisible();
+  await expect(page.locator('#tags')).toContainText('@');
+  await expect(page.locator('#g-tag')).toHaveText('Tag');
+  const book = await page.locator('main').evaluate(m => m.textContent);
+  expect(book).toContain('Wizard Blades');                       // the title goes home
+  expect(book).toMatch(/whole tower from anywhere/);
+  expect(book).toMatch(/Dawn comes up pink/);
+  // the readiness words on an attack card are the game's own, first and last
+  expect(book).toContain(e.gear.ready[0][1]);
+  expect(book).toContain(e.gear.ready[e.gear.ready.length - 1][1]);
+  // every craze it names is one apprentices can catch
+  expect(book).not.toMatch(/kite flying|competitive knitting/);
+  for (const k of ['yoyo', 'kendama', 'begleri', 'snail_racing', 'silly_walks', 'backwards_talk'])
+    expect((await sql(`select count(*)::int n from wb.life_events where key = $1`, [k]))[0].n, k).toBeGreaterThan(0);
+});
