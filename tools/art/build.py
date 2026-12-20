@@ -17,8 +17,11 @@ from PIL import Image
 import scenery as S
 from icons import icon, KINDS as ICONS
 import figures as F
+import giants as G
 
 OUT = os.path.join(os.path.dirname(__file__), '..', '..', 'art')
+WIDTH = {'giants': 512}   # sheets with sprites too wide for 256
+ALIAS = {}    # sprite -> the sprite it is another name for (same pixels, no second copy)
 SHEETS = {}   # sheet -> [(name, image, (ax, ay))]
 
 
@@ -106,7 +109,18 @@ def foes():
         box = ims[0].getbbox()
         for fr, im in enumerate(ims): add('foes', f'{name}_{fr}', im, ((box[0] + box[2])//2, box[3]))
     for key in F.FOES: pair(f'foe_{key}', lambda fr, key=key: F.foe(key, fr))
-    for key in F.GIANTS: pair(f'giant_{key}', lambda fr, key=key: F.giant(key, fr))
+
+
+def giants():
+    # each skin of each giant (giants.py); the first skin also goes out under the plain name
+    for key, skins in G.SKINS.items():
+        for i, skin in enumerate(skins):
+            ims = [G.DRAW[key](fr, skin) for fr in range(2)]
+            box = ims[0].getbbox()
+            for fr, im in enumerate(ims):
+                anc = ((box[0] + box[2])//2, box[3])
+                add('giants', f'giant_{key}_{skin}_{fr}', im, anc)
+                if i == 0: ALIAS[f'giant_{key}_{fr}'] = f'giant_{key}_{skin}_{fr}'
 
 
 def ui():
@@ -138,12 +152,13 @@ def build():
     wizards()
     folk()
     foes()
+    giants()
     rooms()
     ui()
     os.makedirs(OUT, exist_ok=True)
     atlas = {'sheets': {}, 'sprites': {}}
     for name in sorted(SHEETS):
-        img, rects = pack(SHEETS[name])
+        img, rects = pack(SHEETS[name], WIDTH.get(name, 256))
         file = f'{name}.png'
         img.save(os.path.join(OUT, file))
         atlas['sheets'][name] = {'file': file, 'w': img.width, 'h': img.height}
@@ -151,6 +166,9 @@ def build():
             if sname in atlas['sprites']:
                 raise ValueError(f'sprite {sname} is in two sheets')
             atlas['sprites'][sname] = dict(r, s=name)
+    for a, target in ALIAS.items():
+        if a in atlas['sprites']: raise ValueError(f'alias {a} is also a sprite')
+        atlas['sprites'][a] = atlas['sprites'][target]
     with open(os.path.join(OUT, 'atlas.json'), 'w') as f:
         # one sprite per line keeps diffs readable
         j = lambda o: json.dumps(o, sort_keys=True, separators=(',', ':'))

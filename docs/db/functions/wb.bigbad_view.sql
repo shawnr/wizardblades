@@ -4,7 +4,7 @@ CREATE OR REPLACE FUNCTION wb.bigbad_view(viewer uuid)
  LANGUAGE sql
  STABLE
 AS $function$
-  select (jsonb_build_object('id', b.id, 'variant', b.variant, 'kind', v.kind, 'name', v.name, 'giant', v.giant, 'hint', k.hint, 'arrives_at', b.arrives_at,
+  select (jsonb_build_object('id', b.id, 'variant', b.variant, 'kind', v.kind, 'name', v.name, 'giant', v.giant, 'traits', b.traits, 'band', v.band, 'hint', k.hint, 'arrives_at', b.arrives_at,
     'ward', b.ward, 'size', round((o->>'size')::numeric), 'power', round((o->>'power')::numeric), 'ratio', o->'ratio',
     'yours', round(wb.bigbad_power(viewer, v.kind)::numeric),
     'pledged', coalesce((select p.mana from wb.bigbad_pledges p where p.bigbad_id = b.id and p.wizard_id = viewer), 0),
@@ -32,7 +32,7 @@ AS $function$
          from wb.siege_casts x join wb.spell_kinds k on k.key = x.spell where x.bigbad_id = b.id and x.wizard_id = viewer and x.slot >= 2 group by x.spell, k.key) q
        where q.ready_at > now()) end,
     'plan_now', (select p.spells[wv] from wb.plans p where p.wizard_id = viewer)))::json
-  from wb.bigbads b join wb.bigbad_variants v on v.key = b.variant join wb.bigbad_kinds k on k.key = v.kind,
+  from wb.bigbads b cross join lateral wb.bb_words(b) v join wb.bigbad_kinds k on k.key = v.kind,
        lateral (select coalesce(case when b.base_size is not null then jsonb_build_object('size', b.base_size, 'power', b.base_power, 'ratio', b.base_power / greatest(1, b.base_size)) end,
                                 coalesce(wb.cached_odds('bigbad', b.id), wb.bigbad_odds(b, now()))) as o) oo,
        lateral (select coalesce((wb.tower_stats(viewer)->>'wisdom')::float, 0) as wis) ww,

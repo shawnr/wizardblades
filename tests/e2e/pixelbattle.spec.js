@@ -46,10 +46,12 @@ test('every foe, outcome and Big Bad kind draws, and the band does what the resu
     const runs = [], bad = []; let friends = 0;
     for (const foe of ['damp', 'auditors', 'knights', 'dragon', 'weeds', 'choir', 'rivals', 'geese', 'griffin', 'wyvern', 'eagle'])
       for (const outcome of ['rout', 'standoff', 'shenanigans']) runs.push(['attack', {name: 'A Band', foe, solo: ['dragon', 'griffin', 'wyvern', 'eagle'].includes(foe), outcome, size: 40, scared: 8, with: ['Pal One', 'Pal Two', 'Pal Three'], rounds: {wisdom: {warned: 45, ward: 6}, mischief: {scared: 8, size: 40}, might: {odds: 1.4}, luck: 1.08}}]);
-    for (const kind of ['deluge', 'tempest', 'curse', 'sky', 'horde', 'wild'])
-      for (const outcome of ['rout', 'standoff', 'shenanigans']) runs.push(['bigbad', {name: 'The Big Bad', kind, outcome, rounds: {ward: 40, stat: 'might', luck: 1.07}}]);
-    for (const giant of ['newt', 'moth'])
-      for (const outcome of ['rout', 'standoff', 'shenanigans']) runs.push(['bigbad', {name: 'The Big Bad', kind: 'horde', giant, outcome, rounds: {ward: 40, stat: 'might', luck: .95}}]);
+    for (const kind of ['deluge', 'tempest', 'curse', 'sky', 'horde', 'wild', 'blight', 'dragon', 'colossus', 'rift', 'visitors', 'season', 'plainfolk', 'recruiters', 'rustlers', 'developers', 'feast', 'carnival', 'slumber'])
+      for (const outcome of ['rout', 'standoff', 'shenanigans']) runs.push(['bigbad', {name: 'The Big Bad', kind, outcome, band: kind === 'developers' ? 'auditors' : null, rounds: {ward: 40, stat: 'might', luck: 1.07}}]);
+    // every giant in every skin, and a dragon breathing each of its breaths
+    const F = await import('/js/figures.js');
+    for (const giant of F.GIANTS) for (const colour of F.GIANT_SKINS[giant])
+      for (const outcome of ['rout', 'shenanigans']) runs.push(['bigbad', {name: 'The Big Bad', kind: 'dragon', giant, outcome, traits: {colour, breath: ['Fire', 'Frost', 'Bubbles', 'Glitter', 'Confetti'][colour.length % 5]}, rounds: {ward: 40, stat: 'might', luck: .95}}]);
     const c = document.createElement('canvas').getContext('2d');
     for (const [kind, rr] of runs){
       T.replay.r = rr; T.replay.kind = kind;
@@ -68,10 +70,14 @@ test('every foe, outcome and Big Bad kind draws, and the band does what the resu
       shenIn: shen.foes.filter(f => !f.nervous).every(f => f.x > 200 && f.alpha < .2), shy: rout.shy, startOff: start.foes.every(f => f.x < 0),
       solo: [0, .6, 1].map(p => B.battleState({foe: 'dragon', solo: true, outcome: 'rout', size: 36, scared: 12}, 'attack', p, 300, 200)),
       giant: B.battleState({kind: 'horde', giant: 'newt', outcome: 'standoff'}, 'bigbad', .6, 300, 200),
-      same: JSON.stringify(B.friendLook('Pal One')) === JSON.stringify(B.friendLook('Pal One')), horde: B.battleState({kind: 'horde', outcome: 'rout'}, 'bigbad', .5, 300, 200).n};
+      same: JSON.stringify(B.friendLook('Pal One')) === JSON.stringify(B.friendLook('Pal One')), horde: B.battleState({kind: 'horde', outcome: 'rout'}, 'bigbad', .5, 300, 200).n,
+      banded: B.battleState({kind: 'developers', band: 'auditors', outcome: 'rout'}, 'bigbad', .5, 300, 200).n,
+      weather: B.battleState({kind: 'season', outcome: 'rout'}, 'bigbad', .5, 300, 200).n};
   });
   expect(r.bad).toEqual([]);
   expect(r.friends).toBe(2);              // at most two friends stand with you
+  expect(r.banded).toBe(8);               // a Big Bad that comes as a crowd brings its band
+  expect(r.weather).toBe(0);              // one that is only weather brings nobody
   expect(r.startOff).toBe(true);          // they come in from off screen
   expect(r.routGone).toBe(true);          // a Rout sends them all running
   expect(r.standHeld).toBe(true);         // a Standoff leaves them on the field
@@ -179,7 +185,7 @@ test('every kind of battle has its own backdrop', async ({page}) => {
   const r = await page.evaluate(async () => {
     const { backdrop } = await import('/js/play/pixelbattle.js'), { Layer } = await import('/js/pixel.js');
     const out = {};
-    for (const k of ['night', 'deluge', 'tempest', 'curse', 'sky', 'horde', 'wild']){
+    for (const k of ['night', 'deluge', 'tempest', 'curse', 'sky', 'horde', 'wild', 'blight', 'dragon', 'colossus', 'rift', 'visitors', 'season', 'plainfolk', 'recruiters', 'rustlers', 'developers', 'feast', 'carnival', 'slumber']){
       const L = new Layer(260, 150), t = performance.now();
       backdrop(L, 260, 150, 54, 93, k);
       const d = L.x.getImageData(0, 0, 260, 150).data;
@@ -188,6 +194,6 @@ test('every kind of battle has its own backdrop', async ({page}) => {
     }
     return out;
   });
-  expect(new Set(Object.values(r).map(x => x.h)).size).toBe(7);
+  expect(new Set(Object.values(r).map(x => x.h)).size).toBe(20);
   for (const [k, x] of Object.entries(r)){ expect(x.holes, k).toBe(0); expect(x.ms, k).toBeLessThan(120); }
 });

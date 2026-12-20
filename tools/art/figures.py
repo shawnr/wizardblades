@@ -8,6 +8,7 @@ schools), so no recolouring happens in the browser.
 from PIL import Image
 from px import M, Pen, shade, ramp
 import beasts as B
+import rabble as R
 import hs as H
 
 # game look keys -> material ramps
@@ -308,8 +309,8 @@ def goose(frame=0):
     return B.goose(frame).transpose(Image.FLIP_LEFT_RIGHT)
 
 
-BAND = {'auditors': B.goblin, 'knights': B.knight, 'choir': B.singer, 'damp': B.damp, 'weeds': B.weed}
-SOLO = {'dragon': B.dragon, 'griffin': B.griffin, 'wyvern': B.wyvern, 'eagle': B.eagle}
+BAND = {'auditors': B.goblin, 'knights': B.knight, 'choir': B.singer, 'damp': B.damp, 'weeds': B.weed, **R.BAND}
+SOLO = {'dragon': B.dragon, 'griffin': B.griffin, 'wyvern': B.wyvern, 'eagle': B.eagle, **R.SOLO}
 
 
 def foe(key, frame):
@@ -323,7 +324,7 @@ def foe(key, frame):
     raise ValueError(key)
 
 
-FOES = ['auditors', 'choir', 'damp', 'dragon', 'eagle', 'geese', 'griffin', 'knights', 'rivals', 'weeds', 'wyvern']
+FOES = sorted([*BAND, *SOLO, 'rivals', 'geese'])
 
 
 # Big Bads that come as one enormous creature, drawn big so they tower over the towers.

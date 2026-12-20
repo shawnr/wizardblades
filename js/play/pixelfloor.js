@@ -27,7 +27,8 @@ const PROP = {kitchen:'ladle', library:'book', garden:'watering', observatory:'t
   tearoom:'cup', alchemy:'pot', menagerie:'basket', bathhouse:'broom', dormitory:'broom', hearth:'broom',
   nooks:'broom', sauna:'broom', laundry:'broom', pantry:'ladle', gallery:'quill', owlery:'basket', maze:'watering', lostfound:'basket'};
 // a few messes have their own pixel pile; the rest share a heap
-const MESS = {puddle:'#78b4ff', stamp:'#c83a3a', cones:'#ff8a30', scrolls:'#efe4c8', weeds:'#4ab04a', notes:'#ffd36e', graffiti:'#ff9ee8', teacups:'#ffffff'};
+const MESS = {puddle:'#78b4ff', stamp:'#c83a3a', cones:'#ff8a30', scrolls:'#efe4c8', weeds:'#4ab04a', notes:'#ffd36e', graffiti:'#ff9ee8', teacups:'#ffffff',
+  glitter:'#f0c8ff', feathers:'#f4f0e6', coffee:'#5a3418', crumbs:'#d8a860', sand:'#b8a070', soot:'#3a3440'};
 
 // the furniture of a floor kind: [{x (0-1 across the room), sprite}], one per station, no two on top of each other
 export function stations(kind){
