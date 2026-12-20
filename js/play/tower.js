@@ -7,7 +7,7 @@ import { KINDS, hits, cam, inset, view as towerView, replay, REPLAY_SECONDS, fol
 import { S, $, frame, esc, day, fmt, names, MESS, wait, toPacificMidnight, gameNow, hm, dayName } from './state.js';
 import { show, chips } from '../play.js';
 import { defenses, maybeReplay, endReplay, closeBook } from './battle.js';
-import { syncJump, reveal } from './folds.js';
+import { syncJump, reveal, later, subFold } from './folds.js';
 import { twoTap, say } from './confirm.js';
 import { suggestFloors, suggestStudy } from './suggest.js';
 import { drawPixelTower, zoomAt, panTower, zoomShown, MAX_ZOOM } from './pixeltower.js';
@@ -222,6 +222,10 @@ export function renderTower(){
   const sug = S.tw.you ? suggestFloors(S.tw) : [];
   const bsig = picking ? JSON.stringify([sug, kinds, height, S.tw.foreman, S.tw.affinity, S.tw.floor_cost, S.tw.floors.map(f => f.kind), kinds.map(k => L.mana >= Math.round(S.tw.floor_cost * (S.tw.kind_growth || 1) ** S.tw.floors.filter(f => f.kind === k).length))]) : '';
   if (pick.dataset.sig !== bsig){ pick.dataset.sig = bsig; pick.innerHTML = ''; }
+  // the floors still locked wait in a fold at the end, with the next one to open named on it
+  const shut = kinds.filter(k => height < (U[k] || 0)), soon = Math.min(...shut.map(k => U[k]));
+  const rest = picking && !pick.children.length && shut.length > 1 ? later('floors', `${shut.length} more floors unlock as the tower grows (next at ${soon} floors)`) : null;
+  if (rest){ rest.box.className = 'picks'; }
   if (picking && !pick.children.length) for (const k of kinds){
     const b = document.createElement('button'); b.type = 'button'; b.dataset.kind = k;
     const locked = height < (U[k] || 0);
@@ -240,8 +244,9 @@ export function renderTower(){
       const err = await act({act:'build', kind:k});
       say($('build-pick'), err || `Building a ${KINDS[k].name}. Lay stones to raise it, or wait for builders.`, !err);
     }); }
-    pick.appendChild(b);
+    (rest && locked ? rest.box : pick).appendChild(b);
   }
+  if (rest) pick.appendChild(rest.el);
   $('clipboard').classList.toggle('hidden', !S.tw.foreman || S.tw.clipboard_lore == null);
   if (S.tw.clipboard_lore != null){ $('clipboard').textContent = `A bigger clipboard (${S.tw.clipboard_lore} Lore): 2 more places on the Foreman's list`; $('clipboard').disabled = L.lore < S.tw.clipboard_lore; }
   $('hire').classList.toggle('hidden', S.tw.foreman);
@@ -296,6 +301,9 @@ function research(L){
   const st = S.tw.you ? suggestStudy(S.tw) : null;
   const rsig = S.tw.can_research && !cur ? JSON.stringify([st, ups.map(u => [u.key, u.level, u.cost, L.lore >= u.cost])]) : '';
   if (pick.dataset.sig !== rsig){ pick.dataset.sig = rsig; pick.innerHTML = ''; }
+  const full = ups.filter(u => u.level >= u.max);
+  const rest = S.tw.can_research && !cur && !pick.children.length && full.length > 1 ? later('studied', `Fully studied (${full.length})`) : null;
+  if (rest) rest.box.className = 'picks';
   if (S.tw.can_research && !cur && !pick.children.length) for (const u of ups){
     const b = document.createElement('button'); b.type = 'button'; b.dataset.up = u.key;
     const maxed = u.level >= u.max;
@@ -307,8 +315,9 @@ function research(L){
       const err = await act({act:'research', kind:u.key});
       say($('rs-pick'), err || `Studying ${u.name}. Turn pages to finish it.`, !err);
     });
-    pick.appendChild(b);
+    (rest && maxed ? rest.box : pick).appendChild(b);
   }
+  if (rest) pick.appendChild(rest.el);
   $('archivist').classList.toggle('hidden', !S.tw.can_research || S.tw.archivist);
   $('archivist').textContent = `Hire an Archivist (${S.tw.archivist_lore} Lore): starts the next study on their own`;
   $('archivist').disabled = L.lore < S.tw.archivist_lore;
@@ -336,9 +345,14 @@ export function renderShop(){
   if (box.dataset.sig !== sig){
     box.dataset.sig = sig; box.innerHTML = '';
     for (const k of shelves){
-      const h = document.createElement('h4'); h.textContent = SHELF[k] + (k === 'prank' ? ' (one a day)' : ''); box.appendChild(h);
+      // each shelf folds on its own; the heading says how many you have
+      const items = s.items.filter(x => x.kind === k), have = items.filter(i => i.owned).length;
+      const shelf = document.createElement('div'); shelf.className = 'sub shelf'; shelf.id = 'shelf-' + k;
+      const h = document.createElement('h4'); h.textContent = SHELF[k] + (k === 'prank' ? ' (one a day)' : '') + ' ';
+      const n = document.createElement('span'); n.className = 'muted small'; n.textContent = have ? `${have} of ${items.length} on your tower` : `${items.length}`;
+      h.appendChild(n); shelf.appendChild(h);
       const row = document.createElement('div'); row.className = 'picks'; row.dataset.shelf = k;
-      for (const i of s.items.filter(x => x.kind === k)){
+      for (const i of items){
         const b = document.createElement('button'); b.type = 'button'; b.dataset.item = i.key;
         // the Joke Shop's pranks need one in your own tower
         const why = i.owned ? 'On your tower.' : i.active ? 'They already have one.' : i.locked ? `Needs a ${kname(i.needs)} in your tower.` : '';
@@ -353,7 +367,7 @@ export function renderShop(){
         });
         row.appendChild(b);
       }
-      box.appendChild(row);
+      shelf.appendChild(row); box.appendChild(shelf); subFold(shelf);
     }
   }
 }
