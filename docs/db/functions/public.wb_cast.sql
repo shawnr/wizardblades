@@ -15,7 +15,10 @@ begin
   if b.id is null then perform wb.fail('The Big Bad isn''t here. Line up your plan for when it comes.'); end if;
   select * into sk from wb.spell_kinds k where k.key = wb_cast.key;
   if sk.key is null then perform wb.fail('Nobody here knows that spell.'); end if;
-  if wb.spell_level(w.id, sk) = 0 then perform wb.fail(format('Your floors have not found %s yet.', sk.name)); end if;
+  if wb.spell_level(w.id, sk) = 0 then
+    perform wb.fail(case when sk.gear is not null then format('Your Arsenal needs some %s for %s.', (select g->>'many' from jsonb_array_elements(wb.cfg('econ')#>'{gear,kinds}') g where g->>'key' = sk.gear), sk.name)
+                         else format('Your floors have not found %s yet.', sk.name) end);
+  end if;
   n := wb.siege_wave(b);
   if n > (wb.cfg('econ')->>'siege_waves')::int then perform wb.fail('The last wave is over. The towers are counting up.'); end if;
   -- a spell comes back on its own clock: Wisdom and a happy tower bring it back sooner

@@ -248,6 +248,23 @@ test('the siege takes over the screen: the wave and its mood, spells that rechar
   await expect(page.locator('#sg-cmds .cmd[data-key=shimmer]')).toBeEnabled();
 });
 
+test('the Arsenal brings its own moves to the siege, one per kind of gear', async ({page, request}) => {
+  const w = await enter(page, request, 'Racked Rory');
+  await sql(`update wb.towers set blades = 60, gear = '{"swordstaff": 50, "carpet": 10}', settled_at = now() where wizard_id = $1`, [w.id]);
+  await sql(`update wb.bigbads set arrives_at = now() - interval '1 minute' where outcome is null`);
+  await page.goto('/play/?db=local');
+  await expect(page.locator('#siege-hud')).toBeVisible();
+  await expect(page.locator('#sg-arsenal')).toBeVisible();
+  const charge = page.locator('#sg-moves .cmd[data-key=move_swordstaff]');
+  await expect(charge).toContainText('Sword-staff Charge');
+  await expect(charge).toContainText('50 sword-staffs');
+  await expect(page.locator('#sg-moves .cmd[data-key=move_carpet]')).toContainText('10 flying war carpets');
+  await charge.click();
+  await expect(page.locator('#sg-done')).toContainText('Last cast: Sword-staff Charge');
+  await expect(charge).toBeDisabled();
+  await expect.poll(async () => (await sql(`select count(*)::int n from wb.siege_casts where wizard_id = $1 and spell = 'move_swordstaff'`, [w.id]))[0].n).toBe(1);
+});
+
 test('leaving the siege leaves a way back in, on the tower and on every screen', async ({page, request}) => {
   await enter(page, request, 'Wandering Wim');
   await sql(`update wb.bigbads set arrives_at = now() - interval '1 minute' where outcome is null`);

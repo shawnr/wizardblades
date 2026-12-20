@@ -35,7 +35,7 @@ begin
     -- a Library Card that copies Founders' Song counts too
     or (exists (select 1 from wb.siege_casts x join wb.spell_kinds y on y.key = x.spell where x.bigbad_id = bid and x.wave = n and y.effect = 'copy')
         and (select y.effect from wb.siege_casts x join wb.spell_kinds y on y.key = coalesce(x.as_spell, x.spell)
-             where x.bigbad_id = bid and x.wave < n and y.effect not in ('copy', 'borrow')
+             where x.bigbad_id = bid and x.wave < n and y.effect not in ('copy', 'borrow') and y.gear is null
              order by x.wave desc, x.cast_at desc, x.slot desc limit 1) = 'double');
   for c in select x.*, y.effect from wb.siege_casts x join wb.spell_kinds y on y.key = x.spell
            where x.bigbad_id = bid and x.wave = n order by x.slot, x.cast_at, x.wizard_id loop
@@ -44,11 +44,11 @@ begin
     -- spells that become other spells
     if sk.effect = 'copy' then
       select y.* into ek from wb.siege_casts x join wb.spell_kinds y on y.key = coalesce(x.as_spell, x.spell)
-        where x.bigbad_id = bid and x.wave < n and y.effect not in ('copy', 'borrow')
+        where x.bigbad_id = bid and x.wave < n and y.effect not in ('copy', 'borrow') and y.gear is null
         order by x.wave desc, x.cast_at desc, x.slot desc limit 1;
     elsif sk.effect = 'borrow' then
       select y.* into ek from wb.siege_casts x join wb.spell_kinds y on y.key = x.spell
-        where x.bigbad_id = bid and x.wave = n and x.wizard_id <> c.wizard_id and y.effect not in ('copy', 'borrow') order by y.ord desc limit 1;
+        where x.bigbad_id = bid and x.wave = n and x.wizard_id <> c.wizard_id and y.effect not in ('copy', 'borrow') and y.gear is null order by y.ord desc limit 1;
     elsif sk.effect = 'random' then
       select y.* into ek from wb.spell_kinds y where y.key in ('firebolt', 'star_chart', 'fog', 'kettle_whistle', 'sudden_picnic', 'blade_storm') order by random() limit 1;
     end if;
@@ -68,6 +68,9 @@ begin
     elsif eff = 'blade_hit' then p := amt * sqrt(greatest(0, (select blades from wb.towers where wizard_id = c.wizard_id))) * m * sp;
     elsif eff = 'hit_all' then p := amt * m * sp * (nwaves - n + 1);
     elsif eff = 'scare' then s := amt * m;
+    -- gear moves: the more of that gear the caster's tower holds, the harder it lands
+    elsif eff = 'gear_hit' then p := amt * sqrt(greatest(0, coalesce((select (t.gear->>ek.gear)::float from wb.towers t where t.wizard_id = c.wizard_id), 0))) * m * sp;
+    elsif eff = 'gear_scare' then s := amt * sqrt(greatest(0, coalesce((select (t.gear->>ek.gear)::float from wb.towers t where t.wizard_id = c.wizard_id), 0))) * m;
     elsif eff = 'scare_sneaky' then s := case when mood.key = 'sneak' then amt * m else 0 end;
     elsif eff = 'duet' then
       p := (e->>'duet_hit')::float * m * sp

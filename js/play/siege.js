@@ -13,6 +13,8 @@ import { closeBook } from './battle.js';
 
 const MOODW = {charge:'charging (Might)', sneak:'sneaky (Mischief)', scheme:'scheming (Wisdom)', muddle:'muddled (Luck and Any)'};
 const MOOD_STAT = {charge:['might'], sneak:['mischief'], scheme:['wisdom'], muddle:['luck', 'any']};
+// a gear kind's own word for a pile of n (wb.rules().gear)
+const gearWord = x => { const k = ((S.tw.rules.gear || {}).kinds || []).find(g => g.key === x.gear); return k ? (x.n === 1 ? k.one : k.many) : x.gear; };
 const STATW = {might:'Might', wisdom:'Wisdom', mischief:'Mischief', mending:'Mending', luck:'Luck', any:'Any'};
 
 // the Big Bad, if a wave of it is going on right now (by the clock, so it holds on the Map too)
@@ -94,7 +96,7 @@ function renderSiege(){
   $('sg-online').textContent = others.length ? `Here with you: ${names(others)}. Rally: your spells count ${S.tw.rules.rally_pct + S.tw.rules.rally_each_pct*others.length}% more.`
     : `Nobody else is here this wave. Being here still gives your spells a ${S.tw.rules.rally_pct}% Rally.`;
   $('sg-chat').classList.toggle('hidden', $('chat').classList.contains('hidden'));
-  const spell = k => ((S.tw.spells || []).find(x => x.key === k) || {name:k}).name;
+  const spell = k => ([...(S.tw.spells || []), ...(bb.moves || [])].find(x => x.key === k) || {name:k}).name;
   $('sg-done').classList.toggle('hidden', !bb.cast);
   $('sg-done').textContent = bb.cast ? `Last cast: ${spell(bb.cast)}. Your plan casts ${spell(bb.plan_now || 'spark')} this wave as well.` : '';
   // how fast spells come back: Wisdom and the tower's Mood
@@ -110,6 +112,19 @@ function renderSiege(){
       b.innerHTML = `<b>${esc(x.name)}</b><small>${STATW[x.stat] || ''}${x.level > 1 ? ` · level ${x.level}` : ''}</small><i class="cd" aria-hidden="true"></i><em class="wait"></em>`;
       b.onclick = () => castSpell(x.key, x.name);
       $('sg-cmds').appendChild(b);
+    }
+  }
+  // the Arsenal: one move per kind of gear the tower holds; they recharge like spells and never use gear up
+  const moves = bb.moves || [], msig = moves.map(x => x.key + ':' + x.n).join();
+  $('sg-arsenal').classList.toggle('hidden', !moves.length);
+  if ($('sg-moves').dataset.sig !== msig){
+    $('sg-moves').dataset.sig = msig; $('sg-moves').innerHTML = '';
+    for (const x of moves){
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'cmd move' + (fav && fav.includes(x.stat) ? ' fav' : ''); b.dataset.key = x.key; b.dataset.gear = x.gear;
+      b.title = x.does;
+      b.innerHTML = `<b>${esc(x.name)}</b><small>${STATW[x.stat] || ''} · ${x.n} ${esc(gearWord(x))}</small><i class="cd" aria-hidden="true"></i><em class="wait"></em>`;
+      b.onclick = () => castSpell(x.key, x.name);
+      $('sg-moves').appendChild(b);
     }
   }
   // the server knows when each spell you cast comes back; a cast here counts at once
@@ -134,7 +149,7 @@ function renderSiege(){
 function cooldowns(){
   if (!S.siege) return;
   const now = Date.now();
-  for (const b of $('sg-cmds').querySelectorAll('button')){
+  for (const b of document.querySelectorAll('#sg-cmds button, #sg-moves button')){
     const k = b.dataset.key, at = S.siege.ready[k] || 0, left = Math.max(0, at - now), whole = (S.siege.recharge[k] || 30)*1000;
     const busy = S.siege.busy === k, wait = left > 0;
     b.disabled = wait || busy; b.classList.toggle('ready', !wait);

@@ -188,7 +188,7 @@ test('the lists come straight from the game: studies, defenses, spells, Big Bads
   await page.goto('/codex/?db=local#running');
   await expect(page.locator('#cx-studies tbody tr')).toHaveCount(await n('wb.upgrades'));
   await expect(page.locator('#cx-defenses tbody tr')).toHaveCount(await n('wb.defense_kinds'));
-  await expect(page.locator('#cx-spells tbody tr')).toHaveCount(await n('wb.spell_kinds'));
+  await expect(page.locator('#cx-spells tbody tr')).toHaveCount((await sql('select count(*)::int as k from wb.spell_kinds where gear is null'))[0].k);
   const [fb] = await sql(`select name from wb.spell_kinds where 'forge' = any(kinds) order by ord limit 1`);
   await expect(page.locator('#cx-spells tbody tr', {hasText: fb.name})).toContainText('Forge');
   await page.goto('/codex/?db=local#trouble');

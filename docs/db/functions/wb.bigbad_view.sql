@@ -26,6 +26,10 @@ AS $function$
     'casts', (select count(*) from wb.siege_casts x where x.bigbad_id = b.id and x.wizard_id = viewer and x.slot >= 2),
     -- while a wave is on: how fast this wizard's spells come back, each spell's wait, and when the ones just cast are ready
     'speed', round(spd::numeric, 2),
+    -- the gear moves this tower's Arsenal can make right now
+    'moves', case when spd is not null then (select coalesce(jsonb_agg(jsonb_build_object('key', k.key, 'name', k.name, 'stat', k.stat, 'does', k.does, 'gear', k.gear,
+        'n', floor(coalesce((t.gear->>k.gear)::float, 0))) order by k.ord), '[]')
+      from wb.spell_kinds k join wb.towers t on t.wizard_id = viewer where k.gear is not null and coalesce((t.gear->>k.gear)::float, 0) >= 1) end,
     'recharge', case when spd is not null then (select jsonb_object_agg(k.key, round(wb.recharge_at(k.recharge, spd)::numeric, 1)) from wb.spell_kinds k) end,
     'ready', case when spd is not null then
       (select coalesce(jsonb_object_agg(q.spell, q.ready_at), '{}') from (select x.spell, max(x.cast_at) + make_interval(secs => wb.recharge_at(k.recharge, spd)) as ready_at
