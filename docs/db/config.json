@@ -226,6 +226,18 @@
           "per_sqrt": 1.5
         }
       },
+      "pour": {
+        "diary": [
+          "Tasted the battle tea by accident. I could hear colours for about an hour.",
+          "Someone poured the bitter tea out for the band. I licked the spoon to see. I will not be doing that again.",
+          "The battle tea went out in big jugs today. My eyebrows are still trying to leave my face.",
+          "Had one tiny sip of the bitter tea. Cleaned the whole floor twice before lunch and could not stop.",
+          "We poured the dangerously bitter tea for the invaders. The smell alone made me apologise to a chair.",
+          "Dared myself to drink the battle tea. Lost. My teeth feel very clean and very worried."
+        ],
+        "pots": 5,
+        "scare": 0.05
+      },
       "ready": [
         [
           2,

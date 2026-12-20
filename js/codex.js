@@ -188,7 +188,7 @@ function rows(id, list, prefix, cells){
 }
 function lists(){
   const R = rules || {};
-  rows('cx-gear', R.rules && R.rules.gear && R.rules.gear.kinds, 'gear', x => [esc(x.name), esc(x.from.map(kindName).join(', ')), esc(x.says), esc(x.perk || '')]);
+  rows('cx-gear', R.rules && R.rules.gear && R.rules.gear.kinds, 'gear', x => [`<img class="px gico" src="../art/ui/g_${esc(x.key)}.png" alt="" width="28" height="28"> ${esc(x.name)}`, esc(x.from.map(kindName).join(', ')), esc(x.says), esc(x.perk || '')]);
   rows('cx-studies', R.studies, 'study', x => [esc(x.name), `${esc(x.does)}${x.needs && x.needs.length ? ` <i>Needs a ${esc(x.needs.map(kindName).join(' or '))}.</i>` : ''}`, String(x.max)]);
   rows('cx-defenses', R.defenses, 'defense', x => [esc(x.name), stat(x.stat), esc(recipe(x)), esc(x.does)]);
   rows('cx-spells', R.spells, 'spell', x => [esc(x.name), stat(x.stat), esc(recipe(x)), esc(x.does)]);

@@ -8,7 +8,9 @@ import os, sys
 sys.path.insert(0, os.path.dirname(__file__))
 from px import Pen, shade
 
-KINDS = ['mana', 'lore', 'tea', 'odd', 'blade', 'tower', 'map', 'board', 'gear', 'heart']
+KINDS = ['mana', 'lore', 'tea', 'odd', 'blade', 'tower', 'map', 'board', 'gear', 'heart',
+         # the Arsenal's six kinds of battlemage gear
+         'g_swordstaff', 'g_wandsword', 'g_broom', 'g_carpet', 'g_tea', 'g_hat']
 
 
 def icon(kind):
@@ -46,6 +48,27 @@ def icon(kind):
     if kind == 'heart':
         p.ell([0, 1, 5, 6], 'R'); p.ell([5, 1, 10, 6], 'R'); p.poly([(0, 4), (10, 4), (5, 10)], 'R')
         return shade(p, {'R': 'red'})
+
+    # ---- Arsenal gear
+    if kind == 'g_swordstaff':   # a wooden staff with a blade on top
+        p.line([(1, 11), (7, 5)], 'W', 2); p.line([(7, 5), (10, 1)], 'M', 2); p.line([(5, 5), (8, 8)], 'Y', 1); p.pt([(11, 0)], 'M')
+        return shade(p, {'W': 'wood', 'M': 'metal', 'Y': 'gold'})
+    if kind == 'g_wandsword':    # a sword whose blade ends in a glowing wand tip
+        p.line([(1, 10), (8, 3)], 'M', 2); p.line([(0, 8), (3, 11)], 'Y', 2); p.ell([8, 0, 11, 3], 'T')
+        return shade(p, {'M': 'metal', 'Y': 'gold', 'T': 'teal'})
+    if kind == 'g_broom':        # a battle broom with a strapped-on spike
+        p.line([(10, 0), (4, 7)], 'W', 2); p.poly([(4, 5), (7, 8), (2, 11), (0, 9)], 'S'); p.line([(4, 6), (6, 8)], 'R', 1); p.pt([(11, 0)], 'M')
+        return shade(p, {'W': 'wood', 'S': 'gold', 'R': 'red', 'M': 'metal'})
+    if kind == 'g_carpet':       # a flying carpet mid-swoop, tassels flapping
+        p.poly([(0, 6), (5, 3), (11, 5), (6, 9)], 'P'); p.line([(2, 6), (6, 4), (9, 5)], 'Y'); p.pt([(0, 8), (1, 9), (11, 7)], 'Y')
+        return shade(p, {'P': 'purple', 'Y': 'gold'})
+    if kind == 'g_tea':          # a black, steaming pot of dangerously bitter tea
+        p.ell([1, 4, 9, 11], 'K'); p.rect([3, 3, 7, 4], 'K'); p.line([(9, 6), (11, 4)], 'K'); p.ell([3, 5, 7, 7], 'G')
+        p.pt([(4, 0), (5, 1), (6, 0), (7, 1)], 'G')
+        return shade(p, {'K': 'grey', 'G': 'green'})
+    if kind == 'g_hat':          # a pointy battle hat with a steel band
+        p.poly([(6, 0), (10, 8), (2, 8)], 'B'); p.rect([0, 8, 11, 10], 'B'); p.rect([2, 7, 9, 8], 'M')
+        return shade(p, {'B': 'navy', 'M': 'metal'})
 
 
 if __name__ == '__main__':

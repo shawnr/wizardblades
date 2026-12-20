@@ -522,6 +522,16 @@ create table wb.posts (
 );
 CREATE INDEX posts_deliver_at_idx ON wb.posts USING btree (deliver_at DESC);
 
+create table wb.pours (
+  invasion_id bigint not null,
+  wizard_id uuid not null,
+  pots integer not null,
+  at timestamp with time zone default now() not null,
+  PRIMARY KEY (invasion_id, wizard_id),
+  FOREIGN KEY (invasion_id) REFERENCES wb.invasions(id) ON DELETE CASCADE,
+  FOREIGN KEY (wizard_id) REFERENCES wb.towers(wizard_id) ON DELETE CASCADE
+);
+
 create table wb.quirks (
   quirk text not null,
   PRIMARY KEY (quirk)
