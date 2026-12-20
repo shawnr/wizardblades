@@ -752,6 +752,7 @@ create table wb.upgrades (
   name text not null,
   does text not null,
   max integer not null,
+  needs text[] default '{}'::text[] not null,
   PRIMARY KEY (key)
 );
 

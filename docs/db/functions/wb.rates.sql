@@ -12,7 +12,8 @@ declare e jsonb := wb.cfg('econ'); k double precision := (e->>'stat_k')::float; 
         mood double precision; mess_pts int := 0; threat text := wb.mood_threat(t.wizard_id, upto);
         comfort double precision := wb.comfort(kinds); dread double precision := wb.dread(t.wizard_id, upto); relief double precision := wb.relief(t.wizard_id, upto); roof double precision := 1; tinker double precision := 1; lv jsonb := coalesce(t.levels, '{}'); pages double precision := 0;
         mana double precision := 0; lore double precision := 0; odd double precision := 0; blades double precision := 0;
-        g jsonb := '{}'; gsum double precision; c double precision; gk text;
+        g jsonb := '{}'; gsum double precision; c double precision; gk text; cg double precision;
+        sp double precision := coalesce((e#>>'{gear,study_pct}')::float, 0);
         mk jsonb := coalesce((select jsonb_object_agg(gf, gq->>'key') from jsonb_array_elements(e#>'{gear,kinds}') gq, jsonb_array_elements_text(gq->'from') gf), '{}');
         gall jsonb := coalesce(e#>'{gear,all}', '[]');
         brew double precision := 0; drink double precision; target double precision; recruit double precision := 0; idle double precision;
@@ -56,13 +57,17 @@ begin
     if e->'lore' ? kinds[i] then lore := lore + s * (e->'lore'->>kinds[i])::float * a * mood * roof * wis; end if;
     if tc->'brew' ? kinds[i] then brew := brew + s * (tc->'brew'->>kinds[i])::float * a * men; end if;
     if e->'blades' ? kinds[i] then
-      c := s * (e->'blades'->>kinds[i])::float * a * mood * roof * mig; blades := blades + c;
-      -- the Arsenal: each floor makes its own gear; the Armory and Trophy Room a little of everything
+      c := s * (e->'blades'->>kinds[i])::float * a * mood * roof * mig;
+      -- the Arsenal: each floor makes its own gear; the Armory and Trophy Room a little of everything; each gear's study makes more of it
       if gall ? kinds[i] then
         for gk in select gq->>'key' from jsonb_array_elements(e#>'{gear,kinds}') gq loop
-          g := g || jsonb_build_object(gk, coalesce((g->>gk)::float, 0) + c / jsonb_array_length(e#>'{gear,kinds}'));
+          cg := c / jsonb_array_length(e#>'{gear,kinds}') * (1 + sp * coalesce((lv->>('gear_' || gk))::int, 0));
+          blades := blades + cg; g := g || jsonb_build_object(gk, coalesce((g->>gk)::float, 0) + cg);
         end loop;
-      elsif mk ? kinds[i] then g := g || jsonb_build_object(mk->>kinds[i], coalesce((g->>(mk->>kinds[i]))::float, 0) + c);
+      elsif mk ? kinds[i] then
+        gk := mk->>kinds[i]; cg := c * (1 + sp * coalesce((lv->>('gear_' || gk))::int, 0));
+        blades := blades + cg; g := g || jsonb_build_object(gk, coalesce((g->>gk)::float, 0) + cg);
+      else blades := blades + c;
       end if;
     end if;
     if e->'odd' ? kinds[i] then odd := odd + s * (e->'odd'->>kinds[i])::float * a * mood * roof * mis; end if;

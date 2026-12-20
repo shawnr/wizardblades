@@ -11,6 +11,8 @@ begin
     select count(*) into nf from wb.floors where wizard_id = tid;
     size := size + (e->>'foe_base')::float + (e->>'foe_per_floor')::float * nf;
     power := power + wb.tower_defense(tid);
+    -- wand-swords and bitter tea hold up the Ward; battle hats make the tower harder to knock about
+    power := power + coalesce((wb.gear_perks(tid)->>'ward')::float, 0) + coalesce((wb.gear_perks(tid)->>'guard')::float, 0);
     scare := scare + wb.tower_scare(tid);
     hush := greatest(hush, wb.def_sum(tid, 'ward_pct'));   -- a Hush Field makes the Ward count for more
     home := home + wb.def_sum(tid, 'home_ward');            -- Lookout Owls put up a Ward of their own
