@@ -9,11 +9,13 @@ declare e jsonb := wb.cfg('econ'); b wb.bigbads; o jsonb; r record; c record; sk
         pw double precision := 0; sc double precision := 0; carry_out double precision := 0; p double precision; s double precision;
         w_size double precision; w_power double precision; best_p double precision := -1; best text; nwaves int := (e->>'siege_waves')::int;
 begin
-  select * into b from wb.bigbads where id = bid for update;
+  select * into b from wb.bigbads where id = bid for no key update;
   if b.done >= n then return; end if;
   if b.base_size is null then
     -- the towers as they stood when it came
-    for r in select wizard_id, settled_at from wb.towers loop
+    -- only the towers taking part (a drill: only the founder's), so the tick doesn't stall on towers nobody is using
+    for r in select t.wizard_id, t.settled_at from wb.towers t join wb.wizards w on w.id = t.wizard_id
+             where wb.active_at(w, b.arrives_at) and (b.drill_by is null or t.wizard_id = b.drill_by) loop
       perform wb.settle(r.wizard_id, greatest(b.arrives_at, r.settled_at));
     end loop;
     o := wb.bigbad_odds(b, b.arrives_at);
@@ -58,7 +60,7 @@ begin
     m := (1 + (e->>'level_bonus')::float * (lvl - 1))
        * case when ek.stat in ('might', 'wisdom', 'mischief', 'mending') then 1 + k * coalesce((st->>ek.stat)::float, 0) else 1 end
        * case when ek.stat = mood.stat or (mood.stat = 'luck' and ek.stat in ('luck', 'any')) then (e->>'mood_bonus')::float else 1 end
-       * case when c.live then 1 + (e->>'rally')::float + (e->>'rally_each')::float * greatest(0, online - 1) else 1 end
+       * case when c.live then 1 + (e->>'rally')::float + (e->>'rally_each')::float * least(greatest(0, online - 1), coalesce((e->>'rally_cap')::int, online)) else 1 end
        * case when dbl and c.live then 2 else 1 end
        -- a tap while you're there is quick and small; the plan's spell is the big one
        * case when c.slot >= 2 then (e->>'tap_power')::float else 1 end;
@@ -92,6 +94,8 @@ begin
     update wb.siege_casts x set power = x.power + p, scare = x.scare + s
       where x.bigbad_id = bid and x.wave = n and x.wizard_id = c.wizard_id and x.spell = 'tower_waltz';
   end loop;
+  -- scares are a share of the whole Big Bad, so in a big crowd each caster's share is smaller
+  sc := sc / greatest(1, (select count(*) from wb.siege_casts x where x.bigbad_id = bid and x.wave = n and x.slot = 1)::float / coalesce((e->>'scare_crowd')::float, 1e9));
   w_size := b.base_size / nwaves * (1 - least((e->>'siege_scare_max')::float, sc));
   w_power := b.base_power / nwaves + pw + b.carry;
   update wb.bigbads set done = n, carry = carry_out,

@@ -8,12 +8,12 @@ test.beforeEach(() => resetLimits());
 test('an hour of polling from one address does not lock the door', async ({request}) => {
   const ip = newIp(), w = await makeWizard(request);
   await call(request, 'wb_me', {spell: w.spell}, ip);
-  const [{who}] = await sql(`select who from wb.limits where action = 'spell' order by slot desc limit 1`);
+  const who = ip;
   // a tower screen polls about 360 times an hour; a household of two doubles it
   await sql(`update wb.limits set n = n + 800 where action = 'spell' and who = $1`, [who]);
   expect((await rpc(request, 'wb_me', {spell: w.spell}, ip)).ok).toBe(true);
   // wrong spells still lock the door quickly
-  for (let i = 0; i < 20; i++) await rpc(request, 'wb_me', {spell: 'not a real spell at all'}, ip);
+  for (let i = 0; i < 20; i++) await rpc(request, 'wb_me', {spell: `not a real spell ${i}`}, ip);   // (the same wrong spell again counts once)
   expect((await rpc(request, 'wb_me', {spell: w.spell}, ip)).error).toMatch(/wrong spells/);
 });
 

@@ -50,5 +50,8 @@ test('every tower answer carries the game rules, read from econ', async ({reques
     feast_pct: Math.round(e.bb_feast_pct * 100), feast_hours: e.bb_feast_hours,
     rally_pct: Math.round(e.rally * 100), rally_each_pct: Math.round(e.rally_each * 100), gear: e.gear,
     clock: (await sql(`select value from wb.config where key = 'clock'`))[0].value, power: e.power,
+    stat_k: e.stat_k, rout_at: e.rout_at, standoff_at: e.standoff_at, attack_warn_minutes: e.attack_warn_minutes,
+    chat_after_minutes: e.chat_after_minutes, floors_per_defense: e.floors_per_defense,
+    plot_gap: Number((await sql(`select value #>> '{}' as v from wb.config where key = 'plot_gap'`))[0].v),
   });
 });

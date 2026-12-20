@@ -12,7 +12,7 @@ begin
   select * into b from wb.bigbads where id = bid;
   if b.outcome is not null then return b; end if;
   for i in b.done + 1 .. nwaves loop perform wb.resolve_wave(bid, i); end loop;
-  select * into b from wb.bigbads where id = bid for update;
+  select * into b from wb.bigbads where id = bid for no key update;
   v := wb.bb_words(b);
   select * into bk from wb.bigbad_kinds where key = v.kind;
   b_luck := coalesce(b.luck, 1);

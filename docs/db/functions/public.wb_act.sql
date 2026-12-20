@@ -114,7 +114,7 @@ begin
     insert into wb.chronicle (text, kind) values (format('In this year the Archivist of %s was given a longer reading list, and has not been seen since.', w.name), 'tower');
   elsif act = 'pledge' then
     -- pour Mana into the shared Ward against the coming Big Bad (Wisdom makes each drop count for more)
-    select * into b from wb.bigbads where outcome is null order by arrives_at limit 1;
+    select * into b from wb.bigbads where outcome is null and (drill_by is null or drill_by = w.id) order by arrives_at limit 1;
     if b.id is null then perform wb.fail('The horizon is quiet. There is nothing to pledge against yet.'); end if;
     if b.arrives_at <= now() then perform wb.fail('The siege has begun and the Ward is set. Cast a spell instead.'); end if;
     n := least(coalesce(n, 0), floor(t.mana)::int);

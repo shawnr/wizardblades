@@ -10,7 +10,7 @@ begin
   if not wb.tea_active(wid, at) then return 0; end if;   -- nobody frets in a tower whose wizard is away
   nf := (select count(*) from wb.floors f where f.wizard_id = wid);
   need := greatest(1, (d->>'pledge_per_floor')::float * nf);
-  for i in select v.id, v.warned_at, v.arrives_at from wb.invasions v where wid = any(v.targets) and v.warned_at <= at
+  for i in select v.id, v.warned_at, v.arrives_at from wb.invasions v where v.targets @> array[wid] and v.warned_at <= at
              and at < coalesce(v.resolved_at, v.arrives_at + interval '1 hour') loop
     x := (d->>'band')::float * least(1, greatest(0, extract(epoch from at - i.warned_at) / greatest(1, extract(epoch from i.arrives_at - i.warned_at))));
     x := x * (1 - (d->>'pledge_cut')::float * least(1, coalesce((select p.mana from wb.pledges p where p.invasion_id = i.id and p.wizard_id = wid), 0) / need));
