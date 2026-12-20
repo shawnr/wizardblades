@@ -61,7 +61,7 @@ test('towers can stand as close as the server allows, and the map checks the sam
   await expect.poll(() => page.evaluate(() => !!window.wbMap)).toBe(true);
   await clickWorld(page, 800 + gap - 25, 470);
   await expect(page.locator('#e-place')).toContainText('Too close');
-  await clickWorld(page, 800 + gap + 10, 470);   // closer than the old 120, farther than the gap
+  await clickWorld(page, 800 + gap + 10, 470);   // just past the gap
   await expect(page.locator('#place-btn')).toBeVisible();
 });
 

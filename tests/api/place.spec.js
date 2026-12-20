@@ -24,7 +24,7 @@ test('the sea and the mountains are off limits', async ({request}) => {
 test('every tower keeps a garden: neighbours stand plot_gap apart, and the map is told the gap', async ({request}) => {
   const a = await makeWizard(request, 'Alder'), b = await makeWizard(request, 'Birch');
   const gap = Number((await sql(`select value #>> '{}' as v from wb.config where key = 'plot_gap'`))[0].v);
-  expect(gap).toBe(80);
+  expect(gap).toBe(120);
   await call(request, 'wb_place', {spell: a.spell, x: 700, y: 500});
   expect((await rpc(request, 'wb_place', {spell: b.spell, x: 700 + gap - 20, y: 510})).error).toMatch(/Too close to Alder/);
   await call(request, 'wb_place', {spell: b.spell, x: 700 + gap, y: 500});   // exactly the gap away is fine
