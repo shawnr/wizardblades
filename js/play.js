@@ -16,6 +16,7 @@ import { renderBoard, badge } from './play/board.js';
 import { renderSettings } from './play/settings.js';
 import { sfx, muteButton } from './sound.js';
 import { scene } from './play/sounds.js';
+import { guard as zoomGuard, unzoom } from './play/nozoom.js';
 
 // The game: make a wizard, raise a tower, look around the map, use the Notice Board.
 
@@ -23,6 +24,7 @@ export const SK = Object.keys(SCH);
 let preview = false, look = randomLook();
 let placing = false, hoverPt = null, chosen = null;
 const heroHit = {box:null, until:0}; 
+zoomGuard();
 
 function randomLook(){ const r = a => a[Math.floor(Math.random()*a.length)], n = k => Math.floor(Math.random()*k); return {school:r(SK), hat:r(OPT.hat), beard:r(OPT.beard), robe:r(OPT.robe), staff:r(OPT.staff), skin:n(5), hair:n(5), face:'lit'}; }
 
@@ -48,6 +50,7 @@ export function show(name){
   $('nav').classList.toggle('hidden', !S.me);
   document.body.classList.toggle('scene', SCENES.includes(name));
   if (SCENES.includes(name) && (scrollX || scrollY)) scrollTo(0, 0);   // a scene never scrolls; undo any drift so the tab bar is back on screen
+  if (SCENES.includes(name)) unzoom();   // nor is it ever zoomed by Safari (js/play/nozoom.js)
   document.body.classList.toggle('tabs', !!S.me);
   document.body.dataset.screen = name;
   $('tw-ctl').classList.toggle('hidden', name !== 'tower');

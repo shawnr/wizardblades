@@ -188,3 +188,28 @@ test('figures in the tower windows mill about on their own instead of marching i
   // they stay inside their window
   expect(seen.flat().every(f => f.x >= 0 && f.x <= 1)).toBe(true);
 });
+
+// iPhone Safari: a pinch that starts on the top bar or the tab bar zoomed the whole page, and
+// a pinch out over the scene went to the game, so the page stayed stuck (even after a reload).
+// Chromium stands in for Safari here: it can't zoom the way Safari does, so the snap back is
+// checked by what it does to the viewport tag (Safari obeys a maximum-scale cap at once).
+test('the play page never stays zoomed: Safari pinches are refused and a zoom snaps back to 1x', async ({page, request}) => {
+  const gesture = () => page.evaluate(() => { const e = new Event('gesturestart', {cancelable:true}); document.dispatchEvent(e); return e.defaultPrevented; });
+  await enter(page, await towerOf(request, page, 'Unzoomed Una'));
+  for (const s of ['tower', 'map']){
+    await nav(page, s);
+    expect(await page.evaluate(() => getComputedStyle(document.documentElement).touchAction)).toBe('pan-x pan-y');
+    expect(await gesture()).toBe(true);          // Safari's own pinch events are cancelled on a scene
+    // zoomed anyway (say, from before this fix, which Safari keeps through a reload): the
+    // viewport is capped at 1x for a moment, then put back as it was
+    const tag = () => page.evaluate(() => document.querySelector('meta[name=viewport]').content);
+    const was = await tag();
+    await page.evaluate(() => { Object.defineProperty(visualViewport, 'scale', {configurable: true, get: () => 1.8}); visualViewport.dispatchEvent(new Event('resize')); });
+    await expect.poll(tag).toContain('maximum-scale=1');
+    await page.evaluate(() => { delete visualViewport.scale; });
+    await expect.poll(tag).toBe(was);
+  }
+  // the Settings page is no scene: people may zoom it, and nothing cancels their pinch
+  await nav(page, 'settings');
+  expect(await gesture()).toBe(false);
+});
