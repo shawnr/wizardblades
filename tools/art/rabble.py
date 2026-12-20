@@ -852,41 +852,61 @@ def kraken(f):
 
 
 def sphinx(f):
-    """A Sphinx With One More Riddle: a lion lying down, a striped headdress, a smug face, a scroll held under one paw."""
-    p = Sculpt(110, 70)
+    """A Sphinx With One More Riddle: a lion lying with its forepaws out and its chest up, wings folded
+    along its back, a striped headdress framing a smug face, and the riddle on a scroll under one paw."""
+    p = Sculpt(112, 76)
+    t = 2 if f else 0
+    # tail, curled up over the haunch, its tuft twitching
     p.part('tail', 3)
-    p.limb([(14, 56, 3.4), (4, 58, 2.6), (-2, 50 + f*2, 2), (0, 42 + f*3, 1.4)], 'L')
-    p.ell([-4, 36 + f*3, 4, 44 + f*3], 'H')
+    p.limb([(16, 62, 3.4), (6, 60, 2.6), (2, 50, 2.2), (6, 42 - t, 1.8)], 'L')
+    p.ell([3, 35 - t, 13, 44 - t], 'H')
+    # far foreleg, stretched out along the ground
     p.part('far_fore', 4)
-    p.limb([(70, 52, 6), (86, 60, 5), (98, 64, 4.6)], 'l')
-    p.ell([92, 60, 104, 68], 'l')
+    p.limb([(64, 60, 6), (82, 66, 5), (96, 68, 4.4)], 'l')
+    p.ell([90, 64, 104, 73], 'l')
+    # body lying down
     p.part('body', 12)
-    p.ell([8, 30, 80, 68], 'L')
-    p.ell([12, 40, 46, 68], 'L')   # the haunch
-    p.mark([(24, 44), (36, 48)], 1); p.mark([(18, 60), (40, 66)], -1)
-    p.part('far_wing', 2)
-    p.feathers([(40, 34), (32, 20), (20, 12), (8, 8)], (-.6, 1), 'G', 5, 16)
+    p.ell([10, 36, 76, 74], 'L')
+    p.mark([(22, 70), (66, 72)], -1)
+    # the haunch, hind paw tucked forward under it
+    p.part('haunch', 9)
+    p.ell([12, 42, 46, 74], 'L')
+    p.ell([36, 66, 56, 75], 'L'); p.dots([(46, 73), (50, 73), (54, 73)], -2)
+    p.mark([(20, 48), (32, 46)], 1)
+    # wings folded along the back, pointing back over the tail
+    p.part('wing', 3)
+    p.feathers([(62, 34), (48, 30), (32, 30), (18, 34)], (-.25, 1), 'G', 4, 12, 2.2, 3)
+    # chest held up, a mane-ish ruff under the headdress
     p.part('chest', 8)
-    p.ell([56, 22, 86, 62], 'L')
+    p.ell([56, 24, 88, 66], 'L')
+    for y in (44, 50, 56): p.mark([(64, y), (70, y + 2), (78, y)], -1)
+    # the headdress: a striped cloth behind the face, its two lappets hanging down onto the chest
     p.part('nemes', 4)
-    p.poly([(62, 4), (90, 4), (96, 36), (90, 46), (62, 46), (56, 36)], 'B')
-    for y in range(8, 46, 5): p.mark([(57, y), (66, y)], 3); p.mark([(89, y), (95, y)], 3)
-    p.part('head', 6)
-    p.ell([66, 4, 90, 34], 'S')
-    p.poly([(62, 4), (90, 4), (90, 9), (62, 9)], 'B'); p.rect([62, 6, 90, 7], 'Y')
-    p.mark([(72, 14), (78, 15)], -3); p.mark([(82, 15), (88, 14)], -3)     # half-closed, smug
-    p.pt([(75, 16), (85, 16)], 'K')
-    p.mark([(76, 26), (80, 28), (86, 25)], -3)                             # a little smile
-    p.limb([(78, 34, 2), (78, 42, 2.4)], 'Y')                              # the beard
+    p.poly([(64, 2), (92, 2), (98, 26), (96, 48), (88, 48), (88, 30), (68, 30), (68, 48), (60, 48), (58, 26)], 'B')
+    for y in range(4, 48, 4):
+        p.mark([(58, y), (67, y)], 3); p.mark([(89, y), (98, y)], 3)
+    # the face, in front of the cloth
+    p.part('face', 5)
+    p.ell([67, 6, 89, 34], 'S')
+    p.rect([66, 5, 90, 9], 'Y')                                 # gold brow band
+    p.ell([76, 0, 80, 5], 'Y'); p.pt([(78, 1)], 'R')           # the little cobra on the band
+    p.mark([(70, 15), (75, 14), (77, 16)], -3); p.mark([(80, 16), (82, 14), (87, 15)], -3)   # kohl lines, eyes half shut
+    p.pt([(74, 16), (84, 16)], 'K')
+    p.mark([(78, 18), (79, 24), (77, 25)], -2)                  # nose
+    p.mark([(73, 28), (78, 30), (84, 27)], -3)                  # a pleased little smile
+    p.part('beard', 2)
+    p.limb([(78, 33, 2), (78, 40, 2.2), (78, 43, 1.6)], 'Y')
+    for y in (36, 39, 42): p.mark([(77, y), (79, y)], -2)
+    # near foreleg and the scroll under its paw
     p.part('near_fore', 5)
-    p.limb([(64, 54, 7), (80, 62, 6), (94, 66, 5)], 'L')
-    p.ell([88, 62, 102, 70], 'L'); p.dots([(94, 69), (98, 69)], -2)
+    p.limb([(66, 54, 7), (78, 62, 6), (92, 66, 5)], 'L')
+    p.ell([88, 60 + (f and -2), 102, 70 + (f and -2)], 'L'); p.dots([(94, 68 + (f and -2)), (98, 68 + (f and -2))], -2)
+    # the riddle, unrolled from under the paw
     p.part('scroll', 2)
-    p.ell([74, 60, 82, 70], 'P'); p.rect([78, 61, 96, 69], 'P'); p.ell([92, 60, 100, 70], 'P')
-    for x in range(82, 94, 3): p.mark([(x, 63), (x, 67)], -2)
-    p.part('near_wing', 2)
-    p.feathers([(36, 38), (28, 24), (14, 18), (0, 16)], (-.6, 1), 'G', 6, 18)
-    return p.render({'L': 'gold', 'l': 'gold_far', 'H': 'brown', 'S': 'skin3', 'B': 'blue', 'Y': 'gold', 'G': 'cream', 'P': 'paper'})
+    p.rect([98, 64, 110, 73], 'P'); p.ell([106, 63, 113, 74], 'P')
+    for x in (101, 104): p.mark([(x, 66), (x, 71)], -2)
+    p.pt([(108, 68)], 'R')
+    return p.render({'L': 'gold', 'l': 'gold_far', 'H': 'brown', 'S': 'skin2', 'B': 'blue', 'Y': 'gold', 'G': 'cream', 'P': 'paper', 'R': 'red'})
 
 
 def minotaur(f):
@@ -1002,34 +1022,52 @@ def golem(f):
 
 
 def giant(f):
-    """A Giant Whose Ball Came Over the Wall: very tall, dungarees, hands on knees, peering politely for the ball."""
+    """A Giant Whose Ball Came Over the Wall: very tall, dungarees and a knitted cap, scratching the back
+    of its head with one hand and holding the other out, palm up: has anyone seen a ball?"""
     b = f
-    p = Sculpt(84, 100)
-    for k, x0 in enumerate((30, 50)):
+    p = Sculpt(80, 104)
+    # far arm: up behind the head, scratching
+    p.part('far_arm', 4)
+    p.limb([(30, 36 + b, 5.4), (22, 26 + b, 4.6)], 'R')
+    p.limb([(22, 26 + b, 4.4), (26, 14 + b, 3.8)], 'S')
+    p.ell([24, 6 + b + f, 33, 15 + b + f], 'S')
+    for k, x0 in enumerate((32, 48)):
         s = (2*f - 1)*(1 if k == 0 else -1)
         p.part('far_leg' if k == 0 else 'near_leg', 5)
-        p.limb([(x0, 60, 7), (x0 + s, 78, 6), (x0 + s*2, 92, 5)], 'D')
-        p.poly([(x0 + s*2 - 7, 92), (x0 + s*2 + 11, 92), (x0 + s*2 + 12, 99), (x0 + s*2 - 7, 99)], 'L')
-    p.part('far_arm', 5)
-    p.limb([(26, 32 + b, 6), (22, 46 + b, 5), (28, 58 + b, 4.6)], 'S')
+        p.limb([(x0, 66, 7), (x0 + s, 82, 6), (x0 + s*2, 95, 5)], 'D')
+        p.poly([(x0 + s*2 - 7, 94), (x0 + s*2 + 11, 94), (x0 + s*2 + 12, 103), (x0 + s*2 - 7, 103)], 'L')
+        p.mark([(x0 + s*2 - 6, 99), (x0 + s*2 + 11, 99)], -1)
     p.part('body', 10)
-    p.ell([20, 24 + b, 62, 70 + b], 'R')
-    p.poly([(24, 38 + b), (58, 38 + b), (60, 70 + b), (22, 70 + b)], 'D')   # dungarees
-    p.rect([28, 24 + b, 32, 40 + b], 'D'); p.rect([50, 24 + b, 54, 40 + b], 'D')
-    p.dots([(30, 40 + b), (52, 40 + b)], 3)
-    p.rect([34, 46 + b, 48, 56 + b], 'd')
+    p.ell([22, 30 + b, 62, 76 + b], 'R')
+    for y in range(36, 56, 5): p.mark([(24, y + b), (60, y + b)], -1)   # a stripy jumper
+    p.poly([(26, 46 + b), (58, 46 + b), (60, 76 + b), (24, 76 + b)], 'D')   # dungarees
+    p.rect([29, 32 + b, 33, 47 + b], 'D'); p.rect([51, 32 + b, 55, 47 + b], 'D')
+    p.dots([(31, 46 + b), (53, 46 + b)], 3)
+    p.rect([35, 52 + b, 49, 62 + b], 'D'); p.mark([(35, 52 + b), (49, 52 + b)], 2)   # a front pocket
+    p.part('neck', 4)
+    p.rect([38, 26 + b, 50, 34 + b], 'S')
     p.part('head', 8)
-    p.ell([34, 0 + b, 64, 30 + b], 'S')
-    p.ell([58, 12 + b, 68, 22 + b], 'S')   # a nose
-    p.poly([(34, 8 + b), (38, 0 + b), (50, -2 + b), (60, 2 + b), (52, 4 + b), (42, 6 + b), (38, 14 + b)], 'H')
-    p.ell([49, 9 + b, 57, 17 + b], 'X'); p.ell([52, 11 + b, 56, 15 + b], 'K'); p.pt([(53, 11 + b)], 'X')
-    p.mark([(48, 8 + b), (57, 9 + b)], -3)
-    p.mark([(52, 24 + b), (58, 25 + b), (62, 23 + b)], -3)     # an apologetic smile
-    p.ell([36, 12 + b, 42, 20 + b], 'S')                       # ear
+    p.ell([32, 4 + b, 60, 32 + b], 'S')
+    p.ell([33, 14 + b, 39, 22 + b], 'S'); p.mark([(35, 16 + b), (36, 20 + b)], -2)   # ear
+    p.ell([55, 15 + b, 62, 21 + b], 'S')                                             # a big round nose
+    p.ell([47, 11 + b, 54, 18 + b], 'X'); p.ell([49, 12 + b, 53, 17 + b], 'K'); p.pt([(50, 13 + b)], 'X')   # eye, looking about
+    p.mark([(46, 9 + b), (54, 8 + b)], -3)                                           # eyebrows up, worried
+    p.mark([(48, 26 + b), (53, 28 + b), (58, 26 + b)], -3)                           # an apologetic smile
+    p.pt([(44, 22 + b), (45, 23 + b)], 'P')                                          # a little blush
+    p.part('cap', 4)
+    p.ell([30, 0 + b, 60, 14 + b], 'G'); p.rect([30, 8 + b, 60, 11 + b], 'G')
+    for x in range(32, 60, 3): p.mark([(x, 9 + b), (x, 11 + b)], -2)                 # the ribbing
+    p.ell([42, -4 + b, 48, 2 + b], 'W')                                              # a bobble
+    p.part('hair', 2)
+    p.limb([(32, 12 + b, 2), (31, 18 + b, 1.6)], 'H')
+    # near arm: held out, palm up, asking
     p.part('near_arm', 5)
-    p.limb([(50, 32 + b, 6), (64, 40 + b, 5), (76, 36 + b - f*4, 4.6)], 'S')
-    p.ell([72, 28 + b - f*4, 84, 40 + b - f*4], 'S')          # a hand up, shading the eyes, looking about
-    return p.render({'S': 'skin3', 'D': 'blue', 'd': 'blue', 'R': 'red', 'L': 'leath', 'H': 'hairk'})
+    ah = -3 if f else 0
+    p.limb([(52, 36 + b, 5.6), (58, 52 + b, 4.8)], 'R')
+    p.limb([(58, 52 + b, 4.4), (68, 50 + b + ah, 4)], 'S')
+    p.ell([66, 45 + b + ah, 80, 53 + b + ah], 'S')
+    for k in range(4): p.mark([(68 + k*3, 44 + b + ah), (69 + k*3, 46 + b + ah)], -2)  # fingers
+    return p.render({'S': 'skin3', 'D': 'blue', 'R': 'red', 'L': 'leath', 'H': 'hairk', 'G': 'green', 'W': 'cream', 'P': 'rose'})
 
 
 def yeti(f):
