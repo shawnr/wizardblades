@@ -106,7 +106,10 @@ create table wb.bigbad_variants (
   mess text not null,
   mark text not null,
   giant text,
+  traits jsonb default '{}'::jsonb not null,
+  band text,
   PRIMARY KEY (key),
+  FOREIGN KEY (band) REFERENCES wb.foes(key),
   FOREIGN KEY (kind) REFERENCES wb.bigbad_kinds(key)
 );
 
@@ -133,12 +136,14 @@ create table wb.bigbads (
   drill boolean default false not null,
   drill_by uuid,
   alerted text[] default '{}'::text[] not null,
+  traits jsonb default '{}'::jsonb not null,
   PRIMARY KEY (id),
   FOREIGN KEY (drill_by) REFERENCES wb.wizards(id) ON DELETE CASCADE,
   FOREIGN KEY (hero) REFERENCES wb.wizards(id) ON DELETE SET NULL,
   FOREIGN KEY (variant) REFERENCES wb.bigbad_variants(key),
   CHECK ((outcome = ANY (ARRAY['rout'::text, 'standoff'::text, 'shenanigans'::text])))
 );
+CREATE TRIGGER bigbad_traits BEFORE INSERT OR UPDATE OF variant ON wb.bigbads FOR EACH ROW EXECUTE FUNCTION wb.bigbad_traits();
 CREATE TRIGGER bigbad_ward AFTER UPDATE OF ward ON wb.bigbads FOR EACH ROW WHEN ((old.ward IS DISTINCT FROM new.ward)) EXECUTE FUNCTION wb.odds_stale('bigbad');
 CREATE TRIGGER drill_settled AFTER UPDATE OF outcome ON wb.bigbads FOR EACH ROW WHEN (((old.outcome IS NULL) AND (new.outcome IS NOT NULL) AND new.drill)) EXECUTE FUNCTION wb.drill_settled();
 

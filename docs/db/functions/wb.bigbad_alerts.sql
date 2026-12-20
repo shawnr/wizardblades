@@ -10,7 +10,7 @@ begin
              and (x.outcome is not null and not 'result' = any(x.alerted)
                   or x.outcome is null and x.arrives_at > now() and (not 'forecast' = any(x.alerted) or not 'hour' = any(x.alerted) and x.arrives_at <= now() + interval '1 hour'))
            for update skip locked loop
-    select * into v from wb.bigbad_variants where key = b.variant;
+    v := wb.bb_words(b);
     select * into k from wb.bigbad_kinds where key = v.kind;
     select text into adv from wb.alert_advice order by random() limit 1;
     if b.outcome is not null then

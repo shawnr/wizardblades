@@ -4,7 +4,7 @@
 // fight was settled by the server; this only replays it. The words (each round, the result, who
 // was there) sit in RPG windows drawn smooth on top, with comic book touches under them (js/play/comic.js).
 import { towerPicture, towerKey } from './pixeltower.js';
-import { drawWizard, drawMinion, drawFoe, drawGiant, hash, SCHOOLS, LOOK } from '../figures.js';
+import { drawWizard, drawMinion, drawFoe, drawGiant, GIANT_MOUTH, hash, SCHOOLS, LOOK } from '../figures.js';
 import { inset, replay, REPLAY_SECONDS, replayBeats } from '../towerart.js';
 import { frame } from './state.js';
 import { Pix, q, hsramp } from '../hodge.js';
@@ -20,8 +20,33 @@ const SKIES = {
   sky:     ['#04041a', '#080a2a', '#0e123c', '#161c50', '#202866'],
   horde:   ['#140608', '#220c10', '#341418', '#4a1e1c', '#602a20'],
   wild:    ['#04140e', '#081e16', '#0e2a1e', '#163828', '#1e4832'],
+  blight:  ['#0e100a', '#181c10', '#242a16', '#30381c', '#3e4824'],
+  dragon:  ['#1a0606', '#2c0c0a', '#40140e', '#5a2012', '#7a3216'],
+  colossus:['#0e0c14', '#18141e', '#24202a', '#322c34', '#443a40'],
+  rift:    ['#08041a', '#140830', '#200e4a', '#2e1066', '#3e1488'],
+  visitors:['#020a10', '#04141e', '#08202e', '#0e3040', '#164454'],
+  season:  ['#1a1408', '#2a200c', '#3c2e12', '#544018', '#70561e'],
+  plainfolk:['#101014', '#18181e', '#22222a', '#2e2e38', '#3c3c48'],
+  recruiters:['#0e0a1c', '#18122c', '#241c3e', '#302852', '#3e3466'],
+  rustlers:['#100a06', '#1c120c', '#2a1c12', '#3a2818', '#4c3620'],
+  developers:['#0c0e10', '#14181c', '#1e242a', '#2a323a', '#38424c'],
+  feast:   ['#160a04', '#241208', '#341c0c', '#482a12', '#603a18'],
+  carnival:['#14061a', '#220a2a', '#32103c', '#461852', '#5e226a'],
+  slumber: ['#06061a', '#0c0c28', '#141438', '#1e1e4a', '#2a2a5e'],
 };
-const FX = {deluge:[122, 184, 255], tempest:[207, 224, 255], curse:[197, 138, 255], sky:[255, 224, 138], horde:[255, 154, 106], wild:[122, 255, 200]};
+const FX = {deluge:[122, 184, 255], tempest:[207, 224, 255], curse:[197, 138, 255], sky:[255, 224, 138], horde:[255, 154, 106], wild:[122, 255, 200],
+  blight:[200, 210, 120], dragon:[255, 150, 70], colossus:[200, 180, 150], rift:[210, 130, 255], visitors:[130, 255, 190], season:[255, 236, 190],
+  plainfolk:[236, 230, 214], recruiters:[255, 220, 150], rustlers:[214, 190, 150], developers:[255, 170, 80], feast:[255, 210, 120],
+  carnival:[255, 140, 220], slumber:[170, 180, 255]};
+// how each kind's weather moves across the sky while it is here
+const STORM = {deluge:'rain', tempest:'wind', sky:'meteors', curse:'motes', wild:'motes', rift:'motes', dragon:'embers', colossus:'dust',
+  rustlers:'dust', visitors:'meteors', season:'snow', plainfolk:'paper', recruiters:'paper', developers:'paper', feast:'crumbs',
+  carnival:'confetti', slumber:'zzz', blight:'leaves'};
+const CONFETTI = ['#ff6a8a', '#ffd84a', '#6ad4ff', '#8aff7a', '#d08aff'];
+// what a dragon breathes, by the breath it rolled (wb.bigbad_variants.traits)
+const BREATH = {fire:[[255, 150, 60], [255, 220, 120]], frost:[[170, 230, 255], [240, 250, 255]], bubbles:[[150, 210, 255], [220, 245, 255]],
+  glitter:[[255, 200, 255], [255, 250, 200]], confetti:CONFETTI.map(rgbHex)};
+function rgbHex(h){ return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; }
 const SPELL = {fire:[255, 170, 80], hedge:[150, 240, 120], seeing:[150, 190, 255], trickery:[255, 150, 230], weather:[140, 240, 236]};
 const rand = seed => { let s = seed >>> 0 || 1; return () => (s = (s*1664525 + 1013904223) >>> 0)/4294967296; };
 const hex = c => `rgb(${c[0]},${c[1]},${c[2]})`;
@@ -36,15 +61,19 @@ export function friendLook(name){
 // the battlefield: a smooth dithered sky in the Big Bad's colours, a moon with a halo, far
 // mountains with snow and a lit edge, nearer hills, then a meadow (trampled, soggy, cursed or
 // overgrown to match) with a path, stones and flowers. Drawn once into a Pix, then cached.
-const HILLS = {horde:['#3a1c1e', '#2a1812'], curse:['#2e1c4a', '#20183a'], wild:['#1c3a34', '#183428'], deluge:['#1c2a48', '#16243a']};
-const FIELD = {curse:'#3a2c58', horde:'#4a4024', deluge:'#2e4a44', wild:'#3a7a3a', tempest:'#344a36'};
+const HILLS = {horde:['#3a1c1e', '#2a1812'], curse:['#2e1c4a', '#20183a'], wild:['#1c3a34', '#183428'], deluge:['#1c2a48', '#16243a'],
+  dragon:['#3a1a14', '#2a120e'], rift:['#2a1a4e', '#1c143a'], visitors:['#16323a', '#10262e'], season:['#4a3a22', '#3a2c18'],
+  carnival:['#3a1a3e', '#2a1430'], slumber:['#1e1e44', '#161636'], feast:['#4a2e1a', '#382212'], blight:['#2a2e1c', '#1e2214']};
+const FIELD = {curse:'#3a2c58', horde:'#4a4024', deluge:'#2e4a44', wild:'#3a7a3a', tempest:'#344a36', dragon:'#4a3a24', colossus:'#3e4430',
+  rift:'#3a3a62', visitors:'#2e4a40', season:'#6a6a34', plainfolk:'#4a4c44', recruiters:'#3a4a3a', rustlers:'#4a4428', developers:'#4e4e48',
+  feast:'#5a6a2e', carnival:'#3a5a3a', slumber:'#2e3a52', blight:'#4a4a2a'};
 const hv = (x, y, s) => { let h = (x*374761393 + y*668265263 + s*1442695041) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0)/4294967296; };
-const rgbOf = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+const rgbOf = rgbHex;
 export function backdrop(L, W, H, horizon, field, sky){
   const bands = (SKIES[sky] || SKIES.night).map(rgbOf), p = new Pix(W, H), R = rand(11);
   const [farCol, nearCol] = HILLS[sky] || ['#2c2454', '#1c2a40'], FAR = hsramp(farCol, 5), NEAR = hsramp(nearCol, 5);
   const GR = hsramp(FIELD[sky] || '#33603a'), DIRT = hsramp(sky === 'horde' ? '#6a4a2a' : '#7a5a3a', 4), ROCK = hsramp('#6a6478', 4);
-  const moon = sky === 'night' || sky === 'sky', mx = Math.round(W*.22), my = Math.round(horizon*.32), mr = sky === 'sky' ? 14 : 8;
+  const moon = ['night', 'sky', 'slumber', 'visitors'].includes(sky), mx = Math.round(W*.22), my = Math.round(horizon*.32), mr = sky === 'sky' || sky === 'slumber' ? 14 : 8;
   // sky: a dithered gradient through the bands, a halo round the moon
   p.fill(0, 0, W, H, (x, y) => {
     let c = q(bands, Math.min(1, y/(horizon + 8)), x, y, .9);
@@ -115,7 +144,7 @@ export function battleState(r, kind, p, W, gy){
     foes.push({x, y:gy + 6, flip, alpha, nervous:false, i:0, big:true});
     return {foes, fight:p > .5 && p < .72, n:1, shy:0, solo:true, rattled:kind !== 'bigbad' && (r.scared || 0) > 0};
   }
-  const n = kind === 'bigbad' ? (r.kind === 'horde' ? 8 : 0) : Math.max(4, Math.min(12, Math.round((r.size || 20)/6)));
+  const n = kind === 'bigbad' ? (r.band || r.kind === 'horde' ? 8 : 0) : Math.max(4, Math.min(12, Math.round((r.size || 20)/6)));
   const shy = kind === 'bigbad' ? 0 : Math.min(n - 1, Math.round(n*(r.scared || 0)/Math.max(1, r.size || 1)));
   for (let i = 0; i < n; i++){
     const rank = Math.floor(i/3), file = i % 3, nervous = i >= n - shy;
@@ -155,10 +184,19 @@ export function drawPixelBattle(P, t, dt, tw){
     const R = rand(3), n = Math.round(90*storm);
     for (let i = 0; i < n; i++){
       const sx = R()*W, sp = .4 + R()*.6, ph = (t*sp*.6 + R()) % 1, sy = ph*gy*1.1;
-      if (r.kind === 'deluge'){ P.layer.rect(sx - ph*6, sy, 1, 4, hex(col)); }
-      else if (r.kind === 'tempest'){ const x = (sx + t*90*sp) % W; P.layer.rect(x, sy*.8, 7 + (i % 3)*3, 1, hex(col)); }
-      else if (r.kind === 'sky'){ if (i % 6 === 0){ const x = sx - ph*40; for (let k2 = 0; k2 < 5; k2++) P.layer.rect(x + k2, sy - k2, 1, 1, hex(col)); if (i % 18 === 0) P.lights.push({x, y:sy, r:10, col, a:.4}); } }
-      else if (r.kind === 'curse' || r.kind === 'wild'){ const x = sx + Math.sin(t*2 + i)*8, y = gy - ph*gy*.9; P.layer.rect(x, y, 2, 2, hex(col)); if (i % 15 === 0) P.lights.push({x, y, r:8, col, a:.35}); }
+      const style = STORM[r.kind];
+      if (style === 'rain'){ P.layer.rect(sx - ph*6, sy, 1, 4, hex(col)); }
+      else if (style === 'wind'){ const x = (sx + t*90*sp) % W; P.layer.rect(x, sy*.8, 7 + (i % 3)*3, 1, hex(col)); }
+      else if (style === 'meteors'){ if (i % 6 === 0){ const x = sx - ph*40; for (let k2 = 0; k2 < 5; k2++) P.layer.rect(x + k2, sy - k2, 1, 1, hex(col)); if (i % 18 === 0) P.lights.push({x, y:sy, r:10, col, a:.4}); } }
+      else if (style === 'motes'){ const x = sx + Math.sin(t*2 + i)*8, y = gy - ph*gy*.9; P.layer.rect(x, y, 2, 2, hex(col)); if (i % 15 === 0) P.lights.push({x, y, r:8, col, a:.35}); }
+      else if (style === 'embers'){ const x = sx + Math.sin(t*3 + i)*5, y = gy - ph*gy; P.layer.rect(x, y, 1, 1, i % 3 ? hex(col) : '#ffe08a'); if (i % 20 === 0) P.lights.push({x, y, r:7, col, a:.4}); }
+      else if (style === 'dust' || style === 'crumbs'){ if (i % 2 === 0) P.layer.rect(sx + Math.sin(t + i)*4, sy*.9, 1, 1, style === 'crumbs' && i % 4 ? '#c89a4a' : hex(col)); }
+      else if (style === 'snow'){ if (i % 2 === 0) P.layer.rect(sx + Math.sin(t*1.3 + i)*6, ph*gy, i % 6 ? 1 : 2, i % 6 ? 1 : 2, hex(col)); }
+      else if (style === 'paper'){ if (i % 4 === 0){ const fl = Math.sin(t*5 + i) > 0; P.layer.rect(sx + Math.sin(t*1.5 + i)*10, sy*.85, fl ? 3 : 1, 2, hex(col)); } }
+      else if (style === 'confetti'){ P.layer.rect(sx + Math.sin(t*2 + i)*6, sy*.9, i % 2 ? 2 : 1, i % 2 ? 1 : 2, CONFETTI[i % 5]); }
+      else if (style === 'leaves'){ if (i % 3 === 0) P.layer.rect(sx + Math.sin(t*1.7 + i)*9, sy*.9, 2, 1, i % 2 ? hex(col) : '#8a6a2a'); }
+      else if (style === 'zzz'){ if (i % 9 === 0){ const x = sx + Math.sin(t + i)*6, y = gy*.9 - ph*gy*.8, c2 = hex(col);   // a little drifting z
+        P.layer.rect(x, y, 3, 1, c2); P.layer.rect(x + 1, y + 1, 1, 1, c2); P.layer.rect(x, y + 2, 3, 1, c2); } }
       else P.layer.rect(sx, sy, 1, 3, hex(col));
     }
     P.lights.push({x:W*.4, y:horizon*.5, r:W*.5, col, a:.12*storm});
@@ -170,8 +208,23 @@ export function drawPixelBattle(P, t, dt, tw){
     P.layer.x.save(); P.layer.x.globalAlpha = f.alpha;
     let x = f.x; if (st.fight) x += Math.round(Math.sin(t*14 + f.i*1.7)*2);
     const fr = Math.floor(t*(p < .2 || f.flip ? 8 : 3) + f.i) % 2;
-    if (kind === 'bigbad' && r.giant) drawGiant(P.layer, r.giant, x, f.y, {frame:fr, flip:f.flip});
-    else drawFoe(P.layer, kind === 'bigbad' ? 'knights' : r.foe, x, f.y, {frame:fr, flip:f.flip});
+    if (kind === 'bigbad' && r.giant){
+      const tr = r.traits || {};
+      drawGiant(P.layer, r.giant, x, f.y, {frame:fr, flip:f.flip, skin:tr.colour});
+      if (r.giant === 'saucer') P.lights.push({x, y:f.y - 10, r:40, col:[150, 255, 190], a:.35 + .1*Math.sin(t*4)});
+      // a dragon breathes on the towers while they clash: fire, frost, bubbles, glitter or confetti
+      const mouth = GIANT_MOUTH[r.giant];
+      if (mouth && st.fight && !f.flip){
+        const cols = BREATH[String(tr.breath || 'fire').toLowerCase()] || BREATH.fire, mx = x + mouth[0], my = f.y + mouth[1], R2 = rand(7);
+        for (let b = 0; b < 26; b++){
+          const ph = (t*1.2 + R2()) % 1, bx = mx + ph*W*.28, by = my + ph*(gy - 30 - my)*.6 + (R2() - .5)*ph*26, c = cols[b % cols.length];
+          const sz = tr.breath === 'Bubbles' ? 2 : 1;
+          P.layer.rect(bx, by, sz + (b % 3 === 0 ? 1 : 0), sz, hex(c));
+          if (b % 6 === 0) P.lights.push({x:bx, y:by, r:10, col:c, a:.45*(1 - ph)});
+        }
+      }
+    }
+    else drawFoe(P.layer, kind === 'bigbad' ? r.band || 'knights' : r.foe, x, f.y, {frame:fr, flip:f.flip});
     P.layer.x.restore();
   }
   const marks = comicOver(P, st, p, t, r);

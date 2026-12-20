@@ -13,7 +13,7 @@ begin
   if b.outcome is not null then return b; end if;
   for i in b.done + 1 .. nwaves loop perform wb.resolve_wave(bid, i); end loop;
   select * into b from wb.bigbads where id = bid for update;
-  select * into v from wb.bigbad_variants where key = b.variant;
+  v := wb.bb_words(b);
   select * into bk from wb.bigbad_kinds where key = v.kind;
   b_luck := coalesce(b.luck, 1);
   select sum((x->>'size')::float), sum((x->>'power')::float) into b_size, b_power from jsonb_array_elements(b.waves) x;

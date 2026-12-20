@@ -10,8 +10,16 @@ export const SKIN_TONES = 5, HAIR_COLOURS = 5, TUNICS = 6, MINION_TINTS = 5;
 export const HAIR_STYLES = ['short', 'long', 'bun', 'curly'];
 export const PROPS = ['book', 'scroll', 'cup', 'broom', 'ladle', 'hammer', 'bellows', 'quill', 'pot', 'basket', 'watering', 'telescope'];
 export const FOES = ['auditors', 'choir', 'damp', 'dragon', 'eagle', 'geese', 'griffin', 'knights', 'rivals', 'weeds', 'wyvern'];
-// Big Bads that come as one enormous creature
-export const GIANTS = ['moth', 'newt'];
+// Big Bads that come as one enormous creature, each in skins picked by the colour it rolled
+// (tools/art/giants.py); the first skin is the plain one
+export const GIANTS = ['dragon', 'moth', 'newt', 'saucer', 'turtle'];
+export const GIANT_SKINS = {dragon:['crimson', 'azure', 'golden', 'emerald', 'violet'], moth:['pale', 'luna', 'rosy'],
+  newt:['pink', 'golden', 'midnight', 'olive'], saucer:['silver', 'copper'], turtle:['mossy', 'blossoming', 'snowy', 'coral']};
+// where a giant breathes from (sprite pixels from its feet, facing right), and how high it hovers
+export const GIANT_MOUTH = {dragon:[90, -122]};
+export const GIANT_HOVER = {saucer:34};
+// the skin a Big Bad's rolled colour asks for ('Glowing Green' -> 'glowing_green'), or the plain one
+export const giantSkin = (key, colour) => { const s = String(colour || '').toLowerCase().replace(/\W+/g, '_'), l = GIANT_SKINS[key] || []; return l.includes(s) ? s : l[0]; };
 // each school's light, for staff orbs and eyes
 export const LIGHT = {fire:[255, 177, 90], hedge:[166, 242, 138], seeing:[156, 198, 255], trickery:[255, 158, 232], weather:[143, 246, 238]};
 
@@ -72,7 +80,8 @@ export function drawFoe(layer, key, x, y, o = {}){
   return [];
 }
 export function drawGiant(layer, key, x, y, o = {}){
-  layer.spr(`giant_${GIANTS.includes(key) ? key : 'newt'}_${(o.frame || 0) & 1}`, x, y, {flip:!!o.flip});
+  const k = GIANTS.includes(key) ? key : 'newt';
+  layer.spr(`giant_${k}_${giantSkin(k, o.skin)}_${(o.frame || 0) & 1}`, x, y - (GIANT_HOVER[k] || 0), {flip:!!o.flip});
   return [];
 }
 export function drawGoose(layer, x, y, o = {}){ layer.spr(`goose_${(o.frame || 0) & 1}`, x, y, {flip:!o.flip}); return []; }
@@ -89,7 +98,7 @@ export function allCharacterSprites(){
   for (const p of PROPS) out.add(`app_prop_${p}`);
   for (let t = 0; t < MINION_TINTS; t++) for (let f = 0; f < 3; f++) out.add(`minion_${t}_${f}`);
   for (const k of FOES) for (let f = 0; f < 2; f++) out.add(`foe_${k}_${f}`);
-  for (const k of GIANTS) for (let f = 0; f < 2; f++) out.add(`giant_${k}_${f}`);
+  for (const k of GIANTS) for (let f = 0; f < 2; f++){ out.add(`giant_${k}_${f}`); for (const sk of GIANT_SKINS[k]) out.add(`giant_${k}_${sk}_${f}`); }
   out.add('goose_0'); out.add('goose_1');
   return [...out];
 }
