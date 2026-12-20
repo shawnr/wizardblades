@@ -110,7 +110,9 @@ body.scene{overflow:hidden;height:100dvh;overscroll-behavior:none}
    scroll that runs off the end of a panel pans it; either one slides the tab bar under
    Safari's own toolbar. Taps never zoom, and the page itself never scrolls. */
 html{touch-action:manipulation}
-html:has(body.scene){overflow:hidden;overscroll-behavior:none}
+html:has(body.scene){overflow:hidden;overscroll-behavior:none;touch-action:pan-x pan-y}
+/* and on a scene, no pinch zooms the page either: the tower and the map have their own zoom,
+   and once Safari has zoomed, a pinch out over the scene goes to the game (js/play/nozoom.js) */
 body.scene .frame{position:fixed;top:var(--top);bottom:var(--bot);left:0;right:0;width:auto;max-width:none;aspect-ratio:auto;margin:0;border-radius:0;touch-action:none}
 body.scene main.wrap{padding:0}
 .tl{left:12px;top:10px}.tr{right:12px;top:10px}

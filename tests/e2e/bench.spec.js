@@ -129,7 +129,8 @@ test('the tab bar stays on screen after a drill Big Bad from the bench', async (
   await page.evaluate(() => window.scrollTo(30, 200));
   expect(await page.evaluate(() => [scrollX, scrollY])).toEqual([0, 0]);
   // nothing on the page zooms on a double tap, and no text field is small enough to zoom on focus
-  expect(await page.evaluate(() => getComputedStyle(document.documentElement).touchAction)).toBe('manipulation');
+  // (on a scene it is stricter still: pan-x pan-y, no pinch zoom either; see tests/e2e/phone.spec.js)
+  expect(['manipulation', 'pan-x pan-y']).toContain(await page.evaluate(() => getComputedStyle(document.documentElement).touchAction));
   const small = await page.evaluate(() => [...document.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select')]
     .filter(e => parseFloat(getComputedStyle(e).fontSize) < 16).map(e => e.id || e.name || e.outerHTML.slice(0, 60)));
   expect(small).toEqual([]);
