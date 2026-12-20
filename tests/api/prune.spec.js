@@ -100,7 +100,17 @@ test('spent mail, Spells of Return, gifts and old battle taps go', async ({reque
   await sql(`insert into wb.siege_casts (bigbad_id, wave, wizard_id, slot, spell) values ($1, 1, $2, 1, 'duet')`, [bb, w.id]);
   const [{id: bbDrill}] = await sql(`insert into wb.bigbads (variant, forecast_at, arrives_at, outcome, drill, drill_by) values ($1, now() - interval '400 days', now() - interval '400 days', 'rout', true, $2) returning id`, [variant, w.id]);
 
+  // a post hidden by flags for the whole window goes; a fresh hidden one waits for the founder; a shown one stays
+  const post = async (hidden, ago) => (await sql(`insert into wb.posts (wizard_id, courier, body, hidden, created_at, deliver_at)
+    values ($1, 'raven', 'post', $2, now() - $3::interval, now() - $3::interval) returning id`, [w.id, hidden, ago]))[0].id;
+  const oldHidden = await post(true, '40 days'), newHidden = await post(true, '2 days'), oldShown = await post(false, '40 days');
+  await sql(`insert into wb.flags (post_id, wizard_id) values ($1, $2)`, [oldHidden, o.id]);
+
   await sql(`select wb.prune()`);
+  expect(await count(`wb.posts where id = any($1)`, [[oldHidden, newHidden, oldShown]])).toBe(2);
+  expect(await count(`wb.posts where id = $1`, [oldHidden])).toBe(0);
+  expect(await count(`wb.flags where post_id = $1`, [oldHidden])).toBe(0);
+  await sql(`delete from wb.posts where id = any($1)`, [[newHidden, oldShown]]);
   expect((await sql(`select subject from wb.outbox where to_email = $1 order by id`, [tag])).map(r => r.subject)).toEqual(['old waiting', 'new sent']);
   expect(await count(`wb.rekeys where wizard_id = $1`, [w.id])).toBe(1);
   expect(await count(`wb.sent_items where to_id = $1`, [w.id])).toBe(1);
@@ -122,5 +132,5 @@ test('the prune runs every night and nobody can call it from the page', async ({
   expect(ok).toBe(false);
   // it reports what it took, table by table
   const [{p}] = await sql(`select wb.prune() p`);
-  expect(Object.keys(p)).toEqual(expect.arrayContaining(['diary', 'life_marks', 'tower_log', 'outbox', 'rekeys']));
+  expect(Object.keys(p)).toEqual(expect.arrayContaining(['diary', 'life_marks', 'tower_log', 'outbox', 'rekeys', 'hidden_posts']));
 });
