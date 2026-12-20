@@ -53,5 +53,7 @@ test('every tower answer carries the game rules, read from econ', async ({reques
     stat_k: e.stat_k, rout_at: e.rout_at, standoff_at: e.standoff_at, attack_warn_minutes: e.attack_warn_minutes,
     chat_after_minutes: e.chat_after_minutes, floors_per_defense: e.floors_per_defense,
     plot_gap: Number((await sql(`select value #>> '{}' as v from wb.config where key = 'plot_gap'`))[0].v),
+    attack_live_minutes: Math.round(e.attack_live_s / 60), band_max_towers: e.band_max_towers, rally_cap: e.rally_cap,
+    level5_days: Math.ceil(5 ** e.level_exp - 0.5),
   });
 });
