@@ -38,3 +38,34 @@ test('a tenth floor is world news', async ({request}) => {
   const world = await call(request, 'wb_world', {spell: w.spell});
   expect(world.chronicle.some(e => e.text.includes(`tower of ${w.name} rose to 10 floors`))).toBe(true);
 });
+
+test('mopping a neighbour writes one Chronicle line an hour, not one per mop', async ({request}) => {
+  const a = await towerFor(request), b = await towerFor(request);
+  // b's tower stands right next door, with a Disaster on its Kitchen
+  const [{x, y}] = await sql(`select x, y from wb.towers where wizard_id = $1`, [a.id]);
+  await sql(`update wb.towers set x = $2, y = $3 where wizard_id = $1`, [b.id, x + 5, y]);
+  await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, 1, 'kitchen') on conflict do nothing`, [b.id]);
+  await sql(`update wb.floors set mess = 'puddle', mess_until = now() + make_interval(secs => 2.5 * wb.mess_fade(wb.tower_stats($1))) where wizard_id = $1 and idx = 1`, [b.id]);
+  await sql(`update wb.towers set mana = 500 where wizard_id = $1`, [a.id]);
+  const lines = async () => (await sql(`select count(*)::int n from wb.chronicle where kind = 'help' and text like $1`, [`%${a.name}%${b.name}%mop%`]))[0].n;
+  await call(request, 'wb_tidy', {spell: a.spell, tower: b.id, idx: 1});
+  await call(request, 'wb_tidy', {spell: a.spell, tower: b.id, idx: 1});
+  await call(request, 'wb_tidy', {spell: a.spell, tower: b.id, idx: 1});
+  expect(await lines()).toBe(1);
+  // an hour on, the next mop is news again
+  await sql(`update wb.chronicle set at = at - interval '61 minutes' where kind = 'help' and text like $1`, [`%${a.name}%${b.name}%mop%`]);
+  await sql(`update wb.floors set mess = 'puddle', mess_until = now() + make_interval(secs => wb.mess_fade(wb.tower_stats($1))) where wizard_id = $1 and idx = 1`, [b.id]);
+  await call(request, 'wb_tidy', {spell: a.spell, tower: b.id, idx: 1});
+  expect(await lines()).toBe(2);
+});
+
+test('the Big Bad forecast stays on the Chronicle when a rush of news would push it off', async ({request}) => {
+  const w = await towerFor(request);
+  await sql(`delete from wb.chronicle where kind = 'bigbad'`);   // only this test's forecast
+  await sql(`insert into wb.chronicle (at, text, kind) values (now() - interval '1 hour', 'Be it known that the Test Tempest shall come upon the land.', 'bigbad')`);
+  await sql(`insert into wb.chronicle (text, kind) select 'Somebody came into the world ' || g, 'join' from generate_series(1, 45) g`);
+  const world = await call(request, 'wb_world', {spell: w.spell});
+  expect(world.chronicle.length).toBe(41);
+  expect(world.chronicle[world.chronicle.length - 1].text).toContain('Test Tempest');   // still newest first
+  await sql(`delete from wb.chronicle where text like 'Somebody came into the world %' or text like '%Test Tempest%'`);
+});

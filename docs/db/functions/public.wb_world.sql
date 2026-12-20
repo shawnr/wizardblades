@@ -32,6 +32,8 @@ begin
                order by p.deliver_at desc limit 30) p),
     'pending', (select count(*) from wb.posts p where p.wizard_id = w.id and p.deliver_at > now()),
     'chronicle', (select coalesce(json_agg(ch order by ch.at desc), '[]') from (
-               select c.at, c.text from wb.chronicle c where c.at <= now() and not wb.tower_news(c.kind) order by c.at desc limit 40) ch)
+               (select c.at, c.text from wb.chronicle c where c.at <= now() and not wb.tower_news(c.kind) order by c.at desc limit 40)
+               union
+               (select c.at, c.text from wb.chronicle c where c.at <= now() and c.kind = 'bigbad' order by c.at desc limit 1)) ch)
   );
 end $function$;
