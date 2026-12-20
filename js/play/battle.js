@@ -5,6 +5,7 @@ import { S, $, esc, fmt, until, names, MESS, gearMix, gearLost, armsPhrase, read
 import { twoTap, say } from './confirm.js';
 import { sfx } from '../sound.js';
 import { siegeTick, liveBigBad, join } from './siege.js';
+import { reveal } from './folds.js';
 import { took, flush, renderTower, renderShop, help, pour, tidyUp, setDrawer, closeCard, closeWiz } from './tower.js';
 
 // ---------------------------------------------------------------- attacks and the Big Bad
@@ -125,6 +126,7 @@ export function defenses(L){
   }
   siegeTick();
   $('bb-join').classList.toggle('hidden', !(mine && liveBigBad()));
+  $('bb-plan').classList.toggle('hidden', !mine || !!liveBigBad());
   $('pledges').classList.toggle('hidden', !bb || !mine || bb.wave >= 1);
   if (bb && mine && !bb.wave){
     const half = Math.floor(L.mana/2);
@@ -146,6 +148,7 @@ export function defenses(L){
 }
 // the moods a siege's waves come in (the live siege itself is js/play/siege.js)
 const MOODW = {charge:'charging (Might)', sneak:'sneaky (Mischief)', scheme:'scheming (Wisdom)', muddle:'muddled (Luck and Any)'};
+const MOOD_STAT = {charge:['might'], sneak:['mischief'], scheme:['wisdom'], muddle:['luck', 'any']};
 // ---------------------------------------------------------------- siege chat: open an hour either side of the Big Bad, then gone
 const chat = {since: 0, open: false, at: 0, bigbad: null};
 async function loadChat(say){
@@ -213,18 +216,28 @@ function spellbook(){
   $('spellbook').classList.toggle('hidden', !mine);
   if (!mine){ closeBook(); return; }
   const found = all.filter(x => x.level > 0), plan = S.tw.plan || [], slots = S.tw.plan_slots || 5;
-  $('sb-note').textContent = `You know ${found.length} of ${all.length} spells. Line up one for each wave of the Big Bad; your plan goes off even if you can't be there. Empty waves cast Spark.`;
-  const sig = JSON.stringify([found.map(x => [x.key, x.level]), plan]);
+  $('sb-note').textContent = `You know ${found.length} of ${all.length} spells. Line up one for each wave of the Big Bad; your plan goes off even if you can't be there. Empty waves cast Spark.`
+    + ' A spell that fits its wave\'s mood counts double: those are starred.';
+  // the battle plan: a card per wave, with the mood the forecast shows for it
+  const moods = (S.tw.bigbad && S.tw.bigbad.moods) || [];
+  const sig = JSON.stringify([found.map(x => [x.key, x.level]), plan, moods.map(m => m && m.key)]);
   if ($('sb-plan').dataset.sig === sig) return; $('sb-plan').dataset.sig = sig;
   $('sb-plan').innerHTML = '';
   for (let i = 0; i < slots; i++){
-    const l = document.createElement('label'), sel = document.createElement('select');
+    const m = moods[i], likes = m ? MOOD_STAT[m.key] || [] : [], fits = x => likes.includes(x.stat);
+    const card = document.createElement('div'), sel = document.createElement('select'), fit = document.createElement('small');
+    card.className = 'wave-card'; card.dataset.wave = i + 1;
     sel.dataset.wave = i + 1; sel.setAttribute('aria-label', `Wave ${i + 1}`);
-    for (const x of found){ const o = document.createElement('option'); o.value = x.key; o.textContent = `${x.name}${x.level > 1 ? ` (level ${x.level})` : ''}`; sel.appendChild(o); }
+    for (const x of found){ const o = document.createElement('option'); o.value = x.key; o.textContent = `${fits(x) ? '★ ' : ''}${x.name}${x.level > 1 ? ` (level ${x.level})` : ''}`; sel.appendChild(o); }
     sel.value = plan[i] || 'spark';
-    sel.onchange = () => savePlan();
-    l.append(Object.assign(document.createElement('span'), {textContent: `Wave ${i + 1}`}), sel);
-    $('sb-plan').appendChild(l);
+    const mark = () => { const x = found.find(y => y.key === sel.value), ok = !!(x && fits(x)); card.classList.toggle('fits', ok);
+      fit.textContent = !m ? 'Nobody can tell this wave\'s mood yet.' : ok ? 'Fits this wave: it counts double.' : `This wave likes ${likes.map(k => STATW[k]).join(' or ')} spells.`; };
+    sel.onchange = () => { mark(); savePlan(); };
+    const head = document.createElement('div'); head.className = 'wc-head';
+    head.append(Object.assign(document.createElement('b'), {textContent: `Wave ${i + 1}`}), Object.assign(document.createElement('span'), {className: 'wc-mood', textContent: m ? MOODW[m.key] : 'mood unknown'}));
+    fit.className = 'wc-fit';
+    card.append(head, sel, fit); mark();
+    $('sb-plan').appendChild(card);
   }
   renderBook();
 }
@@ -346,6 +359,7 @@ export function endReplay(){
 }
 $('tw-skip').onclick = endReplay;
 $('bb-join').onclick = () => join();
+$('bb-plan').onclick = () => { setDrawer(true); reveal('lane-def'); reveal('spellbook'); };
 $('rc-ok').onclick = () => { $('replay-card').classList.add('hidden'); if (replay.drawer) setDrawer(true, false); renderTower(); };
 $('again-raid').onclick = () => { if (S.tw && S.tw.last_raid) playReplay('attack', S.tw.last_raid); };
 $('again-bb').onclick = () => { if (S.tw && S.tw.last_bigbad) playReplay('bigbad', S.tw.last_bigbad); };
