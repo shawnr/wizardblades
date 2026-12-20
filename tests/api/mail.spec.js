@@ -95,6 +95,8 @@ test('a lost spell can be replaced through a confirmed email, once', async ({req
 });
 
 test('one address with two wizards gets a link for each', async ({request}) => {
+  // one wizard per address, unless the founder lets an address hold more
+  await sql(`update wb.config set value = value || '{"twins@example.com": 2}' where key = 'email_caps'`);
   const a = await makeWizard(request, 'Twinone'), b = await makeWizard(request, 'Twintwo');
   for (const w of [a, b]){
     await call(request, 'wb_email_set', {spell: w.spell, email: 'twins@example.com', level: 'bigbad'});

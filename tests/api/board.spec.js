@@ -1,6 +1,6 @@
 // The Notice Board: couriers, plain text, the word screen, flags, letters.
 import { test, expect } from '@playwright/test';
-import { rpc, call, makeWizard, sql, resetLimits, CARD, LOOK } from '../helpers.js';
+import { rpc, call, makeWizard, sql, resetLimits, CARD, LOOK, newEmail } from '../helpers.js';
 
 test.beforeAll(async () => {
   // a made-up word stands in for a real slur, so the tests stay clean
@@ -47,7 +47,7 @@ test('the word screen catches disguises but leaves innocent words alone', async 
     expect((await post(request, w.spell, {body})).ok, body).toBe(true);
   }
   // names go through the same screen
-  expect((await rpc(request, 'wb_join', {card: CARD, name: 'Fizzwort the Bad', look: LOOK})).error).toMatch(/will not record that name/);
+  expect((await rpc(request, 'wb_join', {email: newEmail(), card: CARD, name: 'Fizzwort the Bad', look: LOOK})).error).toMatch(/will not record that name/);
 });
 
 test('snail post arrives a day later', async ({request}) => {

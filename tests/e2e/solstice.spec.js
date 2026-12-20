@@ -1,7 +1,7 @@
 // The front page keeps a vigil until the solstice: the card is sealed, the spell still works,
 // and a device holding the founder's key can make wizards early.
 import { test, expect } from './fixtures.js';
-import { asMember, visible, sql, resetLimits, makeWizard, call, closeDoors, openDoors, setFounderKey, FOUNDER_KEY } from './util.js';
+import { asMember, visible, sql, resetLimits, makeWizard, call, closeDoors, openDoors, setFounderKey, FOUNDER_KEY, newEmail } from './util.js';
 
 test.beforeEach(async () => { await resetLimits(); });
 test.afterEach(() => openDoors());
@@ -64,6 +64,7 @@ test('the maker refuses new wizards before the solstice, unless this device hold
   await page.goto('/play/?db=local');
   await page.locator('#go-make').click();
   await page.locator('#name-in').fill('Impatient Ivo');
+  await page.locator('#make-mail').fill(newEmail());
   await page.locator('#f-make button.primary').click();
   await expect(page.locator('#e-make')).toContainText('solstice');
   await page.evaluate(k => localStorage.setItem('wb.early', k), FOUNDER_KEY);

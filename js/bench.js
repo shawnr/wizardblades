@@ -74,6 +74,11 @@ export function bench({onChange = () => {}} = {}){
     try { renderFounder(await tell('respell', {words:$('fd-name').value})); say('A new-spell link is ready below.'); } catch (err){ say(err.message, 'err'); }
   };
 
+  $('fd-onemore').onsubmit = async ev => {
+    ev.preventDefault();
+    try { const f = await tell('one_more', {words:$('fd-mail-more').value}); renderFounder(f); $('fd-mail-more').value = ''; say(f.said); } catch (err){ say(err.message, 'err'); }
+  };
+
   function open(v){
     box.classList.toggle('hidden', !v); btn.setAttribute('aria-expanded', String(v));
     if (v){ look(); lookFounder(); }

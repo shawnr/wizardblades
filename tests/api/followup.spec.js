@@ -71,6 +71,8 @@ test('a wizard locked out of their tower gets their mail first', async () => {
 
 test('one address gets at most three confirm crows a day', async ({request}) => {
   const addr = `crowtest${Date.now()}@example.com`;
+  // the founder has let this address hold several wizards (one per address is the rule)
+  await sql(`update wb.config set value = value || jsonb_build_object($1::text, 9) where key = 'email_caps'`, [addr]);
   for (let i = 0; i < 3; i++){
     const w = await makeWizard(request);
     expect((await rpc(request, 'wb_email_set', {spell: w.spell, email: addr, level: 'letters'})).ok).toBe(true);

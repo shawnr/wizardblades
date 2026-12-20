@@ -2,7 +2,7 @@
 // the Chronicle and makes a new-spell link; a lost wizard lights the distress beacon;
 // Settings nudges wizards with no confirmed email.
 import { test, expect } from './fixtures.js';
-import { asWizard, asMember, visible, nav, sql, resetLimits, makeWizard, call, setFounderKey, FOUNDER_KEY } from './util.js';
+import { asWizard, asMember, visible, nav, sql, resetLimits, makeWizard, call, setFounderKey, FOUNDER_KEY, newEmail } from './util.js';
 
 test.describe.configure({mode: 'serial'});
 test.beforeEach(async () => { await resetLimits(); await setFounderKey(); await sql(`delete from wb.config where key = 'founder_email'`); await sql(`delete from wb.outbox where kind = 'founder'`); });
@@ -24,7 +24,7 @@ test('the bench: crows to the founder, flagged notices, the Chronicle and a new-
   const errors = []; page.on('pageerror', e => errors.push(e.message));
   const addr = `founder-${info.project.name}@example.com`;
   const w = await enter(page, request, 'Founding Flo');
-  await sql(`insert into wb.emails (wizard_id, email, confirmed) values ($1, $2, true)`, [w.id, addr]);
+  await sql(`insert into wb.emails (wizard_id, email, confirmed) values ($1, $2, true) on conflict (wizard_id) do update set email = excluded.email, confirmed = true`, [w.id, addr]);
   const a = await makeWizard(request, 'Rude Rook'), b = await makeWizard(request, 'Tattling Tam');
   const p = await call(request, 'wb_post', {spell: a.spell, courier: 'raven', heading: 'Grumbles', body: 'An unkind scroll', signature: 'R.'});
   await call(request, 'wb_flag', {spell: b.spell, post_id: p.id});
@@ -56,6 +56,14 @@ test('the bench: crows to the founder, flagged notices, the Chronicle and a new-
   await page.locator('#fd-respell button').click();
   await expect(page.locator('#fd-link')).toContainText('https://wizardblades.com/play/?rekey=');
   await expect(page.locator('#fd-link')).toContainText(lost.name);
+  // one wizard per address, unless the founder lets an address make one more
+  const twin = newEmail();
+  await page.locator('#fd-mail-more').fill(twin);
+  await page.locator('#fd-onemore button').click();
+  await expect(page.locator('#bench-msg')).toHaveText(`${twin} may now hold 2 wizards.`);
+  await expect(page.locator('#fd-mail-more')).toHaveValue('');
+  const [cap] = await sql(`select value->>$1 n from wb.config where key = 'email_caps'`, [twin]);
+  expect(cap.n).toBe('2');
   expect(errors).toEqual([]);
 });
 
@@ -79,7 +87,7 @@ test('Settings nudges a wizard with no confirmed email, and says what the addres
   await expect(page.locator('#mail-nudge')).toBeVisible();
   await expect(page.locator('#mail-privacy')).toContainText('never shared');
   await expect(page.locator('#home-tip')).toContainText('Add to Home Screen');
-  await sql(`insert into wb.emails (wizard_id, email, confirmed) values ($1, 'una@example.com', true)`, [w.id]);
+  await sql(`insert into wb.emails (wizard_id, email, confirmed) values ($1, 'una@example.com', true) on conflict (wizard_id) do update set email = excluded.email, confirmed = true`, [w.id]);
   await page.reload();
   await visible(page, 'tower');
   await nav(page, 'settings');

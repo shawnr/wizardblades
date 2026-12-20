@@ -74,6 +74,8 @@
   <h3>A new spell for a lost wizard</h3>
   <form class="bench-row" id="fd-respell"><label for="fd-name" class="sr">Wizard's name</label><input id="fd-name" placeholder="Wizard's name" autocomplete="off"><button type="submit">Make a link</button></form>
   <p class="small hidden" id="fd-link"></p>
+  <h3>Let an address make one more wizard</h3>
+  <form class="bench-row" id="fd-onemore"><label for="fd-mail-more" class="sr">Email address</label><input id="fd-mail-more" type="email" placeholder="friend@example.com" autocomplete="off"><button type="submit">Allow one more</button></form>
   <p class="small" id="bench-msg" role="status"></p>
 </aside>
 <!-- the tab bar along the bottom (along the top on wide screens is fine too) -->
@@ -240,6 +242,9 @@
     <form id="f-make" class="panel makebar">
       <label for="name-in" class="sr">Your wizard's name</label>
       <input id="name-in" maxlength="40" placeholder="Your wizard's name" autocomplete="off" required>
+      <label for="make-mail" class="sr">Your email</label>
+      <input id="make-mail" type="email" maxlength="200" placeholder="Your email, for crow post" autocomplete="email" required>
+      <p class="muted small" id="make-mail-why">A crow brings a confirm link here, and a new Spell of Return if you ever lose yours.</p>
       <div class="row titlerow">
         <span class="titlebox"><span class="muted small">Title</span> <b id="title-out" aria-live="polite">…</b></span>
         <button type="button" id="roll">Roll again</button>
@@ -255,7 +260,7 @@
     <p class="muted">This is how you get back in on any device. There are no passwords. Write it down somewhere safe. Nobody else should know it.</p>
     <p class="spell" id="spell-out"></p>
     <div class="row"><button id="copy" data-sfx="ui_copy">Copy it</button><span class="muted" id="copied" role="status"></span></div>
-    <p class="muted small">Then give your wizard an email in Settings. If you ever lose these words, a crow can bring you new ones.</p>
+    <p class="muted small">A crow is bringing a confirm link to your inbox. Confirm it, and if you ever lose these words, a crow can bring you new ones.</p>
     <label class="tick"><input type="checkbox" id="wrote"> I have written it down</label>
     <button class="primary" id="go-place" disabled>Choose where my tower will stand</button>
   </section>

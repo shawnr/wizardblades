@@ -4,21 +4,26 @@ import { asWizard, asMember, nav, visible, sql, resetLimits, makeWizard, call } 
 
 test.beforeEach(async () => { await resetLimits(); });
 
-test('email, gnome, show spell, and leaving the device', async ({page, request}) => {
+test('email, gnome, show spell, and leaving the device', async ({page, request}, info) => {
   const w = await makeWizard(request, 'Settled Sorrel');
+  const addr = `sorrel-${info.project.name}@example.com`;
   await call(request, 'wb_place', {spell: w.spell, x: 1100, y: 600});
   await asWizard(page, w.spell);
   await page.goto('/play/?db=local');
   await visible(page, 'tower');
   await nav(page, 'settings');
+  // the address given in the maker is already here, waiting for its crow
+  const [{email: made}] = await sql('select email from wb.emails where wizard_id = $1', [w.id]);
+  await expect(page.locator('#mail-in')).toHaveValue(made);
+  await expect(page.locator('#mail-nudge')).toBeVisible();
 
-  await page.locator('#mail-in').fill('sorrel@example.com');
+  await page.locator('#mail-in').fill(addr);
   await page.locator('#f-mail input[value=letters]').check();
   await page.locator('#f-mail input[value=forecast]').uncheck();   // only the one-hour warning and the result
   await page.locator('#f-mail button.primary').click();
   await expect(page.locator('#e-mail')).toContainText('confirmation link');
   const [e] = await sql('select email, level, confirmed, alerts from wb.emails where wizard_id = $1', [w.id]);
-  expect(e).toEqual({email: 'sorrel@example.com', level: 'letters', confirmed: false, alerts: ['hour', 'result']});
+  expect(e).toEqual({email: addr, level: 'letters', confirmed: false, alerts: ['hour', 'result']});
   // no alerts to pick when the crows are silenced
   await page.locator('#f-mail input[value=none]').check();
   await expect(page.locator('#alerts')).toBeHidden();
@@ -43,14 +48,15 @@ test('email, gnome, show spell, and leaving the device', async ({page, request})
   await visible(page, 'welcome');                                // stays logged out
 });
 
-test('the confirmation link and mail levels page', async ({page, request}) => {
+test('the confirmation link and mail levels page', async ({page, request}, info) => {
   const w = await makeWizard(request);
-  await call(request, 'wb_email_set', {spell: w.spell, email: 'linky@example.com', level: 'bigbad'});
+  const addr = `linky-${info.project.name}@example.com`;
+  await call(request, 'wb_email_set', {spell: w.spell, email: addr, level: 'bigbad'});
   const [{token}] = await sql('select token from wb.emails where wizard_id = $1', [w.id]);
   await asMember(page);
   await page.goto(`/play/mail.html?db=local&t=${token}&confirm=1`);
   await expect(page.locator('#title')).toHaveText('Crow confirmed');
-  await expect(page.locator('#msg')).toContainText('linky@example.com');
+  await expect(page.locator('#msg')).toContainText(addr);
   await expect(page.locator('input[value=bigbad]')).toBeChecked();
   await page.locator('input[value=none]').check();
   await page.locator('#f button.primary').click();

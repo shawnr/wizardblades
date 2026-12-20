@@ -1,6 +1,6 @@
 // The game pages: make a wizard, claim a plot, come back later.
 import { test, expect } from './fixtures.js';
-import { asMember, asWizard, clickWorld, nav, visible, sql, resetLimits, makeWizard, call } from './util.js';
+import { asMember, asWizard, clickWorld, nav, visible, sql, resetLimits, makeWizard, call, newEmail } from './util.js';
 
 test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.towers'); });
 
@@ -21,6 +21,8 @@ test('make a wizard, keep the spell, and place the tower', async ({page}) => {
   await expect(page.locator('#title-out')).not.toHaveText(first);
   const title = await page.locator('#title-out').textContent();
   await page.locator('#name-in').fill('Gwendolyn the Moderately Damp');
+  const addr = newEmail();
+  await page.locator('#make-mail').fill(addr);
   await expect(page.locator('#sh-title')).toHaveText(`Gwendolyn the Moderately Damp ${title}`);
   await expect(page.locator('#sh-title')).toContainText('Gwendolyn the Moderately Damp');
   await expect(page.locator('#sh-prose')).toContainText('Under a wide brim');
@@ -29,6 +31,8 @@ test('make a wizard, keep the spell, and place the tower', async ({page}) => {
   await visible(page, 'spell');
   const spell = (await page.locator('#spell-out').textContent()).trim();
   expect(spell.split(' ')).toHaveLength(4);
+  await expect(page.locator('#s-spell')).toContainText('A crow is bringing a confirm link');
+  expect(await sql(`select confirmed from wb.emails where email = $1`, [addr])).toEqual([{confirmed: false}]);
   await expect(page.locator('#go-place')).toBeDisabled();       // must promise to write it down
   await page.locator('#wrote').check();
   await page.locator('#go-place').click();
@@ -52,6 +56,22 @@ test('make a wizard, keep the spell, and place the tower', async ({page}) => {
   // reload: the device remembers the wizard
   await page.reload();
   await visible(page, 'tower');
+});
+
+test('the maker needs an email, and turns away a second wizard on the same address', async ({page, request}) => {
+  const first = await makeWizard(request, 'Already Here');
+  const [{email: addr}] = await sql('select email from wb.emails where wizard_id = $1', [first.id]);
+  await asMember(page);
+  await page.goto('/play/?db=local');
+  await page.locator('#go-make').click();
+  await visible(page, 'maker');
+  await page.locator('#name-in').fill('Second Try');
+  await expect(page.locator('#make-mail')).toHaveAttribute('required', '');
+  await page.locator('#make-mail').fill(addr.toUpperCase());
+  await page.locator('#f-make button.primary').click();
+  await expect(page.locator('#e-make')).toContainText('That address already has a wizard');
+  await expect(page.locator('#e-make')).toContainText('Lost its Spell of Return');
+  expect(await sql(`select 1 from wb.wizards where name = 'Second Try'`)).toHaveLength(0);
 });
 
 test('a neighbour\'s garden cannot be built on', async ({page, request}) => {

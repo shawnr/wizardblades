@@ -5,7 +5,7 @@ CREATE OR REPLACE FUNCTION public.wb_founder(spell text, early text, act text DE
  SECURITY DEFINER
  SET search_path TO ''
 AS $function$
-declare w wb.wizards := wb.who(spell); em text; t text; who wb.wizards; n int; tok text; link text;
+declare w wb.wizards := wb.who(spell); em text; t text; who wb.wizards; n int; tok text; link text; said text;
 begin
   if w.id is null then return wb.denied(); end if;
   if wb.hits(w.id::text, 'badbench', interval '1 hour') + wb.hits(wb.client(), 'badbench', interval '1 hour') >= 10 then
@@ -38,12 +38,19 @@ begin
     select * into who from wb.wizards x where lower(x.name) = lower(trim(words));
     insert into wb.rekeys (wizard_id) values (who.id) returning wb.rekeys.token into tok;
     link := 'https://wizardblades.com/play/?rekey=' || tok;
+  elsif act = 'one_more' then
+    em := lower(trim(coalesce(words, '')));
+    if not wb.email_ok(em) then perform wb.fail('That does not look like an email address.'); end if;
+    n := greatest(wb.email_cap(em), wb.email_used(em)) + 1;
+    update wb.config set value = value || jsonb_build_object(wb.email_key(em), n) where key = 'email_caps';
+    said := format('%s may now hold %s wizards.', em, n);
   elsif act <> 'look' then
     perform wb.fail('The bench has no lever by that name.');
   end if;
   return json_build_object(
     'mail_to', wb.cfg('founder_email') #>> '{}',
     'link', link, 'for', case when who.id is not null then who.name || coalesce(' ' || nullif(who.title, ''), '') end,
+    'said', said,
     'flagged', coalesce((select json_agg(json_build_object('id', p.id, 'heading', p.heading, 'body', p.body, 'signature', p.signature,
                    'flags', p.flags, 'hidden', p.hidden, 'at', p.created_at, 'by', a.name, 'letter', p.to_wizard is not null) order by p.created_at desc)
                  from wb.posts p left join wb.wizards a on a.id = p.wizard_id where p.flags > 0), '[]'));
