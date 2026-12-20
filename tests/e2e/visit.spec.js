@@ -31,7 +31,7 @@ test('a visit gets its own drawer: whose tower, what you can do, and a different
   // guest lanes, in a guest's order, with chips to match
   const shown = await page.locator('#lanes > .lane:visible .fold-name').allTextContents();
   expect(shown).toEqual(['Pranks and gifts', 'Send Tea', 'Help defend']);
-  await expect(page.locator('#tw-jump button')).toHaveText([/Fold all|Open all/, 'Pranks', 'Tea', 'Help', 'Apprentices', 'Log']);
+  await expect(page.locator('#tw-jump button')).toHaveText([/Fold all|Open all/, 'Pranks', 'Tea', 'Help', 'Apprentices', 'Log', 'Tomes']);
   // tapping the peek folds the drawer away and back, like the numbers do at home
   await page.locator('#visit-peek').click();
   await expect(drawer).toHaveClass(/closed/);

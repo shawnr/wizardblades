@@ -18,6 +18,7 @@ import { drawPixelBattle } from './pixelbattle.js';
 import { sfx } from '../sound.js';
 import { liveBattle, join } from './siege.js';
 import { heard, scene } from './sounds.js';
+import { syncTomes } from './tomes.js';
 
 // ---------------------------------------------------------------- the tower (Drop 1)
 // The server keeps the real numbers. Between polls the page counts them up from
@@ -291,6 +292,7 @@ export function renderTower(){
     byDay($('tlog'), log, e => dayAt(e.at), (li, e) => { stamp(li, e.at); li.append(e.text); });
   }
   $('log-sum').textContent = `${mine ? 'Your' : 'Their'} tower's log`;
+  syncTomes();
   syncJump();
   if (S.view === 'tower') maybeReplay();
   chips();

@@ -470,6 +470,10 @@
     "send-mail": {
       // only sends mail that is already queued, so anyone may poke it
       "verify_jwt": false
+    },
+    "tome-write": {
+      // the page calls it with the publishable key; wb_tome_claim checks the spell
+      "verify_jwt": false
     }
   },
 

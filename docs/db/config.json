@@ -640,5 +640,16 @@
     "yes": 70
   },
   "plot_gap": 120,
-  "threat": 1
+  "threat": 1,
+  "tomes": {
+    "claim_minutes": 4,
+    "effort": "medium",
+    "max_tokens": 8000,
+    "model": "claude-opus-5-5",
+    "per_hour": 40,
+    "words": [
+      900,
+      1600
+    ]
+  }
 }

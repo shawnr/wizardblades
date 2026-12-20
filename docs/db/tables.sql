@@ -749,6 +749,27 @@ create table wb.titles (
   FOREIGN KEY (used_by) REFERENCES wb.wizards(id) ON DELETE SET NULL
 );
 
+create table wb.tome_chapters (
+  wizard_id uuid not null,
+  year integer not null,
+  month integer not null,
+  title text not null,
+  prose text not null,
+  model text not null,
+  made_at timestamp with time zone default now() not null,
+  PRIMARY KEY (wizard_id, year, month),
+  FOREIGN KEY (wizard_id, year, month) REFERENCES wb.annals(wizard_id, year, month) ON DELETE CASCADE
+);
+
+create table wb.tome_claims (
+  wizard_id uuid not null,
+  year integer not null,
+  month integer not null,
+  at timestamp with time zone default now() not null,
+  PRIMARY KEY (wizard_id, year, month),
+  FOREIGN KEY (wizard_id, year, month) REFERENCES wb.annals(wizard_id, year, month) ON DELETE CASCADE
+);
+
 create table wb.tower_days (
   wizard_id uuid not null,
   day date not null,
