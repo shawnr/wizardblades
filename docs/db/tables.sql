@@ -660,6 +660,21 @@ create table wb.spell_words (
   PRIMARY KEY (word)
 );
 
+create table wb.strikes (
+  invasion_id bigint not null,
+  wizard_id uuid not null,
+  n integer not null,
+  spell text not null,
+  as_spell text,
+  power double precision default 0 not null,
+  scare double precision default 0 not null,
+  cast_at timestamp with time zone default now() not null,
+  PRIMARY KEY (invasion_id, wizard_id, n),
+  FOREIGN KEY (invasion_id) REFERENCES wb.invasions(id) ON DELETE CASCADE,
+  FOREIGN KEY (spell) REFERENCES wb.spell_kinds(key),
+  FOREIGN KEY (wizard_id) REFERENCES wb.wizards(id) ON DELETE CASCADE
+);
+
 create table wb.tea_chaos (
   key text not null,
   floor text,

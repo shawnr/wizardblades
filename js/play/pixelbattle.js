@@ -170,10 +170,10 @@ export function battleState(r, kind, p, W, gy){
   return {foes, fight:p > .5 && p < .72, n, shy};
 }
 
-// live (js/play/siege.js) is a siege going on right now: the foe marches in, then the fight goes on
+// live (js/play/siege.js) is a siege or a fight at the gate going on right now: the foe marches in, then the fight goes on
 // until the siege ends, with a burst for each spell this wizard casts; no beats, no result
 export function drawPixelBattle(P, t, dt, tw, live = null){
-  const r = live ? live.r : replay.r, kind = live ? 'bigbad' : replay.kind;
+  const r = live ? live.r : replay.r, kind = live ? live.kind || 'bigbad' : replay.kind;
   const p = live ? (t - live.start < 3 ? (t - live.start)/3*.2 : .6) : Math.min(1, (t - replay.start)/REPLAY_SECONDS);
   const W = P.w, H = P.h, ps = P.scale, k = P.k, toArt = ps/k;
   const box = frame.getBoundingClientRect();

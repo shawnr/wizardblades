@@ -265,6 +265,38 @@ test('the Arsenal brings its own moves to the siege, one per kind of gear', asyn
   await expect.poll(async () => (await sql(`select count(*)::int n from wb.siege_casts where wizard_id = $1 and spell = 'move_swordstaff'`, [w.id]))[0].n).toBe(1);
 });
 
+test('a band at the gate takes over the screen for a fight, and the result remembers it', async ({page, request}) => {
+  const w = await enter(page, request, 'Gatekeeper Gil');
+  await sql('delete from wb.bigbads');
+  await band([w.id], 'geese', 1);
+  await sql(`update wb.invasions set arrives_at = now() + interval '70 seconds', warned_at = now() - interval '20 minutes'`);
+  await page.goto('/play/?db=local');
+  const hud = page.locator('#siege-hud');
+  await expect(hud).toBeVisible();
+  await expect(hud).toHaveAttribute('data-mode', 'attack');
+  await expect(page.locator('#sg-wave')).toHaveText('At the gate');
+  await expect(page.locator('#sg-left')).toContainText('left');
+  await expect(page.locator('#sg-mood')).toContainText('at your gate');
+  await expect.poll(() => page.evaluate(() => window.wbBattle && window.wbBattle.live && window.wbBattle.kind)).toBe('attack');
+  await page.locator('#sg-cmds .cmd[data-key=spark]').click();
+  await expect(page.locator('#sg-done')).toContainText('Last strike: Spark');
+  await expect(page.locator('#sg-next')).toContainText('struck 1 time');
+  await expect(page.locator('#sg-cmds .cmd[data-key=spark]')).toBeDisabled();
+  // leave, and the header offers the fight back
+  await page.locator('#sg-leave').click();
+  await expect(page.locator('#join-siege')).toBeVisible();
+  await expect(page.locator('#join-what')).toHaveText(' the fight');
+  await page.locator('#join-siege').click();
+  await expect(hud).toBeVisible();
+  // it lands: the fight screen goes, the replay plays, and the result card names the strikes
+  await sql(`update wb.invasions set arrives_at = now() - interval '1 second'`);
+  await page.goto('/play/?db=local');
+  await expect(hud).toBeHidden();
+  await expect(page.locator('#tw-skip')).toBeVisible();
+  await page.evaluate(() => window.wbReplayEnd());
+  await expect(page.locator('#rc-rounds')).toContainText('At the gate, you struck 1 time');
+});
+
 test('leaving the siege leaves a way back in, on the tower and on every screen', async ({page, request}) => {
   await enter(page, request, 'Wandering Wim');
   await sql(`update wb.bigbads set arrives_at = now() - interval '1 minute' where outcome is null`);
