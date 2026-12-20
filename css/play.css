@@ -443,3 +443,10 @@ body.sieging #s-tower{visibility:hidden !important;pointer-events:none !importan
 .sg-chatbox .chat{border:none;margin:0;padding:0}
 .sg-chatbox .ch-list{max-height:140px}
 @media(min-width:900px){.join-siege{margin-left:12px}}
+/* a spell coming back: the dark fill drains away as it recharges */
+.sg-bottom .cmds .cmd{position:relative;overflow:hidden}
+.sg-bottom .cmds .cmd .cd{position:absolute;left:0;right:0;top:0;height:calc(var(--cd,0)*100%);background:rgba(6,6,20,.62);pointer-events:none;transition:height .2s linear}
+.sg-bottom .cmds .cmd .wait{position:absolute;right:8px;top:6px;font:700 13px var(--body);font-style:normal;color:#ffd36e}
+.sg-bottom .cmds .cmd:disabled{opacity:1;cursor:default}
+.sg-bottom .cmds .cmd.ready{box-shadow:0 0 0 1px rgba(255,211,110,.35) inset}
+.sg-bottom .cmds .cmd.fav.ready{box-shadow:0 0 0 2px #c9a24a inset,0 0 10px rgba(255,211,110,.35)}

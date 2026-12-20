@@ -364,6 +364,12 @@
     "rally_each": 0.02,
     "reach_base": 200,
     "reach_per_mending": 40,
+    "recharge": {
+      "min": 6,
+      "mood_hi": 1.4,
+      "mood_lo": 0.6,
+      "wisdom": 0.05
+    },
     "research": {
       "archivist_lore": 120,
       "base": 15,
@@ -394,6 +400,7 @@
     "steep_after": 10,
     "steep_growth": 1.35,
     "tag_max": 3,
+    "tap_power": 0.15,
     "tea_spilled": 0.3,
     "teacups": {
       "away_days": 3,

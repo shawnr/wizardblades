@@ -613,7 +613,7 @@ create table wb.siege_casts (
   FOREIGN KEY (bigbad_id) REFERENCES wb.bigbads(id) ON DELETE CASCADE,
   FOREIGN KEY (spell) REFERENCES wb.spell_kinds(key),
   FOREIGN KEY (wizard_id) REFERENCES wb.wizards(id) ON DELETE CASCADE,
-  CHECK ((slot = ANY (ARRAY[1, 2])))
+  CHECK ((slot >= 1))
 );
 
 create table wb.siege_chat (
@@ -649,6 +649,7 @@ create table wb.spell_kinds (
   distinct_kinds integer default 0 not null,
   effect text not null,
   amount double precision not null,
+  recharge integer default 30 not null,
   PRIMARY KEY (key),
   CHECK ((stat = ANY (ARRAY['might'::text, 'wisdom'::text, 'mischief'::text, 'mending'::text, 'luck'::text, 'any'::text])))
 );

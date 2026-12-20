@@ -1,6 +1,7 @@
 // The siege, live: while the Big Bad is here, opening your tower turns the whole screen into the
 // battle. The foe is drawn over your tower (js/play/pixelbattle.js), the wave, its mood and the
-// clock sit on top, and your spells are a bar along the bottom. Leave and a "Join the siege"
+// clock sit on top, and your spells are a bar along the bottom: tap any spell you know whenever it has
+// come back (Wisdom and the tower's Mood bring them back sooner). Leave and a "Join the siege"
 // button waits in the header (and the alarm on the tower) until the last wave is over.
 import { store, rpc } from '../api.js';
 import { replay } from '../towerart.js';
@@ -32,7 +33,7 @@ export function openSiege(){
   setLeft(null);
   if (!S.siege){
     closeCard(); closeWiz(false); closeBook();
-    S.siege = {id:bb.id, start:S.nowT, drawer:!$('s-tower').classList.contains('closed'), fx:[], r:null, at:0};
+    S.siege = {id:bb.id, start:S.nowT, drawer:!$('s-tower').classList.contains('closed'), fx:[], r:null, at:0, ready:{}, recharge:{}, busy:null};
     setDrawer(false, false);
     S.floorIdx = null;
     document.body.classList.add('sieging');
@@ -94,25 +95,30 @@ function renderSiege(){
     : `Nobody else is here this wave. Being here still gives your spells a ${S.tw.rules.rally_pct}% Rally.`;
   $('sg-chat').classList.toggle('hidden', $('chat').classList.contains('hidden'));
   const spell = k => ((S.tw.spells || []).find(x => x.key === k) || {name:k}).name;
-  $('sg-cast').classList.toggle('hidden', !!bb.cast);
   $('sg-done').classList.toggle('hidden', !bb.cast);
-  $('sg-done').textContent = bb.cast ? `You cast ${spell(bb.cast)} this wave, and your plan adds ${spell(bb.plan_now || 'spark')}. Another spell when the next wave comes.` : '';
+  $('sg-done').textContent = bb.cast ? `Last cast: ${spell(bb.cast)}. Your plan casts ${spell(bb.plan_now || 'spark')} this wave as well.` : '';
+  // how fast spells come back: Wisdom and the tower's Mood
+  const sp = Number(bb.speed) || 1, pct = Math.round(Math.abs(sp - 1)*100);
+  $('sg-speed').textContent = sp >= 1.05 ? `Wisdom and a happy tower bring your spells back ${pct}% faster.`
+    : sp <= .95 ? `Your apprentices' Mood is low, so spells come back ${pct}% slower. A pot of tea would help.` : 'Your spells come back at an ordinary pace.';
   // the spell bar: every spell you know, with the stat it leans on; this wave's mood marks the ones it favours
-  if (!bb.cast){
-    const found = (S.tw.spells || []).filter(x => x.level > 0), fav = cur && cur.key ? MOOD_STAT[cur.key] : null, sig = found.map(x => x.key).join() + '|' + fav;
-    if ($('sg-cmds').dataset.sig !== sig){
-      $('sg-cmds').dataset.sig = sig; $('sg-cmds').innerHTML = '';
-      for (const x of found){
-        const b = document.createElement('button'); b.type = 'button'; b.className = 'cmd' + (fav && fav.includes(x.stat) ? ' fav' : ''); b.dataset.key = x.key;
-        b.innerHTML = `<b>${esc(x.name)}</b><small>${STATW[x.stat] || ''}${x.level > 1 ? ` · level ${x.level}` : ''}</small>`;
-        b.onclick = () => castSpell(x.key, x.name);
-        $('sg-cmds').appendChild(b);
-      }
+  const found = (S.tw.spells || []).filter(x => x.level > 0), fav = cur && cur.key ? MOOD_STAT[cur.key] : null, sig = found.map(x => x.key).join() + '|' + fav;
+  if ($('sg-cmds').dataset.sig !== sig){
+    $('sg-cmds').dataset.sig = sig; $('sg-cmds').innerHTML = '';
+    for (const x of found){
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'cmd' + (fav && fav.includes(x.stat) ? ' fav' : ''); b.dataset.key = x.key;
+      b.innerHTML = `<b>${esc(x.name)}</b><small>${STATW[x.stat] || ''}${x.level > 1 ? ` · level ${x.level}` : ''}</small><i class="cd" aria-hidden="true"></i><em class="wait"></em>`;
+      b.onclick = () => castSpell(x.key, x.name);
+      $('sg-cmds').appendChild(b);
     }
   }
-  const sig = JSON.stringify(bb.waves || []);
-  if ($('sg-waves').dataset.sig !== sig){
-    $('sg-waves').dataset.sig = sig; $('sg-waves').innerHTML = '';
+  // the server knows when each spell you cast comes back; a cast here counts at once
+  for (const [k, at] of Object.entries(bb.ready || {})) S.siege.ready[k] = Math.max(S.siege.ready[k] || 0, new Date(at).getTime());
+  S.siege.recharge = bb.recharge || {};
+  cooldowns();
+  const wsig = JSON.stringify(bb.waves || []);
+  if ($('sg-waves').dataset.sig !== wsig){
+    $('sg-waves').dataset.sig = wsig; $('sg-waves').innerHTML = '';
     for (const w of bb.waves || []){
       const li = document.createElement('li'), held = w.power >= w.size;
       li.className = held ? 'held' : 'lost';
@@ -124,16 +130,34 @@ function renderSiege(){
   const now = Date.now();
   if ((secs === 0 || now - S.siege.at > 5000) && now - S.siege.at > 1500){ S.siege.at = now; loadTower().catch(() => {}); }
 }
+// each spell button fills back up as its spell comes back; a ready one can be tapped
+function cooldowns(){
+  if (!S.siege) return;
+  const now = Date.now();
+  for (const b of $('sg-cmds').querySelectorAll('button')){
+    const k = b.dataset.key, at = S.siege.ready[k] || 0, left = Math.max(0, at - now), whole = (S.siege.recharge[k] || 30)*1000;
+    const busy = S.siege.busy === k, wait = left > 0;
+    b.disabled = wait || busy; b.classList.toggle('ready', !wait);
+    b.style.setProperty('--cd', wait ? Math.min(1, left/whole).toFixed(3) : '0');
+    b.querySelector('.wait').textContent = wait ? `${Math.ceil(left/1000)}s` : '';
+  }
+}
+setInterval(() => { if (S.siege && !document.hidden) cooldowns(); }, 200);
 async function castSpell(key, name){
+  if (!S.siege || S.siege.busy) return;
   $('sg-err').textContent = '';
-  for (const b of $('sg-cmds').querySelectorAll('button')) b.disabled = true;
+  S.siege.busy = key; cooldowns();
   try {
-    await flush(); took(await rpc('wb_cast', {spell:store.spell, key}));
-    if (S.siege) S.siege.fx.push({t0:S.nowT, text:`${name}!`, n:S.siege.fx.length});
-    sfx('spell_cast'); renderTower();
+    await flush(); const r = await rpc('wb_cast', {spell:store.spell, key});
+    if (S.siege){
+      S.siege.fx.push({t0:S.nowT, text:`${name}!`, n:S.siege.fx.length});
+      S.siege.ready[key] = Date.now() + (S.siege.recharge[key] || 30)*1000;
+    }
+    took(r); sfx('spell_cast'); renderTower();
   }
   catch (err){ $('sg-err').textContent = err.message; }
-  for (const b of $('sg-cmds').querySelectorAll('button')) b.disabled = false;
+  if (S.siege) S.siege.busy = null;
+  cooldowns();
 }
 // siege chat comes along into the battle, and goes back to the panel after
 function chatHome(){
