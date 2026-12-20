@@ -127,7 +127,9 @@ test('a tower out of Tea has small accidents: a mess, a line in the log and in a
   await addFloors(w.id, ['library', 'kitchen']);
   // Tea under 20% causes the accidents; a messy Hearth and a band at the door make the Mood Frazzled too
   await mess(w.id); await band(w.id);
-  await sql(`update wb.towers set minions = 300, tea = 0.1, settled_at = now() - interval '1 minute' where wizard_id = $1`, [w.id]);
+  // the last clock hour counts as done, so a run in the first minute of an hour (the minute of
+  // settling then spans two hours) still finds one accident, not two
+  await sql(`update wb.towers set minions = 300, tea = 0.1, settled_at = now() - interval '1 minute', chaos_hour = floor(extract(epoch from now()) / 3600) - 1 where wizard_id = $1`, [w.id]);
   const t = await tower(request, w);
   await sql('delete from wb.invasions');
   expect(t.teacup.mood).toBe('frazzled');

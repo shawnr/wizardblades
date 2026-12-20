@@ -128,7 +128,7 @@
           "many": "sword-staffs",
           "name": "Sword-staffs",
           "one": "sword-staff",
-          "perk": "The backbone of every fight.",
+          "perk": "Does most of the actual fighting.",
           "says": "A staff with a sword on the end, or a sword with a staff on the end. Nobody agrees.",
           "study": "gear_swordstaff"
         },
@@ -182,8 +182,8 @@
           "many": "pots of dangerously bitter tea",
           "name": "Dangerously bitter tea",
           "one": "pot of dangerously bitter tea",
-          "perk": "Helps hold the Ward: nobody sleeps through an attack after a cup of this.",
-          "says": "Stewed for nine hours. One sip and the band reconsiders. Brewed on the side, so it never costs anyone their cuppa.",
+          "perk": "Helps hold the Ward. Nobody sleeps through an attack after a cup of it.",
+          "says": "Stewed for nine hours. A sip is usually enough for the band to reconsider. Brewed on the side, so the ordinary Tea is not affected.",
           "study": "gear_tea"
         },
         {
@@ -196,7 +196,7 @@
           "name": "Battle hats",
           "one": "battle hat",
           "perk": "Makes the tower a little harder to knock about.",
-          "says": "Pointy, padded, and very hard to take seriously until one hits you.",
+          "says": "Padded and pointed. Hard to take seriously until one hits you.",
           "study": "gear_hat"
         }
       ],

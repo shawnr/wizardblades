@@ -237,7 +237,7 @@ button.big .small{display:block;font-weight:600;font-size:12px;opacity:.75;line-
 .bigbad p{margin:2px 0}
 .tidy p{margin:6px 0 0}
 .lanes.visiting > .lane:not(#lane-def):not(#lane-tea):not(#lane-odd){display:none}
-#odd-shelves h4{margin:.8em 0 .3em}
+#odd-shelves .sub:first-child{margin-top:4px}
 #odd-shelves .picks button[aria-pressed="true"]{background:rgba(255,211,110,.08);color:inherit;border-color:var(--gold);opacity:1}
 #odd-shelves .picks button[aria-pressed="true"] i{color:var(--gold);font-style:normal}
 .teabtns{display:grid;gap:6px;margin:8px 0 0}
@@ -346,9 +346,27 @@ button.big .small{display:block;font-weight:600;font-size:12px;opacity:.75;line-
 .lane.folded > :not(h3){display:none!important}
 .jump{position:sticky;top:-4px;z-index:2;display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin;margin:0 -12px 10px;padding:6px 12px;background:rgba(23,18,58,.97);border-bottom:1px solid #2f2668}
 .jump button{flex:0 0 auto;min-height:32px;padding:0 12px;border-radius:16px;font-size:13px;white-space:nowrap}
-.jump button.all{background:none}
+.jump button.all{position:sticky;left:0;z-index:1;background:#17123a;box-shadow:-14px 0 0 #17123a,8px 0 8px -2px #17123a}
 @media(min-width:900px){.jump button{min-height:30px}}
-@media(prefers-reduced-motion:reduce){.lane h3 .fold::before{transition:none}}
+/* pieces inside a part fold on their own (Big Bad, Spellbook, Tower defenses, shop shelves) */
+.lane .sub{margin-top:12px;padding-top:6px;border-top:1px solid rgba(255,255,255,.1)}
+.lane .sub > h4{margin:0 0 4px}
+.sub > h4 .fold{all:unset;box-sizing:border-box;display:block;position:relative;width:100%;min-height:40px;padding:6px 0 4px 1.3em;cursor:pointer;border-radius:8px;font-family:var(--head);color:#ffd36e}
+.sub > h4 .fold::before{content:'▾';position:absolute;left:0;top:6px;width:1em;text-align:center;color:var(--gold);transition:transform .15s}
+.sub.folded > h4 .fold::before{transform:rotate(-90deg)}
+.sub > h4 .fold:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.sub > h4 .fold .muted{font-family:var(--body, sans-serif);font-size:13px;color:var(--soft)}
+.sub.folded > h4{margin:0}
+#bigbad:not(.folded) #bb-sum{display:none}
+.sub > h4 .fold .muted{margin-left:4px}
+.sub.folded > :not(h4){display:none!important}
+/* what isn't ready yet waits in a closed fold at the end of its list */
+details.later{grid-column:1 / -1;margin:2px 0 0}
+details.later > summary{margin:0;padding:10px 12px;min-height:24px;border-radius:10px;border:1px dashed rgba(255,255,255,.22);font-size:13px;color:var(--soft);list-style-position:inside}
+details.later[open] > summary{margin-bottom:8px}
+details.later > .picks{margin:0}
+.jump button.here{border-color:var(--gold);color:var(--gold);background:rgba(255,211,110,.12)}
+@media(prefers-reduced-motion:reduce){.lane h3 .fold::before,.sub > h4 .fold::before{transition:none}}
 /* the Spellbook: every spell, found or not */
 .book-card .bk-tabs{display:flex;gap:6px;margin:4px 0 10px}
 .book-card .bk-tabs button{flex:1;min-height:36px;margin:0;padding:0 8px;font-size:13px;width:auto}

@@ -5,7 +5,7 @@ import { S, $, esc, fmt, until, names, MESS, gearMix, gearLost, armsPhrase, read
 import { twoTap, say } from './confirm.js';
 import { sfx } from '../sound.js';
 import { siegeTick, liveBigBad, join } from './siege.js';
-import { reveal } from './folds.js';
+import { reveal, later } from './folds.js';
 import { took, flush, renderTower, renderShop, help, pour, tidyUp, setDrawer, closeCard, closeWiz } from './tower.js';
 
 // ---------------------------------------------------------------- attacks and the Big Bad
@@ -109,6 +109,7 @@ export function defenses(L){
   if (bb){
     const at = new Date(bb.arrives_at);
     $('bb-name').textContent = `The Big Bad: ${bb.name}`;
+    $('bb-sum').textContent = bb.wave >= 1 ? 'here now' : `in ${until(bb.arrives_at)}`;
     $('bb-when').textContent = bb.wave >= 1 ? `It is here, against every tower, until ${new Date(bb.ends_at).toLocaleTimeString(undefined, {hour: 'numeric', minute: '2-digit'})}. Your plan fires each wave even if you look away.`
       : `${at.toLocaleString(undefined, {weekday: 'long', hour: 'numeric', minute: '2-digit'})}, in ${until(bb.arrives_at)}. It comes against every tower in ${S.tw.rules.waves} waves, ${S.tw.rules.wave_minutes} minutes each.`;
     $('bb-hint').textContent = bb.hint;
@@ -193,8 +194,12 @@ function towerDefenses(L){
     : `${built.length} of ${S.tw.defense_slots} built. ${!room ? 'Every 5 more floors make room for another.'
       : list.some(d => d.level && !d.built) ? `The next takes ${S.tw.defense_lore} Lore.`
       : 'There is room for another, but you have not found one yet: each is found by building the two floors it names.'}`;
+  $('td-sum').textContent = mine ? (S.tw.defense_slots ? `${built.length} of ${S.tw.defense_slots} built` : '') : `${built.length} set up`;
   const sig = JSON.stringify([list.map(d => [d.key, d.level, d.built]), room, mine, Math.floor(L.lore) >= (S.tw.defense_lore || 0)]);
   const box = $('td-list'); if (box.dataset.sig === sig) return; box.dataset.sig = sig; box.innerHTML = '';
+  // the ones not found yet wait, folded, at the end
+  const unfound = mine ? list.filter(d => !d.level && !d.built) : [];
+  const rest = unfound.length > 1 ? later('td', `Not found yet (${unfound.length})`) : null;
   for (const d of (mine ? list : built)){
     const row = document.createElement('div'); row.className = 'td' + (d.built ? ' built' : d.level ? '' : ' hidden-yet'); row.dataset.def = d.key;
     row.innerHTML = `<b>${esc(d.name)}${d.level > 1 ? ` · level ${d.level}` : ''}</b><span>${ROUND[d.round]}: ${esc(d.does)}${d.level ? '' : ` ${esc(foundWith(d))}`}</span>`;
@@ -206,8 +211,9 @@ function towerDefenses(L){
         const err = await defend(d.key); say($('td-list'), err || `${d.name} built. It acts on its own in every attack.`, !err); }); }
       row.appendChild(b);
     }
-    box.appendChild(row);
+    (rest && !d.level && !d.built ? rest.box : box).appendChild(row);
   }
+  if (rest){ rest.box.className = 'td-list'; box.appendChild(rest.el); }
 }
 // the spellbook: a plan of one spell per wave for the Big Bad; it fires even if you can't be there
 const STATW = {might:'Might', wisdom:'Wisdom', mischief:'Mischief', mending:'Mending', luck:'Luck', any:'Any'};
@@ -216,6 +222,7 @@ function spellbook(){
   $('spellbook').classList.toggle('hidden', !mine);
   if (!mine){ closeBook(); return; }
   const found = all.filter(x => x.level > 0), plan = S.tw.plan || [], slots = S.tw.plan_slots || 5;
+  $('sb-sum').textContent = `${found.length} of ${all.length} known`;
   $('sb-note').textContent = `You know ${found.length} of ${all.length} spells. Line up one for each wave of the Big Bad; your plan goes off even if you can't be there. Empty waves cast Spark.`
     + ' A spell that fits its wave\'s mood counts double: those are starred.';
   // the battle plan: a card per wave, with the mood the forecast shows for it

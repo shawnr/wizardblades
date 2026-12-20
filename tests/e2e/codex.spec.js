@@ -17,7 +17,7 @@ test('getting started comes first, with the server\'s numbers and the game\'s ar
   const [{value: e}] = await sql(`select value from wb.config where key = 'econ'`);
   await page.goto('/codex/?db=local');
   await expect(page.locator('#start')).toBeVisible();
-  await expect(page.locator('#start h1')).toHaveText('So You Have Become a Wizard');
+  await expect(page.locator('#start h1')).toHaveText('Getting started');
   await expect(page.locator('.cx-page:visible')).toHaveCount(1);
   await expect(page).toHaveTitle(/Getting started · The Codex/);
   // numbers come from wb_codex, never typed into the page
