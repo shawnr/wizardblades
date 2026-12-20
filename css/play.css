@@ -53,6 +53,16 @@ details summary{cursor:pointer;color:var(--gold);margin-top:18px}
 .chronlist{list-style:none;padding:0;margin:0;display:grid;gap:10px}
 .chronlist li{border-left:2px solid #3a2f7a;padding-left:12px;color:#cfc6ee;font-family:Georgia,serif}
 .chronlist b{display:block;font:600 13px var(--body);color:var(--gold);letter-spacing:.04em;text-transform:uppercase}
+/* logs under one heading per game day (byDay in js/play/state.js), each entry with its game time */
+li.day{list-style:none}
+.chronlist > li.day{border-left:0;padding-left:0}
+li.day > ul{list-style:none;padding:0;margin:4px 0 0;display:grid;gap:8px}
+.named > li.day > ul{gap:4px}
+li.day > b.dh{display:block;color:var(--gold);font:600 13px var(--body);letter-spacing:.04em}
+.small > li.day{margin:0 0 6px}
+time.tm{font:600 12px var(--body);color:rgba(255,233,168,.75);font-variant-numeric:tabular-nums;white-space:nowrap}
+.post .meta button.date{all:unset;cursor:pointer;color:inherit;text-decoration:underline dotted;text-underline-offset:3px;padding:6px 0;margin:-6px 0}
+.post .meta button.date:focus-visible{outline:2px solid #4a2f9a}
 
 /* the wizard maker's character sheet: sized in container units so it scales with the scene */
 .frame{container-type:inline-size}

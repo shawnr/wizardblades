@@ -43,6 +43,10 @@ test('the Big Bad is put on the calendar, between 5 AM and midnight Pacific, and
   expect(ch.text).toContain(t.bigbad.name);
   expect(ch.text).toContain('Pacific');
   expect(ch.text).toMatch(/ the \d+(st|nd|rd|th) of (January|February|March|April|May|June|July|August|September|October|November|December) at /);
+  // and the game date it lands on, on the wizards' calendar
+  const [{words}] = await sql(`select wb.game_date_words($1::timestamptz) words`, [b.arrives_at]);
+  expect(words).toMatch(/^\d+(st|nd|rd|th) of [A-Z][a-z]+, Year \d+$/);
+  expect(ch.text).toContain(`(${words} by the wizards' calendar)`);
   // the map shows it too
   const world = await call(request, 'wb_world', {spell: w.spell});
   expect(world.bigbad.id).toBe(t.bigbad.id);

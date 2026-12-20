@@ -53,7 +53,7 @@ test('the apprentice card sits clear of the control panel, and the panel and car
   await page.locator('#ap-close').click();
   await expect(card).toBeHidden();
   await page.waitForTimeout(300);
-  await expect(page.locator('#tw-where')).toHaveText(/^Day \d+ · /);   // the whole tower again, with the game clock
+  await expect(page.locator('#tw-where')).toHaveText(/^[A-Z][a-z]{2} \d+, Year \d+ · /);   // the whole tower again, with the game clock
   if (isMobile) await expect(page.locator('#s-tower')).not.toHaveClass(/closed/);   // the panel comes back
   expect(errors).toEqual([]);
 });

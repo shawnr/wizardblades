@@ -6,7 +6,7 @@ import { rankOf, tierOf, powerOf, drawPower } from '../power.js';
 import { Layer, present, lights } from '../pixel.js';
 import { SCH } from '../art.js';
 import { KINDS, hits, cam, inset, view as towerView, replay, REPLAY_SECONDS, follow } from '../towerart.js';
-import { S, $, frame, esc, day, fmt, names, MESS, wait, toPacificMidnight, gameNow, hm, dayName } from './state.js';
+import { S, $, frame, esc, fmt, names, MESS, wait, toPacificMidnight, gameNow, hm, dayName, dateName, dayAt, dayOf, byDay, stamp } from './state.js';
 import { show, chips } from '../play.js';
 import { defenses, maybeReplay, endReplay, closeBook } from './battle.js';
 import { syncJump, reveal, later, subFold } from './folds.js';
@@ -169,7 +169,7 @@ export function renderTower(){
   const f = S.floorIdx === null ? null : S.tw.floors.find(q => q.idx === S.floorIdx);
   // on the whole tower, the game clock: a game day every three hours, so a visitor sees day and night
   const g = gameNow();
-  $('tw-where').textContent = f ? `${kname(f.kind)}${f.level ? ` · level ${f.level}` : ''} · floor ${f.idx + 1} of ${S.tw.floors.length}` : g ? `Day ${g.n} · ${hm(g.m)}` : '';
+  $('tw-where').textContent = f ? `${kname(f.kind)}${f.level ? ` · level ${f.level}` : ''} · floor ${f.idx + 1} of ${S.tw.floors.length}` : g ? `${dateName(g.n, 'short')} · ${hm(g.m)}` : '';
   // the four stats, as they stand now (floors grow them; how much each floor adds is for players to work out)
   $('tw-stats').textContent = `${mine ? 'Your' : 'Their'} stats: ` + STATS.map(([k, label]) => `${label} ${Math.floor(S.tw.stats[k] ?? 0)}`).join(' · ') + ' ›';
   $('tw-stats').title = STATS.map(([, label, what]) => `${label}: ${what}`).join('\n');
@@ -276,8 +276,8 @@ export function renderTower(){
   const log = S.tw.log || [], lsig = log.length + (log[0] ? log[0].at + log[0].text : '');
   $('log-wrap').classList.toggle('hidden', !log.length);
   if ($('tlog').dataset.sig !== lsig){
-    $('tlog').dataset.sig = lsig; $('tlog').innerHTML = '';
-    for (const e of log){ const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = day(e.at) + ' '; li.append(b, e.text); $('tlog').appendChild(li); }
+    $('tlog').dataset.sig = lsig;
+    byDay($('tlog'), log, e => dayAt(e.at), (li, e) => { stamp(li, e.at); li.append(e.text); });
   }
   $('log-sum').textContent = `${mine ? 'Your' : 'Their'} tower's log`;
   syncJump();
@@ -405,8 +405,8 @@ async function openApprentice(id){
   $('ap-bio').textContent = (app.home ? `Grew up ${app.home}. Used to be ${app.before}. Came to the tower ${app.why}.` : '')
     + (app.condition ? `${app.home ? ' ' : ''}These days ${app.name.split(' ')[0]} ${app.condition}.` : '');
   $('ap-now').textContent = app.now && app.now.length ? `Right now: ${app.now.join(', ')}.` : '';
-  const sl = $('ap-story'); sl.innerHTML = '';
-  for (const m of app.story || []){ const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = dayName(m.day) + ': '; li.append(b, m.text); sl.appendChild(li); }
+  const sl = $('ap-story');
+  byDay(sl, app.story || [], m => dayOf(m.day), (li, m) => li.append(m.text));
   $('ap-story-wrap').classList.toggle('hidden', !sl.children.length);
   // a crush only ever reaches this card on the side of the one who has it (wb_apprentice)
   const who = k => app.people.filter(p => p.kind === k).map(p => p.tower ? `${p.name} of ${p.tower}` : p.name);
@@ -416,7 +416,7 @@ async function openApprentice(id){
     (app.pets || []).length && `${app.pets.length > 1 ? 'Pets' : 'Pet'}: ${names(app.pets.map(p => p.kind === 'stick' ? `${p.name}, a very good stick` : `${p.name} the ${p.kind}`))}.`].filter(Boolean).join(' ')
     || 'Still getting to know everyone.';
   const dl = $('ap-diary'); dl.innerHTML = '';
-  for (const d of app.diary){ const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = dayName(d.day); li.append(b, d.text); dl.appendChild(li); }
+  for (const d of app.diary){ const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = dayName(d.day, 'long'); li.append(b, d.text); dl.appendChild(li); }
   closeWiz(false);
   if (!wideUI.matches && $('app-card').classList.contains('hidden')){ cardDrawer = !$('s-tower').classList.contains('closed'); setDrawer(false, false); }
   if ($('app-card').classList.contains('hidden')) cardFrom = document.activeElement;

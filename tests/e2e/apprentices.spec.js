@@ -43,10 +43,13 @@ test('an apprentice\'s life, diary, and following them on screen', async ({page,
   await expect(page.locator('#ap-people')).toContainText('Best friend: Moss Wren.');
   await expect(page.locator('#ap-diary li')).toHaveCount(3);   // three finished days; today's page comes tomorrow
   await expect(page.locator('#ap-diary li').first()).toContainText(/hearth/i);
-  // pages are headed by game day, yesterday's on top; the old story line keeps its real date
+  // pages are headed by the game date on the wizards' calendar, yesterday's on top; the old story
+  // line, from before the clock, sits under "Long ago"
   const today = (await sql(`select wb.game_day_n(wb.game_day(now())) n`))[0].n;
-  await expect(page.locator('#ap-diary li b').first()).toHaveText(`Day ${today - 1}`);
-  await expect(page.locator('#ap-story')).toContainText('December 10: Got a new wand');
+  const [{d: yday}] = await sql(`select to_char(wb.game_date($1), 'FMDay, FMMonth FMDD') || ', Year ' || extract(year from wb.game_date($1))::int d`, [today - 1]);
+  await expect(page.locator('#ap-diary li b').first()).toHaveText(yday);
+  await expect(page.locator('#ap-story li.day b.dh')).toHaveText(['Long ago']);
+  await expect(page.locator('#ap-story li.day li')).toHaveText(['Got a new wand']);
   await page.locator('#ap-follow').click();
   await expect(card).toBeHidden();
   await expect(page.locator('#tw-where')).toContainText('Hearth');
@@ -59,7 +62,8 @@ test('an apprentice\'s life, diary, and following them on screen', async ({page,
   await page.locator('#tw-up').click();
   expect(await page.evaluate(() => window.wbFollowing())).toBeNull();
   // the whole tower shows the game clock
-  await expect(page.locator('#tw-where')).toHaveText(new RegExp(`^Day ${today} · \\d{1,2}:\\d\\d (am|pm)$`));
+  const [{d: now}] = await sql(`select to_char(wb.game_date($1), 'FMMon FMDD') || ', Year ' || extract(year from wb.game_date($1))::int d`, [today]);
+  await expect(page.locator('#tw-where')).toHaveText(new RegExp(`^${now} · \\d{1,2}:\\d\\d (am|pm)$`));
   await sql(`update wb.config set value = $1 where key = 'clock'`, [clock]);
   expect(errors).toEqual([]);
 });
