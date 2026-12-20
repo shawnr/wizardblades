@@ -17,6 +17,10 @@ AS $function$
     -- numbers the page prints in its own words (CLAUDE.md rule 11)
     'stat_k', (e->>'stat_k')::float, 'rout_at', (e->>'rout_at')::float, 'standoff_at', (e->>'standoff_at')::float,
     'attack_warn_minutes', (e->>'attack_warn_minutes')::int, 'chat_after_minutes', (e->>'chat_after_minutes')::int,
-    'floors_per_defense', (e->>'floors_per_defense')::int, 'plot_gap', (wb.cfg('plot_gap') #>> '{}')::int)
+    'floors_per_defense', (e->>'floors_per_defense')::int, 'plot_gap', (wb.cfg('plot_gap') #>> '{}')::int,
+    'attack_live_minutes', round((e->>'attack_live_s')::numeric / 60)::int, 'band_max_towers', (e->>'band_max_towers')::int,
+    'rally_cap', (e->>'rally_cap')::int,
+    -- visit days until a floor reaches level 5 (wb.level_for)
+    'level5_days', ceil(5 ^ (e->>'level_exp')::numeric - 0.5)::int)
   from (select wb.cfg('econ') e) c
 $function$;

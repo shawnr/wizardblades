@@ -165,7 +165,7 @@ test('research: pick a study, turn its pages, and the upgrade goes up a level', 
   for (let i = 0; i < 6; i++) await page.locator('#page').click({delay: 5});
   await expect(page.locator('#rs-pick button[data-up=quills]')).toContainText('●○○○○', {timeout: 10_000});
   await expect(page.locator('#rs-pick button[data-up=quills]')).toContainText('26 Lore');
-  await expect(page.locator('#ln-rs')).toContainText('1 of 35 studied');
+  await expect(page.locator('#ln-rs')).toContainText('1 of 33 studied');
   // the Archivist keeps a reading list; nothing starts until you list a study
   await page.locator('#archivist').click();
   await expect(page.locator('#archivist')).toBeHidden();

@@ -466,7 +466,7 @@
     "stat_k": 0.08,
     "stat_ttl_s": 90,
     "steep_after": 10,
-    "steep_growth": 1.35,
+    "steep_growth": 1.3,
     "strike_power": 0.25,
     "tag_max": 3,
     "tap_power": 0.15,

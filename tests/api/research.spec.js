@@ -178,7 +178,7 @@ test('the Long Spyglass sees bands sooner', async ({request}) => {
   await sql('delete from wb.invasions');
   await sql(`insert into wb.invasions (foe, warned_at, arrives_at, targets, x, y) values ('geese', now() + interval '90 minutes', now() + interval '120 minutes', array[$1::uuid], 0, 0)`, [other.id]);
   expect((await tower(request, w)).attacks).toHaveLength(0);
-  await sql(`update wb.towers set levels = '{"spyglass": 2}' where wizard_id = $1`, [w.id]);
+  await sql(`update wb.towers set levels = '{"spyglass": 1}' where wizard_id = $1`, [w.id]);
   expect((await tower(request, w)).attacks).toHaveLength(1);
   await sql('delete from wb.invasions');
 });

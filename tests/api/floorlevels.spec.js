@@ -54,12 +54,14 @@ test('a floor grows with the days its wizard showed up, not with its age, and wo
   expect(t.floors[2].level).toBe(1);
 });
 
-test('floors cost the same up to ten, then climb faster, and a repeated kind costs more', async ({request}) => {
+test('floors double in cost up to ten, then each costs a gentler 1.3 times the last, and a repeated kind costs more', async ({request}) => {
   const cost = async n => Number((await sql('select wb.floor_cost($1) as c', [n]))[0].c);
-  for (let n = 1; n <= 9; n++) expect(await cost(n)).toBe(Math.round(30 * 2 ** (n - 1)));
-  expect(await cost(10)).toBe(Math.round(30 * 2 ** 9 * 1.35));
-  expect(await cost(12)).toBe(Math.round(30 * 2 ** 11 * 1.35 ** 3));
-  expect(await cost(60)).toBeGreaterThan(2 ** 40);   // no overflow, however tall
+  for (let n = 1; n <= 10; n++) expect(await cost(n)).toBe(Math.round(30 * 2 ** (n - 1)));
+  expect(await cost(12)).toBe(Math.round(30 * 2 ** 9 * 1.3 ** 2));
+  // the 20th floor is a few days' Mana for a tall tower, not months
+  expect(await cost(19)).toBe(Math.round(30 * 2 ** 9 * 1.3 ** 9));
+  expect(await cost(19)).toBeLessThan(200_000);
+  expect(await cost(60)).toBeGreaterThan(2 ** 30);   // no overflow, however tall
   const w = await towerFor(request);
   await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, 1, 'kitchen'), ($1, 2, 'kitchen')`, [w.id]);
   let t = await tower(request, w);

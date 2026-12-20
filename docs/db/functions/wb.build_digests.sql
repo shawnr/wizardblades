@@ -15,15 +15,17 @@ begin
     -- a one-hour warning that couldn't go out within the hour is no use tomorrow
     or b.urgent and b.created_at < at - interval '1 hour';
   for r in
-    select e.wizard_id, e.email, e.token from wb.emails e
-    where exists (select 1 from wb.mailbag b where b.wizard_id = e.wizard_id and b.ready_at <= at and (awake or b.urgent))
-      and not exists (select 1 from wb.outbox o where o.to_email = e.email and o.kind = 'digest'
-                      and wb.pacific_day(o.created_at) = wb.pacific_day(at))
+    select e.wizard_id, e.email, e.token, s.sent from wb.emails e
+      cross join lateral (select exists (select 1 from wb.outbox o where o.to_email = e.email and o.kind = 'digest'
+                                          and wb.pacific_day(o.created_at) = wb.pacific_day(at)) as sent) s
+    where exists (select 1 from wb.mailbag b where b.wizard_id = e.wizard_id and b.ready_at <= at and (awake or b.urgent)
+                  -- once today's bundle has gone, only the one-hour Big Bad warning may fly, on its own
+                  and (not s.sent or b.urgent))
     for update of e skip locked
   loop
     -- the one-hour warning leads, then the alerts in the order they came, then letters, then tags.
     -- A snail-post notice's tag waits until the snail arrives.
-    with taken as (delete from wb.mailbag b where b.wizard_id = r.wizard_id and b.ready_at <= at returning b.*)
+    with taken as (delete from wb.mailbag b where b.wizard_id = r.wizard_id and b.ready_at <= at and (not r.sent or b.urgent) returning b.*)
     select coalesce(array_agg(t.subject order by t.urgent desc, t.id) filter (where t.kind = 'alert'), '{}'),
            coalesce(array_agg(t.body order by t.urgent desc, t.id) filter (where t.kind = 'alert'), '{}'),
            count(*) filter (where t.kind = 'letter'),
@@ -58,8 +60,10 @@ begin
     end if;
     insert into wb.outbox (to_email, subject, body, kind) values (r.email,
       subs[1] || case when total > 1 then format(' (and %s more)', total - 1) else '' end,
-      body || format(E'\n\nThe crows fly at most once a day. Anything else waits for the next bundle.\nTo change which mail the crows bring, or stop them: https://wizardblades.com/play/mail.html?t=%s', r.token),
-      'digest');
+      body || case when r.sent then E'\n\nThe crows fly at most once a day, but a Big Bad an hour away is worth a second trip.'
+                   else E'\n\nThe crows fly at most once a day. Anything else waits for the next bundle.' end
+           || format(E'\nTo change which mail the crows bring, or stop them: https://wizardblades.com/play/mail.html?t=%s', r.token),
+      case when r.sent then 'warning' else 'digest' end);
     n := n + 1;
   end loop;
   return n;

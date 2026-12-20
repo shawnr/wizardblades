@@ -78,7 +78,7 @@
     <li><b>Make your wizard.</b> Pick a school, hat, beard, robe, staff, colours and face, then roll for a title until one suits. Your school makes a small difference (see <a href="#schools">The five schools</a>). Most of the time goes on the hat.</li>
     <li><b>Write down your Spell of Return.</b> It is four words, and it is the only way back into your tower. There is no password to fall back on. See <a href="#spell">Your Spell of Return</a>.</li>
     <li><b>Pick a spot on the Map.</b> Tap an open patch of the island. A tower does not move once it is up.</li>
-    <li><b>Conjure minions.</b> Open the drawer and hold <i>Conjure a minion</i>. Each minion makes a little <b>Mana</b>. When you have <span data-n="conjure_at" data-f="{} minions">enough minions</span>, your apprentices take over the conjuring.</li>
+    <li><b>Conjure minions.</b> Open the drawer and hold <i>Conjure a minion</i>. Each minion with a place to work in a room makes a little <b>Mana</b>. When you have <span data-n="conjure_at" data-f="{} minions">enough minions</span>, your apprentices take over the conjuring.</li>
     <li><b>Build a floor.</b> Choose a kind in the <i>Floors</i> lane (tap it, then tap again to confirm) and hold <i>Lay a stone</i> until it is finished. The first one costs <span data-n="floor_cost" data-f="about {} Mana">a little Mana</span>. A gold star marks a kind that would be useful now. Most wizards start with a <b>Kitchen</b>, for Tea, and a <b>Library</b>, for Lore.</li>
     <li><b>Look inside.</b> Tap a floor to see the minions at work, and tap an apprentice's name to read about them. <i>Whole tower</i> zooms back out.</li>
     <li><b>Leave it alone.</b> The tower carries on without you, and there will be Mana to spend when you come back.</li>
@@ -206,7 +206,7 @@
     <dt id="lore"><img class="px" src="../art/ui/lore.png" alt="" width="32" height="32"> Lore</dt>
     <dd>Knowledge, written down. Libraries, Observatories and Scriptoriums make it, and so do the portraits in a Portrait Gallery, who gossip. A Rout or a Standoff leaves a little behind. Lore pays for research, a Foreman, an Archivist, bigger clipboards and your tower's defenses.</dd>
     <dt id="odd-things"><img class="px" src="../art/ui/odd.png" alt="" width="32" height="32"> Odd Things</dt>
-    <dd>Things like a jar of mild weather, or a spoon that hums. The Hall of Mirrors, the Alchemy Lab, the Menagerie and the Lost and Found turn them up slowly, and the Big Bad leaves a pile of them behind. They are spent in the <a href="#shop">Odd Things shop</a> on decorations, pranks and gifts.</dd>
+    <dd>Things like a jar of mild weather, or a spoon that hums. The Hall of Mirrors, the Alchemy Lab, the Menagerie and the Lost and Found turn them up slowly, and a Big Bad that is beaten or held off leaves a pile of them behind. They are spent in the <a href="#shop">Odd Things shop</a> on decorations, pranks and gifts.</dd>
     <dt id="arsenal"><img class="px" src="../art/ui/blade.png" alt="" width="32" height="32"> Arsenal</dt>
     <dd><span id="blades"></span>Battlemage gear. Every piece on the racks fights in every battle, and you can send some to a neighbour in trouble. An Armory makes the whole lot count for more, and a Trophy Room's old cups do as shields. Each floor makes its own kind, and each kind is better at one part of a fight than the others:
       <div class="cx-table-wrap"><table class="cx-table list" id="cx-gear"><thead><tr><th scope="col">Gear</th><th scope="col">Made in</th><th scope="col">What it is</th><th scope="col">In a fight</th></tr></thead><tbody></tbody></table></div>
@@ -217,7 +217,7 @@
   <h2 id="away">When you are away</h2>
   <p>The tower keeps earning while you are gone, for up to <span data-n="cap_hours" data-f="{} hours">a few days</span>. After that the minions conclude that nobody is coming and stop until somebody does. The apprentices carry on with their lives either way, and it all goes in the diaries.</p>
   <h2 id="floor-levels">Floor levels</h2>
-  <p>Every day you visit, each floor gets a little more practised. Its level goes up and it works harder. An old Library is worth more than a new one, so there is no hurry to build everything at once.</p>
+  <p>Each floor gets a little more practised on every day you visit. Its level counts the days you have visited since it was built. Any days count, gaps don't matter, and there is no streak to keep. A floor reaches level 5 after <span data-n="rules.level5_days" data-f="{} visit days">about two weeks of visits</span>, and each level makes it work a little harder. A well-practised Library is worth more than a new one, so there is no hurry to build everything at once.</p>
   <p class="cx-next"><a href="#mood">Next: Tea and Mood ›</a></p>
 </article>
 
@@ -228,7 +228,7 @@
   <h1>Tea and Mood</h1>
   <p class="lede">Apprentices will work without Tea, but not well, and not for long.</p>
   <p>Mood is mostly a question of how much Tea is in the pot. Kitchens brew it and Gardens grow the leaves. The Pantry and the Bell Tower add a little, and a Tea Room brews more than anything else. Everyone in the tower drinks it, minions included, and each new floor makes them all a little thirstier, on account of the stairs. So a growing tower needs another Kitchen, Garden or Tea Room every so often. The Mood lane shows how many cups you brew an hour and how many get drunk.</p>
-  <p>A tall tower also needs somewhere to sit down. The cosy floors are the Bathhouse, Sauna, Game Room, Workout Room, Music Room and Ballroom, and the Ballroom does the most. The taller the tower, the more of them it wants.</p>
+  <p>A tall tower also needs somewhere to sit down. The cosy floors are the Bathhouse, Sauna, Game Room, Workout Room, Music Room and Ballroom, and the Music Room and the Ballroom do the most. A Garden or a Tea Room helps a little too. The taller the tower, the more of them it wants.</p>
   <p>Mood drops when the tower is a mess. It also drops as trouble gets closer: a little when the lookouts spot a band of marauders, and a good deal more as the Big Bad's day draws near. Nobody works well with a giant moth expected. Once a fight is won, everyone is cheerful for a while.</p>
   <h2 id="moods">The moods</h2>
   <dl class="cx-defs">
@@ -255,7 +255,7 @@
   <p class="kicker">Chapter the Fifth</p>
   <h1>Floors</h1>
   <p class="lede">A tower is built one floor at a time, out of whatever was to hand, and looks it.</p>
-  <p>Each new floor costs more Mana than the last, and a kind you already have costs a bit extra. Most floors do one job, and a few help the whole tower. Every floor has room for a crew of minions, and a floor without a crew does nothing.</p>
+  <p>Each new floor costs more Mana than the last, and a kind you already have costs a good deal more. Most floors do one job, and a few help the whole tower. Every floor has room for a crew of minions, and a floor without a crew does nothing.</p>
   <h2 id="building">Building a floor</h2>
   <ol class="steps">
     <li>In the Floors lane, tap a kind, then tap again to start it.</li>
@@ -338,7 +338,7 @@
   <h1>Attacks and the Big Bad</h1>
   <p class="lede">Sooner or later something will try to get into your tower. Most of it is small. Once a week it is not.</p>
   <h2 id="attacks">Attacks</h2>
-  <p>Every hour or so a small band of marauders goes after one to three towers close together. The more wizards are about, the more bands there are. The lookouts give about half an hour's warning, and an Observatory, a Bell Tower, the Long Spyglass study or a high Wisdom will get you more. While a band is coming, a red alert shows on your tower and everyone is on edge.</p>
+  <p>Every hour or so a small band of marauders goes after <span data-n="rules.band_max_towers" data-f="one to {} towers">a few towers</span> close together. The more wizards are about, the more bands there are. The lookouts give about <span data-n="rules.attack_warn_minutes" data-f="{} minutes'">half an hour's</span> warning, and an Observatory, a Bell Tower, the Long Spyglass study or a high Wisdom will get you more. While a band is coming, a red alert shows on your tower and everyone is on edge.</p>
   <figure class="cx-fig" data-shot="defenses">
     <div class="cx-shot"><img src="../art/codex/defenses.webp" width="824" height="1678" alt="The Defenses lane: a gaggle of geese headed for a neighbour's tower, the odds, buttons to send Mana or gear, and the Big Bad forecast with its waves." loading="lazy" decoding="async"></div>
     <figcaption>Geese on the way to Bramblewick's tower, with the Big Bad forecast underneath.</figcaption>
@@ -352,14 +352,14 @@
   <p>A battle has four rounds. Wisdom sees it coming and raises a Ward. Mischief plays tricks, and some of the band wander off confused. Might meets the rest with the Arsenal. Mending comes last and patches everyone up, and has no say in who wins. Some of it is luck. It ends one of three ways:</p>
   <dl class="cx-defs">
     <dt id="rout">A Rout</dt><dd>They run. You get Lore and Odd Things. Word gets around, and the next bands come a little bigger.</dd>
-    <dt id="standoff">A Standoff</dt><dd>Everyone glares for a while and goes home. You get a little Lore.</dd>
+    <dt id="standoff">A Standoff</dt><dd>Everyone glares for a while and goes home. You get a little Lore, and one floor is left Untidy.</dd>
     <dt id="shenanigans">Shenanigans</dt><dd>They get in. Floors are left in a mess, work slows down and the apprentices are rattled.</dd>
   </dl>
-  <p>While a band is on its way, its card says how ready your Arsenal looks, on a scale from <i>Bristling</i> down to <i>Bare</i>. The lookouts may also pass on what the band thinks of your sword-staffs. The fight is played out on the tower the next time you look, and a results card follows. <i>Watch the last attack</i> plays it again.</p>
+  <p>While a band is on its way, its card says how ready your Arsenal looks, on a scale from <i>Bristling</i> down to <i>Bare</i>. The lookouts may also pass on what the band thinks of your sword-staffs. For the last <span data-n="rules.attack_live_minutes" data-f="{} minutes">couple of minutes</span> before it lands, the band is at your gate: open your tower and tap your spells and gear moves, and every one counts when the fight is settled. The fight is played out on the tower the next time you look, and a results card follows. <i>Watch the last attack</i> plays it again.</p>
   <h2 id="foes">Who comes</h2>
   <ul class="cx-cols" id="cx-foes"></ul>
   <h2 id="messes">Messes</h2>
-  <p>A mess is <b>Untidy</b>, <b>Messy</b> or a <b>Disaster</b>. A floor in a mess works worse, and the whole tower's Mood sags with it. Left alone, a mess fades slowly, one level at a time, and a Disaster holds the whole tower back for as long as it lasts. Mopping is faster. It costs <span data-n="rules.tidy_mana" data-f="{} Mana">a little Mana</span> a level, and you can mop a neighbour's floors as well if they are within your reach. Mending lengthens your reach and speeds up your mops. The Hearth does not get messy.</p>
+  <p>A mess is <b>Untidy</b>, <b>Messy</b> or a <b>Disaster</b>. A floor in a mess works worse, and the whole tower's Mood sags with it. Left alone, a mess fades slowly, one level at a time, and a floor that is a Disaster does no work at all until it eases. Mopping is faster. It costs <span data-n="rules.tidy_mana" data-f="{} Mana">a little Mana</span> a level, and you can mop a neighbour's floors as well if they are within your reach. Each mop takes a mess down one level. Mending lengthens your reach and makes messes fade sooner. The Hearth does not get messy.</p>
   <h2 id="helping">Helping a neighbour</h2>
   <p>Every band on the island is listed in your Defenses lane, with buttons to send Mana or gear. Distance does not matter for this. When someone helps, the Chronicle names them, and the target tower that stood strongest is the hero.</p>
   <p id="bitter-tea">When a band is coming for <i>your</i> tower and there is <a href="#arsenal">dangerously bitter tea</a> on the racks, you can pour some out for them, once per band. A few of them take one sip and go home. One of your apprentices always tastes it as well, and regrets it.</p>
@@ -371,7 +371,7 @@
   <ol class="steps">
     <li><b>Pledge Mana</b> to the shared Ward before it lands. Everyone's pledges go into the same Ward.</li>
     <li><b>Plan your spells.</b> In the Spellbook, line up a spell for each of its <span data-n="rules.waves" data-f="{} waves">waves</span>. The forecast hints at each wave's mood (charging, sneaky, scheming or muddled), and a spell that suits the mood hits harder. Everyone sees the next wave's mood; a wise tower (high Wisdom) sees them all, and which stat the Big Bad fears.</li>
-    <li><b>Be there if you can.</b> Wizards who are online when it lands get a live casting screen: tap any spell you know, and tap it again when it comes back (Wisdom and a happy tower bring spells back sooner). An Arsenal adds gear moves to the bar, one for each kind of gear it holds. Everyone present also gets a Rally: your spells count <span data-n="rules.rally_pct" data-f="{}% more">for more</span>, plus <span data-n="rules.rally_each_pct" data-f="{}%">a bit</span> for each other wizard with you. There is a siege chat as well, which is cleared an hour afterwards.</li>
+    <li><b>Be there if you can.</b> Wizards who are online when it lands get a live casting screen: tap any spell you know, and tap it again when it comes back (Wisdom and a happy tower bring spells back sooner). An Arsenal adds gear moves to the bar, one for each kind of gear it holds. Everyone present also gets a Rally: your spells count <span data-n="rules.rally_pct" data-f="{}% more">for more</span>, plus <span data-n="rules.rally_each_pct" data-f="{}%">a bit</span> for each other wizard with you. Taps are small on their own and add up. The Rally stops growing past <span data-n="rules.rally_cap" data-f="{} wizards">a crowd</span>. There is a siege chat as well, which is cleared <span data-n="rules.chat_after_minutes" data-f="{} minutes">a little while</span> afterwards.</li>
     <li><b>Afterwards.</b> If the island wins there is a victory feast, and every floor works <span data-n="rules.feast_pct" data-f="{}% better">better</span> for <span data-n="rules.feast_hours" data-f="{} hours">a day</span>. If it loses, there is mopping to do.</li>
   </ol>
   <p>The result is the same for every tower.</p>
@@ -386,11 +386,11 @@
   <h2 id="stats">The four stats</h2>
   <dl class="cx-defs">
     <dt id="might">Might</dt><dd>The Arsenal hits harder and the tower holds up better.</dd>
-    <dt id="wisdom">Wisdom</dt><dd>Earlier warning, a stronger Ward, and more power behind every spell, conjuring included.</dd>
+    <dt id="wisdom">Wisdom</dt><dd>Earlier warning, a stronger Ward, more Lore, quicker conjuring and reading, and spells that come back sooner. Each spell grows with the stat beside it in the Spellbook.</dd>
     <dt id="mending">Mending</dt><dd>Faster healing and tidying, and a longer reach for your help. Mending has no say in who wins a fight.</dd>
     <dt id="mischief">Mischief</dt><dd>Decoys and tricks that send attackers away, the best pranks, and lower prices in the Odd Things shop.</dd>
   </dl>
-  <p>Stats grow as the tower grows. Each kind of floor helps one of them, some more than others, and an old floor helps more than a new one. A Big Bad leaves a little behind too. Your character sheet is behind your name chip on the tower screen.</p>
+  <p>Stats grow as the tower grows. Each kind of floor helps one of them, some more than others, and a higher-level floor helps more. A Big Bad leaves a little behind too. Your character sheet is behind your name chip on the tower screen.</p>
   <h2 id="ranks">How strong is strong</h2>
   <p>Stats have no top. The character sheet puts a word under each number, and the word changes each time the number roughly doubles. Past the last word, a star each time it doubles again.</p>
   <div class="cx-table-wrap"><table class="cx-table list" id="cx-ranks"><thead><tr><th scope="col">Word</th><th scope="col">From</th></tr></thead><tbody></tbody></table></div>
@@ -403,7 +403,7 @@
     <li data-school="hedge"><b>Nature.</b> Brews extra Tea and helps towers farther away. Talks to the plants, and they talk back. <span class="fav"></span></li>
     <li data-school="seeing"><b>Seeing.</b> Spots invaders early. Already knows how every story ends. <span class="fav"></span></li>
     <li data-school="trickery"><b>Trickery.</b> Decoys in battle, and the best at pranks. Nobody believes a word they say. <span class="fav"></span></li>
-    <li data-school="weather"><b>Weather.</b> A little good at everything, like a mild spring day. Forecasts are mostly wrong on Tuesdays. <span class="fav"></span></li>
+    <li data-school="weather"><b>Weather.</b> A little Might, Wisdom and Mischief, like a mild spring day. Forecasts are mostly wrong on Tuesdays. <span class="fav"></span></li>
   </ul>
   <h2 id="wardrobe">The wardrobe</h2>
   <p>For your first stretch as a wizard you can change anything as often as you like, school included. After that, your hat, beard, robe, staff, skin, hair and face can be changed once a day in Settings. Changing school takes a Change of Heart. That becomes available once the tower runs a lane on its own (with a Foreman or a Conjuring Hall), costs Lore, and works once a month.</p>
@@ -461,7 +461,7 @@
     <li><b>Logging out</b> makes that one device forget you. Your wizard and tower stay where they are.</li>
   </ul>
   <h2 id="crow-post">Crow post (email)</h2>
-  <p>Crow post is optional, and it is the only way to get a new spell if you lose yours. Add an email address in Settings and confirm it from your inbox. Then pick how much mail you want: none at all, Big Bad alerts (the forecast, a warning an hour before, and how it went), or letters as well, which come when a Paper Dragon lands on your tower or someone tags you on the Board. The crows bring one bundle a day at most. Your address is never shared. Silence stops the mail, and Start over erases the address.</p>
+  <p>Crow post is optional, and it is the only way to get a new spell if you lose yours. Add an email address in Settings and confirm it from your inbox. Then pick how much mail you want: none at all, Big Bad alerts (the forecast, a warning an hour before, and how it went), or letters as well, which come when a Paper Dragon lands on your tower or someone tags you on the Board. The crows bring one bundle a day at most. The one exception is the Big Bad's one-hour warning, which comes on its own if that day's bundle has already gone. Your address is never shared. Silence stops the mail, and Start over erases the address.</p>
   <h2 id="install">Put it on your home screen</h2>
   <p>Wizard Blades can sit on your home screen like an app. Its emblem is a wizard hat over a crossed sword and staff. On an iPhone, open the game in Safari, tap <b>Share</b>, then <b>Add to Home Screen</b>. On Android, Chrome offers to install it, or you can use <b>Add to Home screen</b> in the menu.</p>
   <h2 id="leaving">Leaving for good</h2>
@@ -520,7 +520,7 @@
     <dt id="g-apprentice">Apprentice</dt><dd>A named person who lives in your tower, with a job and a diary. Does not fight. See <a href="#apprentices">Apprentices</a>.</dd>
     <dt id="g-archivist">Archivist</dt><dd>Keeps a short reading list and starts the next study on it when the scribes are free. See <a href="#research">Research</a>.</dd>
     <dt id="g-arsenal">Arsenal</dt><dd>Your battlemage gear: sword-staffs, wand-swords, battle brooms, flying war carpets, dangerously bitter tea and battle hats. Fights in every battle. See <a href="#arsenal">Arsenal</a>.</dd>
-    <dt id="g-attack">Attack</dt><dd>A small band of marauders after one to three towers. See <a href="#attacks">Attacks</a>.</dd>
+    <dt id="g-attack">Attack</dt><dd>A small band of marauders after <span data-n="rules.band_max_towers" data-f="one to {} towers">a few towers</span>. See <a href="#attacks">Attacks</a>.</dd>
     <dt id="g-band">Band</dt><dd>One group of attackers.</dd>
     <dt id="g-bigbad">Big Bad</dt><dd>The very large thing that comes for every tower once a week. See <a href="#big-bad">The Big Bad</a>.</dd>
     <dt id="g-builders">Builders</dt><dd>Lay stones on their own once you have a few floors.</dd>
@@ -534,10 +534,10 @@
     <dt id="g-game-day">Game day</dt><dd>Apprentice time. One passes every <span data-n="game_hours" data-f="{} real hours">few real hours</span>.</dd>
     <dt id="g-gnome">Gnome</dt><dd>The No Pranks Please gnome. Keeps pranks off your tower.</dd>
     <dt id="g-hourglass">Hourglass</dt><dd>Keeper of the Chronicle. Does not take requests.</dd>
-    <dt id="g-level">Level</dt><dd>How practised a floor is. Older floors work harder.</dd>
+    <dt id="g-level">Level</dt><dd>How practised a floor is: it counts the days you have visited since the floor was built. Higher levels work harder.</dd>
     <dt id="g-lore">Lore</dt><dd>Knowledge. Pays for studies, staff and defenses. See <a href="#lore">Lore</a>.</dd>
     <dt id="g-mana">Mana</dt><dd>Raw magic. Pays for floors and most other things. See <a href="#mana">Mana</a>.</dd>
-    <dt id="g-mess">Mess</dt><dd>What Shenanigans leave behind: Untidy, Messy or Disaster. See <a href="#messes">Messes</a>.</dd>
+    <dt id="g-mess">Mess</dt><dd>What a Standoff or Shenanigans leave behind: Untidy, Messy or Disaster. See <a href="#messes">Messes</a>.</dd>
     <dt id="g-minion">Minion</dt><dd>A conjured sprite that does the chores and makes Mana. See <a href="#minions">Minions</a>.</dd>
     <dt id="g-mood">Mood</dt><dd>How your apprentices feel: Calm, Fine, Jittery or Frazzled. See <a href="#mood">Tea and Mood</a>.</dd>
     <dt id="g-odd">Odd Things</dt><dd>Curiosities. Spent in the shop. See <a href="#odd-things">Odd Things</a>.</dd>
