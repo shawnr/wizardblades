@@ -15,3 +15,18 @@ test('the manifest and icons are there, and the service worker takes charge', as
   const scope = await page.evaluate(async () => (await navigator.serviceWorker.ready).scope);
   expect(new URL(scope).pathname).toBe('/');
 });
+
+test('the tab icon, phone icon and link preview are the new emblem and load', async ({page, request}) => {
+  await page.goto('/');
+  const fav = await page.locator('link[rel=icon][sizes="32x32"]').evaluate(l => l.href);
+  const phone = await page.locator('link[rel=apple-touch-icon]').evaluate(l => l.href);
+  for (const u of [fav, phone, '/favicon.ico']){
+    const r = await request.get(u);
+    expect(r.ok(), u).toBe(true);
+  }
+  // the preview image is named with the live address; it is served from this checkout too
+  const og = await page.locator('meta[property="og:image"]').getAttribute('content');
+  const r = await request.get(new URL(og).pathname);
+  expect(r.headers()['content-type']).toContain('image/png');
+  expect((await r.body()).readUInt32BE(16)).toBe(1200);
+});
