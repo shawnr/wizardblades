@@ -290,6 +290,34 @@ test('the Arsenal brings its own moves to the siege, one per kind of gear', asyn
   await expect.poll(async () => (await sql(`select count(*)::int n from wb.siege_casts where wizard_id = $1 and spell = 'move_swordstaff'`, [w.id]))[0].n).toBe(1);
 });
 
+test('the siege leaves the battle in view: a slim bar on top, one row of buttons below, details folded away', async ({page, request}, info) => {
+  const w = await enter(page, request, 'Roomy Rae');
+  await sql(`update wb.towers set blades = 60, gear = '{"swordstaff": 50, "carpet": 10, "tea": 3}', settled_at = now() where wizard_id = $1`, [w.id]);
+  await sql(`update wb.bigbads set arrives_at = now() - interval '1 minute', variant = 'careers_fair', moods = '{charge,sneak,charge,charge,charge}' where outcome is null`);
+  await page.goto('/play/?db=local');
+  const hud = page.locator('#siege-hud');
+  await expect(hud).toBeVisible();
+  await expect(page.locator('#sg-moves .cmd')).toHaveCount(3);
+  // the top bar and the button row together leave most of the screen to the battle
+  const vh = page.viewportSize().height, top = await page.locator('#siege-hud .sg-top').boundingBox(), bottom = await page.locator('#siege-hud .sg-bottom').boundingBox();
+  expect(top.height + bottom.height).toBeLessThan(vh*.3);
+  // spells and gear share one row; it scrolls sideways instead of growing
+  const first = await page.locator('#sg-cmds .cmd').first().boundingBox(), move = await page.locator('#sg-moves .cmd').first().boundingBox();
+  expect(Math.abs(first.y - move.y)).toBeLessThan(2);
+  // the battle is drawn above the button row
+  await expect.poll(() => page.evaluate(() => window.wbBattle && window.wbBattle.live)).toBe(true);
+  // the details fold away until asked for
+  await expect(page.locator('#sg-next')).toBeHidden();
+  await page.locator('#sg-more').click();
+  await expect(page.locator('#sg-next')).toBeVisible();
+  await expect(page.locator('#sg-speed')).toBeVisible();
+  await expect(page.locator('#sg-more')).toHaveAttribute('aria-expanded', 'true');
+  await page.locator('#sg-more').click();
+  await expect(page.locator('#sg-next')).toBeHidden();
+  // the buttons are still big enough to tap
+  expect(first.height).toBeGreaterThanOrEqual(44);
+});
+
 test('a band at the gate takes over the screen for a fight, and the result remembers it', async ({page, request}) => {
   const w = await enter(page, request, 'Gatekeeper Gil');
   await sql('delete from wb.bigbads');
