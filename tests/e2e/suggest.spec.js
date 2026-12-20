@@ -34,6 +34,8 @@ test('the rules: queued floors count, low Tea asks for brewing, locked floors ar
   await asWizard(page, w.spell);
   await page.goto('/play/?db=local');
   await visible(page, 'tower');
+  // the tower's first answer carries the rules
+  await expect.poll(() => page.evaluate(async () => !!(await import('/js/play/state.js')).S.tw)).toBe(true);
   const r = await page.evaluate(async () => {
     const {suggestFloors, suggestStudy} = await import('/js/play/suggest.js');
     const R = (await import('/js/play/state.js')).S.tw.rules;   // the real rules, from the server
