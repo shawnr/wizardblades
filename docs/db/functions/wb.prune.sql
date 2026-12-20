@@ -10,13 +10,16 @@ begin
   today := wb.game_day(upto);
 
   -- apprentices' pages, unless an event on the page is still on its cooldown
+  -- ... and never before the tower's annals for that month are written (wb.write_annals)
   delete from wb.diary d where d.day < gcut
-    and d.day < today - coalesce((select max(e.cool) from wb.life_events e where e.key = any(d.keys)), 0);
+    and d.day < today - coalesce((select max(e.cool) from wb.life_events e where e.key = any(d.keys)), 0)
+    and wb.annalled((select a.wizard_id from wb.apprentices a where a.id = d.apprentice_id), d.day);
   get diagnostics n = row_count; out := out || jsonb_build_object('diary', n);
   delete from wb.tea_notes t where t.day < gcut;
   get diagnostics n = row_count; out := out || jsonb_build_object('tea_notes', n);
   -- the first day of a fad is how an apprentice knows they've had it before
-  delete from wb.life_marks m where m.day < gcut and not (m.kind = 'fad' and m.step = 1);
+  delete from wb.life_marks m where m.day < gcut and not (m.kind = 'fad' and m.step = 1)
+    and wb.annalled((select a.wizard_id from wb.apprentices a where a.id = m.apprentice_id), m.day);
   get diagnostics n = row_count; out := out || jsonb_build_object('life_marks', n);
   delete from wb.app_visits v where v.day < gcut;
   get diagnostics n = row_count; out := out || jsonb_build_object('app_visits', n);
@@ -24,7 +27,7 @@ begin
   get diagnostics n = row_count; out := out || jsonb_build_object('app_visit_days', n);
   delete from wb.dances x where x.day < gcut;
   get diagnostics n = row_count; out := out || jsonb_build_object('dances', n);
-  delete from wb.tower_days x where x.day < gcut;
+  delete from wb.tower_days x where x.day < gcut and wb.annalled(x.wizard_id, x.day);
   get diagnostics n = row_count; out := out || jsonb_build_object('tower_days', n);
 
   -- a tower's own news: the newest lines stay, and the line where it was founded
