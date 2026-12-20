@@ -146,6 +146,38 @@ test('a Mending spell counts once per wizard per wave, however often it is tappe
   expect(r.mess_levels).toBe(Math.max(0, n - 1));   // one Bucket Brigade's worth, not three
 });
 
+test('gear moves: one per kind of gear the tower holds, stronger with more of it, kept out of the Spellbook', async ({request}) => {
+  const w = await towerFor(request);
+  let t = await tower(request, w);
+  expect(t.spells.some(x => x.key.startsWith('move_'))).toBe(false);
+  const codex = await call(request, 'wb_codex', {});
+  expect(codex.spells.some(x => x.name === 'Sword-staff Charge')).toBe(false);   // gear moves aren't spells
+  await minutesIn(1);
+  // no gear yet: no moves, and casting one says what's missing
+  t = await tower(request, w);
+  expect(t.bigbad.moves).toEqual([]);
+  expect((await rpc(request, 'wb_cast', {spell: w.spell, key: 'move_carpet'})).error).toContain('needs some flying war carpets');
+  // a rack of sword-staffs and a few battle hats
+  await sql(`update wb.towers set blades = 104, gear = '{"swordstaff": 100, "hat": 4}', settled_at = now() where wizard_id = $1`, [w.id]);
+  t = await tower(request, w);
+  expect(t.bigbad.moves.map(x => x.key)).toEqual(['move_swordstaff', 'move_hat']);
+  expect(t.bigbad.moves[0].n).toBe(100);
+  expect(t.bigbad.recharge.move_swordstaff).toBeGreaterThan(0);
+  t = await call(request, 'wb_cast', {spell: w.spell, key: 'move_swordstaff'});
+  await call(request, 'wb_cast', {spell: w.spell, key: 'move_hat'});
+  expect((await rpc(request, 'wb_cast', {spell: w.spell, key: 'move_swordstaff'})).error).toContain('still coming back');
+  await minutesIn(4);
+  await tower(request, w);
+  const c = (await casts((await coming()).id)).filter(x => x.wizard_id === w.id && x.slot >= 2);
+  const charge = c.find(x => x.spell === 'move_swordstaff'), wall = c.find(x => x.spell === 'move_hat');
+  expect(charge.power).toBeGreaterThan(0);
+  // sword-staffs (4 per square root of 100) against hats (3 per square root of 4), same wave, same caster
+  const [{a}] = await sql(`select amount as a from wb.spell_kinds where key = 'move_hat'`);
+  expect(charge.power / wall.power).toBeCloseTo((4*10) / (a*2) * (1 /* same stat: might */), 1);
+  // and it never used any gear up
+  expect((await sql('select blades from wb.towers where wizard_id = $1', [w.id]))[0].blades).toBeGreaterThanOrEqual(104);
+});
+
 test('the five waves add up to one result, and Rewrite the Ending turns a Standoff into a Rout', async ({request}) => {
   const a = await towerFor(request);
   const b2 = await towerFor(request);

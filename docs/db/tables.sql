@@ -650,6 +650,7 @@ create table wb.spell_kinds (
   effect text not null,
   amount double precision not null,
   recharge integer default 30 not null,
+  gear text,
   PRIMARY KEY (key),
   CHECK ((stat = ANY (ARRAY['might'::text, 'wisdom'::text, 'mischief'::text, 'mending'::text, 'luck'::text, 'any'::text])))
 );

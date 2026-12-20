@@ -25,7 +25,7 @@ test('wb_codex answers without a spell, straight from econ', async ({request}) =
   const n = async t => (await sql(`select count(*)::int n from ${t}`))[0].n;
   expect(c.studies.length).toBe(await n('wb.upgrades'));
   expect(c.defenses.length).toBe(await n('wb.defense_kinds'));
-  expect(c.spells.length).toBe(await n('wb.spell_kinds'));
+  expect(c.spells.length).toBe((await sql('select count(*)::int as k from wb.spell_kinds where gear is null'))[0].k);
   expect(c.bigbads.length).toBe(await n('wb.bigbad_kinds'));
   expect(c.foes.length).toBe(await n('wb.foes'));
   expect(c.shop.length).toBe(await n('wb.shop_items'));
