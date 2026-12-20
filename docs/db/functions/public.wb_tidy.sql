@@ -23,7 +23,9 @@ begin
     mess_until = case when mess_until - make_interval(secs => fade) > now() then mess_until - make_interval(secs => fade) end
   where wizard_id = tower and floors.idx = wb_tidy.idx;
   if tower <> w.id then
-    insert into wb.chronicle (text, kind) values (format('In this year %s came over to help %s tidy up, and brought a mop.', w.name, (select name from wb.wizards where id = tower)), 'help');
+    insert into wb.chronicle (text, kind)
+    select x.t, 'help' from (select format('In this year %s came over to help %s tidy up, and brought a mop.', w.name, (select name from wb.wizards where id = tower)) t) x
+    where not exists (select 1 from wb.chronicle c where c.kind = 'help' and c.at > now() - interval '1 hour' and c.text = x.t);
   end if;
   return wb.tower_view(tower, w.id);
 end $function$;
