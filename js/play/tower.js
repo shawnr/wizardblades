@@ -516,6 +516,12 @@ export async function help(attack, args){
   try { await flush(); await rpc('wb_help', {spell:store.spell, attack, ...args}); sfx(args.mana ? 'mend' : 'spell_cast'); await loadTower(); }
   catch (err){ $('e-tower').textContent = err.message; }
 }
+// pour the dangerously bitter tea out for a band coming for you (once per band)
+export async function pour(attack){
+  $('e-tower').textContent = '';
+  try { await flush(); await rpc('wb_pour', {spell:store.spell, attack}); sfx('spell_cast'); await loadTower(); }
+  catch (err){ $('e-tower').textContent = err.message; }
+}
 // ---------------------------------------------------------------- Tea
 // one line on why everyone is on edge: how close the trouble is, from the tower's own attack and Big Bad lists
 function dreadLine(C){

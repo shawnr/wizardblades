@@ -5,7 +5,7 @@ import { S, $, esc, fmt, until, names, MESS, gearMix, gearLost, armsPhrase, read
 import { twoTap, say } from './confirm.js';
 import { sfx } from '../sound.js';
 import { siegeTick, liveBigBad, join } from './siege.js';
-import { took, flush, renderTower, renderShop, help, tidyUp, setDrawer, closeCard, closeWiz } from './tower.js';
+import { took, flush, renderTower, renderShop, help, pour, tidyUp, setDrawer, closeCard, closeWiz } from './tower.js';
 
 // ---------------------------------------------------------------- attacks and the Big Bad
 
@@ -53,7 +53,8 @@ export function defenses(L){
   $('def-note').textContent = list.length ? '' : 'No bands in sight. Small bands of marauders go after a tower or two every hour or so; the lookouts shout half an hour ahead.'
     + (mine ? ' Observatories and Bell Towers see them sooner. Anyone can send Mana or gear from their Arsenal to help, from anywhere on the map.' : '');
   // one card per band, with its odds and the help buttons
-  const box = $('attacks'), sig = JSON.stringify(list.map(a => [a.id, a.ratio, a.ward, a.helped, Math.round((new Date(a.arrives_at) - Date.now())/6e4)])) + Math.floor(purse.mana) + Math.floor(purse.blades) + !!S.me;
+  const tea = (gearMix(L.blades).find(k => k.key === 'tea') || {n: 0}).n, P = (S.tw.rules.gear || {}).pour;
+  const box = $('attacks'), sig = JSON.stringify(list.map(a => [a.id, a.ratio, a.ward, a.helped, a.poured, Math.floor(tea), Math.round((new Date(a.arrives_at) - Date.now())/6e4)])) + Math.floor(purse.mana) + Math.floor(purse.blades) + !!S.me;
   if (box.dataset.sig !== sig){
     box.dataset.sig = sig; box.innerHTML = '';
     for (const a of list){
@@ -70,6 +71,16 @@ export function defenses(L){
           b.onclick = () => help(a.id, args); row.appendChild(b);
         }
         d.appendChild(row);
+        // your own doorstep: pour the bitter tea out for them, once
+        if (a.you && mine && P){
+          if (a.poured){ const p = document.createElement('p'); p.className = 'small poured'; p.textContent = `You poured the bitter tea. ${a.solo ? 'It sniffed it and looks less sure of itself.' : 'Several of them are reconsidering.'}`; d.appendChild(p); }
+          else if (tea >= 1){
+            const b = document.createElement('button'); b.type = 'button'; b.className = 'pour';
+            b.textContent = `Pour the bitter tea (${P.pots} pots)`; b.disabled = tea < P.pots;
+            b.title = tea < P.pots ? `You have ${Math.floor(tea)} pots. A Kitchen, Tea Room or Pantry stews more.` : 'One sip and some of them reconsider.';
+            twoTap(b, 'pour:' + a.id, 'Pour it?', () => pour(a.id)); d.appendChild(b);
+          }
+        }
       }
       box.appendChild(d);
     }
