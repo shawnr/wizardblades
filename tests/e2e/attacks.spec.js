@@ -181,32 +181,74 @@ test('the spellbook: found spells go into a five-wave plan that is saved', async
   await expect(page.locator('#sb-plan select[data-wave="2"]')).toHaveValue('firebolt');
 });
 
-test('the siege: an alert, the wave and its mood, an extra spell, and the waves so far', async ({page, request}) => {
+test('the siege takes over the screen: the wave and its mood, an extra spell, and the waves so far', async ({page, request}) => {
   const w = await enter(page, request, 'Sieging Sal');
   await page.goto('/play/?db=local');
   await visible(page, 'tower');
   await expect(page.locator('#bb-when')).toContainText('5 waves, 3 minutes each');
+  await expect(page.locator('#join-siege')).toBeHidden();
   await sql(`update wb.bigbads set arrives_at = now() - interval '1 minute', moods = '{charge,sneak,charge,charge,charge}' where outcome is null`);
   await page.goto('/play/?db=local');
-  await visible(page, 'tower');
-  await expect(page.locator('#tw-alert')).toContainText('Wave 1 of 5');
+  // the battle takes the whole scene: no panel, no tower buttons, the Big Bad drawn live
+  const hud = page.locator('#siege-hud');
+  await expect(hud).toBeVisible();
+  await expect(page.locator('#s-tower')).toBeHidden();
+  await expect(page.locator('#tw-alert')).toBeHidden();
+  await expect(page.locator('#sg-name')).not.toBeEmpty();
   await expect(page.locator('#sg-wave')).toHaveText('Wave 1 of 5');
+  await expect(page.locator('#sg-left')).toContainText('left');
   await expect(page.locator('#sg-mood')).toContainText('Might spells count double');
   await expect(page.locator('#sg-next')).toContainText('sneaky');
-  await expect(page.locator('#pledges')).toBeHidden();
-  // the spells are a command menu; this wave is charging, so Might spells are marked
+  await expect(page.locator('#sg-online')).toContainText('Rally');
+  await expect.poll(() => page.evaluate(() => window.wbBattle && window.wbBattle.live)).toBe(true);
+  // the spells are a bar along the bottom; this wave is charging, so Might spells are marked
   await expect(page.locator('#sg-cmds .cmd.fav').first()).toBeVisible();
   for (const b of await page.locator('#sg-cmds .cmd.fav').all()) await expect(b).toContainText('Might');
   await page.locator('#sg-cmds .cmd[data-key=shimmer]').click();
   await expect(page.locator('#sg-done')).toContainText('You cast Shimmer this wave');
+  await expect(page.locator('#sg-cast')).toBeHidden();
   await expect.poll(async () => (await sql('select spell from wb.siege_casts where wizard_id = $1 and slot = 2', [w.id]))[0]?.spell).toBe('shimmer');
+  await expect.poll(() => page.evaluate(() => window.wbBattle.casts)).toBe(1);   // a burst over the foe
   // a wave later, the first one is counted
   await sql(`update wb.bigbads set arrives_at = now() - interval '4 minutes' where outcome is null`);
   await page.goto('/play/?db=local');
-  await visible(page, 'tower');
+  await expect(hud).toBeVisible();
   await expect(page.locator('#sg-wave')).toHaveText('Wave 2 of 5');
   await expect(page.locator('#sg-waves li')).toHaveCount(1);
   await expect(page.locator('#sg-cast')).toBeVisible();
+});
+
+test('leaving the siege leaves a way back in, on the tower and on every screen', async ({page, request}) => {
+  await enter(page, request, 'Wandering Wim');
+  await sql(`update wb.bigbads set arrives_at = now() - interval '1 minute' where outcome is null`);
+  await page.goto('/play/?db=local');
+  await expect(page.locator('#siege-hud')).toBeVisible();
+  await expect(page.locator('#join-siege')).toBeHidden();
+  // back to the tower: the panel returns, and the header, the alarm and the Big Bad card all offer a way back
+  await page.locator('#sg-leave').click();
+  await expect(page.locator('#siege-hud')).toBeHidden();
+  await visible(page, 'tower');
+  await expect(page.locator('#join-siege')).toBeVisible();
+  await expect(page.locator('#tw-alert')).toContainText('Wave 1 of 5');
+  await expect(page.locator('#bb-join')).toBeAttached();
+  // it doesn't grab the screen again on its own while you're away from it
+  await page.reload();
+  await visible(page, 'tower');
+  await expect(page.locator('#siege-hud')).toBeHidden();
+  await page.locator('#tw-alert').click();
+  await expect(page.locator('#siege-hud')).toBeVisible();
+  // the Map counts as leaving; the header button brings you home and into the battle
+  await page.locator('#nav [data-go=map]').click();
+  await visible(page, 'map');
+  await expect(page.locator('#join-siege')).toBeVisible();
+  await page.locator('#join-siege').click();
+  await expect(page.locator('#siege-hud')).toBeVisible();
+  await expect(page.locator('#join-siege')).toBeHidden();
+  // once the last wave is over, the battle and the buttons are gone
+  await sql(`update wb.bigbads set arrives_at = now() - interval '16 minutes' where outcome is null`);
+  await page.reload();
+  await expect(page.locator('#siege-hud')).toBeHidden();
+  await expect(page.locator('#join-siege')).toBeHidden();
 });
 
 test('siege chat opens before the Big Bad, and everyone can talk', async ({page, request}) => {

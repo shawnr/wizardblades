@@ -290,7 +290,6 @@ button.big .small{display:block;font-weight:600;font-size:12px;opacity:.75;line-
 .sb-plan label{display:grid;grid-template-columns:70px 1fr;align-items:center;gap:8px;font-size:14px}
 .sb-plan select{min-height:44px;font-size:16px;border-radius:10px;padding:0 8px;background:#1d1748;color:#e8f4ff;border:1px solid rgba(255,255,255,.2)}
 /* the siege, while the Big Bad is here */
-.siege{border-top:1px solid rgba(255,255,255,.15);margin-top:8px;padding-top:6px}
 /* the siege command menu: spells as a grid of RPG buttons */
 .cmds-box h5{margin:6px 0 4px;font:700 15px var(--head);color:#ffd36e}
 .cmds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
@@ -413,3 +412,30 @@ button.cooling:disabled{opacity:.85;font-variant-numeric:tabular-nums;border-sty
 #arsenal li .small{display:block;padding-left:2.9em}
 #res .stat.arsenal{cursor:pointer}
 #arsenal li .perk{display:block;font-style:normal;color:#a6f28a}
+
+/* the siege, live (js/play/siege.js): the battle takes the whole scene, the panel and the tower's own buttons step aside */
+.join-siege{margin-left:auto;min-height:34px;padding:0 12px;font:700 14px var(--head);color:#ffd36e;border:1px solid rgba(255,140,80,.7);border-radius:10px;background:rgba(255,120,60,.16);white-space:nowrap;animation:alertpulse 2.4s ease-in-out infinite}
+.join-siege:not(.hidden) + .snd{margin-left:6px}
+@media(max-width:479px){.join-siege .jl{display:none}}
+@media(prefers-reduced-motion:reduce){.join-siege{animation:none}}
+.bb-join{width:100%;min-height:48px;margin:8px 0;font:700 17px var(--head);color:#ffd36e;border-color:rgba(255,140,80,.7);background:rgba(255,120,60,.14)}
+body.sieging #chipL,body.sieging #chipR,body.sieging #tw-ctl > :not(.siege-hud){display:none !important}
+/* hidden but still laid out: taking the panel out of the page would let it scroll a few px */
+body.sieging #s-tower{visibility:hidden !important;pointer-events:none !important}
+.siege-hud .sg-top{margin-top:4px}
+.siege-hud{position:absolute;inset:0;pointer-events:none !important;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:8px 12px;gap:8px}
+.siege-hud.hidden{display:none}
+.siege-hud > div{pointer-events:auto;width:min(560px,100%);background:rgba(16,20,58,.9);border:1px solid #c9a24a;border-radius:12px;padding:8px 12px;backdrop-filter:blur(6px)}
+.siege-hud p{margin:2px 0}
+.sg-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.sg-head > b{font:700 18px var(--head);color:#ffd36e}
+.sg-waves{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:4px 10px}
+.sg-waves li.held{color:#a8f0b0}.sg-waves li.lost{color:#ffb090}
+.sg-bottom{max-height:52%;overflow-y:auto}
+.sg-bottom .cmds{grid-template-columns:repeat(auto-fill,minmax(132px,1fr))}
+.sg-bottom .err:empty{display:none}
+.sg-row{display:flex;gap:8px;margin-top:6px}
+.sg-row button{flex:1;min-height:44px}
+.sg-chatbox .chat{border:none;margin:0;padding:0}
+.sg-chatbox .ch-list{max-height:140px}
+@media(min-width:900px){.join-siege{margin-left:12px}}

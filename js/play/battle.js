@@ -4,6 +4,7 @@ import { KINDS, replay, battleLines, REPLAY_SECONDS } from '../towerart.js';
 import { S, $, esc, fmt, until, names, MESS, gearMix, gearLost, armsPhrase, readyWord } from './state.js';
 import { twoTap, say } from './confirm.js';
 import { sfx } from '../sound.js';
+import { siegeTick, liveBigBad, join } from './siege.js';
 import { took, flush, renderTower, renderShop, help, tidyUp, setDrawer, closeCard, closeWiz } from './tower.js';
 
 // ---------------------------------------------------------------- attacks and the Big Bad
@@ -112,7 +113,8 @@ export function defenses(L){
     $('bb-vs').textContent = (bb.wave >= 1 ? `When it came, every tower together stood ${bb.power} against ${bb.size}. Spells decide the rest.` : `Every tower together: ${bb.power} against ${bb.size}. ${oddsWord(r)}`)
       + (mine ? ` Your tower adds ${bb.yours}.` : '') + (bb.pledged ? ` You pledged ${Math.round(bb.pledged)} Mana; the Ward holds ${Math.round(bb.ward)}.` : '');
   }
-  siege(bb, mine);
+  siegeTick();
+  $('bb-join').classList.toggle('hidden', !(mine && liveBigBad()));
   $('pledges').classList.toggle('hidden', !bb || !mine || bb.wave >= 1);
   if (bb && mine && !bb.wave){
     const half = Math.floor(L.mana/2);
@@ -132,57 +134,8 @@ export function defenses(L){
        + (!lb.active ? 'This wizard was away.' : [`+${Math.round(lb.mana)} Mana`, lb.odd > 0 && `+${Math.round(lb.odd)} Odd Things`,
           lb.mess_floors && `${lb.mess_floors.length} floors left in a mess`].filter(Boolean).join(', ') + '.') : '');
 }
-// ---------------------------------------------------------------- the siege: five waves, a plan that fires itself, an extra spell for being there
+// the moods a siege's waves come in (the live siege itself is js/play/siege.js)
 const MOODW = {charge:'charging (Might)', sneak:'sneaky (Mischief)', scheme:'scheming (Wisdom)', muddle:'muddled (Luck and Any)'};
-const MOOD_STAT = {charge:['might'], sneak:['mischief'], scheme:['wisdom'], muddle:['luck', 'any']};
-function siege(bb, mine){
-  const on = !!(bb && bb.wave >= 1);
-  $('siege').classList.toggle('hidden', !on);
-  if (!on) return;
-  const n = bb.wave, left = Math.max(0, Math.round((new Date(bb.wave_ends) - Date.now())/1000));
-  $('sg-wave').textContent = n > bb.waves_total ? 'The last wave is over.' : `Wave ${n} of ${bb.waves_total}`;
-  $('sg-left').textContent = n > bb.waves_total ? 'Counting up…' : `${Math.floor(left/60)}:${String(left % 60).padStart(2, '0')} left`;
-  const cur = (bb.moods || [])[n - 1], next = (bb.moods || [])[n];
-  $('sg-mood').textContent = cur ? cur.says : '';
-  $('sg-next').textContent = next ? `Next wave: ${MOODW[next.key]}.` : n < bb.waves_total ? 'Nobody can tell what the next wave will be like.' : '';
-  const others = (bb.online || []).filter(x => !S.me || x !== S.me.name);
-  $('sg-online').textContent = others.length ? `Here with you: ${names(others)}. Rally: your spells count ${S.tw.rules.rally_pct + S.tw.rules.rally_each_pct*others.length}% more.`
-    : `Nobody else is here this wave. Being here still gives your spells a ${S.tw.rules.rally_pct}% Rally.`;
-  $('sg-cast').classList.toggle('hidden', !mine || !!bb.cast);
-  $('sg-done').classList.toggle('hidden', !mine || !bb.cast);
-  const name = k => ((S.tw.spells || []).find(x => x.key === k) || {name: k}).name;
-  if (mine) $('sg-done').textContent = bb.cast ? `You cast ${name(bb.cast)} this wave. Your plan adds ${name(bb.plan_now || 'spark')}.` : '';
-  // the command menu: every spell you know is a button, with the stat it leans on; this wave's mood
-  // marks the ones it favours
-  if (mine && !bb.cast){
-    const found = (S.tw.spells || []).filter(x => x.level > 0), fav = cur && cur.key ? MOOD_STAT[cur.key] : null, sig = found.map(x => x.key).join() + '|' + fav;
-    if ($('sg-cmds').dataset.sig !== sig){
-      $('sg-cmds').dataset.sig = sig; $('sg-cmds').innerHTML = '';
-      for (const x of found){
-        const b = document.createElement('button'); b.type = 'button'; b.className = 'cmd' + (fav && fav.includes(x.stat) ? ' fav' : ''); b.dataset.key = x.key;
-        b.innerHTML = `<b>${esc(x.name)}</b><small>${STATW[x.stat] || ''}${x.level > 1 ? ` · level ${x.level}` : ''}</small>`;
-        b.onclick = () => castSpell(x.key);
-        $('sg-cmds').appendChild(b);
-      }
-    }
-  }
-  const sig = JSON.stringify(bb.waves || []);
-  if ($('sg-waves').dataset.sig !== sig){
-    $('sg-waves').dataset.sig = sig; $('sg-waves').innerHTML = '';
-    for (const w of bb.waves || []){
-      const li = document.createElement('li');
-      li.textContent = `Wave ${w.wave}: ${Math.round(w.power)} against ${Math.round(w.size)}${w.scared ? ` (${w.scared} ran off)` : ''}.${w.best ? ` Best: ${w.best}.` : ''}`;
-      $('sg-waves').appendChild(li);
-    }
-  }
-}
-async function castSpell(key){
-  $('e-tower').textContent = '';
-  for (const b of $('sg-cmds').querySelectorAll('button')) b.disabled = true;
-  try { await flush(); took(await rpc('wb_cast', {spell:store.spell, key})); renderTower(); sfx('spell_cast'); }
-  catch (err){ $('e-tower').textContent = err.message; }
-  for (const b of $('sg-cmds').querySelectorAll('button')) b.disabled = false;
-}
 // ---------------------------------------------------------------- siege chat: open an hour either side of the Big Bad, then gone
 const chat = {since: 0, open: false, at: 0, bigbad: null};
 async function loadChat(say){
@@ -331,7 +284,7 @@ function playReplay(kind, r){
 let hitT = null;
 // a fresh result this wizard hasn't watched yet plays once, on their own tower
 export function maybeReplay(){
-  if (!S.tw || !S.tw.you || replay.r || !$('replay-card').classList.contains('hidden') || !$('app-card').classList.contains('hidden') || !$('book-card').classList.contains('hidden') || !$('wiz-card').classList.contains('hidden')) return;
+  if (!S.tw || !S.tw.you || S.siege || replay.r || !$('replay-card').classList.contains('hidden') || !$('app-card').classList.contains('hidden') || !$('book-card').classList.contains('hidden') || !$('wiz-card').classList.contains('hidden')) return;
   const s = seen(), fresh = x => x && x.active && x.id && x.outcome && Date.now() - new Date(x.at) < 3*864e5;
   if (fresh(S.tw.last_raid) && s.attack !== S.tw.last_raid.id) playReplay('attack', S.tw.last_raid);
   else if (fresh(S.tw.last_bigbad) && s.bigbad !== S.tw.last_bigbad.id) playReplay('bigbad', S.tw.last_bigbad);
@@ -377,6 +330,7 @@ export function endReplay(){
   $('replay-card').classList.remove('hidden');
 }
 $('tw-skip').onclick = endReplay;
+$('bb-join').onclick = () => join();
 $('rc-ok').onclick = () => { $('replay-card').classList.add('hidden'); if (replay.drawer) setDrawer(true, false); renderTower(); };
 $('again-raid').onclick = () => { if (S.tw && S.tw.last_raid) playReplay('attack', S.tw.last_raid); };
 $('again-bb').onclick = () => { if (S.tw && S.tw.last_bigbad) playReplay('bigbad', S.tw.last_bigbad); };
