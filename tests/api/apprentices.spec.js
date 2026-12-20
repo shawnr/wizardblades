@@ -201,9 +201,9 @@ test('a lost wand turns up a few days later', async ({request}) => {
   const w = await towerFor(request);
   const t = await call(request, 'wb_tower', {spell: w.spell});
   const id = t.apprentices[0].id;
-  await sql(`update wb.apprentices set joined_at = now() - interval '8 days', life = jsonb_build_object('next', jsonb_build_object('key', 'wand_new', 'on', (now() at time zone 'America/Los_Angeles')::date - 5)) where id = $1`, [id]);
+  await sql(`update wb.apprentices set joined_at = now() - interval '8 days', life = jsonb_build_object('next', jsonb_build_object('key', 'wand_new', 'on', wb.game_day(now()) - 5)) where id = $1`, [id]);
   const p = await life(request, w, id);
-  const day = (await sql(`select ((now() at time zone 'America/Los_Angeles')::date - 5)::text as d`))[0].d;
+  const day = (await sql(`select (wb.game_day(now()) - 5)::text as d`))[0].d;
   expect(p.diary.find(d => d.day === day).text).toMatch(/wand/);
   expect(p.story.map(s => s.text)).toContain('Got a new wand');
 });

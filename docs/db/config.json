@@ -630,6 +630,6 @@
     "worry": 50,
     "yes": 70
   },
-  "plot_gap": 80,
+  "plot_gap": 120,
   "threat": 1
 }
