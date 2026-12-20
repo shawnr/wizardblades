@@ -61,6 +61,24 @@ test('a band coming for you: the alarm, the odds, and sending help', async ({pag
   expect(left[0].mana).toBeLessThan(255); expect(left[0].blades).toBeLessThan(21);
 });
 
+test('a plural band "are" after you, a lone beast "is", and the lookouts add a line about each', async ({page, request}) => {
+  const w = await enter(page, request, 'Grammar Greta', 800, 470);
+  await band([w.id], 'unicorns', 20);
+  await page.addInitScript(() => localStorage.setItem('wb.drawer', 'closed'));
+  await page.goto('/play/?db=local');
+  await visible(page, 'tower');
+  await page.locator('#tw-alert').click();
+  const card = page.locator('#attacks .attack');
+  await expect(card).toContainText('The Unicorns With Notes on the Puppet Show are after you');
+  await expect(card.locator('[data-hint]')).toContainText('easily upset');
+  await band([w.id], 'yeti', 20);
+  await page.reload();
+  await visible(page, 'tower');
+  await page.locator('#tw-alert').click();
+  await expect(card).toContainText('A Yeti on Holiday is after you');
+  await expect(card.locator('[data-hint]')).toContainText('very warm');
+});
+
 test('the map shows bands on the move and the Big Bad', async ({page, request}) => {
   const errors = []; page.on('pageerror', e => errors.push(e.message));
   const w = await enter(page, request, 'Mapping Mo');
@@ -125,7 +143,7 @@ test('every invader, nervous or not, and every mess draws cleanly', async ({page
     const P = () => ({layer: new X.Layer(300, 500), static: new X.Layer(300, 500), lights: [], post: [], scale: 3, k: 2, w: 300, h: 500, bloomK: .45});
     const c2 = document.createElement('canvas').getContext('2d'), run = (f, ...a) => { const p = P(); f(p, ...a); for (const g of p.post) g(c2, 3); };
 
-    const foes = ['damp', 'auditors', 'knights', 'dragon', 'weeds', 'choir', 'rivals', 'geese'];
+    const foes = (await import('/js/figures.js')).FOES;
     const now = Date.now();
     for (let i = 0; i < Math.max(foes.length, m.MESS.length); i++){
       const foe = foes[i % foes.length], mess = m.MESS[i];
@@ -138,7 +156,7 @@ test('every invader, nervous or not, and every mess draws cleanly', async ({page
     return {out, n: m.MESS.length};
   });
   expect(bad.out).toEqual([]);
-  expect(bad.n).toBe(9);   // the Tea's teacups too
+  expect(bad.n).toBe(15);   // the Tea's teacups too, and the new attackers' glitter, feathers, coffee, crumbs, sand and soot
 });
 
 test('tower defenses: found through floors, built with Lore, and visitors see them', async ({page, request}) => {
