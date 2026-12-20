@@ -64,7 +64,7 @@ export function reveal(id){
 let jsig = '';
 export function syncJump(){
   const shown = $('lanes').classList.contains('hidden') ? [] : lanes().filter(l => getComputedStyle(l).display !== 'none');
-  const extra = ['named-wrap', 'log-wrap'].map(id => $(id)).filter(el => !el.classList.contains('hidden'));
+  const extra = ['named-wrap', 'log-wrap', 'tome-wrap'].map(id => $(id)).filter(el => !el.classList.contains('hidden'));
   const anyOpen = shown.some(l => !l.classList.contains('folded'));
   const sig = JSON.stringify([shown.map(l => l.id), extra.map(e => e.id), anyOpen]);
   if (sig === jsig) return; jsig = sig;
@@ -74,7 +74,7 @@ export function syncJump(){
   // first, so it is always in reach even when the row of chips runs off a phone's edge
   chip(anyOpen ? 'Fold all' : 'Open all', () => { for (const l of shown) setFold(l, anyOpen); }).className = 'all';
   for (const l of shown) chip(nameOf(l), () => reveal(l.id), l.id);
-  for (const e of extra) chip(e.id === 'named-wrap' ? 'Apprentices' : 'Log', () => reveal(e.id), e.id);
+  for (const e of extra) chip(e.id === 'named-wrap' ? 'Apprentices' : e.id === 'tome-wrap' ? 'Tomes' : 'Log', () => reveal(e.id), e.id);
   spy();
 }
 // the chip for the part you are reading lights up, and the row scrolls to keep it in sight

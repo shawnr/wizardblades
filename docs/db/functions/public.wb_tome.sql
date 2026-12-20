@@ -26,7 +26,9 @@ begin
   end if;
   return json_build_object('tower', tower, 'wizard', (select z.name from wb.wizards z where z.id = tower), 'year', year,
     'months', (select coalesce(json_agg(x.j order by x.mo), '[]') from (
-                 select a.month mo, json_build_object('month', a.month, 'first_day', a.first_day, 'last_day', a.last_day, 'so_far', false, 'notes', a.notes) j
+                 select a.month mo, json_build_object('month', a.month, 'first_day', a.first_day, 'last_day', a.last_day, 'so_far', false, 'notes', a.notes,
+                   'chapter', (select json_build_object('title', c.title, 'prose', c.prose) from wb.tome_chapters c
+                               where c.wizard_id = a.wizard_id and c.year = a.year and c.month = a.month)) j
                  from wb.annals a where a.wizard_id = tower and a.year = wb_tome.year
                  union all select (cur->>'month')::int, cur where cur is not null) x));
 end $function$;
