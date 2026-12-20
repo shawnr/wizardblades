@@ -6,7 +6,7 @@ import { rankOf, tierOf, powerOf, drawPower } from '../power.js';
 import { Layer, present, lights } from '../pixel.js';
 import { SCH } from '../art.js';
 import { KINDS, hits, cam, inset, view as towerView, replay, REPLAY_SECONDS, follow } from '../towerart.js';
-import { S, $, frame, esc, fmt, names, MESS, wait, toPacificMidnight, gameNow, hm, dayName, dateName, dayAt, dayOf, byDay, stamp } from './state.js';
+import { S, $, frame, esc, fmt, names, MESS, wait, toPacificMidnight, gameNow, hm, dayName, dateName, dayAt, dayOf, byDay, stamp, spend } from './state.js';
 import { show, chips } from '../play.js';
 import { defenses, maybeReplay, endReplay, closeBook } from './battle.js';
 import { syncJump, reveal, later, subFold } from './folds.js';
@@ -25,12 +25,16 @@ import { heard, scene } from './sounds.js';
 let twAt = 0;
 export const pend = {conjure:0, stone:0, page:0}; let busy = false;
 
-const k8 = s => 1 + .08*s;
+const k8 = s => 1 + S.tw.rules.stat_k*s;   // each point of a stat, by econ.stat_k
 const kname = k => (KINDS[k] || KINDS.hearth).name;
 const worksIn = k => k === 'hearth' ? 'Works at the Hearth' : `Works in the ${kname(k)}`;
 const knack = () => 1 + .25*((S.tw && S.tw.levels && S.tw.levels.knack) || 0);
 let twSeq = 0;   // bumps whenever a newer answer about the tower arrives or is asked for
-export function took(r){ heard(S.tw, r); twSeq++; S.tw = r; twAt = Date.now(); }
+export function took(r){
+  // a late answer about your own tower (a click batch) while you watch a neighbour's: the next poll brings the right one
+  if (r && S.watching && r.id && r.id !== S.watching) return;
+  heard(S.tw, r); twSeq++; S.tw = r; twAt = Date.now();
+}
 export async function loadTower(){
   if (!store.spell) return;
   const w = S.watching, s = ++twSeq;
@@ -107,11 +111,12 @@ function holdable(btn, act){
 }
 holdable($('conjure'), 'conjure'); holdable($('stone'), 'stone'); holdable($('page'), 'page');
 // returns null when it worked, or what went wrong
-async function act(args){
+// (one order at a time: a double tap can't buy two clipboards or take two floors off the list)
+const act = args => spend(async () => {
   $('e-tower').textContent = '';
   try { await flush(); took(await rpc('wb_act', {spell:store.spell, ...args})); renderTower(); sfx(ACTED[args.act] || 'ui_confirm'); return null; }
   catch (err){ $('e-tower').textContent = err.message; return err.message; }
-}
+});
 const ACTED = {queue:'queue_add', unqueue:'ui_close', list_study:'queue_add', unlist_study:'ui_close', pledge:'ward_up'};
 $('hire').onclick = () => act({act:'foreman'});
 $('clipboard').onclick = () => act({act:'clipboard'});
@@ -122,7 +127,12 @@ $('tw-mine').onclick = () => { closeCard(); closeWiz(); unfollow(); S.watching =
 // looking at another floor by hand stops following
 const stepFloor = d => { if (!S.tw || S.floorIdx === null) return; const ids = S.tw.floors.map(f => f.idx); const i = ids.indexOf(S.floorIdx) + d; if (i >= 0 && i < ids.length){ unfollow(); S.floorIdx = ids[i]; renderTower(); } };
 $('tw-prev').onclick = () => stepFloor(-1); $('tw-next').onclick = () => stepFloor(1);
-setInterval(() => { if (S.view === 'tower' && !document.hidden) loadTower().catch(() => {}); }, 15000);
+// one poll at a time: a slow answer doesn't pile up more questions behind it
+let polling = false;
+setInterval(() => {
+  if (S.view !== 'tower' || document.hidden || polling) return;
+  polling = true; loadTower().catch(() => {}).finally(() => { polling = false; });
+}, 15000);
 setInterval(() => { if (S.view === 'tower' && S.tw && !document.hidden) renderTower(); }, 1000);
 
 // visiting someone else: the drawer changes colour, the peek says whose tower this is instead of
@@ -398,11 +408,11 @@ export function renderShop(){
     }
   }
 }
-async function buy(item, tower){
+const buy = (item, tower) => spend(async () => {
   $('e-tower').textContent = '';
   try { await flush(); took(await rpc('wb_shop', {spell:store.spell, item, tower})); renderTower(); return null; }
   catch (err){ $('e-tower').textContent = err.message; return err.message; }
-}
+});
 // a floor's mess, in words: "Messy: working at 40%. The cauldron is full of goose feathers."
 
 function messLine(f){
@@ -483,6 +493,8 @@ function faceLoop(){
   };
   requestAnimationFrame(tick);
 }
+// back from another app with the card still open: the portrait moves again
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('wiz-card').classList.contains('hidden')) faceLoop(); });
 function fillWiz(force = false){
   // redraw only when something changed: emptying the lists every second made the card jump to the top
   const sig = JSON.stringify([S.tw.id, S.tw.you, S.tw.name, S.tw.title, S.tw.look, STATS.map(([k]) => Math.floor(S.tw.stats[k] ?? 0)), S.tw.standing, S.tw.rules && S.tw.rules.power]);
@@ -585,11 +597,11 @@ function dayList(app){
   }
 }
 window.wbFollowing = () => follow.name;   // for tests
-export async function help(attack, args){
+export const help = (attack, args) => spend(async () => {
   $('e-tower').textContent = '';
   try { await flush(); await rpc('wb_help', {spell:store.spell, attack, ...args}); sfx(args.mana ? 'mend' : 'spell_cast'); await loadTower(); }
   catch (err){ $('e-tower').textContent = err.message; }
-}
+});
 // pour the dangerously bitter tea out for a band coming for you (once per band)
 export async function pour(attack){
   $('e-tower').textContent = '';
@@ -622,7 +634,7 @@ function teaLane(L){
     dreadLine(C)].filter(Boolean).join(' ');
   $('tea-hint').textContent = mine ? 'Brew plenty of Tea to keep your apprentices in a good mood.' : 'Tea keeps apprentices in a good mood.';
   $('tea-note').textContent = `${say}${worry ? ' ' + worry : ''} Tea is at ${x}%: brewing ${Math.round(C.brew)} cups an hour, drinking ${Math.round(C.drink)}, so it is heading for ${target}%.`
-    + (mine ? (C.target < .75 ? ' A bigger tower is a thirstier one: a Kitchen, a Garden or a Tea Room would brew more.' : '') + (C.duty ? ` ${C.duty} is on kettle duty today.` : '') : '');
+    + (mine ? (C.target < S.tw.rules.moods.calm ? ' A bigger tower is a thirstier one: a Kitchen, a Garden or a Tea Room would brew more.' : '') + (C.duty ? ` ${C.duty} is on kettle duty today.` : '') : '');
   const who = [...(C.away || []).map(a => `${a.name} is away for tea at ${a.at}.`), ...(C.guests || []).map(g => `${g.name} from ${g.from}'s tower is staying here for the Tea.`)];
   $('tea-away').textContent = who.join(' '); $('tea-away').classList.toggle('hidden', !who.length);
   const left = C.kettle_at ? Date.parse(C.kettle_at) - (Date.now() + S.clockSkew) : 0, boiling = left > 0;
@@ -642,19 +654,19 @@ function teaLane(L){
     $('pot').disabled = far; $('pot').textContent = far ? 'Too far to send a pot (Mending reaches farther)' : `Send a pot of Tea (+${Math.round(C.pot*100)}%, ${C.pot_mana} Mana)`;
   }
 }
-async function teaAct(args){
+const teaAct = args => spend(async () => {
   $('e-tower').textContent = '';
   try { await flush(); took(await rpc('wb_tea', {spell:store.spell, ...args})); renderTower(); }
   catch (err){ $('e-tower').textContent = err.message; }
-}
+});
 $('kettle').onclick = () => teaAct({act:'kettle'});
 $('party').onclick = () => teaAct({act:'party'});
 $('pot').onclick = () => teaAct({act:'pot', tower:S.tw.id});
-export async function tidyUp(idx){
+export const tidyUp = idx => spend(async () => {
   $('e-tower').textContent = '';
   try { await flush(); took(await rpc('wb_tidy', {spell:store.spell, tower:S.tw.id, idx})); renderTower(); sfx('mend'); }
   catch (err){ $('e-tower').textContent = err.message; }
-}
+});
 for (const b of document.querySelectorAll('#pledges button')) b.onclick = () => act({act:'pledge', n:Number(b.dataset.pledge)});
 $('tw-alert').onclick = () => { if (liveBattle()) return join(); setDrawer(true); reveal('lane-def'); };
 // the control panel slides away and back; it remembers how you left it

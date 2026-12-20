@@ -118,7 +118,8 @@ function draw(t, dt){
 // until the pixel art has loaded, the maker is just its dusk
 function drawMaker(){ c.fillStyle = lin(0, 0, 0, VH, ['#140f34', '#0b0920']); c.fillRect(0, 0, VW, VH); }
 function towers(){ return (S.world && S.world.towers) || []; }
-function plotFree(x, y){ return plotOk(x, y) && !towers().some(p => Math.hypot(p.x - x, p.y - y) < 120); }
+// how far apart towers stand comes from the server (wb.config plot_gap), which checks the same
+function plotFree(x, y){ const gap = S.world ? S.world.plot_gap : Infinity; return plotOk(x, y) && !towers().some(p => Math.hypot(p.x - x, p.y - y) < gap); }
 // until the pixel art has loaded, the map is just sea
 function drawMap(){ c.fillStyle = '#0a1430'; c.fillRect(0, 0, VW, VH); }
 // what sits on top of the island, in world units: names, the
@@ -379,8 +380,10 @@ function renderMapNote(){
 function startPlacing(){ placing = !(S.me && S.me.tower); chosen = null; show('map'); }
 $('place-btn').onclick = async () => {
   if (!chosen) return; $('place-btn').disabled = true;
-  try { await rpc('wb_place', {spell:store.spell, x:chosen.x, y:chosen.y}); placing = false; chosen = null; await loadMe(); await refresh(); sfx('floor_built'); show('tower'); }
-  catch (err){ $('e-place').textContent = err.message; }
+  let placed = false;
+  try { await rpc('wb_place', {spell:store.spell, x:chosen.x, y:chosen.y}); placed = true; placing = false; chosen = null; await loadMe(); await refresh(); sfx('floor_built'); show('tower'); }
+  // rooted, but the next look failed: go to the tower anyway, the polls catch up
+  catch (err){ if (placed) show('tower'); else $('e-place').textContent = err.message; }
   $('place-btn').disabled = false;
 };
 
@@ -396,7 +399,12 @@ export async function refresh(){
   if (!$('s-board').classList.contains('hidden') && document.activeElement?.closest('#f-post') == null) renderBoard();
   if (!$('tower-chron').textContent) chronTick();
 }
-setInterval(() => { if (S.me && !document.hidden) refresh().catch(() => {}); }, 30000);
+// one look at the world at a time, and on the tower screen (which only needs the badge and the chronicle) half as often
+let worldBusy = false, worldTicks = 0;
+setInterval(() => {
+  if (!S.me || document.hidden || worldBusy || (S.view === 'tower' && worldTicks++ % 2)) return;
+  worldBusy = true; refresh().catch(() => {}).finally(() => { worldBusy = false; });
+}, 30000);
 document.addEventListener('visibilitychange', () => { if (S.me && !document.hidden) refresh().catch(() => {}); });
 
 async function enter(){ await refresh(); if (S.me.tower) show('tower'); else startPlacing(); benchCheck(); }
@@ -417,7 +425,9 @@ export const benchCheck = bench({onChange: async () => { await refresh(); if (!$
     catch (err){
       // no connection: don't offer to make a new wizard, wait for the crows instead
       if (err.offline){ show('offline'); return; }
-      if (/no door/.test(err.message)) store.spell = null; else { $('e-return').textContent = err.message; }
+      if (/no door/.test(err.message)) store.spell = null;
+      // a busy or resting door is not a stranger's door: wait and try again
+      else { $('e-offline').textContent = err.message; show('offline'); return; }
     }
   }
   show(store.cfg ? 'welcome' : 'door');
@@ -428,10 +438,19 @@ async function retry(){
   try { await loadMe(); await enter(); }
   catch (err){
     if (err.offline){ $('e-offline').textContent = 'Still no crows. Try again in a little while.'; return; }
-    if (/no door/.test(err.message)) store.spell = null; else $('e-return').textContent = err.message;
+    if (/no door/.test(err.message)) store.spell = null;
+    else { $('e-offline').textContent = err.message; return; }
     show(store.cfg ? 'welcome' : 'door');
   }
 }
+// a spell that stops working while the page is open (a new spell from a lost-spell crow, Start over on
+// another device): stop asking with it, or the old tab's polls would lock the whole house out
+addEventListener('wb:denied', e => {
+  if (!S.me) return;
+  S.me = null;
+  if (/no door/.test(e.detail)){ store.spell = null; $('e-return').textContent = e.detail; show(store.cfg ? 'welcome' : 'door'); }
+  else { $('e-offline').textContent = e.detail; show('offline'); }
+});
 $('go-retry').onclick = retry;
 addEventListener('online', retry);
 function alertMsg(m){ $('e-return').textContent = m; }

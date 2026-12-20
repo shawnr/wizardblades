@@ -79,7 +79,7 @@ function renderWardrobe(){
   const free = Date.parse(S.me.free_until) > Date.now() + S.clockSkew;
   $('wd-rule').textContent = free
     ? `Until ${new Date(S.me.free_until).toLocaleString('en-US', {weekday:'long', hour:'numeric', minute:'2-digit'})}, change anything as often as you like, school included.`
-    : 'Hat, beard, robe and staff can change once a day. Changing school takes a Change of Heart: it unlocks once your tower runs a lane on its own (a Foreman or a Conjuring Hall), costs 50 Lore, and works once a month.';
+    : `Hat, beard, robe and staff can change once a day. Changing school takes a Change of Heart: it unlocks once your tower runs a lane on its own (a Foreman or a Conjuring Hall), costs ${(S.tw && S.tw.heart_lore) || 'some'} Lore, and works once a month.`;
 }
 $('f-wardrobe').onsubmit = async ev => {
   ev.preventDefault(); $('e-wardrobe').className = 'err'; $('e-wardrobe').textContent = '';

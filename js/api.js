@@ -36,6 +36,7 @@ const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 // a config saved before the real keys existed says PENDING; ignore it
 export function db(){ if (store.env === 'local' && LOCAL) return {url:location.origin, key:'local'};
   const saved = store.cfg; const c = saved && !JSON.stringify(saved).includes('PENDING') ? saved : PUBLIC_DB; return c[store.env] || c.prod; }
+const DENIED = /opens no door|Too many wrong spells|door is resting/;
 export async function rpc(name, args = {}){
   const d = db(); if (!d) throw new Error('The door does not know you yet.');
   const h = {'Content-Type':'application/json', apikey:d.key};
@@ -46,7 +47,12 @@ export async function rpc(name, args = {}){
   const body = await r.json().catch(() => null);
   if (!r.ok) throw new Error((body && body.message) || 'Something went sideways.');
   // a refused spell comes back as {error} so the database can remember the wrong guess
-  if (body && typeof body === 'object' && !Array.isArray(body) && Object.keys(body).length === 1 && body.error) throw new Error(body.error);
+  if (body && typeof body === 'object' && !Array.isArray(body) && Object.keys(body).length === 1 && body.error){
+    const e = new Error(body.error);
+    // the door turned the spell away: tell the page, so it stops asking with a spell that no longer works
+    if (DENIED.test(body.error)){ e.denied = true; dispatchEvent(new CustomEvent('wb:denied', {detail:body.error})); }
+    throw e;
+  }
   return body;
 }
 // SHA-256 as bytes

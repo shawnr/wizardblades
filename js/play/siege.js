@@ -6,7 +6,7 @@
 // the alarm on the tower) until it's over.
 import { store, rpc } from '../api.js';
 import { replay } from '../towerart.js';
-import { S, $, esc, names } from './state.js';
+import { S, $, esc, names, sNow } from './state.js';
 import { sfx } from '../sound.js';
 import { show } from '../play.js';
 import { took, flush, renderTower, loadTower, setDrawer, closeCard, closeWiz } from './tower.js';
@@ -22,11 +22,11 @@ const clock = ms => { const s = Math.max(0, Math.round(ms/1000)); return `${Math
 // the Big Bad, if a wave of it is going on right now (by the clock, so it holds on the Map too)
 export function liveBigBad(t = S.tw){
   const bb = t && t.bigbad;
-  return bb && bb.wave >= 1 && bb.wave <= bb.waves_total && Date.now() < new Date(bb.ends_at) ? bb : null;
+  return bb && bb.wave >= 1 && bb.wave <= bb.waves_total && sNow() < new Date(bb.ends_at) ? bb : null;
 }
 // a band at your gate: after your tower, and in the last minutes before it lands
 export function liveAttack(t = S.tw){
-  const now = Date.now();
+  const now = sNow();
   return ((t && t.attacks) || []).find(a => a.you && a.hud && a.fight_at && now >= new Date(a.fight_at) && now < new Date(a.arrives_at)) || null;
 }
 // whichever is on: a fight at the gate is short, so it goes first; the siege is still there after
@@ -109,7 +109,7 @@ function renderWaves(bb){
   S.siege.r = {id:bb.id, name:bb.name, kind:bb.kind, giant:bb.giant || null, traits:bb.traits || {}, band:bb.band || null, with:others, outcome:null};
   $('sg-name').textContent = bb.name;
   $('sg-wave').textContent = `Wave ${n} of ${bb.waves_total}`;
-  $('sg-left').textContent = `${clock(ends - Date.now())} left`;
+  $('sg-left').textContent = `${clock(ends - sNow())} left`;
   const cur = (bb.moods || [])[n - 1], next = (bb.moods || [])[n];
   $('sg-mood').textContent = cur ? cur.says : '';
   $('sg-next').textContent = next ? `Next wave: ${MOODW[next.key]}.` : n < bb.waves_total ? 'Nobody can tell what the next wave will be like.' : 'This is the last wave.';
@@ -139,7 +139,7 @@ function renderFight(a){
   S.siege.r = {id:a.id, name:a.name, foe:a.foe, solo:a.solo, size:a.size, scared:a.scared, outcome:null, with:[]};
   $('sg-name').textContent = a.name;
   $('sg-wave').textContent = 'At the gate';
-  $('sg-left').textContent = `${clock(ends - Date.now())} left`;
+  $('sg-left').textContent = `${clock(ends - sNow())} left`;
   $('sg-mood').textContent = `${a.solo ? 'It is' : 'They are'} at your gate. Everything you throw at ${they} now counts when the fight is settled.`;
   const st = a.struck || {n:0};
   $('sg-next').textContent = st.n ? `You've struck ${st.n} time${st.n > 1 ? 's' : ''} so far.` : 'Nobody has struck yet.';
@@ -186,7 +186,7 @@ function bars(found, moves, fav, from){
 // each button fills back up as its spell comes back; a ready one can be tapped
 function cooldowns(){
   if (!S.siege) return;
-  const now = Date.now();
+  const now = sNow();
   for (const b of document.querySelectorAll('#sg-cmds button, #sg-moves button')){
     const k = b.dataset.key, at = S.siege.ready[k] || 0, wait = Math.max(0, at - now), whole = (S.siege.recharge[k] || 30)*1000;
     const busy = S.siege.busy === k, waiting = wait > 0;
@@ -206,7 +206,7 @@ async function castSpell(key, name){
     const r = band ? await rpc('wb_strike', {spell:store.spell, key, band}) : await rpc('wb_cast', {spell:store.spell, key});
     if (S.siege){
       S.siege.fx.push({t0:S.nowT, text:`${name}!`, n:S.siege.fx.length});
-      S.siege.ready[key] = Date.now() + (S.siege.recharge[key] || 30)*1000;
+      S.siege.ready[key] = sNow() + (S.siege.recharge[key] || 30)*1000;
     }
     took(r); sfx('spell_cast'); renderTower();
   }
