@@ -548,6 +548,10 @@
     "yard": 10
   },
   "email_caps": {},
+  "keep": {
+    "days": 30,
+    "tower_log": 20
+  },
   "life": {
     "best": 4,
     "best_seen": 10,
