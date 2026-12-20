@@ -37,7 +37,7 @@ function arsenal(L){
   const box = $('ar-list'); if (box.dataset.sig === sig) return; box.dataset.sig = sig; box.innerHTML = '';
   for (const k of mix){
     const li = document.createElement('li'); li.dataset.gear = k.key;
-    li.innerHTML = `<b>${Math.floor(k.n)}</b> ${esc(Math.floor(k.n) === 1 ? k.one : k.many)} <span class="muted small">${esc(k.says)}${k.perk ? ` <i class="perk">${esc(k.perk)}</i>` : ''}</span>`;
+    li.innerHTML = `<img class="gico" src="../art/ui/g_${esc(k.key)}.png" alt="" width="28" height="28"><div><b>${Math.floor(k.n)}</b> ${esc(Math.floor(k.n) === 1 ? k.one : k.many)} <span class="muted small">${esc(k.says)}${k.perk ? ` <i class="perk">${esc(k.perk)}</i>` : ''}</span></div>`;
     box.appendChild(li);
   }
   $('ar-note').textContent = mine ? 'The whole Arsenal fights in every attack and against the Big Bad. Each floor makes its own gear: Forges, Workshops, Rooftops, Laundries, kitchens and Hat Rooms all chip in.'

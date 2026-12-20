@@ -25,6 +25,16 @@ const FX = {deluge:[122, 184, 255], tempest:[207, 224, 255], curse:[197, 138, 25
 const SPELL = {fire:[255, 170, 80], hedge:[150, 240, 120], seeing:[150, 190, 255], trickery:[255, 150, 230], weather:[140, 240, 236]};
 const rand = seed => { let s = seed >>> 0 || 1; return () => (s = (s*1664525 + 1013904223) >>> 0)/4294967296; };
 const hex = c => `rgb(${c[0]},${c[1]},${c[2]})`;
+// the Arsenal joins in: the tower's two biggest piles of gear swoop at the band while they clash
+const GEAR_ICON = {};
+function gearIcon(key){
+  if (!GEAR_ICON[key]){ const im = new Image(); im.src = new URL(`../../art/ui/g_${key}.png`, import.meta.url).href; GEAR_ICON[key] = im; }
+  return GEAR_ICON[key];
+}
+export function battleGear(tw){
+  const g = (tw && tw.gear) || {};
+  return Object.entries(g).filter(([, n]) => n >= 1).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k]) => k);
+}
 
 // a look for a friend we only know by name: the same every time
 export function friendLook(name){
@@ -194,6 +204,17 @@ export function drawPixelBattle(P, t, dt, tw, live = null){
       if (ph > .9) P.lights.push({x:ex, y:ey, r:18, col:[255, 230, 170], a:.7});
     }
   }
+  // the gear flies in with the spells: brooms and carpets loop, the rest are flung
+  const gear = kind === 'bigbad' ? [] : battleGear(tw);
+  if (st.fight && targets.length) gear.forEach((key, gi) => {
+    const im = gearIcon(key); if (!im.complete || !im.naturalWidth) return;
+    for (let s = 0; s < 2; s++){
+      const ph = (t*1.1 + s/2 + gi/4) % 1, tg = targets[(gi + s) % targets.length];
+      const sx = wx - 4, sy = gy - 30, ex = tg.x, ey = tg.y - (tg.big ? 36 : 12);
+      const x = sx + (ex - sx)*ph, y = sy + (ey - sy)*ph - Math.sin(ph*Math.PI)*(key === 'broom' || key === 'carpet' ? 34 : 18);
+      P.layer.x.drawImage(im, Math.round(x - 7), Math.round(y - 7));
+    }
+  });
   // the words: this round's beat at the top, who came and how it ended below
   const beats = live ? [] : replayBeats(kind, r).filter(([a, b]) => p >= a && p < b);
   const word = !live && p > .75 ? (kind === 'bigbad' ? {rout:'Held off!', standoff:'Weathered it', shenanigans:'What a mess!'} : {rout:'Routed!', standoff:'A Standoff', shenanigans:'Shenanigans!'})[r.outcome] || '' : '';
@@ -221,5 +242,5 @@ export function drawPixelBattle(P, t, dt, tw, live = null){
     c.restore();
     window.wbComic = {ink:plan.ink, words:plan, lines, ...marks, ...comic};
   });
-  window.wbBattle = {kind, live:!!live, casts:live ? live.fx.length : 0, p, foes:st.foes.length, solo:!!st.solo, rattled:!!st.rattled, shy:st.shy, fight:st.fight, word, friends:friends.length, sky};
+  window.wbBattle = {kind, live:!!live, casts:live ? live.fx.length : 0, p, gear, foes:st.foes.length, solo:!!st.solo, rattled:!!st.rattled, shy:st.shy, fight:st.fight, word, friends:friends.length, sky};
 }

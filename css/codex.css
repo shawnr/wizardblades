@@ -138,3 +138,4 @@ body{background:radial-gradient(ellipse at 50% -10%,#251b5e 0,var(--bg) 60%) fix
   .cx-table.list th{font:700 17px var(--head);color:var(--gold)}
   .cx-table.list td[data-h]::before{content:attr(data-h) ': ';color:var(--soft);font-style:italic}
 }
+.cx-table .gico{width:28px;height:28px;vertical-align:middle;image-rendering:pixelated;margin-right:4px}

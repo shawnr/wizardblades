@@ -409,11 +409,13 @@ button.cooling:disabled{opacity:.85;font-variant-numeric:tabular-nums;border-sty
 #arsenal ul{list-style:none;margin:6px 0;padding:0;display:grid;gap:6px}
 #arsenal li{line-height:1.35}
 #arsenal li b{display:inline-block;min-width:2.5em;color:#ffd36e}
-#arsenal li .small{display:block;padding-left:2.9em}
+#arsenal li{display:flex;gap:8px;align-items:flex-start}
+#arsenal li .small{display:block}
 #res .stat.arsenal{cursor:pointer}
 #arsenal li .perk{display:block;font-style:normal;color:#a6f28a}
 #attacks .pour{margin-top:6px;width:100%}
 #attacks .poured{color:#a6f28a;margin:6px 0 0}
+#arsenal li .gico{flex:none;width:28px;height:28px;image-rendering:pixelated}
 
 /* the siege, live (js/play/siege.js): the battle takes the whole scene, the panel and the tower's own buttons step aside */
 .join-siege{margin-left:auto;min-height:34px;padding:0 12px;font:700 14px var(--head);color:#ffd36e;border:1px solid rgba(255,140,80,.7);border-radius:10px;background:rgba(255,120,60,.16);white-space:nowrap;animation:alertpulse 2.4s ease-in-out infinite}
