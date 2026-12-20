@@ -476,9 +476,11 @@
     "ward_per_mana": 0.1,
     "wave_minutes": 3,
     "wizards_per_band": 5,
+    "wizards_per_email": 1,
     "workshop": 0.02,
     "yard": 10
   },
+  "email_caps": {},
   "life": {
     "best": 4,
     "best_seen": 10,

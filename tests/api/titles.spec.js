@@ -1,6 +1,6 @@
 // Titles: every wizard gets one ("the Grey"), rolled from a long list, never reused.
 import { test, expect } from '@playwright/test';
-import { rpc, call, makeWizard, sql, resetLimits, CARD, LOOK, newIp } from '../helpers.js';
+import { rpc, call, makeWizard, sql, resetLimits, CARD, LOOK, newIp, newEmail } from '../helpers.js';
 
 test.beforeEach(async () => { await resetLimits(); await sql('update wb.titles set hold = null, held_until = null where used_at is null'); });
 
@@ -22,7 +22,7 @@ test('rolling holds a title; rolling again lets it go and gives another', async 
 
 test('joining takes the held title, and it is never given out again', async ({request}) => {
   const r = await call(request, 'wb_roll_title', {card: CARD});
-  const w = await call(request, 'wb_join', {card: CARD, name: 'Titled Tam', look: LOOK, hold: r.hold});
+  const w = await call(request, 'wb_join', {email: newEmail(), card: CARD, name: 'Titled Tam', look: LOOK, hold: r.hold});
   expect(w.title).toBe(r.title);
   expect((await call(request, 'wb_me', {spell: w.spell})).title).toBe(r.title);
   const [row] = await sql('select used_by, used_at is not null as used from wb.titles where title = $1', [r.title]);

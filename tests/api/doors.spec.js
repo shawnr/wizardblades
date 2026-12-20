@@ -1,7 +1,7 @@
 // The solstice gate: no new wizards before the doors open, except with the founder's key.
 // Wizards who already have a Spell of Return come and go as always.
 import { test, expect } from '@playwright/test';
-import { rpc, call, makeWizard, CARD, LOOK, resetLimits, closeDoors, openDoors, setFounderKey, FOUNDER_KEY } from '../helpers.js';
+import { rpc, call, makeWizard, CARD, LOOK, resetLimits, closeDoors, openDoors, setFounderKey, FOUNDER_KEY, newEmail } from '../helpers.js';
 
 test.beforeEach(() => resetLimits());
 test.afterEach(() => openDoors());
@@ -13,11 +13,11 @@ test('before the solstice a right card makes no wizard', async ({request}) => {
   expect(g.early).toBe(false);
   const hours = (Date.parse(g.opens_at) - Date.parse(g.now)) / 36e5;
   expect(hours).toBeGreaterThan(73); expect(hours).toBeLessThan(75);
-  const r = await rpc(request, 'wb_join', {card: CARD, name: 'Too Early Ed', look: LOOK});
+  const r = await rpc(request, 'wb_join', {email: newEmail(), card: CARD, name: 'Too Early Ed', look: LOOK});
   expect(r.ok).toBe(false);
   expect(r.error).toMatch(/solstice/);
   // a wrong card still hears about the card first
-  const wrong = await rpc(request, 'wb_join', {card: 'nope', name: 'Nope', look: LOOK});
+  const wrong = await rpc(request, 'wb_join', {email: newEmail(), card: 'nope', name: 'Nope', look: LOOK});
   expect(wrong.error).toMatch(/card does not match/);
 });
 
@@ -34,16 +34,16 @@ test("the founder's key makes wizards early; a wrong key does not", async ({requ
   expect((await call(request, 'wb_gate', {early: FOUNDER_KEY})).early).toBe(true);
   expect((await call(request, 'wb_gate', {early: 'guess'})).early).toBe(false);
   expect((await call(request, 'wb_gate', {early: FOUNDER_KEY})).open).toBe(false);   // the doors themselves stay shut
-  const w = await call(request, 'wb_join', {card: CARD, name: 'Early Ember', look: LOOK, early: FOUNDER_KEY});
+  const w = await call(request, 'wb_join', {email: newEmail(), card: CARD, name: 'Early Ember', look: LOOK, early: FOUNDER_KEY});
   expect(w.spell.split(' ')).toHaveLength(4);
-  const r = await rpc(request, 'wb_join', {card: CARD, name: 'Guessing Gus', look: LOOK, early: 'guess'});
+  const r = await rpc(request, 'wb_join', {email: newEmail(), card: CARD, name: 'Guessing Gus', look: LOOK, early: 'guess'});
   expect(r.error).toMatch(/solstice/);
 });
 
 test('with no key set, an empty key opens nothing', async ({request}) => {
   await closeDoors();
   expect((await call(request, 'wb_gate', {early: ''})).early).toBe(false);
-  expect((await rpc(request, 'wb_join', {card: CARD, name: 'Blank Bo', look: LOOK, early: ''})).error).toMatch(/solstice/);
+  expect((await rpc(request, 'wb_join', {email: newEmail(), card: CARD, name: 'Blank Bo', look: LOOK, early: ''})).error).toMatch(/solstice/);
 });
 
 test('key guesses are limited per address', async ({request}) => {

@@ -1,11 +1,11 @@
 // Joining the Reaches: the card check, names, looks, and the Spell of Return.
 import { test, expect } from '@playwright/test';
-import { rpc, call, makeWizard, CARD, LOOK, sql, resetLimits, newIp } from '../helpers.js';
+import { rpc, call, makeWizard, CARD, LOOK, sql, resetLimits, newIp, newEmail } from '../helpers.js';
 
 test.beforeEach(() => resetLimits());
 
 test('a wrong card is refused', async ({request}) => {
-  const r = await rpc(request, 'wb_join', {card: CARD.replace('teacup', 'hourglass'), name: 'Nope', look: LOOK});
+  const r = await rpc(request, 'wb_join', {email: newEmail(), card: CARD.replace('teacup', 'hourglass'), name: 'Nope', look: LOOK});
   expect(r.ok).toBe(false);
   expect(r.error).toMatch(/card does not match/);
 });
@@ -22,7 +22,7 @@ test('joining returns a four-word spell and writes the chronicle', async ({reque
 });
 
 test('every wizard needs a name, trimmed and capped', async ({request}) => {
-  expect((await rpc(request, 'wb_join', {card: CARD, name: '   ', look: LOOK})).error).toMatch(/needs a name/);
+  expect((await rpc(request, 'wb_join', {email: newEmail(), card: CARD, name: '   ', look: LOOK})).error).toMatch(/needs a name/);
   const w = await makeWizard(request, '  ' + 'x'.repeat(60) + '  ');
   expect(w.id).toBeTruthy();
   const [row] = await sql('select name from wb.wizards where id = $1', [w.id]);
@@ -31,10 +31,10 @@ test('every wizard needs a name, trimmed and capped', async ({request}) => {
 
 test('only real looks can be made', async ({request}) => {
   for (const bad of [{...LOOK, school: 'necromancy'}, {...LOOK, hat: 'baseball'}, {...LOOK, beard: undefined}, {}]){
-    expect((await rpc(request, 'wb_join', {card: CARD, name: 'Odd', look: bad})).error).toMatch(/cannot be made/);
+    expect((await rpc(request, 'wb_join', {email: newEmail(), card: CARD, name: 'Odd', look: bad})).error).toMatch(/cannot be made/);
   }
   // extra keys are dropped, not stored
-  const w = await call(request, 'wb_join', {card: CARD, name: 'Tidy', look: {...LOOK, evil: '<script>'}});
+  const w = await call(request, 'wb_join', {email: newEmail(), card: CARD, name: 'Tidy', look: {...LOOK, evil: '<script>'}});
   const [row] = await sql('select look from wb.wizards where id = $1', [w.id]);
   expect(row.look).toEqual(LOOK);
 });
@@ -45,7 +45,7 @@ test('the spell works with any spacing and case', async ({request}) => {
   const me = await call(request, 'wb_me', {spell: messy});
   expect(me.name).toBe('Spacey');
   expect(me.tower).toBeNull();
-  expect(me.email).toBeNull();
+  expect(me.email).toMatchObject({confirmed: false});   // the maker's address, waiting for its crow
 });
 
 test('a wrong spell opens no door, and too many wrong spells lock the door', async ({request}) => {
@@ -59,7 +59,7 @@ test('a wrong spell opens no door, and too many wrong spells lock the door', asy
 
 test('joins are capped at 60 an hour across the whole world', async ({request}) => {
   await sql(`insert into wb.limits (who, action, slot, n) values ('all', 'join', wb.limit_slot('1 hour'), 60)`);
-  expect((await rpc(request, 'wb_join', {card: CARD, name: 'Late', look: LOOK})).error).toMatch(/Too many new wizards/);
+  expect((await rpc(request, 'wb_join', {email: newEmail(), card: CARD, name: 'Late', look: LOOK})).error).toMatch(/Too many new wizards/);
 });
 
 test('skin tone and hair colour are kept when chosen, and only as whole numbers 0 to 4', async ({request}) => {
@@ -67,7 +67,7 @@ test('skin tone and hair colour are kept when chosen, and only as whole numbers 
   const [row] = await sql('select look from wb.wizards where id = $1', [w.id]);
   expect(row.look).toEqual({...LOOK, skin: 3, hair: 0});            // extra keys are dropped
   for (const bad of [{skin: 5}, {hair: -1}, {skin: '2'}, {hair: 1.5}, {skin: null, hair: 'red'}])
-    expect((await rpc(request, 'wb_join', {card: CARD, name: 'Odd Look', look: {...LOOK, ...bad}})).error).toMatch(/cannot be made/);
+    expect((await rpc(request, 'wb_join', {email: newEmail(), card: CARD, name: 'Odd Look', look: {...LOOK, ...bad}})).error).toMatch(/cannot be made/);
   // the Wardrobe changes them too, in the first two days for free
   await call(request, 'wb_restyle', {spell: w.spell, look: {...LOOK, skin: 1, hair: 4}});
   const [after] = await sql('select look from wb.wizards where id = $1', [w.id]);
@@ -82,7 +82,7 @@ test('a face is lit unless the wizard picks a shadowed one', async ({request}) =
   const w = await makeWizard(request, 'Shady Shel', {...LOOK, face: 'shadow'});
   const [row] = await sql('select look from wb.wizards where id = $1', [w.id]);
   expect(row.look.face).toBe('shadow');
-  expect((await rpc(request, 'wb_join', {card: CARD, name: 'Odd Face', look: {...LOOK, face: 'grinning'}})).error).toMatch(/cannot be made/);
+  expect((await rpc(request, 'wb_join', {email: newEmail(), card: CARD, name: 'Odd Face', look: {...LOOK, face: 'grinning'}})).error).toMatch(/cannot be made/);
   await call(request, 'wb_restyle', {spell: w.spell, look: {...LOOK, face: 'lit'}});
   const [after] = await sql('select look from wb.wizards where id = $1', [w.id]);
   expect(after.look.face).toBe('lit');

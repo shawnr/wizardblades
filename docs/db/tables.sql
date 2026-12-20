@@ -250,6 +250,7 @@ create table wb.emails (
   CHECK ((alerts <@ ARRAY['forecast'::text, 'hour'::text, 'result'::text])),
   CHECK ((level = ANY (ARRAY['none'::text, 'bigbad'::text, 'letters'::text])))
 );
+CREATE INDEX emails_key_idx ON wb.emails USING btree (wb.email_key(email));
 
 create table wb.fake_forecasts (
   id integer default nextval('wb.fake_forecasts_id_seq'::regclass) not null,
