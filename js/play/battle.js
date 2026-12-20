@@ -14,7 +14,7 @@ const OUTCOME = {rout:'a Rout', standoff:'a Standoff', shenanigans:'Shenanigans'
 const short = n => n.replace(/^(The|A) /, '');
 const lower = n => n.replace(/^(The|A|An) /, w => w.toLowerCase());
 
-const oddsWord = r => r >= 1.25 ? 'The towers look strong.' : r >= .8 ? 'Evenly matched.' : 'Outmatched.';
+const oddsWord = r => r >= S.tw.rules.rout_at ? 'The towers look strong.' : r >= S.tw.rules.standoff_at ? 'Evenly matched.' : 'Outmatched.';
 // the bands after this tower, and the Big Bad if it is less than a day off
 function towerAlarm(t){
   const here = (t.attacks || []).filter(a => a.targets.some(x => x.id === t.id)).sort((a, b) => new Date(a.arrives_at) - new Date(b.arrives_at));
@@ -50,7 +50,7 @@ export function defenses(L){
   $('tw-alert').classList.toggle('hidden', !alarm || !!replay.r);
   $('tw-alert').textContent = alarm;
   $('ln-def').textContent = list.length ? list.length === 1 && list[0].solo ? 'A beast in sight' : `${list.length} band${list.length > 1 ? 's' : ''} in sight` : '';
-  $('def-note').textContent = list.length ? '' : 'No bands in sight. Small bands of marauders go after a tower or two every hour or so; the lookouts shout half an hour ahead.'
+  $('def-note').textContent = list.length ? '' : `No bands in sight. Small bands of marauders go after one to three towers every hour or so; the lookouts shout ${S.tw.rules.attack_warn_minutes} minutes ahead.`
     + (mine ? ' Observatories and Bell Towers see them sooner. Anyone can send Mana or gear from their Arsenal to help, from anywhere on the map.' : '');
   // one card per band, with its odds and the help buttons
   const tea = (gearMix(L.blades).find(k => k.key === 'tea') || {n: 0}).n, P = (S.tw.rules.gear || {}).pour;
@@ -158,7 +158,7 @@ async function loadChat(say){
   chat.open = !!r.open; $('chat').classList.toggle('hidden', !r.open);
   if (!r.open) return;
   if (chat.bigbad !== r.bigbad){ chat.bigbad = r.bigbad; chat.since = 0; $('ch-list').innerHTML = ''; }
-  $('ch-note').textContent = `Every wizard can read this until ${new Date(r.closes_at).toLocaleTimeString(undefined, {hour: 'numeric', minute: '2-digit'})}, an hour after the siege. Then it's gone for good.`;
+  $('ch-note').textContent = `Every wizard can read this until ${new Date(r.closes_at).toLocaleTimeString(undefined, {hour: 'numeric', minute: '2-digit'})}, ${S.tw.rules.chat_after_minutes} minutes after the siege. Then it's gone for good.`;
   const box = $('ch-list'), atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
   for (const m of r.messages){
     if (m.id <= chat.since) continue;
@@ -190,10 +190,10 @@ function towerDefenses(L){
   $('towerdef').classList.toggle('hidden', !mine && !built.length);
   const room = built.length < (S.tw.defense_slots || 0);
   $('td-note').textContent = !mine ? `${S.tw.name} has set up ${names(built.map(d => d.name))}.`
-    : !S.tw.defense_slots ? 'Every 5 floors make room for one defense. They act on their own in every attack.'
-    : `${built.length} of ${S.tw.defense_slots} built. ${!room ? 'Every 5 more floors make room for another.'
+    : !S.tw.defense_slots ? `Every ${S.tw.rules.floors_per_defense} floors make room for one defense. They act on their own in every attack.`
+    : `${built.length} of ${S.tw.defense_slots} built. ${!room ? `Every ${S.tw.rules.floors_per_defense} more floors make room for another.`
       : list.some(d => d.level && !d.built) ? `The next takes ${S.tw.defense_lore} Lore.`
-      : 'There is room for another, but you have not found one yet: each is found by building the two floors it names.'}`;
+      : 'There is room for another, but you have not found one yet: each is found by building the floors it names.'}`;
   $('td-sum').textContent = mine ? (S.tw.defense_slots ? `${built.length} of ${S.tw.defense_slots} built` : '') : `${built.length} set up`;
   const sig = JSON.stringify([list.map(d => [d.key, d.level, d.built]), room, mine, Math.floor(L.lore) >= (S.tw.defense_lore || 0)]);
   const box = $('td-list'); if (box.dataset.sig === sig) return; box.dataset.sig = sig; box.innerHTML = '';
@@ -331,7 +331,7 @@ export function endReplay(){
   const roomName = i => (KINDS[(S.tw.floors[i] || {}).kind] || {name:'floor'}).name;
   const lines = kind === 'bigbad'
     ? [`+${Math.round(r.mana)} Mana`, r.lore > 0 && `+${Math.round(r.lore)} Lore`, r.odd > 0 && `+${Math.round(r.odd)} Odd Things`,
-       r.feast && `A victory feast: every floor works ${r.feast_pct ?? S.tw.rules.feast_pct}% better for a day`,
+       r.feast && `A victory feast: every floor works ${r.feast_pct ?? S.tw.rules.feast_pct}% better for ${S.tw.rules.feast_hours} hours`,
        messes.length && `${r.mess_levels || messes.length} level${(r.mess_levels || messes.length) > 1 ? 's' : ''} of mess on ${names(messes.map(roomName))}`]
     : [r.odd > 0 && `+${Math.round(r.odd)} Odd Things`, r.lore > 0 && `+${Math.round(r.lore)} Lore`,
        r.mana < 0 && `${Math.round(-r.mana)} Mana went missing`, r.blades < 0 && (gearLost(-r.blades) || `${Math.round(-r.blades)} gear dented`),
@@ -344,7 +344,7 @@ export function endReplay(){
     rounds.push(`The siege: your side held ${won} of ${R.waves.length} waves with ${R.spells} spells${R.live ? `, and ${R.live} wizard${R.live > 1 ? 's were' : ' was'} there live` : ''}.`);
     const best = R.waves.map(w => w.best).filter(Boolean); if (best.length) rounds.push(`Best spell: ${best[best.length - 1]}.`);
     if (R.rewrite) rounds.push('Someone rewrote the ending: a Standoff became a Rout.');
-    if (R.tidied) rounds.push('The Moonlit Garden tidied every mess in the world.');
+    if (R.tidied) rounds.push('The Moonlit Garden kept the siege from leaving any mess.');
   }
   const stood = (R.defenses || []).map(d => d.name);
   const uniq = [...new Set(stood)];
@@ -359,7 +359,7 @@ export function endReplay(){
   $('rc-rounds').classList.toggle('hidden', !rounds.some(Boolean));
   $('rc-tower').innerHTML = ''; for (const l of lines.filter(Boolean)){ const li = document.createElement('li'); li.textContent = l; $('rc-tower').appendChild(li); }
   $('rc-world').textContent = kind === 'bigbad'
-    ? `Every tower stood ${r.power} against ${r.size}.${r.hero ? ` ${r.hero} did the most.` : ''} Everyone who was around got Mana and Odd Things.`
+    ? `Every tower stood ${r.power} against ${r.size}.${r.hero ? ` ${r.hero} did the most.` : ''} ${r.outcome === 'shenanigans' ? 'Everyone who was around got a little Mana.' : 'Everyone who was around got Mana and Odd Things.'}`
     : [r.with && r.with.length && `${names(r.with)} stood with you.`, r.helpers && r.helpers.length ? `${names(r.helpers)} sent help from afar, and the chronicle remembers it.` : 'Nobody else sent help this time.',
        r.outcome === 'rout' ? 'Word gets around: the next bands will be a little bigger.' : r.outcome === 'shenanigans' ? 'The next bands will be a little smaller.' : ''].filter(Boolean).join(' ');
   $('replay-card').classList.remove('hidden');

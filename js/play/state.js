@@ -71,9 +71,19 @@ export function sky(){ const g = gameNow(); return light(g ? g.m : 0); }
 // minutes past game midnight as a clock face: 570 -> "9:30 am"
 export const hm = m => { const h = Math.floor(m/60) % 24; return `${h % 12 || 12}:${String(m % 60).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`; };
 export const fmt = n => n >= 1e6 ? (n/1e6).toFixed(1) + 'M' : n >= 1e4 ? (n/1e3).toFixed(1) + 'k' : n >= 100 ? Math.floor(n).toString() : (Math.floor(n*10)/10).toString();
-export const until = iso => { const m = Math.round((new Date(iso) - Date.now())/6e4); return m <= 0 ? 'any moment' : m < 60 ? `${m}m` : m < 2880 ? `${Math.floor(m/60)}h ${m % 60}m` : `${Math.round(m/1440)} days`; };
+// now by the server's clock, for anything timed against the server (a wave's end, a band at the gate)
+export const sNow = () => Date.now() + (S.clockSkew || 0);
+export const until = iso => { const m = Math.round((new Date(iso) - sNow())/6e4); return m <= 0 ? 'any moment' : m < 60 ? `${m}m` : m < 2880 ? `${Math.floor(m/60)}h ${m % 60}m` : `${Math.round(m/1440)} days`; };
 export const names = list => list.length < 2 ? list.join('') : `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}`;
 export const MESS = ['', 'Untidy', 'Messy', 'Disaster'];
+
+// buttons that spend: a second tap while the first order is on its way does nothing
+let spending = false;
+export async function spend(fn){
+  if (spending) return 'One thing at a time: the last order is still on its way.';
+  spending = true;
+  try { return await fn(); } finally { spending = false; }
+}
 
 // cooldown timers: how long until a time, as "4:32" under an hour or "5h 12m" beyond
 export function wait(ms){

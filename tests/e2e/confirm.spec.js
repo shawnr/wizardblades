@@ -102,6 +102,6 @@ test('a free defense slot with nothing found yet says why there is nothing to bu
   await page.reload(); await visible(page, 'tower');
   const build = page.locator('[data-def=bucket] button');
   await build.click(); await expect(build.locator('.confirm')).toHaveText('Build?'); await build.click();
-  await expect(page.locator('#td-note')).toHaveText('1 of 2 built. There is room for another, but you have not found one yet: each is found by building the two floors it names.');
+  await expect(page.locator('#td-note')).toHaveText('1 of 2 built. There is room for another, but you have not found one yet: each is found by building the floors it names.');
   await expect(page.locator('#lane-def .said')).toContainText('Bucket Over the Door built.');
 });

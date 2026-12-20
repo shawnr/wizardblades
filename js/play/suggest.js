@@ -10,7 +10,7 @@ export function suggestFloors(tw){
   for (const k of [...(tw.queue || []), tw.building && tw.building.kind].filter(Boolean)) have[k] = (have[k] || 0) + 1;
   const height = (tw.floors || []).length + (tw.queue || []).length + (tw.building ? 1 : 0), U = tw.unlocks || {};
   const open = k => height >= (U[k] || 0);
-  const C = tw.teacup || {}, thirsty = C.target != null && C.target < .75;
+  const C = tw.teacup || {}, thirsty = C.target != null && C.target < tw.rules.moods.calm;
   const ideas = [
     !has(have, 'kitchen') && ['kitchen', 'Tea keeps your apprentices happy.'],
     !has(have, 'library', 'scriptorium') && ['library', 'Lore pays for research, a Foreman and defenses.'],
@@ -34,7 +34,7 @@ export function suggestStudy(tw){
   const C = tw.teacup || {};
   const ideas = [
     lv('quills') < 1 && ['quills', 'More Lore pays for every other study.'],
-    C.target != null && C.target < .75 && ['teapot', 'Your Tea is running low; this keeps it warm longer.'],
+    C.target != null && C.target < tw.rules.moods.calm && ['teapot', 'Your Tea is running low; this keeps it warm longer.'],
     !tw.builders && lv('knack') < 1 && ['knack', 'Every tap does more while you build by hand.'],
     tw.builders && lv('scaffolds') < 2 && ['scaffolds', 'Your builders lay stones faster.'],
     lv('cauldrons') < 1 && ['cauldrons', 'More Mana for floors.'],

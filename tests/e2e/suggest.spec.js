@@ -34,20 +34,23 @@ test('the rules: queued floors count, low Tea asks for brewing, locked floors ar
   await asWizard(page, w.spell);
   await page.goto('/play/?db=local');
   await visible(page, 'tower');
+  // the tower's first answer carries the rules
+  await expect.poll(() => page.evaluate(async () => !!(await import('/js/play/state.js')).S.tw)).toBe(true);
   const r = await page.evaluate(async () => {
     const {suggestFloors, suggestStudy} = await import('/js/play/suggest.js');
+    const R = (await import('/js/play/state.js')).S.tw.rules;   // the real rules, from the server
     const kinds = list => list.map(x => x.kind);
-    const base = {floors: [{kind: 'hearth'}], unlocks: {workshop: 3, bathhouse: 3, armory: 4, tearoom: 10}, teacup: {target: 1}};
+    const base = {floors: [{kind: 'hearth'}], unlocks: {workshop: 3, bathhouse: 3, armory: 4, tearoom: 10}, rules: R, teacup: {target: 1}};
     const ups = [{key: 'quills', level: 0, max: 5}, {key: 'teapot', level: 0, max: 4}, {key: 'knack', level: 0, max: 4}, {key: 'scaffolds', level: 0, max: 5}, {key: 'cauldrons', level: 0, max: 5}];
     return {
       fresh: kinds(suggestFloors(base)),
       queued: kinds(suggestFloors({...base, building: {kind: 'kitchen'}, queue: ['library']})),
-      thirsty: kinds(suggestFloors({...base, floors: [{kind: 'hearth'}, {kind: 'kitchen'}, {kind: 'library'}], teacup: {target: .4}})),
+      thirsty: kinds(suggestFloors({...base, floors: [{kind: 'hearth'}, {kind: 'kitchen'}, {kind: 'library'}], rules: R, teacup: {target: .4}})),
       locked: kinds(suggestFloors({...base, floors: [{kind: 'hearth'}, {kind: 'kitchen'}, {kind: 'library'}, {kind: 'forge'}, {kind: 'observatory'}].slice(0, 2), unlocks: {...base.unlocks, library: 9}})),
-      study: suggestStudy({upgrades: ups, teacup: {target: 1}}),
-      studyThirsty: suggestStudy({upgrades: ups.map(u => u.key === 'quills' ? {...u, level: 1} : u), teacup: {target: .5}}).key,
-      studyBuilders: suggestStudy({upgrades: ups.map(u => u.key === 'quills' ? {...u, level: 3} : u), builders: true, teacup: {target: 1}}).key,
-      none: suggestStudy({upgrades: ups.map(u => ({...u, level: u.max})), teacup: {target: 1}}),
+      study: suggestStudy({upgrades: ups, rules: R, teacup: {target: 1}}),
+      studyThirsty: suggestStudy({upgrades: ups.map(u => u.key === 'quills' ? {...u, level: 1} : u), rules: R, teacup: {target: .5}}).key,
+      studyBuilders: suggestStudy({upgrades: ups.map(u => u.key === 'quills' ? {...u, level: 3} : u), builders: true, rules: R, teacup: {target: 1}}).key,
+      none: suggestStudy({upgrades: ups.map(u => ({...u, level: u.max})), rules: R, teacup: {target: 1}}),
     };
   });
   expect(r.fresh).toEqual(['kitchen', 'library']);

@@ -266,7 +266,9 @@ export function stage(canvas, frame, draw, opts = {}){
   const resize = () => { const r = frame.getBoundingClientRect(); const dpr = Math.min(2, devicePixelRatio || 1)*(opts.res || 1); canvas.width = Math.max(1, Math.round(r.width*dpr)); canvas.height = Math.max(1, Math.round(r.height*dpr)); k = canvas.width/Math.max(1, r.width); };
   new ResizeObserver(resize).observe(frame); resize();
   // opts.idle(): nothing on screen needs the canvas (the Board, Settings), so the loop sleeps until wake()
-  const loop = ts => {
+  // one frame that throws (a field the server left out) must not freeze the picture for the rest of the visit
+  const loop = ts => { try { step(ts); } catch (err){ console.error(err); requestAnimationFrame(loop); } };
+  const step = ts => {
     if (!on) return;
     if (opts.idle && opts.idle()){ asleep = true; last = 0; return; }
     // opts.fps() can ask for 30 frames a second when only gentle ambient motion is on screen
