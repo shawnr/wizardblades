@@ -3,7 +3,8 @@
 // scaffold, and any band in sight gathering at the foot. Taps and scrolling work as before.
 import { VW, cv as mainCanvas, bind, SCH } from '../art.js';
 import { drawTower as hodgeTower, WARM, Pix, q, hsramp } from '../hodge.js';
-import { drawWizard, drawMinion, drawFoe } from '../figures.js';
+import { drawMinion, drawFoe } from '../figures.js';
+import { drawPower, powerOf } from '../power.js';
 import { KINDS, cam, inset, view, mill, stepMill, setHits } from '../towerart.js';
 import { frame, sky as daylight } from './state.js';
 import { Layer, tint } from '../pixel.js';
@@ -211,7 +212,8 @@ export function drawPixelTower(P, t, dt, tw){
   // the wizard waits by the door
   const door = T.floors[0];
   const wizard = !!door && ground + scroll < H + 40;
-  if (wizard) P.lights.push(...drawWizard(P.layer, tw.look, door.x0 + ox - 14, ground + 1 + scroll, {frame:Math.floor(t*1.5) % 2}));
+  const power = powerOf(tw.stats, tw.rules);
+  if (wizard) P.lights.push(...drawPower(P.layer, tw.look, door.x0 + ox - 14, ground + 1 + scroll, power, t, {frame:Math.floor(t*1.5) % 2}));
   // building: minions haul stone up the scaffold, and the new stones glow a little
   if (T.scaffold){
     const s = T.scaffold, n = Math.min(6, Math.ceil((tw.rates || {}).idle || 0));
@@ -234,6 +236,6 @@ export function drawPixelTower(P, t, dt, tw){
   const orb = sunMoon(D, freeW, ground);
   if (orb) P.lights.push(orb.sun ? {x:orb.x, y:orb.y, r:40, col:[255, 236, 180], a:.35} : {x:orb.x, y:orb.y, r:24, col:[200, 210, 255], a:.18});
   // where the ground line is (screen units, like the hit boxes) and whether the wizard is drawn, for tests
-  window.wbTowerScene = {ground:hy + (ground + 1 + scroll)*unit, wizard, sky:{phase:D.phase, m:D.m, tint:D.tint, sun:!!(orb && orb.sun), moon:!!(orb && !orb.sun)}};
+  window.wbTowerScene = {power, ground:hy + (ground + 1 + scroll)*unit, wizard, sky:{phase:D.phase, m:D.m, tint:D.tint, sun:!!(orb && orb.sun), moon:!!(orb && !orb.sun)}};
   return {scrollable:maxUp > 0 || Z > 1};
 }

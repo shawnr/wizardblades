@@ -2,6 +2,8 @@
 import { c, VW, VH } from '../art.js';
 import { store, rpc } from '../api.js';
 import { STATS, describe } from '../traits.js';
+import { rankOf, tierOf, powerOf, drawPower } from '../power.js';
+import { Layer, present, lights } from '../pixel.js';
 import { SCH } from '../art.js';
 import { KINDS, hits, cam, inset, view as towerView, replay, REPLAY_SECONDS, follow } from '../towerart.js';
 import { S, $, frame, esc, day, fmt, names, MESS, wait, toPacificMidnight, gameNow, hm, dayName } from './state.js';
@@ -426,20 +428,52 @@ let cardDrawer = false, cardFrom = null;
 // the wizard's character sheet: tap the name on the scene (or the stats line in the panel).
 // It shows the four stats as they stand and what each does, never how much a floor adds.
 let wizDrawer = false, wizFrom = null;
-let wizSig = '';
+let wizSig = '', wizPower = null, faceOn = false;
+const ordinal = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+// the portrait: the wizard on a little dais under a night sky, with whatever its power brings
+const FW = 64, FH = 80, faceL = new Layer(FW, FH), still = matchMedia('(prefers-reduced-motion: reduce)');
+function faceBack(L){
+  ['#120c30', '#171039', '#1c1442', '#22184b'].forEach((col, i) => L.rect(0, i*18, FW, 18, col));
+  let sd = 7; const R = () => (sd = (sd*1664525 + 1013904223) >>> 0)/4294967296;
+  for (let i = 0; i < 18; i++) L.rect(R()*FW, R()*56, 1, 1, R() > .8 ? '#fff6c8' : '#5a5290');
+  L.rect(0, 71, FW, FH - 71, '#140f2c');
+  for (let r = 0; r < 4; r++){ const hw = 22 - r*1.5; for (let x = -hw; x < hw; x += 4) L.rect(FW/2 + x + (r & 1)*2, 69 + r*2, 3, 2, r ? '#3a3360' : '#4c447a'); }
+}
+function drawFace(ms){
+  const cv = $('wz-face'); if (!cv || !S.tw || !wizPower) return;
+  const dpr = window.devicePixelRatio || 1, k = Math.max(1, Math.round((cv.clientWidth || 96)*dpr/FW));
+  if (cv.width !== FW*k){ cv.width = FW*k; cv.height = FH*k; }
+  const t = still.matches ? 2.2 : ms/1000, c = cv.getContext('2d');
+  faceL.clear(); faceBack(faceL);
+  const lt = drawPower(faceL, S.tw.look, FW/2, 70, wizPower, t, {frame:Math.floor(t*2) & 1});
+  c.clearRect(0, 0, cv.width, cv.height); present(c, faceL, k); lights(c, lt, k);
+}
+function faceLoop(){
+  if (faceOn) return; faceOn = true;
+  const tick = ms => {
+    if ($('wiz-card').classList.contains('hidden') || document.hidden){ faceOn = false; return; }
+    drawFace(ms);
+    if (still.matches){ faceOn = false; return; }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
 function fillWiz(force = false){
   // redraw only when something changed: emptying the lists every second made the card jump to the top
-  const sig = JSON.stringify([S.tw.id, S.tw.you, S.tw.name, S.tw.title, S.tw.look, STATS.map(([k]) => Math.floor(S.tw.stats[k] ?? 0))]);
+  const sig = JSON.stringify([S.tw.id, S.tw.you, S.tw.name, S.tw.title, S.tw.look, STATS.map(([k]) => Math.floor(S.tw.stats[k] ?? 0)), S.tw.standing, S.tw.rules && S.tw.rules.power]);
   if (!force && sig === wizSig) return; wizSig = sig;
   const t = S.tw, mine = t.you, sch = SCH[t.look.school] || {name: t.look.school}, d = describe(t.look, t.name, sch.name, t.title || '');
   $('wz-school').textContent = `${sch.name} wizard`;
   $('wz-name').textContent = d.title;
-  const top = Math.max(10, ...STATS.map(([k]) => t.stats[k] ?? 0)), ul = $('wz-stats'); ul.innerHTML = '';
+  const R = t.rules, st = t.stats || {}, sd = t.standing, tier = tierOf(st, R), ul = $('wz-stats'); ul.innerHTML = '';
   for (const [k, label, what] of STATS){
-    const v = Math.floor(t.stats[k] ?? 0), li = document.createElement('li'); li.dataset.stat = k;
-    li.innerHTML = `<b>${label}</b><span class="n">${v}</span><span class="bar" aria-hidden="true"><span class="fill" style="width:${Math.round(100*v/top)}%"></span></span><small>${esc(what)}</small>`;
+    const v = Math.floor(st[k] ?? 0), r = rankOf(v, R), li = document.createElement('li'); li.dataset.stat = k; li.className = `r${r.i}`;
+    const lead = sd && (sd.best || []).includes(k) ? `<span class="rk best">Best in the world</span>` : '';
+    li.innerHTML = `<b>${label}</b><span class="val"><span class="n">${v}</span><span class="rk">${esc(r.word)}${'★'.repeat(r.stars)}</span>${lead}</span><small>${esc(what)}</small>`;
     ul.appendChild(li);
   }
+  $('wz-tier').innerHTML = [tier.word && `<b>${esc(tier.word)}</b>`, sd && sd.of > 1 && `${ordinal(sd.place)} of ${sd.of} wizards`].filter(Boolean).join(' · ');
+  wizPower = powerOf(st, R);
   $('wz-grow').textContent = mine ? 'Your stats grow as your tower does. Every kind of floor helps a different stat, some more than others.'
     : 'Stats grow as a tower does. Every kind of floor helps a different stat.';
   const list = (id, xs) => { const u = $(id); u.innerHTML = ''; for (const x of xs){ const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = x.from + ': '; li.append(b, x.text); u.appendChild(li); } };
@@ -454,6 +488,7 @@ export function openWiz(){
   }
   fillWiz(true);
   $('wiz-card').classList.remove('hidden'); $('wiz-card').scrollTop = 0;
+  faceLoop();
   $('wz-close').focus({preventScroll:true});
 }
 export function closeWiz(back = true){

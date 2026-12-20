@@ -190,6 +190,9 @@ function lists(){
   const R = rules || {};
   rows('cx-gear', R.rules && R.rules.gear && R.rules.gear.kinds, 'gear', x => [`<img class="px gico" src="../art/ui/g_${esc(x.key)}.png" alt="" width="28" height="28"> ${esc(x.name)}`, esc(x.from.map(kindName).join(', ')), esc(x.says), esc(x.perk || '')]);
   rows('cx-studies', R.studies, 'study', x => [esc(x.name), `${esc(x.does)}${x.needs && x.needs.length ? ` <i>Needs a ${esc(x.needs.map(kindName).join(' or '))}.</i>` : ''}`, String(x.max)]);
+  const pw = R.rules && R.rules.power;
+  for (const [id, list] of [['cx-ranks', pw && pw.ranks], ['cx-tiers', pw && pw.tiers]])
+    rows(id, list && list.map((x, i) => ({name:x.word, at:x.at, to:list[i + 1] && list[i + 1].at - 1})), id.slice(3, -1), x => [esc(x.name), x.to != null ? `${x.at} to ${x.to}` : `${x.at} and up`]);
   rows('cx-defenses', R.defenses, 'defense', x => [esc(x.name), stat(x.stat), esc(recipe(x)), esc(x.does)]);
   rows('cx-spells', R.spells, 'spell', x => [esc(x.name), stat(x.stat), esc(recipe(x)), esc(x.does)]);
   rows('cx-bigbads', R.bigbads, 'bigbad', x => [esc(x.name.replace(/^an? /, '').replace(/^./, c => c.toUpperCase())),
