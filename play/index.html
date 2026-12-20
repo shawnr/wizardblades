@@ -135,8 +135,12 @@
       <ol class="small diary" id="ap-diary"></ol>
     </div>
     <div id="wiz-card" class="replay-card wiz-card hidden" role="dialog" aria-labelledby="wz-name">
-      <p class="kicker" id="wz-school"></p>
-      <h3 id="wz-name"></h3>
+      <div class="wz-top">
+        <canvas id="wz-face" class="wz-face" width="128" height="160" role="img" aria-label="The wizard"></canvas>
+        <div><p class="kicker" id="wz-school"></p>
+        <h3 id="wz-name"></h3>
+        <p class="small" id="wz-tier"></p></div>
+      </div>
       <ul class="wz-stats" id="wz-stats"></ul>
       <p class="small muted" id="wz-grow"></p>
       <h4>Good at</h4>

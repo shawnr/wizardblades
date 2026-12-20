@@ -5,6 +5,7 @@
 // was there) sit in RPG windows drawn smooth on top, with comic book touches under them (js/play/comic.js).
 import { towerPicture, towerKey } from './pixeltower.js';
 import { drawWizard, drawMinion, drawFoe, drawGiant, GIANT_MOUTH, hash, SCHOOLS, LOOK } from '../figures.js';
+import { drawPower, powerOf } from '../power.js';
 import { inset, replay, REPLAY_SECONDS, replayBeats } from '../towerart.js';
 import { frame } from './state.js';
 import { Pix, q, hsramp } from '../hodge.js';
@@ -245,7 +246,8 @@ export function drawPixelBattle(P, t, dt, tw, live = null){
   const marks = comicOver(P, st, p, t, r);
   // your side: you, up to two friends who stood with you, and a couple of minions
   const look = tw.look, wx = Math.round(freeW*.68), friends = (r.with || []).slice(0, 2);
-  P.lights.push(...drawWizard(P.layer, look, wx, gy, {flip:true, frame:st.fight ? 2 + (Math.floor(t*6) & 1) : Math.floor(t*1.5) % 2}));
+  const power = powerOf(tw.stats, tw.rules);
+  P.lights.push(...drawPower(P.layer, look, wx, gy, power, t, {flip:true, frame:st.fight ? 2 + (Math.floor(t*6) & 1) : Math.floor(t*1.5) % 2}));
   friends.forEach((name, i) => P.lights.push(...drawWizard(P.layer, friendLook(name), wx + 14 + i*12, gy + 16 + i*4, {flip:true, frame:Math.floor(t*1.5 + i) % 2})));
   for (let m = 0; m < 2; m++) drawMinion(P.layer, m, wx - 16 - m*10, gy + 8 + m*5, {frame:Math.floor(t*6 + m) % 3, flip:true});
   // spells arc from the staff to the band while they clash
@@ -297,5 +299,5 @@ export function drawPixelBattle(P, t, dt, tw, live = null){
     c.restore();
     window.wbComic = {ink:plan.ink, words:plan, lines, ...marks, ...comic};
   });
-  window.wbBattle = {kind, live:!!live, casts:live ? live.fx.length : 0, p, gear, foes:st.foes.length, solo:!!st.solo, rattled:!!st.rattled, shy:st.shy, fight:st.fight, word, friends:friends.length, sky};
+  window.wbBattle = {power, kind, live:!!live, casts:live ? live.fx.length : 0, p, gear, foes:st.foes.length, solo:!!st.solo, rattled:!!st.rattled, shy:st.shy, fight:st.fight, word, friends:friends.length, sky};
 }

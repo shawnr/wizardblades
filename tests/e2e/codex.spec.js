@@ -195,6 +195,13 @@ test('the lists come straight from the game: studies, defenses, spells, Big Bads
   await expect(page.locator('#cx-bigbads tbody tr')).toHaveCount(await n('wb.bigbad_kinds'));
   await expect(page.locator('#cx-foes li')).toHaveCount(await n('wb.foes'));
   await expect(page.locator('#foe-medusas')).toContainText('dark spectacles as a courtesy');
+  // the rank words and the look steps, from econ.power
+  const [{power}] = await sql(`select value->'power' as power from wb.config where key = 'econ'`);
+  await page.goto('/codex/?db=local#ranks');
+  await expect(page.locator('#cx-ranks tbody tr')).toHaveCount(power.ranks.length);
+  await expect(page.locator('#cx-ranks tbody tr').last()).toContainText(`${power.ranks.at(-1).word}${power.ranks.at(-1).at} and up`);
+  await expect(page.locator('#cx-tiers tbody tr')).toHaveCount(power.tiers.length);
+  await expect(page.locator('#cx-tiers tbody tr').nth(1)).toContainText(`${power.tiers[1].at} to ${power.tiers[2].at - 1}`);
   await page.goto('/codex/?db=local#neighbours');
   for (const kind of ['decoration', 'prank', 'gift'])
     await expect(page.locator(`#cx-shop-${kind} tbody tr`)).toHaveCount((await sql(`select count(*)::int n from wb.shop_items where kind = $1`, [kind]))[0].n);

@@ -29,7 +29,13 @@ test('tapping your name opens a character sheet with your four stats', async ({p
     await expect(row.locator('b')).toHaveText(label);
     await expect(row.locator('.n')).toHaveText(String(Math.floor(mine.stats[k] ?? 0)));
     await expect(row.locator('small')).not.toBeEmpty();
+    await expect(row.locator('.rk').first()).toHaveText(mine.rules.power.ranks.filter(r => r.at <= Math.floor(mine.stats[k] ?? 0)).pop().word);
   }
+  // no bars: stats have no top
+  await expect(page.locator('#wz-stats .bar')).toHaveCount(0);
+  await expect(page.locator('#wz-tier')).toContainText(mine.rules.power.tiers[mine.tier].word);
+  await expect(page.locator('#wz-tier')).toContainText(/of 2 wizards/);
+  await expect(page.locator('#wz-face')).toBeVisible();
   await expect(page.locator('#wz-grow')).toContainText('Your stats grow as your tower does');
   await expect(page.locator('#wz-grow')).not.toContainText(/\d/);        // no numbers on how stats grow
   await expect(page.locator('#wz-good li')).toHaveCount(5);
@@ -62,5 +68,49 @@ test('tapping your name opens a character sheet with your four stats', async ({p
   // going home closes it
   await page.locator('#tw-mine').click();
   await expect(card).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+// how bright the portrait is: the sum of its pixels, sampled
+const glow = page => page.locator('#wz-face').evaluate(cv => {
+  const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; let n = 0;
+  for (let i = 0; i < d.length; i += 16) n += d[i] + d[i + 1] + d[i + 2];
+  return n;
+});
+
+test('big stats get bigger words, stars past the last, and a wizard that looks the part', async ({page, request}) => {
+  const errors = []; page.on('pageerror', e => errors.push(e.message));
+  const w = await makeWizard(request, 'Modest Mo'); await call(request, 'wb_place', {spell: w.spell, x: 800, y: 470});
+  const n = await makeWizard(request, 'Nearby Ned'); await call(request, 'wb_place', {spell: n.spell, x: 1000, y: 470});
+  const t0 = await call(request, 'wb_tower', {spell: w.spell}), {ranks, tiers} = t0.rules.power, top = ranks[ranks.length - 1];
+  await asWizard(page, w.spell);
+  await page.goto('/play/?db=local');
+  await visible(page, 'tower');
+  await page.locator('#chipL').click();
+  await expect(page.locator('#wz-face')).toBeVisible();
+  await page.waitForTimeout(400);
+  const dim = await glow(page);
+  await page.locator('#wz-close').click();
+  // Might past the last word, twice over: two stars; Wisdom at the third word; the rest as they were
+  const might = top.at*2, wisdom = ranks[2].at;
+  await sql(`update wb.towers set deeds = jsonb_build_object('might', $2::numeric - $3::numeric, 'wisdom', $4::numeric - $5::numeric) where wizard_id = $1`,
+    [w.id, might, t0.stats.might, wisdom, t0.stats.wisdom]);
+  await page.reload();
+  await visible(page, 'tower');
+  await page.locator('#chipL').click();
+  await expect(page.locator('#wz-stats li[data-stat="might"] .n')).toHaveText(String(might));
+  await expect(page.locator('#wz-stats li[data-stat="might"] .rk').first()).toHaveText(`${top.word}★★`);
+  await expect(page.locator('#wz-stats li[data-stat="might"]')).toHaveClass(`r${ranks.length - 1}`);
+  await expect(page.locator('#wz-stats li[data-stat="wisdom"] .rk').first()).toHaveText(ranks[2].word);
+  // well ahead of the only neighbour
+  await expect(page.locator('#wz-stats li[data-stat="might"] .best')).toHaveText('Best in the world');
+  const t1 = await call(request, 'wb_tower', {spell: w.spell});
+  expect(t1.tier).toBeGreaterThanOrEqual(tiers.length - 1);
+  await expect(page.locator('#wz-tier b')).toHaveText(tiers[t1.tier].word);
+  // the portrait lights up, and the tower scene draws the same power
+  await page.waitForTimeout(400);
+  expect(await glow(page)).toBeGreaterThan(dim*1.1);
+  await page.locator('#wz-close').click();
+  await expect.poll(() => page.evaluate(() => window.wbTowerScene && window.wbTowerScene.power)).toEqual({tier: t1.tier, marks: {might: 3, wisdom: 1, mending: expect.any(Number), mischief: expect.any(Number)}});
   expect(errors).toEqual([]);
 });

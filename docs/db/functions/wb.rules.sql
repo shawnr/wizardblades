@@ -12,6 +12,7 @@ AS $function$
     'feast_pct', round((e->>'bb_feast_pct')::numeric * 100), 'feast_hours', (e->>'bb_feast_hours')::int,
     'rally_pct', round((e->>'rally')::numeric * 100), 'rally_each_pct', round((e->>'rally_each')::numeric * 100),
     'gear', e->'gear',
-    'clock', wb.cfg('clock'))
+    'clock', wb.cfg('clock'),
+    'power', e->'power')
   from (select wb.cfg('econ') e) c
 $function$;

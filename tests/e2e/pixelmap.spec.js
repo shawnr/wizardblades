@@ -45,6 +45,21 @@ test('the island has room for every buildable spot, and towers stand on it', asy
   expect(errors).toEqual([]);
 });
 
+test('a stronger wizard\'s tower glows brighter on the map', async ({page, request}) => {
+  const errors = []; page.on('pageerror', e => errors.push(e.message));
+  const ws = await village(request);
+  const [{tiers}] = await sql(`select value->'power'->'tiers' as tiers from wb.config where key = 'econ'`);
+  await sql(`update wb.towers set deeds = jsonb_build_object('wisdom', $2::numeric) where wizard_id = $1`, [ws[2].id, tiers[3].at]);
+  await asWizard(page, ws[0].spell);
+  await page.goto('/play/?db=local&art=pixel');
+  await visible(page, 'tower');
+  await openMap(page);
+  await expect.poll(() => page.evaluate(id => window.wbMap.tiers[id], ws[2].id)).toBeGreaterThanOrEqual(3);
+  expect(await page.evaluate(id => window.wbMap.tiers[id], ws[3].id)).toBeLessThan(3);
+  await frames(page, 5);
+  expect(errors).toEqual([]);
+});
+
 test('each mini tower on the map is built from its own floors', async ({page, request}) => {
   const ws = await village(request);
   await asWizard(page, ws[0].spell);
