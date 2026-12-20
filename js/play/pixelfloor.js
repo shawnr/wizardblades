@@ -58,6 +58,20 @@ export function floorZoom(){
   return (r.height || 600) - inset.b < 260 ? 1 : 2;
 }
 
+// where each named apprentice is drawn, in CSS px from the frame's top left, so a tap can open their card
+export let floorPeople = [];
+// the apprentice under a tap (x, y in CSS px from the frame's top left): the nearest one whose figure
+// or name is within reach of a finger
+export function personAt(x, y){
+  let best = null, bd = Infinity;
+  for (const p of floorPeople){
+    if (x < p.x - p.w/2 || x > p.x + p.w/2 || y < p.top || y > p.bottom) continue;
+    const d = Math.abs(x - p.x) + Math.abs(y - (p.top + p.bottom)/2)*.5;
+    if (d < bd){ bd = d; best = p; }
+  }
+  return best;
+}
+
 const rgb = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 export function drawPixelFloor(P, t, dt, tw, idx){
   const toArt = P.scale/P.k, box = frame.getBoundingClientRect();
@@ -93,7 +107,7 @@ export function drawPixelFloor(P, t, dt, tw, idx){
   }
   // the people: back row first
   const sorted = [...agents].sort((a, b) => (a.back ? 0 : 1) - (b.back ? 0 : 1));
-  const labels = [], zs = [];
+  const labels = [], zs = [], people = [];
   for (const a of sorted){
     const x = Math.round(a.x*sx), y = floorY + (a.back ? 8 : 18);
     if (a.minion){
@@ -116,7 +130,11 @@ export function drawPixelFloor(P, t, dt, tw, idx){
     }
     if (followed) P.lights.push({x, y:y - 16, r:26, col:[255, 211, 110], a:.4 + .1*Math.sin(t*4)});
     labels.push({x:x*toArt, y:(y - 36)*toArt, name:a.named, followed, asleep:a.asleep});
+    // the figure and the name over it, at least a fingertip wide and tall
+    const top = (y - 44)*toArt, bottom = Math.max((y + 2)*toArt, top + 48);
+    people.push({id:a.id, name:a.named, x:x*toArt, w:Math.max(20*toArt, 44), top, bottom});
   }
+  floorPeople = people;
   if (extra > 0) labels.push({x:(freeW - 4)*toArt, y:(floorY + 30)*toArt, name:`+${extra} more at work`, more:true});
   for (const z of zs) for (let k = 0; k < 3; k++){
     const p = (z.ph + k/3) % 1;
@@ -141,5 +159,5 @@ export function drawPixelFloor(P, t, dt, tw, idx){
   P.vignette = Math.max(.4, D.vignette);
   // for tests: where the followed apprentice is, in CSS pixels from the frame's left
   window.wbFloorView = {kind:f.kind, sky:{phase:D.phase, m:D.m, tint:inside}, followed:labels.find(l => l.followed) || null, width:freeW*toArt, agents:agents.length, mess:f.mess || null,
-    named:agents.filter(a => !a.minion).map(a => ({name:a.named, what:a.what, asleep:a.asleep}))};
+    named:agents.filter(a => !a.minion).map(a => ({name:a.named, what:a.what, asleep:a.asleep})), people};
 }
