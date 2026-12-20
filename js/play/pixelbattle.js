@@ -180,15 +180,17 @@ export function drawPixelBattle(P, t, dt, tw, live = null){
   const freeW = Math.max(60, Math.floor(((box.width || 1) - inset.r)/toArt)), freeH = Math.max(60, Math.floor(((box.height || 1) - inset.b)/toArt));
   const horizon = Math.round(freeH*.36), gy = Math.round(freeH*.62), sky = kind === 'bigbad' ? r.kind : 'night';
   const {built: T, canvas} = towerPicture(tw);
+  // your tower stands at the right edge, stepped in a little so most of it shows
+  const tx = Math.round(freeW + 4 - T.cx - Math.min(T.cx*.6, freeW*.14));
   // the sky, the hills and your tower don't move: cached in the static layer, which bloom reads
-  P.static.cached(`battle:${W}x${H}:${freeW}x${freeH}:${sky}:${towerKey(tw)}`, L => {
+  P.static.cached(`battle:${W}x${H}:${freeW}x${freeH}:${tx}:${sky}:${towerKey(tw)}`, L => {
     backdrop(L, W, H, horizon, gy, sky);
-    L.x.drawImage(canvas, Math.round(freeW + 4 - T.cx), gy - 14 - T.ground);
+    L.x.drawImage(canvas, tx, gy - 14 - T.ground);
   });
   P.layer.blit(P.static);
   P.bloomK = .35;
   // the lit tower windows still glow
-  for (const f of T.floors) for (const w of f.windows) if (!w.small && f.y0 + gy - 14 - T.ground > -10) P.lights.push({x:w.x + freeW + 4 - T.cx, y:w.y + gy - 14 - T.ground, r:12, col:[255, 190, 110], a:.22});
+  for (const f of T.floors) for (const w of f.windows) if (!w.small && f.y0 + gy - 14 - T.ground > -10) P.lights.push({x:w.x + tx, y:w.y + gy - 14 - T.ground, r:12, col:[255, 190, 110], a:.22});
   const st = battleState(r, kind, p, freeW, gy);
   // a Big Bad darkens the sky and fills it with its weather, then lifts
   if (kind === 'bigbad'){

@@ -426,27 +426,46 @@ button.cooling:disabled{opacity:.85;font-variant-numeric:tabular-nums;border-sty
 body.sieging #chipL,body.sieging #chipR,body.sieging #tw-ctl > :not(.siege-hud){display:none !important}
 /* hidden but still laid out: taking the panel out of the page would let it scroll a few px */
 body.sieging #s-tower{visibility:hidden !important;pointer-events:none !important}
-.siege-hud .sg-top{margin-top:4px}
-.siege-hud{position:absolute;inset:0;pointer-events:none !important;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:8px 12px;gap:8px}
+/* the siege HUD stays out of the battle's way: a slim bar on top, one row of buttons at the bottom */
+.siege-hud{position:absolute;inset:0;pointer-events:none !important;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:6px 8px;gap:6px}
 .siege-hud.hidden{display:none}
-.siege-hud > div{pointer-events:auto;width:min(560px,100%);background:rgba(16,20,58,.9);border:1px solid #c9a24a;border-radius:12px;padding:8px 12px;backdrop-filter:blur(6px)}
-.siege-hud p{margin:2px 0}
-.sg-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
-.sg-head > b{font:700 18px var(--head);color:#ffd36e}
-.sg-waves{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:4px 10px}
+.siege-hud > div{pointer-events:auto;width:min(620px,100%);background:rgba(16,20,58,.82);border:1px solid #c9a24a;border-radius:10px;padding:5px 10px;backdrop-filter:blur(6px)}
+.siege-hud p{margin:1px 0}
+.sg-head{display:flex;align-items:center;gap:8px;min-width:0}
+.sg-head > b{font:700 16px var(--head);color:#ffd36e;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sg-when{white-space:nowrap;font-size:13px}
+.sg-tools{display:flex;gap:4px;flex:none}
+.sg-tools button{min-height:32px;padding:2px 8px;font-size:13px;border-radius:7px}
+.sg-tools button[aria-expanded=true]{border-color:#ffd36e;color:#ffd36e}
+#sg-mood{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.siege-hud.open #sg-mood{white-space:normal}
+.sg-info{display:none}
+.siege-hud.open .sg-info{display:block}
+.sg-waves{list-style:none;margin:2px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:2px 10px}
 .sg-waves li.held{color:#a8f0b0}.sg-waves li.lost{color:#ffb090}
-.sg-bottom{max-height:52%;overflow-y:auto}
-.sg-bottom .cmds{grid-template-columns:repeat(auto-fill,minmax(132px,1fr))}
+.sg-bottom{padding:5px 6px !important}
 .sg-bottom .err:empty{display:none}
-.sg-row{display:flex;gap:8px;margin-top:6px}
-.sg-row button{flex:1;min-height:44px}
+.sg-bar{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.sg-bar::-webkit-scrollbar{display:none}
+.sg-bar .cmds-box{flex:none}
+.sg-bar .cmds-box.hidden{display:none}
+#sg-arsenal{border-left:1px solid rgba(201,162,74,.5);padding-left:6px}
+.sg-bar .cmds{display:flex;gap:5px}
+.sg-bar .cmds .cmd{width:96px;min-height:46px;padding:4px 7px;gap:0}
+.sg-bar .cmds .cmd b{font-size:13px;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sg-bar .cmds .cmd small{font-size:11px;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sg-bar .cmds .cmd.fav small::after{content:none}
+.sg-bar .cmds .cmd.fav b::before{content:"\2605 ";color:#ffd36e}
+.sg-bar .cmds .cmd.move{width:112px}
+.vh{position:absolute !important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.sg-chatbox{margin-top:4px}
 .sg-chatbox .chat{border:none;margin:0;padding:0}
-.sg-chatbox .ch-list{max-height:140px}
+.sg-chatbox .ch-list{max-height:22vh}
 @media(min-width:900px){.join-siege{margin-left:12px}}
 /* a spell coming back: the dark fill drains away as it recharges */
 .sg-bottom .cmds .cmd{position:relative;overflow:hidden}
 .sg-bottom .cmds .cmd .cd{position:absolute;left:0;right:0;top:0;height:calc(var(--cd,0)*100%);background:rgba(6,6,20,.62);pointer-events:none;transition:height .2s linear}
-.sg-bottom .cmds .cmd .wait{position:absolute;right:8px;top:6px;font:700 13px var(--body);font-style:normal;color:#ffd36e}
+.sg-bottom .cmds .cmd .wait{position:absolute;right:6px;bottom:3px;font:700 12px var(--body);font-style:normal;color:#ffd36e}
 .sg-bottom .cmds .cmd:disabled{opacity:1;cursor:default}
 .sg-bottom .cmds .cmd.ready{box-shadow:0 0 0 1px rgba(255,211,110,.35) inset}
 .sg-bottom .cmds .cmd.fav.ready{box-shadow:0 0 0 2px #c9a24a inset,0 0 10px rgba(255,211,110,.35)}

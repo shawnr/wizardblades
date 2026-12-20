@@ -605,8 +605,11 @@ $('res').onclick = $('visit-peek').onclick = e => {
 // keep the tower and the room clear of whatever part of the scene the panel covers
 function measureInset(){
   const d = $('s-tower'); inset.b = 0; inset.r = 0;
-  if (d.classList.contains('hidden') || S.siege) return;   // the siege hides the panel
-  const fr = frame.getBoundingClientRect(), r = d.getBoundingClientRect();
+  const fr = frame.getBoundingClientRect();
+  // the siege hides the panel; its button bar takes the bottom, so the battle stands above it
+  if (S.siege){ const bar = document.querySelector('#siege-hud .sg-bottom'); if (bar && bar.offsetParent) inset.b = Math.max(0, Math.min(fr.height*.5, fr.bottom - bar.getBoundingClientRect().top + 4)); return; }
+  if (d.classList.contains('hidden')) return;
+  const r = d.getBoundingClientRect();
   if (wideUI.matches) inset.r = Math.max(0, Math.min(fr.width*.6, fr.right - r.left));
   else inset.b = Math.max(0, Math.min(fr.height*.7, fr.bottom - r.top));
   // the on-scene buttons stay in the visible part too

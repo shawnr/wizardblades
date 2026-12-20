@@ -228,3 +228,8 @@ $('sg-chat').onclick = () => {
   const box = $('ch-list'); box.scrollTop = box.scrollHeight;
 };
 $('sg-leave').onclick = () => leaveSiege();
+// the details (next wave, who's here, how fast spells come back) fold away so the battle stays in view
+$('sg-more').onclick = () => {
+  const open = !$('siege-hud').classList.contains('open');
+  $('siege-hud').classList.toggle('open', open); $('sg-more').setAttribute('aria-expanded', String(open));
+};

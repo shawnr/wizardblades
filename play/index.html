@@ -101,19 +101,24 @@
     <!-- the siege, live: it takes over the scene while the Big Bad is here (js/play/siege.js) -->
     <div id="siege-hud" class="siege-hud hidden" role="region" aria-label="The siege">
       <div class="sg-top">
-        <div class="sg-head"><b id="sg-name"></b><span><b id="sg-wave"></b> <span class="muted" id="sg-left"></span></span></div>
+        <div class="sg-head"><b id="sg-name"></b><span class="sg-when"><b id="sg-wave"></b> <span class="muted" id="sg-left"></span></span>
+          <span class="sg-tools"><button type="button" id="sg-more" aria-expanded="false" aria-controls="sg-info" title="More about this fight">More</button><button type="button" id="sg-chat" aria-expanded="false">Chat</button><button type="button" id="sg-leave" title="Back to my tower">Leave</button></span></div>
         <p class="small" id="sg-mood"></p>
-        <p class="small muted" id="sg-next"></p>
-        <ul class="small sg-waves" id="sg-waves"></ul>
+        <div class="sg-info" id="sg-info">
+          <p class="small muted" id="sg-next"></p>
+          <ul class="small sg-waves" id="sg-waves"></ul>
+          <p class="small" id="sg-online"></p>
+          <p class="small muted" id="sg-speed"></p>
+          <p class="small hidden" id="sg-done"></p>
+        </div>
+        <div id="sg-chatbox" class="sg-chatbox hidden"></div>
       </div>
       <div class="sg-bottom">
-        <p class="small" id="sg-online"></p>
-        <div id="sg-cast" class="cmds-box"><h5>Cast spells</h5><p class="small muted" id="sg-speed"></p><div class="cmds" id="sg-cmds" role="group" aria-label="Spells to cast"></div></div>
-        <div id="sg-arsenal" class="cmds-box hidden"><h5>Arsenal</h5><div class="cmds" id="sg-moves" role="group" aria-label="Gear moves"></div></div>
-        <p class="small hidden" id="sg-done"></p>
         <p class="small err" id="sg-err" role="alert"></p>
-        <div id="sg-chatbox" class="sg-chatbox hidden"></div>
-        <div class="sg-row"><button type="button" id="sg-chat" aria-expanded="false">Siege chat</button><button type="button" id="sg-leave">Back to my tower</button></div>
+        <div class="sg-bar">
+          <div id="sg-cast" class="cmds-box"><h5 class="vh">Cast spells</h5><div class="cmds" id="sg-cmds" role="group" aria-label="Spells to cast"></div></div>
+          <div id="sg-arsenal" class="cmds-box hidden"><h5 class="vh">Arsenal</h5><div class="cmds" id="sg-moves" role="group" aria-label="Gear moves"></div></div>
+        </div>
       </div>
     </div>
     <div id="app-card" class="replay-card app-card hidden" role="dialog" aria-labelledby="ap-name">
