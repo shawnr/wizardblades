@@ -188,12 +188,13 @@ test('the lists come straight from the game: studies, defenses, spells, Big Bads
   await page.goto('/codex/?db=local#running');
   await expect(page.locator('#cx-studies tbody tr')).toHaveCount(await n('wb.upgrades'));
   await expect(page.locator('#cx-defenses tbody tr')).toHaveCount(await n('wb.defense_kinds'));
-  await expect(page.locator('#cx-spells tbody tr')).toHaveCount(await n('wb.spell_kinds'));
+  await expect(page.locator('#cx-spells tbody tr')).toHaveCount((await sql('select count(*)::int as k from wb.spell_kinds where gear is null'))[0].k);
   const [fb] = await sql(`select name from wb.spell_kinds where 'forge' = any(kinds) order by ord limit 1`);
   await expect(page.locator('#cx-spells tbody tr', {hasText: fb.name})).toContainText('Forge');
   await page.goto('/codex/?db=local#trouble');
   await expect(page.locator('#cx-bigbads tbody tr')).toHaveCount(await n('wb.bigbad_kinds'));
   await expect(page.locator('#cx-foes li')).toHaveCount(await n('wb.foes'));
+  await expect(page.locator('#foe-medusas')).toContainText('dark spectacles as a courtesy');
   await page.goto('/codex/?db=local#neighbours');
   for (const kind of ['decoration', 'prank', 'gift'])
     await expect(page.locator(`#cx-shop-${kind} tbody tr`)).toHaveCount((await sql(`select count(*)::int n from wb.shop_items where kind = $1`, [kind]))[0].n);

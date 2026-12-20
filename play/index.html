@@ -35,6 +35,7 @@
   <h1><a href="../" class="home" id="home" title="Back to your tower">Wizard Blades</a></h1>
   <a id="codex-link" class="codex-link" href="../codex/" target="_blank" rel="noopener"><img class="ico" src="../art/ui/lore.png" alt="" width="20" height="20">Codex</a>
   <!-- the founder's bench: a debug menu, only for a device holding the founder's key -->
+  <button id="join-siege" class="join-siege hidden" type="button">⚔ Join<span class="jl" id="join-what"> the siege</span></button>
   <button id="snd" class="snd" type="button" data-sfx="none" aria-pressed="false" aria-label="Mute sound">🔊</button>
   <button id="bench-btn" class="bench-btn hidden" aria-expanded="false" aria-controls="bench" title="Founder's bench (`)">⚗ Bench</button>
 </header>
@@ -97,6 +98,29 @@
     <button id="tw-mine" class="pill hidden">Back to my tower</button>
     <button id="tw-alert" class="pill alert hidden" aria-label="Invaders are coming: show the defenses"></button>
     <button id="tw-skip" class="pill skip hidden">Skip ›</button>
+    <!-- the siege, live: it takes over the scene while the Big Bad is here (js/play/siege.js) -->
+    <div id="siege-hud" class="siege-hud hidden" role="region" aria-label="The siege">
+      <div class="sg-top">
+        <div class="sg-head"><b id="sg-name"></b><span class="sg-when"><b id="sg-wave"></b> <span class="muted" id="sg-left"></span></span>
+          <span class="sg-tools"><button type="button" id="sg-more" aria-expanded="false" aria-controls="sg-info" title="More about this fight">More</button><button type="button" id="sg-chat" aria-expanded="false">Chat</button><button type="button" id="sg-leave" title="Back to my tower">Leave</button></span></div>
+        <p class="small" id="sg-mood"></p>
+        <div class="sg-info" id="sg-info">
+          <p class="small muted" id="sg-next"></p>
+          <ul class="small sg-waves" id="sg-waves"></ul>
+          <p class="small" id="sg-online"></p>
+          <p class="small muted" id="sg-speed"></p>
+          <p class="small hidden" id="sg-done"></p>
+        </div>
+        <div id="sg-chatbox" class="sg-chatbox hidden"></div>
+      </div>
+      <div class="sg-bottom">
+        <p class="small err" id="sg-err" role="alert"></p>
+        <div class="sg-bar">
+          <div id="sg-cast" class="cmds-box"><h5 class="vh">Cast spells</h5><div class="cmds" id="sg-cmds" role="group" aria-label="Spells to cast"></div></div>
+          <div id="sg-arsenal" class="cmds-box hidden"><h5 class="vh">Arsenal</h5><div class="cmds" id="sg-moves" role="group" aria-label="Gear moves"></div></div>
+        </div>
+      </div>
+    </div>
     <div id="app-card" class="replay-card app-card hidden" role="dialog" aria-labelledby="ap-name">
       <h3 id="ap-name"></h3>
       <p class="small" id="ap-about"></p>
@@ -308,27 +332,20 @@
           <p class="small muted" id="bb-hint"></p>
           <p class="small hidden" id="bb-wise"></p>
           <div class="odds"><div class="mbar" aria-hidden="true"><i id="bb-bar"></i></div><p class="muted small" id="bb-vs"></p></div>
-          <div id="siege" class="siege hidden">
-            <p class="small"><b id="sg-wave"></b> <span class="muted" id="sg-left"></span></p>
-            <p class="small" id="sg-mood"></p>
-            <p class="small muted" id="sg-next"></p>
-            <p class="small" id="sg-online"></p>
-            <div id="sg-cast" class="cmds-box"><h5>Cast an extra spell</h5><div class="cmds" id="sg-cmds" role="group" aria-label="Extra spell this wave"></div></div>
-            <p class="small muted hidden" id="sg-done"></p>
-            <ul class="rounds small" id="sg-waves"></ul>
-          </div>
+          <button type="button" id="bb-join" class="bb-join hidden">⚔ Join the siege</button>
+          <button type="button" id="bb-plan" class="bb-plan hidden">Line up your battle plan</button>
           <div class="pledges hidden" id="pledges">
             <button type="button" data-pledge="10">Pledge 10 Mana</button>
             <button type="button" data-pledge="100">Pledge 100</button>
             <button type="button" data-pledge="half" id="pledge-half">Pledge half</button>
           </div>
         </div>
-        <div id="chat" class="chat hidden">
+        <div id="chat-home"><div id="chat" class="chat hidden">
           <h4>Siege chat</h4>
           <p class="small muted" id="ch-note"></p>
           <div id="ch-list" class="ch-list" role="log" aria-live="polite"></div>
           <form id="ch-form" class="ch-form"><input id="ch-say" maxlength="280" autocomplete="off" placeholder="Say something to every wizard" aria-label="Say something to every wizard"><button type="submit">Send</button></form>
-        </div>
+        </div></div>
         <p class="muted small" id="def-last"></p>
         <div class="pledges again"><button type="button" id="again-raid" class="hidden">Watch the last attack</button><button type="button" id="again-bb" class="hidden">Watch the last Big Bad</button></div>
         <div id="spellbook" class="towerdef hidden">

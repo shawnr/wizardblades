@@ -56,7 +56,7 @@ export function view(floor = false){
 }
 
 // every mark a mess can leave on a floor (wb.floors.mess); tests/e2e/attacks.spec.js draws each one
-export const MESS = ['puddle', 'stamp', 'cones', 'scrolls', 'weeds', 'notes', 'graffiti', 'goose', 'teacups'];
+export const MESS = ['puddle', 'stamp', 'cones', 'scrolls', 'weeds', 'notes', 'graffiti', 'goose', 'teacups', 'glitter', 'feathers', 'coffee', 'crumbs', 'sand', 'soot'];
 
 export const crews = new Map();   // floor index -> its window figures
 export function mill(floor, n){
@@ -120,7 +120,8 @@ export function battleLines(kind, r){
     gear: !R.gear ? [] : [
       R.gear.ward > 0 && `The wand-swords and bitter tea added ${R.gear.ward} to the Ward.`,
       R.gear.carried > 0 && (solo ? 'A flying war carpet took it for a short, confusing ride.' : `${R.gear.carried} of them were carried off on flying war carpets.`),
-      R.gear.guard > 0 && 'The battle hats took some of the knocks.'].filter(Boolean),
+      R.gear.guard > 0 && 'The battle hats took some of the knocks.',
+      R.gear.poured && (solo ? 'It sniffed the bitter tea and lost a little of its nerve.' : 'The bitter tea did its work: a few of them took one sip and went home.')].filter(Boolean),
     fight: R.might ? [Number(R.might.odds) >= 1 ? `When it came to it, ${side} outmatched ${them} ${odds(R.might.odds)}.` : `When it came to it, ${it} outmatched ${side} ${odds(1/Number(R.might.odds))}.`,
                       `Odds ${odds(R.might.odds)}`] : null,
   };

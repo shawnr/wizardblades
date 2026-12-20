@@ -251,6 +251,6 @@ test('one big beast: a little weaker than the band it replaces, and half as easy
   expect(after.last_raid.name).toBe('A Dragon With a Poem');
   // the lone beasts are all on the roster, with words for every outcome
   const solos = await sql(`select key, rout, standoff, mess from wb.foes where solo order by key`);
-  expect(solos.map(f => f.key)).toEqual(['dragon', 'eagle', 'griffin', 'wyvern']);
+  expect(solos.map(f => f.key)).toEqual(['dragon', 'eagle', 'giant', 'golem', 'griffin', 'hydra', 'kraken', 'minotaur', 'pegasus', 'phoenix', 'sphinx', 'wyvern', 'yeti']);
   expect(solos.every(f => f.rout.includes('%s') && f.standoff && f.mess)).toBe(true);
 });

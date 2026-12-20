@@ -67,7 +67,7 @@ begin
                           else (array['They made a terrible mess. I spent the evening tidying and found three of my own socks.', 'They tracked mud up every stair. I mopped till midnight.'])[1 + wb.pick(s || 'rv', 2)] end);
       v_memo := coalesce(v_memo, 'the attack');
     end if;
-    select v.name, b.outcome into bb from wb.bigbad_raids rd join wb.bigbads b on b.id = rd.bigbad_id join wb.bigbad_variants v on v.key = b.variant
+    select v.name, b.outcome into bb from wb.bigbad_raids rd join wb.bigbads b on b.id = rd.bigbad_id cross join lateral wb.bb_words(b) v
       where rd.wizard_id = a.wizard_id and wb.game_day(b.arrives_at) = d limit 1;
     if bb.outcome is not null then
       parts := parts || format('%s came upon the land! %s', bb.name,

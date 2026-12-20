@@ -11,9 +11,10 @@ import { syncJump, reveal } from './folds.js';
 import { twoTap, say } from './confirm.js';
 import { suggestFloors, suggestStudy } from './suggest.js';
 import { drawPixelTower, zoomAt, panTower, zoomShown, MAX_ZOOM } from './pixeltower.js';
-import { drawPixelFloor, floorZoom } from './pixelfloor.js';
+import { drawPixelFloor, floorZoom, personAt } from './pixelfloor.js';
 import { drawPixelBattle } from './pixelbattle.js';
 import { sfx } from '../sound.js';
+import { liveBattle, join } from './siege.js';
 import { heard, scene } from './sounds.js';
 
 // ---------------------------------------------------------------- the tower (Drop 1)
@@ -515,6 +516,12 @@ export async function help(attack, args){
   try { await flush(); await rpc('wb_help', {spell:store.spell, attack, ...args}); sfx(args.mana ? 'mend' : 'spell_cast'); await loadTower(); }
   catch (err){ $('e-tower').textContent = err.message; }
 }
+// pour the dangerously bitter tea out for a band coming for you (once per band)
+export async function pour(attack){
+  $('e-tower').textContent = '';
+  try { await flush(); await rpc('wb_pour', {spell:store.spell, attack}); sfx('spell_cast'); await loadTower(); }
+  catch (err){ $('e-tower').textContent = err.message; }
+}
 // ---------------------------------------------------------------- Tea
 // one line on why everyone is on edge: how close the trouble is, from the tower's own attack and Big Bad lists
 function dreadLine(C){
@@ -575,7 +582,7 @@ export async function tidyUp(idx){
   catch (err){ $('e-tower').textContent = err.message; }
 }
 for (const b of document.querySelectorAll('#pledges button')) b.onclick = () => act({act:'pledge', n:Number(b.dataset.pledge)});
-$('tw-alert').onclick = () => { setDrawer(true); reveal('lane-def'); };
+$('tw-alert').onclick = () => { if (liveBattle()) return join(); setDrawer(true); reveal('lane-def'); };
 // the control panel slides away and back; it remembers how you left it
 const wideUI = matchMedia('(min-width: 900px)');
 // keep: false for the panel stepping aside by itself (a card, a replay), so the player's own choice is kept
@@ -598,8 +605,11 @@ $('res').onclick = $('visit-peek').onclick = e => {
 // keep the tower and the room clear of whatever part of the scene the panel covers
 function measureInset(){
   const d = $('s-tower'); inset.b = 0; inset.r = 0;
+  const fr = frame.getBoundingClientRect();
+  // the siege hides the panel; its button bar takes the bottom, so the battle stands above it
+  if (S.siege){ const bar = document.querySelector('#siege-hud .sg-bottom'); if (bar && bar.offsetParent) inset.b = Math.max(0, Math.min(fr.height*.5, fr.bottom - bar.getBoundingClientRect().top + 4)); return; }
   if (d.classList.contains('hidden')) return;
-  const fr = frame.getBoundingClientRect(), r = d.getBoundingClientRect();
+  const r = d.getBoundingClientRect();
   if (wideUI.matches) inset.r = Math.max(0, Math.min(fr.width*.6, fr.right - r.left));
   else inset.b = Math.max(0, Math.min(fr.height*.7, fr.bottom - r.top));
   // the on-scene buttons stay in the visible part too
@@ -616,11 +626,13 @@ const pixelTowerDraw = (P, t, dt) => { measureInset(); drawPixelTower(P, t, dt, 
 const pixelFloorDraw = (P, t, dt) => { measureInset(); drawPixelFloor(P, t, dt, S.tw, S.floorIdx); };
 pixelFloorDraw.zoom = floorZoom;
 const pixelBattleDraw = (P, t, dt) => { measureInset(); replayDone(t); if (replay.r) drawPixelBattle(P, t, dt, S.tw); };
-export const pixelTower = () => !S.tw ? null : replay.r ? pixelBattleDraw : S.floorIdx === null ? pixelTowerDraw : pixelFloorDraw;
+// the siege, live: the battle over your tower until the last wave (js/play/siege.js)
+const pixelSiegeDraw = (P, t, dt) => { measureInset(); if (S.siege && S.siege.r) drawPixelBattle(P, t, dt, S.tw, S.siege); else drawPixelTower(P, t, dt, S.tw); };
+export const pixelTower = () => !S.tw ? null : replay.r ? pixelBattleDraw : S.siege ? pixelSiegeDraw : S.floorIdx === null ? pixelTowerDraw : pixelFloorDraw;
 // taps, drags and swipes on the tower
 let drag = null;
 // a tap or scroll that starts on a card or a button over the scene belongs to it, not to the tower behind
-const onTop = e => e.target instanceof Element && !!e.target.closest('.replay-card, button, .onscene a');
+const onTop = e => e.target instanceof Element && !!e.target.closest('.replay-card, .siege-hud, button, .onscene a');
 // fingers on the whole tower: one drags, two pinch to zoom (js/play/pixeltower.js keeps the zoom)
 const fingers = new Map();
 const spread = () => { const [a, b] = [...fingers.values()]; return {d:Math.hypot(a.x - b.x, a.y - b.y), x:(a.x + b.x)/2, y:(a.y + b.y)/2}; };
@@ -632,6 +644,9 @@ frame.addEventListener('pointerdown', e => {
   drag = {x:e.clientX, y:e.clientY, moved:0, t:performance.now()};
 });
 frame.addEventListener('pointermove', e => {
+  // a mouse over an apprentice in a room shows they can be clicked
+  if (e.pointerType === 'mouse' && !e.buttons){ const r = frame.getBoundingClientRect();
+    frame.style.cursor = S.view === 'tower' && S.floorIdx !== null && !onTop(e) && personAt(e.clientX - r.left, e.clientY - r.top) ? 'pointer' : ''; }
   if (S.view !== 'tower' || !drag || !(e.buttons & 1) && e.pointerType === 'mouse') return;
   if (fingers.has(e.pointerId)) fingers.set(e.pointerId, {x:e.clientX, y:e.clientY});
   if (drag.pinch){
@@ -653,6 +668,11 @@ frame.addEventListener('pointerup', e => {
   if (drag.pinch){ if (!fingers.size) drag = null; else { const [f] = fingers.values(); drag = {x:f.x, y:f.y, moved:99}; } return; }
   const dx = e.clientX - drag.x;
   if (S.floorIdx !== null && Math.abs(dx) > 50 && drag.moved > 40){ stepFloor(dx < 0 ? 1 : -1); drag = null; return; }
+  // a tap on an apprentice in a room opens their card and diary
+  if (drag.moved < 10 && S.floorIdx !== null){
+    const r = frame.getBoundingClientRect(), who = personAt(e.clientX - r.left, e.clientY - r.top);
+    if (who) openApprentice(who.id);
+  }
   if (drag.moved < 10 && S.floorIdx === null){
     const r = frame.getBoundingClientRect(), p = {x:(e.clientX - r.left)/r.width*VW, y:(e.clientY - r.top)/r.width*VW}, h = hits.find(b => p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h);
     if (h){ S.floorIdx = h.idx; renderTower(); }

@@ -82,3 +82,40 @@ test('part 2: each gear says what it does in a fight, the result card says what 
   await expect(page.locator('#rs-pick')).toContainText('Sword-Staff Drills');
   await expect(page.locator('#rs-pick')).not.toContainText('Broom Bristle Drills');   // no Rooftop yet
 });
+
+test('part 2: pour the bitter tea out for a band coming for you', async ({page, request}) => {
+  const w = await armed(request, 'Pouring Pru');
+  await sql(`update wb.towers set blades = 40, gear = '{"tea": 20, "swordstaff": 20}' where wizard_id = $1`, [w.id]);
+  await sql(`insert into wb.invasions (foe, warned_at, arrives_at, targets, x, y) values ('geese', now() - interval '1 minute', now() + interval '20 minutes', array[$1::uuid], 800, 470)`, [w.id]);
+  await asWizard(page, w.spell);
+  await page.goto('/play/?db=local');
+  await visible(page, 'tower');
+  const card = page.locator('#attacks .attack');
+  const b = card.locator('button.pour');
+  await expect(b).toHaveText(/Pour the bitter tea \(\d+ pots\)/);
+  await b.click(); await b.click();   // two taps: it costs pots
+  await expect(card.locator('.poured')).toContainText('You poured the bitter tea.');
+  await expect(card.locator('button.pour')).toHaveCount(0);
+});
+
+test('part 2: every gear has its own pixel icon, in the Arsenal, the Codex and the battle', async ({page, request}) => {
+  const w = await armed(request, 'Iconic Ivo');
+  await sql(`insert into wb.invasions (foe, warned_at, arrives_at, targets, x, y) values ('geese', now() - interval '40 minutes', now() - interval '1 second', array[$1::uuid], 800, 470)`, [w.id]);
+  await call(request, 'wb_tower', {spell: w.spell});   // the band arrives
+  await asWizard(page, w.spell);
+  await page.goto('/play/?db=local');
+  await visible(page, 'tower');
+  await expect(page.locator('#tw-skip')).toBeVisible();
+  // the two biggest piles fly in with the spells
+  await expect.poll(() => page.evaluate(() => window.wbBattle && window.wbBattle.gear)).toEqual(['swordstaff', 'carpet']);
+  await page.evaluate(() => window.wbReplayEnd());
+  await page.locator('#rc-ok').click();
+  await page.locator('#res .stat.arsenal').click();
+  const icons = page.locator('#arsenal li img.gico');
+  await expect(icons).toHaveCount(2);
+  await expect.poll(() => icons.evaluateAll(ims => ims.map(i => i.complete && i.naturalWidth))).toEqual([14, 14]);
+  await page.goto('/codex/?db=local#arsenal');
+  const rows = page.locator('#cx-gear tbody tr img.gico');
+  await expect(rows).toHaveCount(6);
+  await expect.poll(() => rows.evaluateAll(ims => ims.every(i => i.complete && i.naturalWidth === 14))).toBe(true);
+});

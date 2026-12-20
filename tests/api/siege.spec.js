@@ -1,5 +1,5 @@
 // The 15-minute siege: five 3-minute waves, each with a mood. Plans fire on their
-// own; wizards who are online cast a second spell each wave and get the Rally.
+// own; wizards who are online tap spells as they recharge and get the Rally.
 // The waves add up to one shared result, and Mending spells tidy up after.
 import { test, expect } from '@playwright/test';
 import { rpc, call, makeWizard, sql, resetLimits, clearTowers, freeSpot } from '../helpers.js';
@@ -51,7 +51,7 @@ test('the start time never lands in the same 3-hour slot twice running', async (
   }
 });
 
-test('plans fire each wave; online wizards cast a second spell and get the Rally', async ({request}) => {
+test('plans fire each wave; online wizards tap spells as they come back, and get the Rally', async ({request}) => {
   const here = await towerFor(request);
   const away = await towerFor(request);
   await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, 1, 'forge'), ($1, 2, 'forge')`, [here.id]);
@@ -70,8 +70,14 @@ test('plans fire each wave; online wizards cast a second spell and get the Rally
   expect(t.bigbad.plan_now).toBe('firebolt');
   t = await call(request, 'wb_cast', {spell: here.spell, key: 'spark'});
   expect(t.bigbad.cast).toBe('spark');
-  const again = await rpc(request, 'wb_cast', {spell: here.spell, key: 'shimmer'});
-  expect(again.error).toContain('extra spell this wave');
+  expect(t.bigbad.ready.spark).toBeTruthy();          // Spark is coming back
+  expect(t.bigbad.recharge.spark).toBeGreaterThan(0);
+  // another spell is ready at once; the same one has to come back first
+  t = await call(request, 'wb_cast', {spell: here.spell, key: 'shimmer'});
+  expect(t.bigbad.cast).toBe('shimmer');
+  expect(t.bigbad.casts).toBe(2);
+  const again = await rpc(request, 'wb_cast', {spell: here.spell, key: 'spark'});
+  expect(again.error).toMatch(/Spark is still coming back: \d+ more seconds/);
   const unknown = await rpc(request, 'wb_cast', {spell: here.spell, key: 'comet'});
   expect(unknown.error).toContain('have not found');
   // wave 2 begins; wave 1 is settled
@@ -81,14 +87,95 @@ test('plans fire each wave; online wizards cast a second spell and get the Rally
   expect(t.bigbad.waves).toHaveLength(1);
   const c = await casts(b.id);
   const mine = c.filter(x => x.wizard_id === here.id), theirs = c.filter(x => x.wizard_id === away.id);
-  expect(mine.map(x => [x.slot, x.spell, x.live])).toEqual([[1, 'firebolt', true], [2, 'spark', true]]);
+  expect(mine.map(x => [x.slot, x.spell, x.live])).toEqual([[1, 'firebolt', true], [2, 'spark', true], [3, 'shimmer', true]]);
   expect(theirs.map(x => [x.slot, x.spell, x.live])).toEqual([[1, 'spark', false]]);
   // a Might spell on a charging wave counts double; the Rally adds 10% for being there
   const st = s => 1 + 0.08 * s.stats.might;
   const ta = await tower(request, away);
   expect(theirs[0].power).toBeCloseTo(6 * 0.5 * st(ta) * 2, 5);
-  expect(mine[1].power).toBeCloseTo(6 * 0.5 * st(t) * 2 * 1.1, 5);
+  // a tap is small next to the plan's spell (econ.tap_power)
+  const [{tap}] = await sql(`select (value->>'tap_power')::float as tap from wb.config where key = 'econ'`);
+  expect(mine[1].power).toBeCloseTo(6 * 0.5 * st(t) * 2 * 1.1 * tap, 5);
   expect(t.bigbad.waves[0].spells).toBe(Math.round(c.reduce((s, x) => s + x.power, 0)));
+});
+
+test('Wisdom and a happy tower bring spells back sooner; a spell that has come back can be cast again', async ({request}) => {
+  const w = await towerFor(request);
+  await tower(request, w);
+  await minutesIn(1);
+  const [{spark}] = await sql(`select recharge as spark from wb.spell_kinds where key = 'spark'`);
+  // a miserable tower, then a cheerful one
+  await sql('update wb.towers set tea = 0, settled_at = now() where wizard_id = $1', [w.id]);
+  const sad = (await tower(request, w)).bigbad;
+  await sql('update wb.towers set tea = 1, settled_at = now() where wizard_id = $1', [w.id]);
+  const glad = (await tower(request, w)).bigbad;
+  expect(glad.speed).toBeGreaterThan(sad.speed);
+  expect(glad.recharge.spark).toBeLessThan(sad.recharge.spark);
+  expect(glad.recharge.spark).toBeCloseTo(spark / glad.speed, 0);
+  // bigger spells take longer to come back
+  expect(glad.recharge.comet).toBeGreaterThan(glad.recharge.spark);
+  // Wisdom speeds it up too
+  const [{speed}] = await sql('select wb.recharge_speed($1) as speed', [w.id]);
+  await sql(`insert into wb.floors (wizard_id, idx, kind) select $1, g, 'library' from generate_series(1, 6) g`, [w.id]);
+  const [{wiser}] = await sql('select wb.recharge_speed($1) as wiser', [w.id]);
+  expect(wiser).toBeGreaterThan(speed);
+  // cast, wait it out, cast again
+  await call(request, 'wb_cast', {spell: w.spell, key: 'spark'});
+  expect((await rpc(request, 'wb_cast', {spell: w.spell, key: 'spark'})).error).toContain('still coming back');
+  await sql(`update wb.siege_casts set cast_at = now() - interval '2 minutes' where wizard_id = $1`, [w.id]);
+  const t = await call(request, 'wb_cast', {spell: w.spell, key: 'spark'});
+  expect(t.bigbad.casts).toBe(2);
+});
+
+test('a Mending spell counts once per wizard per wave, however often it is tapped', async ({request}) => {
+  const w = await towerFor(request);
+  await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, 1, 'bathhouse'), ($1, 2, 'garden')`, [w.id]);
+  await tower(request, w);
+  const b = await coming();
+  await sql(`update wb.bigbads set base_size = 100, base_power = 1 where id = $1`, [b.id]);   // Shenanigans: messes all round
+  await minutesIn(1);
+  for (let i = 0; i < 3; i++){
+    await call(request, 'wb_cast', {spell: w.spell, key: 'bucket_brigade'});
+    await sql(`update wb.siege_casts set cast_at = now() - interval '5 minutes' where wizard_id = $1 and slot >= 2`, [w.id]);
+  }
+  expect((await sql('select count(*)::int as n from wb.siege_casts where wizard_id = $1 and spell = $2', [w.id, 'bucket_brigade']))[0].n).toBe(3);
+  await minutesIn(16);
+  await sql('select wb.invasion_tick()');
+  const [r] = await sql('select mess_levels from wb.bigbad_raids where bigbad_id = $1 and wizard_id = $2', [b.id, w.id]);
+  const [{n}] = await sql(`select least((value->>'bb_mess_max')::int, (value->>'bb_messes')::int) as n from wb.config where key = 'econ'`);
+  expect(r.mess_levels).toBe(Math.max(0, n - 1));   // one Bucket Brigade's worth, not three
+});
+
+test('gear moves: one per kind of gear the tower holds, stronger with more of it, kept out of the Spellbook', async ({request}) => {
+  const w = await towerFor(request);
+  let t = await tower(request, w);
+  expect(t.spells.some(x => x.key.startsWith('move_'))).toBe(false);
+  const codex = await call(request, 'wb_codex', {});
+  expect(codex.spells.some(x => x.name === 'Sword-staff Charge')).toBe(false);   // gear moves aren't spells
+  await minutesIn(1);
+  // no gear yet: no moves, and casting one says what's missing
+  t = await tower(request, w);
+  expect(t.bigbad.moves).toEqual([]);
+  expect((await rpc(request, 'wb_cast', {spell: w.spell, key: 'move_carpet'})).error).toContain('needs some flying war carpets');
+  // a rack of sword-staffs and a few battle hats
+  await sql(`update wb.towers set blades = 104, gear = '{"swordstaff": 100, "hat": 4}', settled_at = now() where wizard_id = $1`, [w.id]);
+  t = await tower(request, w);
+  expect(t.bigbad.moves.map(x => x.key)).toEqual(['move_swordstaff', 'move_hat']);
+  expect(t.bigbad.moves[0].n).toBe(100);
+  expect(t.bigbad.recharge.move_swordstaff).toBeGreaterThan(0);
+  t = await call(request, 'wb_cast', {spell: w.spell, key: 'move_swordstaff'});
+  await call(request, 'wb_cast', {spell: w.spell, key: 'move_hat'});
+  expect((await rpc(request, 'wb_cast', {spell: w.spell, key: 'move_swordstaff'})).error).toContain('still coming back');
+  await minutesIn(4);
+  await tower(request, w);
+  const c = (await casts((await coming()).id)).filter(x => x.wizard_id === w.id && x.slot >= 2);
+  const charge = c.find(x => x.spell === 'move_swordstaff'), wall = c.find(x => x.spell === 'move_hat');
+  expect(charge.power).toBeGreaterThan(0);
+  // sword-staffs (4 per square root of 100) against hats (3 per square root of 4), same wave, same caster
+  const [{a}] = await sql(`select amount as a from wb.spell_kinds where key = 'move_hat'`);
+  expect(charge.power / wall.power).toBeCloseTo((4*10) / (a*2) * (1 /* same stat: might */), 1);
+  // and it never used any gear up
+  expect((await sql('select blades from wb.towers where wizard_id = $1', [w.id]))[0].blades).toBeGreaterThanOrEqual(104);
 });
 
 test('the five waves add up to one result, and Rewrite the Ending turns a Standoff into a Rout', async ({request}) => {

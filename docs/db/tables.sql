@@ -106,7 +106,10 @@ create table wb.bigbad_variants (
   mess text not null,
   mark text not null,
   giant text,
+  traits jsonb default '{}'::jsonb not null,
+  band text,
   PRIMARY KEY (key),
+  FOREIGN KEY (band) REFERENCES wb.foes(key),
   FOREIGN KEY (kind) REFERENCES wb.bigbad_kinds(key)
 );
 
@@ -133,12 +136,14 @@ create table wb.bigbads (
   drill boolean default false not null,
   drill_by uuid,
   alerted text[] default '{}'::text[] not null,
+  traits jsonb default '{}'::jsonb not null,
   PRIMARY KEY (id),
   FOREIGN KEY (drill_by) REFERENCES wb.wizards(id) ON DELETE CASCADE,
   FOREIGN KEY (hero) REFERENCES wb.wizards(id) ON DELETE SET NULL,
   FOREIGN KEY (variant) REFERENCES wb.bigbad_variants(key),
   CHECK ((outcome = ANY (ARRAY['rout'::text, 'standoff'::text, 'shenanigans'::text])))
 );
+CREATE TRIGGER bigbad_traits BEFORE INSERT OR UPDATE OF variant ON wb.bigbads FOR EACH ROW EXECUTE FUNCTION wb.bigbad_traits();
 CREATE TRIGGER bigbad_ward AFTER UPDATE OF ward ON wb.bigbads FOR EACH ROW WHEN ((old.ward IS DISTINCT FROM new.ward)) EXECUTE FUNCTION wb.odds_stale('bigbad');
 CREATE TRIGGER drill_settled AFTER UPDATE OF outcome ON wb.bigbads FOR EACH ROW WHEN (((old.outcome IS NULL) AND (new.outcome IS NOT NULL) AND new.drill)) EXECUTE FUNCTION wb.drill_settled();
 
@@ -286,7 +291,13 @@ create table wb.foes (
   mess text not null,
   mark text not null,
   solo boolean default false not null,
-  PRIMARY KEY (key)
+  plural boolean default false not null,
+  size_k double precision default 1 not null,
+  nerve double precision default 1 not null,
+  hint text,
+  PRIMARY KEY (key),
+  CHECK (((nerve >= (0.2)::double precision) AND (nerve <= (2)::double precision))),
+  CHECK (((size_k >= (0.5)::double precision) AND (size_k <= (2)::double precision)))
 );
 
 create table wb.invasions (
@@ -517,6 +528,16 @@ create table wb.posts (
 );
 CREATE INDEX posts_deliver_at_idx ON wb.posts USING btree (deliver_at DESC);
 
+create table wb.pours (
+  invasion_id bigint not null,
+  wizard_id uuid not null,
+  pots integer not null,
+  at timestamp with time zone default now() not null,
+  PRIMARY KEY (invasion_id, wizard_id),
+  FOREIGN KEY (invasion_id) REFERENCES wb.invasions(id) ON DELETE CASCADE,
+  FOREIGN KEY (wizard_id) REFERENCES wb.towers(wizard_id) ON DELETE CASCADE
+);
+
 create table wb.quirks (
   quirk text not null,
   PRIMARY KEY (quirk)
@@ -592,7 +613,7 @@ create table wb.siege_casts (
   FOREIGN KEY (bigbad_id) REFERENCES wb.bigbads(id) ON DELETE CASCADE,
   FOREIGN KEY (spell) REFERENCES wb.spell_kinds(key),
   FOREIGN KEY (wizard_id) REFERENCES wb.wizards(id) ON DELETE CASCADE,
-  CHECK ((slot = ANY (ARRAY[1, 2])))
+  CHECK ((slot >= 1))
 );
 
 create table wb.siege_chat (
@@ -628,6 +649,8 @@ create table wb.spell_kinds (
   distinct_kinds integer default 0 not null,
   effect text not null,
   amount double precision not null,
+  recharge integer default 30 not null,
+  gear text,
   PRIMARY KEY (key),
   CHECK ((stat = ANY (ARRAY['might'::text, 'wisdom'::text, 'mischief'::text, 'mending'::text, 'luck'::text, 'any'::text])))
 );
@@ -635,6 +658,21 @@ create table wb.spell_kinds (
 create table wb.spell_words (
   word text not null,
   PRIMARY KEY (word)
+);
+
+create table wb.strikes (
+  invasion_id bigint not null,
+  wizard_id uuid not null,
+  n integer not null,
+  spell text not null,
+  as_spell text,
+  power double precision default 0 not null,
+  scare double precision default 0 not null,
+  cast_at timestamp with time zone default now() not null,
+  PRIMARY KEY (invasion_id, wizard_id, n),
+  FOREIGN KEY (invasion_id) REFERENCES wb.invasions(id) ON DELETE CASCADE,
+  FOREIGN KEY (spell) REFERENCES wb.spell_kinds(key),
+  FOREIGN KEY (wizard_id) REFERENCES wb.wizards(id) ON DELETE CASCADE
 );
 
 create table wb.tea_chaos (

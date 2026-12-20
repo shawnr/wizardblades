@@ -1,6 +1,7 @@
 // The Big Bad: once a week, forecast ahead, against every tower. Certain floors and
 // one stat hold off each kind. Everyone who was around gets Mana and Odd Things.
 import { test, expect } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 import { rpc, call, makeWizard, sql, resetLimits, clearTowers, freeSpot } from '../helpers.js';
 
 test.describe.configure({mode: 'serial'});
@@ -50,23 +51,86 @@ test('the Big Bad is put on the calendar, between 5 AM and midnight Pacific, and
   expect((await sql('select count(*)::int as n from wb.bigbads where outcome is null'))[0].n).toBe(1);
 });
 
-test('seven kinds, five variants each (one for the tea blight, two giants), and every story names a hero', async () => {
-  const kinds = await sql('select key, floors, stat from wb.bigbad_kinds order by key');
-  expect(kinds.map(k => k.key)).toEqual(['blight', 'curse', 'deluge', 'horde', 'sky', 'tempest', 'wild']);
+test('nineteen kinds, three or more variants each (one for the tea blight), and every story names a hero', async () => {
+  const kinds = await sql('select key, floors, stat, hint from wb.bigbad_kinds order by key');
+  expect(kinds.map(k => k.key)).toEqual(['blight', 'carnival', 'colossus', 'curse', 'deluge', 'developers', 'dragon', 'feast', 'horde', 'plainfolk',
+    'recruiters', 'rift', 'rustlers', 'season', 'sky', 'slumber', 'tempest', 'visitors', 'wild']);
   for (const k of kinds){
-    for (const f of k.floors) expect((await sql('select wb.floor_kind_ok($1) as ok', [f]))[0].ok).toBe(true);
+    for (const f of k.floors) expect((await sql('select wb.floor_kind_ok($1) as ok', [f]))[0].ok, `${k.key} ${f}`).toBe(true);
     expect(['might', 'wisdom', 'mending', 'mischief']).toContain(k.stat);
   }
-  const vs = await sql('select kind, rout, standoff, mess from wb.bigbad_variants');
-  expect(vs).toHaveLength(33);
-  for (const k of kinds) expect(vs.filter(v => v.kind === k.key)).toHaveLength(k.key === 'blight' ? 1 : ['horde', 'sky'].includes(k.key) ? 6 : 5);
-  // two come as one enormous creature, and the replay has a picture for each
+  // no stat is left out: each is feared by four or five kinds
+  for (const st of ['might', 'wisdom', 'mending', 'mischief']) expect(kinds.filter(k => k.stat === st).length, st).toBeGreaterThanOrEqual(4);
+  const vs = await sql('select key, kind, name, rout, standoff, mess, mark, giant, band, traits from wb.bigbad_variants');
+  expect(vs).toHaveLength(71);
+  for (const k of kinds) expect(vs.filter(v => v.kind === k.key).length, k.key).toBeGreaterThanOrEqual(k.key === 'blight' ? 1 : 3);
+  // the giants, and the replay has a picture for each
   const giants = await sql('select key, giant from wb.bigbad_variants where giant is not null order by key');
-  expect(giants).toEqual([{key: 'enormous_newt', giant: 'newt'}, {key: 'mountain_moth', giant: 'moth'}]);
+  expect([...new Set(giants.map(g => g.giant))].sort()).toEqual(['dragon', 'moth', 'newt', 'saucer', 'turtle']);
+  const figures = readFileSync(new URL('../../js/figures.js', import.meta.url), 'utf8');
+  for (const g of giants) expect(figures).toContain(`'${g.giant}'`);
+  // a crowd is a foe the replay can draw; a giant has no crowd
+  const foes = (await sql('select key from wb.foes')).map(f => f.key);
+  for (const v of vs.filter(v => v.band)){ expect(foes, v.key).toContain(v.band); expect(v.giant, v.key).toBeNull(); }
+  // every mess is one the floors know how to draw
+  for (const v of vs) expect(['puddle', 'stamp', 'cones', 'scrolls', 'weeds', 'notes', 'graffiti', 'goose', 'teacups'], v.key).toContain(v.mark);
+  // every word in every story is filled in, whatever the traits roll
   for (const v of vs){
-    expect(v.rout.split('%s')).toHaveLength(2);
-    expect(v.standoff).not.toContain('%s'); expect(v.mess).not.toContain('%s');
+    const pools = Object.entries(v.traits);
+    const combos = pools.reduce((all, [k, vals]) => all.flatMap(c => vals.map(x => ({...c, [k]: x}))), [{}]);
+    for (const t of combos.slice(0, 40)){
+      const [w] = await sql(`select wb.bb_fill($1, $5) as name, wb.bb_fill($2, $5) as rout, wb.bb_fill($3, $5) as standoff, wb.bb_fill($4, $5) as mess`,
+        [v.name, v.rout, v.standoff, v.mess, JSON.stringify(t)]);
+      for (const [part, text] of Object.entries(w)) expect(text, `${v.key} ${part}`).not.toMatch(/[{}]/);
+      expect(w.rout.split('%s'), v.key).toHaveLength(2);
+      expect(w.standoff).not.toContain('%s'); expect(w.mess).not.toContain('%s');
+      for (const x of Object.values(t)) expect(Object.values(w).join(' ').toLowerCase(), v.key).toContain(x.toLowerCase());
+    }
   }
+});
+
+test('a Big Bad rolls its traits when forecast, and its name and stories use them', async ({request}) => {
+  await sql(`insert into wb.bigbads (variant, arrives_at) values ('hoard_dragon', now() + interval '2 days')`);
+  const b = await coming();
+  expect(['Crimson', 'Azure', 'Golden', 'Emerald', 'Violet']).toContain(b.traits.colour);
+  expect(['Fire', 'Frost', 'Bubbles', 'Glitter', 'Confetti']).toContain(b.traits.breath);
+  const w = await towerFor(request);
+  const t = await tower(request, w);
+  expect(t.bigbad.name).toBe(`the ${b.traits.colour} Dragon of the Hoard`);
+  expect(t.bigbad.giant).toBe('dragon');
+  expect(t.bigbad.traits).toEqual(b.traits);
+  // a new variant rolls new traits; one without pools has none
+  await setVariant('cheese_wheel');
+  expect((await coming()).traits).toEqual({});
+  await setVariant('bottomless_pie');
+  const pie = (await coming()).traits.pie;
+  expect(['Gooseberry', 'Treacle', 'Cheese and Onion', 'Mushroom', 'Rhubarb']).toContain(pie);
+  expect((await tower(request, w)).bigbad.name).toBe(`the Bottomless ${pie} Pie`);
+  // the chronicle and the result tell it with the same traits, and the replay knows its crowd
+  await setVariant('strip_mall');
+  await arrive();
+  await sql('select wb.resolve_bigbad(id) from wb.bigbads where outcome is null');
+  const after = await tower(request, w);
+  expect(after.last_bigbad.band).toBe('auditors');
+  expect(after.last_bigbad.traits).toEqual({});
+  await sql('delete from wb.bigbads where outcome is null');
+  await sql(`insert into wb.bigbads (variant, arrives_at, traits) values ('star_saucer', now() - interval '16 minutes', '{"colour": "Copper", "home": "Planet Gloop"}')`);
+  await sql('select wb.resolve_bigbad(id) from wb.bigbads where outcome is null');
+  const [ch] = await sql(`select text from wb.chronicle where kind = 'bigbad' order by id desc limit 1`);
+  expect(ch.text).toContain('a copper saucer from Planet Gloop');
+  const last = (await tower(request, w)).last_bigbad;
+  expect(last.name).toBe('the Saucer From Planet Gloop');
+  expect(last.story).toContain('Planet Gloop');
+  expect(last.traits.colour).toBe('Copper');
+});
+
+test('forecasts go round the kinds before repeating one', async () => {
+  for (let i = 0; i < 6; i++) await sql(`select wb.schedule_bigbad()`);
+  const kinds = (await sql('select v.kind from wb.bigbads b join wb.bigbad_variants v on v.key = b.variant order by b.arrives_at')).map(k => k.kind);
+  expect(kinds).toHaveLength(6);
+  expect(new Set(kinds).size).toBe(6);
+  // and an unfilled word is dropped, never shown
+  expect((await sql(`select wb.bb_fill('the {colour} Thing', '{}') as s`))[0].s).toBe('the Thing');
 });
 
 test('the right floors and stat hold off the right kind', async ({request}) => {

@@ -13,7 +13,7 @@ begin
   if b.outcome is not null then return b; end if;
   for i in b.done + 1 .. nwaves loop perform wb.resolve_wave(bid, i); end loop;
   select * into b from wb.bigbads where id = bid for update;
-  select * into v from wb.bigbad_variants where key = b.variant;
+  v := wb.bb_words(b);
   select * into bk from wb.bigbad_kinds where key = v.kind;
   b_luck := coalesce(b.luck, 1);
   select sum((x->>'size')::float), sum((x->>'power')::float) into b_size, b_power from jsonb_array_elements(b.waves) x;
@@ -35,8 +35,10 @@ begin
     -- Mending spells cast by anyone whose reach covers this tower
     select coalesce(sum(case when y.effect = 'tea' then y.amount end), 0), coalesce(sum(case when y.effect = 'mess' then y.amount end), 0)::int
       into tea_back, cut
-      from wb.siege_casts x join wb.spell_kinds y on y.key = coalesce(x.as_spell, x.spell) join wb.towers a on a.wizard_id = x.wizard_id
-      where x.bigbad_id = bid and y.effect in ('tea', 'mess')
+      -- each Mending spell counts once per wizard per wave, however often it was tapped
+      from (select distinct z.wizard_id, z.wave, coalesce(z.as_spell, z.spell) sp from wb.siege_casts z where z.bigbad_id = bid) x
+        join wb.spell_kinds y on y.key = x.sp join wb.towers a on a.wizard_id = x.wizard_id
+      where y.effect in ('tea', 'mess')
         and (sqrt(power(a.x - t.x, 2) + power(a.y - t.y, 2)) <= wb.reach(x.wizard_id)
              or (y.effect = 'tea' and y.amount >= 1 and exists (select 1 from wb.siege_seen z where z.bigbad_id = bid and z.wizard_id = t.wizard_id)));
     -- everyone who was around gets something, however it went; bigger towers get more, and lose more
