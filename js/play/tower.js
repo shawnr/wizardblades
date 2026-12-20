@@ -14,7 +14,7 @@ import { drawPixelTower, zoomAt, panTower, zoomShown, MAX_ZOOM } from './pixelto
 import { drawPixelFloor, floorZoom } from './pixelfloor.js';
 import { drawPixelBattle } from './pixelbattle.js';
 import { sfx } from '../sound.js';
-import { liveBigBad, join } from './siege.js';
+import { liveBattle, join } from './siege.js';
 import { heard, scene } from './sounds.js';
 
 // ---------------------------------------------------------------- the tower (Drop 1)
@@ -582,7 +582,7 @@ export async function tidyUp(idx){
   catch (err){ $('e-tower').textContent = err.message; }
 }
 for (const b of document.querySelectorAll('#pledges button')) b.onclick = () => act({act:'pledge', n:Number(b.dataset.pledge)});
-$('tw-alert').onclick = () => { if (liveBigBad()) return join(); setDrawer(true); reveal('lane-def'); };
+$('tw-alert').onclick = () => { if (liveBattle()) return join(); setDrawer(true); reveal('lane-def'); };
 // the control panel slides away and back; it remembers how you left it
 const wideUI = matchMedia('(min-width: 900px)');
 // keep: false for the panel stepping aside by itself (a card, a replay), so the player's own choice is kept

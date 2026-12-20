@@ -22,6 +22,9 @@ begin
     home := home + wb.def_sum(tid, 'home_ward');            -- Lookout Owls put up a Ward of their own
   end loop;
   power := power + (v.ward + home) * (1 + hush);
+  -- what the wizards at the gate threw at it in the last minutes (wb_strike)
+  power := power + coalesce((select sum(x.power) from wb.strikes x where x.invasion_id = v.id), 0);
+  scare := scare + coalesce((select sum(x.scare) from wb.strikes x where x.invasion_id = v.id), 0);
   size := greatest(size, 1) * (wb.cfg('threat') #>> '{}')::float * coalesce(fo.size_k, 1);
   -- some bands scare more easily than others; the cap still holds
   scare := least((e->>'scare_max')::float, scare * coalesce(fo.nerve, 1));

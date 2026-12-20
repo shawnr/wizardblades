@@ -10,6 +10,7 @@
     "absent_share": 0.3,
     "affinity": 1.5,
     "armory_guard": 0.02,
+    "attack_live_s": 120,
     "attack_max_minutes": 120,
     "attack_messes": {
       "rout": 0,
@@ -399,6 +400,7 @@
     "stat_k": 0.08,
     "steep_after": 10,
     "steep_growth": 1.35,
+    "strike_power": 0.25,
     "tag_max": 3,
     "tap_power": 0.15,
     "tea_spilled": 0.3,

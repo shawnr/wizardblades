@@ -329,6 +329,11 @@ export function endReplay(){
   const stood = (R.defenses || []).map(d => d.name);
   const uniq = [...new Set(stood)];
   if (uniq.length) rounds.push(`${names(uniq)} did ${uniq.length > 1 ? 'their' : 'its'} bit.`);
+  // the fight at the gate: who struck at it in the last minutes, and what that did
+  if (kind === 'attack' && R.strikes && R.strikes.n){
+    const who = (R.strikes.who || []).map(n => S.me && n === S.me.name ? 'you' : n), sc = Math.round(R.strikes.scared || 0);
+    rounds.push(`At the gate, ${names(who)} struck ${R.strikes.n} time${R.strikes.n > 1 ? 's' : ''}${sc > 0 ? `, and ${sc} ran off before the fight` : ''}.`);
+  }
   if (r.mess_hours) rounds.push(`Each level of mess fades in ${Math.round(r.mess_hours)} hours, or sooner with a mop.`);
   $('rc-rounds').innerHTML = ''; for (const l of rounds.filter(Boolean)){ const li = document.createElement('li'); li.textContent = l; $('rc-rounds').appendChild(li); }
   $('rc-rounds').classList.toggle('hidden', !rounds.some(Boolean));

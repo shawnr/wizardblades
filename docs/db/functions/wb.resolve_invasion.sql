@@ -75,6 +75,10 @@ begin
       'gear',     jsonb_build_object('ward', round(gw::numeric), 'guard', round(gg::numeric),
                     'carried', round(least(b_scared, b_size * gs)::numeric),
                     'poured', exists (select 1 from wb.pours x where x.invasion_id = iid)),
+      -- the fight at the gate: who struck, how often, and what it did
+      'strikes',  (select case when count(*) > 0 then jsonb_build_object('n', count(*), 'power', round(sum(x.power)::numeric),
+                     'scared', round(least(b_scared, b_size * sum(x.scare))::numeric), 'who', jsonb_agg(distinct z.name)) end
+                   from wb.strikes x join wb.wizards z on z.id = x.wizard_id where x.invasion_id = iid),
       'defenses', (select coalesce(jsonb_agg(jsonb_build_object('name', dk.name, 'round', dk.round, 'tower', z.name) order by dk.ord), '[]')
                    from wb.defenses df join wb.defense_kinds dk on dk.key = df.key join wb.wizards z on z.id = df.wizard_id
                    where df.wizard_id = any(coalesce(v.targets, '{}'))))
