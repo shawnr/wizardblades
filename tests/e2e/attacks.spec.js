@@ -199,6 +199,31 @@ test('the spellbook: found spells go into a five-wave plan that is saved', async
   await expect(page.locator('#sb-plan select[data-wave="2"]')).toHaveValue('firebolt');
 });
 
+test('the battle plan is a card per wave: its forecast mood, starred spells that fit, and a glow when one is picked', async ({page, request}) => {
+  const w = await enter(page, request, 'Plotting Pell');
+  await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, 1, 'forge'), ($1, 2, 'forge')`, [w.id]);
+  await sql(`update wb.bigbads set moods = '{charge,scheme,charge,charge,charge}' where outcome is null`);
+  await page.goto('/play/?db=local');
+  await visible(page, 'tower');
+  // from the Big Bad card straight to the plan
+  await expect(page.locator('#bb-plan')).toBeVisible();
+  await page.locator('#bb-plan').click();
+  await expect(page.locator('#spellbook')).toBeInViewport();
+  const one = page.locator('#sb-plan .wave-card[data-wave="1"]'), two = page.locator('#sb-plan .wave-card[data-wave="2"]');
+  await expect(one.locator('.wc-mood')).toHaveText('charging (Might)');
+  await expect(two.locator('.wc-mood')).toHaveText('scheming (Wisdom)');
+  await expect(page.locator('#sb-plan .wave-card[data-wave="3"] .wc-mood')).toHaveText('mood unknown');   // too far off to tell
+  await expect(one.locator('option[value=firebolt]')).toHaveText(/^★ Firebolt/);
+  await expect(two.locator('option[value=shimmer]')).toHaveText(/^★ Shimmer/);
+  await expect(one).toHaveClass(/fits/);            // Spark is Might, and wave 1 is charging
+  await expect(two).not.toHaveClass(/fits/);
+  await expect(two.locator('.wc-fit')).toContainText('likes Wisdom');
+  await two.locator('select').selectOption('shimmer');
+  await expect(two).toHaveClass(/fits/);
+  await expect(two.locator('.wc-fit')).toContainText('counts double');
+  await expect.poll(async () => (await sql('select spells from wb.plans where wizard_id = $1', [w.id]))[0]?.spells?.[1]).toBe('shimmer');
+});
+
 test('the siege takes over the screen: the wave and its mood, spells that recharge, and the waves so far', async ({page, request}) => {
   const w = await enter(page, request, 'Sieging Sal');
   await page.goto('/play/?db=local');
