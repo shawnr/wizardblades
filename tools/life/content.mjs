@@ -19,6 +19,9 @@
 
 export * from './hearts.mjs';   // mingling, love, visits, letters, pets, hard times
 
+// a cooldown for things that happen once in a life (a first spell, the Big Spell Test): 100 game years
+export const ONCE = 36500;
+
 // ------------------------------------------------------------ who they are
 export const bio = {
   like: [
@@ -359,7 +362,7 @@ export const events = [
   {key: 'new_boots', tone: 'good', say: ['New boots! They squeak. Everyone knows where I am at all times now.']},
   {key: 'robe_rip', tone: 'bad', say: ['Tore my robe on a nail. Sewed it with the wrong colour thread. It is a feature now.']},
   {key: 'lost_spectacles', cool: 25, tone: 'meh', say: ['Lost my spectacles for an hour. They were on my head.', 'Spent the morning looking for my spectacles. Looked for them with my spectacles on.']},
-  {key: 'spellbook_new', tone: 'good', milestone: 'Got their own spellbook', say: ['Got my very own spellbook! Mostly blank pages. Full of possibility.']},
+  {key: 'spellbook_new', tone: 'good', cool: ONCE, milestone: 'Got their own spellbook', say: ['Got my very own spellbook! Mostly blank pages. Full of possibility.']},
   {key: 'ink_spill', tone: 'bad', say: ['Knocked ink all over my notes. Two weeks of work, one big blot. The blot looks a bit like a horse.']},
   {key: 'scarf_found', tone: 'good', say: ['Found the scarf I lost last winter. It had been keeping a minion warm.']},
   {key: 'sock_lost', cool: 25, tone: 'meh', say: ['Lost a sock. Just the one. They always go one at a time.']},
@@ -420,7 +423,7 @@ export const events = [
   {key: 'pickle_jar', tone: 'meh', say: ['Could not open the pickle jar. Neither could four other apprentices. A minion did it.']},
   // ---- magic mishaps and wins
   {key: 'spell_backfire', tone: 'bad', memo: 'my spell going wrong', say: ['Tried a tidying spell. Now my room is very tidy and upside down.', 'Cast a light spell. It worked, but now my hair glows.']},
-  {key: 'spell_success', tone: 'good', milestone: 'Cast their first proper spell', say: ['Cast my first proper spell! A tiny flame on my fingertip. I named it Kevin.', 'My spell worked first time! Lit every candle in the room.']},
+  {key: 'spell_success', tone: 'good', cool: ONCE, milestone: 'Cast their first proper spell', say: ['Cast my first proper spell! A tiny flame on my fingertip. I named it Kevin.', 'My spell worked first time! Lit every candle in the room.']},
   {key: 'levitation', tone: 'good', say: ['Floated a spoon for nearly a minute. Then it hit {other}. Still counts.']},
   {key: 'colour_change', tone: 'meh', memo: 'my blue hands', say: ['Accidentally turned my hands blue. It will wear off. Apparently.']},
   {key: 'talking_door', tone: 'meh', say: ['A door started talking to me after a spell went sideways. It mostly complains about hinges.']},
@@ -431,7 +434,7 @@ export const events = [
   {key: 'mirror_talk', tone: 'meh', say: ['My reflection waved at me a second before I waved. We need to talk.'], needsFear: 'mirrors that wink'},
   {key: 'lesson_good', cool: 20, tone: 'good', say: ['{wizard} gave a lesson on spells and I understood all of it. Well, most of it. A bit.']},
   {key: 'lesson_snooze', tone: 'meh', say: ['Fell asleep in {wizard}\'s lesson. Woke up with "pay attention" written on my hand.']},
-  {key: 'big_test', tone: 'good', milestone: 'Passed the Big Spell Test', say: ['Passed the Big Spell Test! I turned a teacup into a slightly different teacup.']},
+  {key: 'big_test', tone: 'good', cool: ONCE, milestone: 'Passed the Big Spell Test', say: ['Passed the Big Spell Test! I turned a teacup into a slightly different teacup.']},
   {key: 'test_flop', tone: 'bad', say: ['Did not pass a little spell test. The candle was meant to light, not sing.']},
   // ---- chores and small wins
   {key: 'tidy_room', tone: 'good', say: ['Tidied my whole nook. Found three biscuits and a hat I forgot I owned.']},
@@ -475,7 +478,7 @@ export const events = [
   {key: 'aunt_visit', tone: 'meh', say: ['My aunt visited. Pinched my cheek in front of everyone. Brought cake, so forgiven.']},
   // ---- floor-specific days
   {key: 'forge_spark', tone: 'meh', floor: 'forge', say: ['A spark from the Forge landed on my sleeve. Put it out with tea. Tea is useful.']},
-  {key: 'forge_first_blade', tone: 'good', floor: 'forge', milestone: 'Forged their first blade', say: ['Helped forge my very first blade in the Forge! It is a bit bendy, but it is mine.']},
+  {key: 'forge_first_blade', tone: 'good', cool: ONCE, floor: 'forge', milestone: 'Forged their first blade', say: ['Helped forge my very first blade in the Forge! It is a bit bendy, but it is mine.']},
   {key: 'kitchen_bread', tone: 'good', floor: 'kitchen', say: ['My bread rose in the Kitchen! It rose so much it touched the ceiling.']},
   {key: 'kitchen_onion', tone: 'meh', floor: 'kitchen', say: ['Chopped onions in the Kitchen all morning. Cried the whole time. Not sad, just onions.']},
   {key: 'library_secret', tone: 'good', floor: 'library', memo: 'the secret door', say: ['Found a secret door in the Library behind the poetry section. It leads to more poetry.']},
@@ -555,7 +558,7 @@ events.push(
   {key: 'lost_diary', tone: 'bad', memo: 'my lost diary', say: ['Could not find my diary all day. Writing this on a napkin. If you are reading this, I found it.'], next: ['found_diary'], gap: [1, 2]},
   {key: 'found_diary', tone: 'good', step: true, say: ['Found my diary under the Dormitory stairs. I hope nobody read it. Someone underlined a bit.']},
   {key: 'spectacles_new', tone: 'good', say: ['New spectacles! Everything has edges now. Walls have texture. Who knew.']},
-  {key: 'satchel_gift', tone: 'good', milestone: 'Got a proper satchel', say: ['Got a proper satchel with lots of pockets. I have put one thing in each pocket and forgotten which.']},
+  {key: 'satchel_gift', tone: 'good', cool: ONCE, milestone: 'Got a proper satchel', say: ['Got a proper satchel with lots of pockets. I have put one thing in each pocket and forgotten which.']},
   {key: 'blanket_stolen', tone: 'meh', say: ['Woke up with no blanket. A minion had it. It looked so cosy I let it keep it.']},
   {key: 'umbrella_inside', tone: 'meh', say: ['Opened my umbrella indoors to dry it. Everyone gasped. Nothing happened. Or did it?']},
   // ---- other apprentices
@@ -600,7 +603,7 @@ events.push(
   {key: 'spell_bird', tone: 'good', say: ['Turned a paper bird real for a whole minute. It flew to the window and back. I will never forget it.']},
   {key: 'wand_backfire', tone: 'bad', say: ['Wand went off in my pocket. Hole in my robe, smell of burnt toffee, no other harm done.']},
   {key: 'potion_float', tone: 'meh', say: ['Drank a potion that was meant to help me sleep. Floated six inches above my bed all night. Slept fine.']},
-  {key: 'charm_success', tone: 'good', milestone: 'Learned their first charm', say: ['Learned my first real charm: it makes a teacup stay warm. I have never been more useful.']},
+  {key: 'charm_success', tone: 'good', cool: ONCE, milestone: 'Learned their first charm', say: ['Learned my first real charm: it makes a teacup stay warm. I have never been more useful.']},
   {key: 'spellbook_bite', tone: 'bad', say: ['My spellbook bit me. Only a little. I think I was holding it wrong.']},
   {key: 'conjured_wrong', tone: 'meh', say: ['Tried to conjure a minion. Got a very surprised hedgehog. Put it back where it came from.']},
   {key: 'glow_freckles', tone: 'meh', say: ['A glow charm got on my face. My freckles are shining. People keep using me as a night-light.']},

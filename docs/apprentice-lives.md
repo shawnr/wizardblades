@@ -29,7 +29,7 @@ One a day at most (on about 60% of days), never the same one twice in 60 days fo
   - Found a hedgehog in the woodpile and made it a little bed. It snored.
 - **new_boots**
   - New boots! They squeak. Everyone knows where I am at all times now.
-- **spellbook_new** _(adds "Got their own spellbook" to their life story)_
+- **spellbook_new** _(adds "Got their own spellbook" to their life story; happens once in a life)_
   - Got my very own spellbook! Mostly blank pages. Full of possibility.
 - **scarf_found**
   - Found the scarf I lost last winter. It had been keeping a minion warm.
@@ -86,7 +86,7 @@ One a day at most (on about 60% of days), never the same one twice in 60 days fo
   - Snuck to the Kitchen at midnight. {other} was already there. Shared a pie in silence.
 - **cake_contest**
   - Entered the tower cake contest. Came second to a cake shaped like {wizard}.
-- **spell_success** _(adds "Cast their first proper spell" to their life story)_
+- **spell_success** _(adds "Cast their first proper spell" to their life story; happens once in a life)_
   - Cast my first proper spell! A tiny flame on my fingertip. I named it Kevin.
   - My spell worked first time! Lit every candle in the room.
 - **levitation**
@@ -95,7 +95,7 @@ One a day at most (on about 60% of days), never the same one twice in 60 days fo
   - Conjured a minion all by myself! It is very small and keeps sneezing.
 - **lesson_good** _(can come back after 20 days)_
   - {wizard} gave a lesson on spells and I understood all of it. Well, most of it. A bit.
-- **big_test** _(adds "Passed the Big Spell Test" to their life story)_
+- **big_test** _(adds "Passed the Big Spell Test" to their life story; happens once in a life)_
   - Passed the Big Spell Test! I turned a teacup into a slightly different teacup.
 - **tidy_room**
   - Tidied my whole nook. Found three biscuits and a hat I forgot I owned.
@@ -133,7 +133,7 @@ One a day at most (on about 60% of days), never the same one twice in 60 days fo
   - Walked down to the river. Skipped a stone eight times. Personal best.
 - **visit_tower**
   - Ran an errand to another tower. Their stairs go the other way round. Unsettling.
-- **forge_first_blade** _(needs a Forge; adds "Forged their first blade" to their life story)_
+- **forge_first_blade** _(needs a Forge; adds "Forged their first blade" to their life story; happens once in a life)_
   - Helped forge my very first blade in the Forge! It is a bit bendy, but it is mine.
 - **kitchen_bread** _(needs a Kitchen)_
   - My bread rose in the Kitchen! It rose so much it touched the ceiling.
@@ -193,7 +193,7 @@ One a day at most (on about 60% of days), never the same one twice in 60 days fo
   - _then, 2-4 days later (lucky_pebble_works):_ The lucky pebble is working. I found a biscuit, a button and a nice view, all before lunch.
 - **spectacles_new**
   - New spectacles! Everything has edges now. Walls have texture. Who knew.
-- **satchel_gift** _(adds "Got a proper satchel" to their life story)_
+- **satchel_gift** _(adds "Got a proper satchel" to their life story; happens once in a life)_
   - Got a proper satchel with lots of pockets. I have put one thing in each pocket and forgotten which.
 - **help_hiccup**
   - Cured {other}'s hiccups by jumping out of a cupboard. They screamed. Then they thanked me. Then they screamed again.
@@ -233,7 +233,7 @@ One a day at most (on about 60% of days), never the same one twice in 60 days fo
   - Made a little light float over my bed. It hums. I have named it Bertram.
 - **spell_bird**
   - Turned a paper bird real for a whole minute. It flew to the window and back. I will never forget it.
-- **charm_success** _(adds "Learned their first charm" to their life story)_
+- **charm_success** _(adds "Learned their first charm" to their life story; happens once in a life)_
   - Learned my first real charm: it makes a teacup stay warm. I have never been more useful.
 - **folded_well**
   - Folded every towel perfectly. Stacked them into a tower. Nobody noticed. I noticed.

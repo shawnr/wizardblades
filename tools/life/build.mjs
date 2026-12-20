@@ -138,7 +138,7 @@ for (const tone of ['good', 'meh', 'bad']) {
   const rows = C.events.filter(e => e.tone === tone && !e.step);
   md.push(rows.map(e => {
     const notes = [e.floor && `needs a ${FLOORS[e.floor]}`, e.needs && `needs a ${e.needs}`, e.needsFear && `only if afraid of ${e.needsFear}`,
-      e.milestone && `adds "${e.milestone}" to their life story`, e.cool && `can come back after ${e.cool} days`].filter(Boolean);
+      e.milestone && `adds "${e.milestone}" to their life story`, e.cool && (e.cool >= C.ONCE ? 'happens once in a life' : `can come back after ${e.cool} days`)].filter(Boolean);
     let s = `- **${e.key}**${notes.length ? ` _(${notes.join('; ')})_` : ''}\n${e.say.map(t => `  - ${t}`).join('\n')}`;
     for (const n of e.next || []) {
       const f = C.events.find(x => x.key === n);
