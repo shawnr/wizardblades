@@ -4,10 +4,10 @@
 // repairs, helping neighbours) and Mischief (pranks, decoys).
 
 export const STATS = [
-  ['might', 'Might', 'The Arsenal hits harder and the tower stands tougher'],
-  ['wisdom', 'Wisdom', 'Early warning, Ward strength and spell power'],
-  ['mending', 'Mending', 'Faster healing and tidying, and how far your help reaches'],
-  ['mischief', 'Mischief', 'Decoys that send attackers packing, and cheaper Odd Things'],
+  ['might', 'Might', 'The Arsenal hits harder and the tower holds up better'],
+  ['wisdom', 'Wisdom', 'Earlier warning, a stronger Ward and more power behind every spell'],
+  ['mending', 'Mending', 'Faster healing and tidying, and a longer reach for your help'],
+  ['mischief', 'Mischief', 'Decoys that send attackers away, and lower prices in the Odd Things shop'],
 ];
 
 export const TRAITS = {
@@ -26,19 +26,19 @@ export const TRAITS = {
     crown: {name: 'Crown', stats: {might: 1}, wear: 'a crown that nobody remembers granting', good: 'Apprentices hop to it', bad: 'Unbearable at tea parties'},
   },
   beard: {
-    long:   {name: 'Long beard', stats: {wisdom: 1}, wear: 'a long beard full of old wisdom (and old soup)', good: 'Lore piles up faster', bad: 'Dips into the soup'},
+    long:   {name: 'Long beard', stats: {wisdom: 1}, wear: 'a long beard full of old wisdom and older soup', good: 'Lore piles up faster', bad: 'Dips into the soup'},
     forked: {name: 'Forked beard', stats: {mischief: 1}, wear: 'a forked beard for plotting two schemes at once', good: 'Can plot two schemes at once', bad: 'The two halves rarely agree'},
     short:  {name: 'Short beard', stats: {mending: 1}, wear: 'a tidy short beard that never gets in the way', good: 'Repairs go quicker', bad: 'Not taken seriously at wizard conferences'},
-    none:   {name: 'No beard', stats: {might: 1}, wear: 'no beard at all, and boundless energy', good: 'Bounces back fast after a raid', bad: 'Constantly asked where the beard went'},
+    none:   {name: 'No beard', stats: {might: 1}, wear: 'no beard at all, and time to spare for it', good: 'Bounces back fast after a raid', bad: 'Constantly asked where the beard went'},
   },
   robe: {
     bell:  {name: 'Bell robe', stats: {mending: 1}, wear: 'a roomy bell robe with pockets for extra Tea', good: 'Pockets hold extra Tea', bad: 'Slow on stairs'},
     slim:  {name: 'Slim robe', stats: {wisdom: 1}, wear: 'a slim robe built for running up battlements', good: 'First to the battlements', bad: 'Always slightly chilly'},
-    cloak: {name: 'Cloak', stats: {might: 1}, wear: 'a dramatic cloak that swirls at the right moment', good: 'Invaders hesitate when it swirls', bad: 'Trips over it at the wrong moment'},
+    cloak: {name: 'Cloak', stats: {might: 1}, wear: 'a cloak that swirls at the right moment', good: 'Invaders hesitate when it swirls', bad: 'Trips over it at the wrong moment'},
   },
   staff: {
-    orb:     {name: 'Orb staff', stats: {might: 1}, wear: 'an orb staff that hits hard', good: 'Spells hit harder', bad: 'Heavy. Very heavy.'},
-    crook:   {name: 'Crook', stats: {mending: 1}, wear: 'a shepherd’s crook for mending what others break', good: 'Can mend other wizards’ towers', bad: 'Sheep follow everywhere'},
+    orb:     {name: 'Orb staff', stats: {might: 1}, wear: 'an orb staff that hits hard', good: 'Spells hit harder', bad: 'Heavier than it looks, and it looks heavy'},
+    crook:   {name: 'Crook', stats: {mending: 1}, wear: 'a shepherd’s crook for mending what others break', good: 'Can mend other wizards’ towers', bad: 'Sheep follow it everywhere'},
     crystal: {name: 'Crystal staff', stats: {wisdom: 1}, wear: 'a crystal staff that glimpses trouble coming', good: 'Glimpses invasions before they land', bad: 'Hums during quiet moments'},
   },
 };
