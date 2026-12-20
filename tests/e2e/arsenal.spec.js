@@ -63,3 +63,22 @@ test('Shenanigans: the result card names the gear that got dented', async ({page
   await expect(page.locator('#rc-rounds')).toContainText('your sword-staffs and flying war carpets');
   await expect(page.locator('#replay-card')).not.toContainText('Blades');
 });
+
+test('part 2: each gear says what it does in a fight, the result card says what it did, and gear studies turn up', async ({page, request}) => {
+  const w = await armed(request, 'Perky Pip');
+  await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, 3, 'forge')`, [w.id]);
+  await sql(`update wb.towers set blades = 200, gear = '{"wandsword": 100, "carpet": 100}', lore = 2000 where wizard_id = $1`, [w.id]);
+  await sql(`insert into wb.invasions (foe, warned_at, arrives_at, targets, x, y) values ('geese', now() - interval '40 minutes', now() - interval '1 second', array[$1::uuid], 800, 470)`, [w.id]);
+  await call(request, 'wb_tower', {spell: w.spell});   // the band arrives
+  await asWizard(page, w.spell);
+  await page.goto('/play/?db=local');
+  await visible(page, 'tower');
+  await expect(page.locator('#tw-skip')).toBeVisible();
+  await page.evaluate(() => window.wbReplayEnd());
+  await expect(page.locator('#rc-rounds')).toContainText(/The wand-swords and bitter tea added \d+ to the Ward\./);
+  await page.locator('#rc-ok').click();
+  await page.locator('#res .stat.arsenal').click();
+  await expect(page.locator('#arsenal li[data-gear=carpet] .perk')).toContainText('Carries a few attackers off');
+  await expect(page.locator('#rs-pick')).toContainText('Sword-Staff Drills');
+  await expect(page.locator('#rs-pick')).not.toContainText('Broom Bristle Drills');   // no Rooftop yet
+});

@@ -412,3 +412,4 @@ button.cooling:disabled{opacity:.85;font-variant-numeric:tabular-nums;border-sty
 #arsenal li b{display:inline-block;min-width:2.5em;color:#ffd36e}
 #arsenal li .small{display:block;padding-left:2.9em}
 #res .stat.arsenal{cursor:pointer}
+#arsenal li .perk{display:block;font-style:normal;color:#a6f28a}

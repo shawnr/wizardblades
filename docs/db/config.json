@@ -126,7 +126,9 @@
           "many": "sword-staffs",
           "name": "Sword-staffs",
           "one": "sword-staff",
-          "says": "A staff with a sword on the end, or a sword with a staff on the end. Nobody agrees."
+          "perk": "The backbone of every fight.",
+          "says": "A staff with a sword on the end, or a sword with a staff on the end. Nobody agrees.",
+          "study": "gear_swordstaff"
         },
         {
           "from": [
@@ -137,7 +139,9 @@
           "many": "wand-swords",
           "name": "Wand-swords",
           "one": "wand-sword",
-          "says": "Point it, then point it harder."
+          "perk": "Helps hold the Ward when a band turns up.",
+          "says": "Point it, then point it harder.",
+          "study": "gear_wandsword"
         },
         {
           "from": [
@@ -148,7 +152,9 @@
           "many": "battle brooms",
           "name": "Battle brooms",
           "one": "battle broom",
-          "says": "Flying brooms with the bristles reinforced, mostly."
+          "perk": "Carries your help further across the map.",
+          "says": "Flying brooms with the bristles reinforced, mostly.",
+          "study": "gear_broom"
         },
         {
           "from": [
@@ -159,7 +165,9 @@
           "many": "flying war carpets",
           "name": "Flying war carpets",
           "one": "flying war carpet",
-          "says": "Magic carpets that fly into battle. Beaten on the washing line until they started beating back."
+          "perk": "Carries a few attackers off somewhere else entirely.",
+          "says": "Magic carpets that fly into battle. Beaten on the washing line until they started beating back.",
+          "study": "gear_carpet"
         },
         {
           "from": [
@@ -172,7 +180,9 @@
           "many": "pots of dangerously bitter tea",
           "name": "Dangerously bitter tea",
           "one": "pot of dangerously bitter tea",
-          "says": "Stewed for nine hours. One sip and the band reconsiders. Brewed on the side, so it never costs anyone their cuppa."
+          "perk": "Helps hold the Ward: nobody sleeps through an attack after a cup of this.",
+          "says": "Stewed for nine hours. One sip and the band reconsiders. Brewed on the side, so it never costs anyone their cuppa.",
+          "study": "gear_tea"
         },
         {
           "from": [
@@ -183,9 +193,39 @@
           "many": "battle hats",
           "name": "Battle hats",
           "one": "battle hat",
-          "says": "Pointy, padded, and very hard to take seriously until one hits you."
+          "perk": "Makes the tower a little harder to knock about.",
+          "says": "Pointy, padded, and very hard to take seriously until one hits you.",
+          "study": "gear_hat"
         }
       ],
+      "perks": {
+        "guard": {
+          "gear": [
+            "hat"
+          ],
+          "per_sqrt": 1.5
+        },
+        "reach": {
+          "gear": [
+            "broom"
+          ],
+          "per_sqrt": 5
+        },
+        "scare": {
+          "gear": [
+            "carpet"
+          ],
+          "max": 0.1,
+          "per_sqrt": 0.004
+        },
+        "ward": {
+          "gear": [
+            "wandsword",
+            "tea"
+          ],
+          "per_sqrt": 1.5
+        }
+      },
       "ready": [
         [
           2,
@@ -207,7 +247,8 @@
           0,
           "Bare"
         ]
-      ]
+      ],
+      "study_pct": 0.15
     },
     "guard_base": 10,
     "guard_per_floor": 3,

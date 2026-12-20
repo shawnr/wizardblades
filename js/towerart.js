@@ -116,6 +116,11 @@ export function battleLines(kind, r){
     scared: !m ? null : solo
       ? (m.scared > 0 ? [`It got rattled, and fought at ${Math.max(1, 100 - Math.round(m.scared/Math.max(1, m.size)*100))}% of its fury.`, 'It is rattled'] : ['It was not the least bit spooked.', 'It is not spooked'])
       : (m.scared > 0 ? [`${m.scared} of the ${m.size} lost their nerve and ran home.`, `${m.scared} of ${m.size} ran home`] : ['Nobody ran home this time.', 'Nobody ran home']),
+    // what the gear did (Arsenal part 2): Ward from wand-swords and bitter tea, carpets carrying some off, hats taking knocks
+    gear: !R.gear ? [] : [
+      R.gear.ward > 0 && `The wand-swords and bitter tea added ${R.gear.ward} to the Ward.`,
+      R.gear.carried > 0 && (solo ? 'A flying war carpet took it for a short, confusing ride.' : `${R.gear.carried} of them were carried off on flying war carpets.`),
+      R.gear.guard > 0 && 'The battle hats took some of the knocks.'].filter(Boolean),
     fight: R.might ? [Number(R.might.odds) >= 1 ? `When it came to it, ${side} outmatched ${them} ${odds(R.might.odds)}.` : `When it came to it, ${it} outmatched ${side} ${odds(1/Number(R.might.odds))}.`,
                       `Odds ${odds(R.might.odds)}`] : null,
   };
