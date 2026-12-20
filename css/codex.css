@@ -90,7 +90,6 @@ body{background:radial-gradient(ellipse at 50% -10%,#251b5e 0,var(--bg) 60%) fix
 .cx-memo{margin:18px 0;padding:14px 18px;border:1px dashed var(--trim);border-radius:10px;background:rgba(255,240,200,.05);font-style:italic}
 .cx-memo p{margin:0 0 6px}
 .cx-memo cite{display:block;text-align:right;color:var(--gold);font:700 15px var(--head);font-style:normal}
-.cx-memo cite::before{content:'— '}
 
 /* tables: scroll inside their own box on narrow phones, never the page */
 .cx-table-wrap{overflow-x:auto;overscroll-behavior-x:contain;margin:12px 0 18px;border:1px solid var(--trim-soft);border-radius:10px}
