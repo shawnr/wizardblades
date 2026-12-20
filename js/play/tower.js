@@ -14,6 +14,7 @@ import { drawPixelTower, zoomAt, panTower, zoomShown, MAX_ZOOM } from './pixelto
 import { drawPixelFloor, floorZoom } from './pixelfloor.js';
 import { drawPixelBattle } from './pixelbattle.js';
 import { sfx } from '../sound.js';
+import { liveBigBad, join } from './siege.js';
 import { heard, scene } from './sounds.js';
 
 // ---------------------------------------------------------------- the tower (Drop 1)
@@ -581,7 +582,7 @@ export async function tidyUp(idx){
   catch (err){ $('e-tower').textContent = err.message; }
 }
 for (const b of document.querySelectorAll('#pledges button')) b.onclick = () => act({act:'pledge', n:Number(b.dataset.pledge)});
-$('tw-alert').onclick = () => { setDrawer(true); reveal('lane-def'); };
+$('tw-alert').onclick = () => { if (liveBigBad()) return join(); setDrawer(true); reveal('lane-def'); };
 // the control panel slides away and back; it remembers how you left it
 const wideUI = matchMedia('(min-width: 900px)');
 // keep: false for the panel stepping aside by itself (a card, a replay), so the player's own choice is kept
@@ -604,7 +605,7 @@ $('res').onclick = $('visit-peek').onclick = e => {
 // keep the tower and the room clear of whatever part of the scene the panel covers
 function measureInset(){
   const d = $('s-tower'); inset.b = 0; inset.r = 0;
-  if (d.classList.contains('hidden')) return;
+  if (d.classList.contains('hidden') || S.siege) return;   // the siege hides the panel
   const fr = frame.getBoundingClientRect(), r = d.getBoundingClientRect();
   if (wideUI.matches) inset.r = Math.max(0, Math.min(fr.width*.6, fr.right - r.left));
   else inset.b = Math.max(0, Math.min(fr.height*.7, fr.bottom - r.top));
@@ -622,11 +623,13 @@ const pixelTowerDraw = (P, t, dt) => { measureInset(); drawPixelTower(P, t, dt, 
 const pixelFloorDraw = (P, t, dt) => { measureInset(); drawPixelFloor(P, t, dt, S.tw, S.floorIdx); };
 pixelFloorDraw.zoom = floorZoom;
 const pixelBattleDraw = (P, t, dt) => { measureInset(); replayDone(t); if (replay.r) drawPixelBattle(P, t, dt, S.tw); };
-export const pixelTower = () => !S.tw ? null : replay.r ? pixelBattleDraw : S.floorIdx === null ? pixelTowerDraw : pixelFloorDraw;
+// the siege, live: the battle over your tower until the last wave (js/play/siege.js)
+const pixelSiegeDraw = (P, t, dt) => { measureInset(); if (S.siege && S.siege.r) drawPixelBattle(P, t, dt, S.tw, S.siege); else drawPixelTower(P, t, dt, S.tw); };
+export const pixelTower = () => !S.tw ? null : replay.r ? pixelBattleDraw : S.siege ? pixelSiegeDraw : S.floorIdx === null ? pixelTowerDraw : pixelFloorDraw;
 // taps, drags and swipes on the tower
 let drag = null;
 // a tap or scroll that starts on a card or a button over the scene belongs to it, not to the tower behind
-const onTop = e => e.target instanceof Element && !!e.target.closest('.replay-card, button, .onscene a');
+const onTop = e => e.target instanceof Element && !!e.target.closest('.replay-card, .siege-hud, button, .onscene a');
 // fingers on the whole tower: one drags, two pinch to zoom (js/play/pixeltower.js keeps the zoom)
 const fingers = new Map();
 const spread = () => { const [a, b] = [...fingers.values()]; return {d:Math.hypot(a.x - b.x, a.y - b.y), x:(a.x + b.x)/2, y:(a.y + b.y)/2}; };
