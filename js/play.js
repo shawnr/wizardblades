@@ -16,6 +16,7 @@ import { renderBoard, badge } from './play/board.js';
 import { renderSettings } from './play/settings.js';
 import { sfx, muteButton } from './sound.js';
 import { scene } from './play/sounds.js';
+import { leaveSiege } from './play/siege.js';
 import { guard as zoomGuard, unzoom } from './play/nozoom.js';
 
 // The game: make a wizard, raise a tower, look around the map, use the Notice Board.
@@ -42,7 +43,7 @@ export function show(name){
     renderTower(); return;
   }
   if (name === 'tower' && $('s-tower').classList.contains('hidden')) { if (!S.watching) S.floorIdx = null; cam.y = 0; resetZoom(); }
-  if (name !== 'tower') { closeCard(); closeWiz(false); }
+  if (name !== 'tower') { closeCard(); closeWiz(false); leaveSiege(); }
   for (const s of SCREENS) $('s-' + s).classList.toggle('hidden', s !== name);
   S.view = DRAWN[name] || 'none';
   st.wake();

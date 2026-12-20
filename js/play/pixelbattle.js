@@ -8,7 +8,7 @@ import { drawWizard, drawMinion, drawFoe, drawGiant, GIANT_MOUTH, hash, SCHOOLS,
 import { inset, replay, REPLAY_SECONDS, replayBeats } from '../towerart.js';
 import { frame } from './state.js';
 import { Pix, q, hsramp } from '../hodge.js';
-import { comicPlan, comicUnder, comicOver, comicPost } from './comic.js';
+import { comicPlan, comicUnder, comicOver, comicPost, burst } from './comic.js';
 
 const ease = x => x < 0 ? 0 : x > 1 ? 1 : x*x*(3 - 2*x);
 // each Big Bad kind brings its own sky; attacks come under a plain night
@@ -170,8 +170,11 @@ export function battleState(r, kind, p, W, gy){
   return {foes, fight:p > .5 && p < .72, n, shy};
 }
 
-export function drawPixelBattle(P, t, dt, tw){
-  const r = replay.r, kind = replay.kind, p = Math.min(1, (t - replay.start)/REPLAY_SECONDS);
+// live (js/play/siege.js) is a siege going on right now: the foe marches in, then the fight goes on
+// until the siege ends, with a burst for each spell this wizard casts; no beats, no result
+export function drawPixelBattle(P, t, dt, tw, live = null){
+  const r = live ? live.r : replay.r, kind = live ? 'bigbad' : replay.kind;
+  const p = live ? (t - live.start < 3 ? (t - live.start)/3*.2 : .6) : Math.min(1, (t - replay.start)/REPLAY_SECONDS);
   const W = P.w, H = P.h, ps = P.scale, k = P.k, toArt = ps/k;
   const box = frame.getBoundingClientRect();
   const freeW = Math.max(60, Math.floor(((box.width || 1) - inset.r)/toArt)), freeH = Math.max(60, Math.floor(((box.height || 1) - inset.b)/toArt));
@@ -266,8 +269,8 @@ export function drawPixelBattle(P, t, dt, tw){
     }
   });
   // the words: this round's beat at the top, who came and how it ended below
-  const beats = replayBeats(kind, r).filter(([a, b]) => p >= a && p < b);
-  const word = p > .75 ? (kind === 'bigbad' ? {rout:'Held off!', standoff:'Weathered it', shenanigans:'What a mess!'} : {rout:'Routed!', standoff:'A Standoff', shenanigans:'Shenanigans!'})[r.outcome] || '' : '';
+  const beats = live ? [] : replayBeats(kind, r).filter(([a, b]) => p >= a && p < b);
+  const word = !live && p > .75 ? (kind === 'bigbad' ? {rout:'Held off!', standoff:'Weathered it', shenanigans:'What a mess!'} : {rout:'Routed!', standoff:'A Standoff', shenanigans:'Shenanigans!'})[r.outcome] || '' : '';
   P.post.push((c, ps2) => {
     const kk = ps2/toArt, cw = freeW*toArt;   // canvas px per CSS px; the free width in CSS px
     c.save(); c.setTransform(kk, 0, 0, kk, 0, 0);
@@ -278,7 +281,13 @@ export function drawPixelBattle(P, t, dt, tw){
     const title = kind === 'bigbad' || st.solo ? r.name : `${r.name}${st.n ? ` ×${Math.max(0, st.n - (p > .4 ? st.shy : 0))}` : ''}`;
     // the band's window sits on the field below them, clear of the chips along the top
     c.font = '700 17px Almendra, serif'; const tw2 = Math.min(cw - 24, c.measureText(title).width + 24), ty = (gy + 30)*toArt;
-    win(12, ty, tw2, 34); c.fillStyle = '#f0e8ff'; c.textAlign = 'left'; c.fillText(title, 24, ty + 23, tw2 - 24);
+    if (!live){ win(12, ty, tw2, 34); c.fillStyle = '#f0e8ff'; c.textAlign = 'left'; c.fillText(title, 24, ty + 23, tw2 - 24); }   // live, the siege's own window names it
+    // the spells this wizard just cast, each a burst over the foe for a moment
+    if (live) for (const f of live.fx){
+      const age = t - f.t0; if (age < 0 || age > 1.6) continue;
+      const tg = targets[0], x = tg ? tg.x*toArt : cw*.35, y = tg ? (tg.y - (tg.big ? 60 : 24))*toArt : horizon*toArt*.7;
+      burst(c, x + (f.n % 3 - 1)*30, y - (f.n % 2)*24, f.text, plan.ink, {size:22, pop:age/.25, alpha:1 - Math.max(0, age - 1.2)/.4, seed:f.n, rot:((f.n % 5) - 2)*.06});
+    }
     for (const [, , words] of beats){
       c.font = '600 15px "Alegreya Sans", sans-serif'; const bw = Math.min(cw - 24, c.measureText(words).width + 28);
       const by = horizon*toArt - 24; win((cw - bw)/2, by, bw, 30); c.fillStyle = '#e8f4ff'; c.textAlign = 'center'; c.fillText(words, cw/2, by + 20, bw - 20);
@@ -286,5 +295,5 @@ export function drawPixelBattle(P, t, dt, tw){
     c.restore();
     window.wbComic = {ink:plan.ink, words:plan, lines, ...marks, ...comic};
   });
-  window.wbBattle = {kind, p, gear, foes:st.foes.length, solo:!!st.solo, rattled:!!st.rattled, shy:st.shy, fight:st.fight, word, friends:friends.length, sky};
+  window.wbBattle = {kind, live:!!live, casts:live ? live.fx.length : 0, p, gear, foes:st.foes.length, solo:!!st.solo, rattled:!!st.rattled, shy:st.shy, fight:st.fight, word, friends:friends.length, sky};
 }
