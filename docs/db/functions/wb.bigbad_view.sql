@@ -4,7 +4,7 @@ CREATE OR REPLACE FUNCTION wb.bigbad_view(viewer uuid)
  LANGUAGE sql
  STABLE
 AS $function$
-  select (jsonb_build_object('id', b.id, 'variant', b.variant, 'kind', v.kind, 'name', v.name, 'hint', k.hint, 'arrives_at', b.arrives_at,
+  select (jsonb_build_object('id', b.id, 'variant', b.variant, 'kind', v.kind, 'name', v.name, 'giant', v.giant, 'hint', k.hint, 'arrives_at', b.arrives_at,
     'ward', b.ward, 'size', round((o->>'size')::numeric), 'power', round((o->>'power')::numeric), 'ratio', o->'ratio',
     'yours', round(wb.bigbad_power(viewer, v.kind)::numeric),
     'pledged', coalesce((select p.mana from wb.bigbad_pledges p where p.bigbad_id = b.id and p.wizard_id = viewer), 0),

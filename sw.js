@@ -3,11 +3,12 @@
 // when there is a connection; the cached copy is only used offline.
 // Database calls are never cached. SHELL is checked by tests/api/shell.spec.js: every
 // script, style and art sheet the pages load must be listed, so a fresh install works offline.
-const CACHE = 'wb-shell-v33';
+const CACHE = 'wb-shell-v35';
 const SHELL = ['/', '/card/', '/play/', '/play/mail.html', '/codex/', '/css/codex.css', '/js/codex.js', '/css/wb.css', '/css/play.css', '/css/gate.css', '/css/landing.css', '/css/skin.css',
-  '/js/api.js', '/js/art.js', '/js/bench.js', '/js/gate.js', '/js/landing.js', '/js/pieces.js', '/js/play.js', '/js/play/state.js', '/js/play/tower.js', '/js/play/battle.js', '/js/play/board.js', '/js/play/folds.js', '/js/play/confirm.js', '/js/play/suggest.js', '/js/play/settings.js', '/js/public-db.js', '/js/sealed.js', '/js/traits.js', '/js/towerart.js', '/js/decor.js', '/js/pixel.js', '/js/figures.js', '/js/hodge.js', '/js/roomart.js', '/js/daylight.js', '/js/play/pixeltower.js', '/js/play/pixelfloor.js', '/js/pixelmap.js', '/js/play/pixelbattle.js', '/js/play/comic.js', '/js/play/pixelmaker.js', '/js/sound.js', '/js/play/sounds.js', '/js/play/nozoom.js',
+  '/js/api.js', '/js/art.js', '/js/bench.js', '/js/gate.js', '/js/landing.js', '/js/pieces.js', '/js/play.js', '/js/play/state.js', '/js/play/tower.js', '/js/play/battle.js', '/js/play/siege.js', '/js/play/board.js', '/js/play/folds.js', '/js/play/confirm.js', '/js/play/suggest.js', '/js/play/settings.js', '/js/public-db.js', '/js/sealed.js', '/js/traits.js', '/js/towerart.js', '/js/decor.js', '/js/pixel.js', '/js/figures.js', '/js/hodge.js', '/js/roomart.js', '/js/daylight.js', '/js/play/pixeltower.js', '/js/play/pixelfloor.js', '/js/pixelmap.js', '/js/play/pixelbattle.js', '/js/play/comic.js', '/js/play/pixelmaker.js', '/js/sound.js', '/js/play/sounds.js', '/js/play/nozoom.js',
   '/art/atlas.json', '/art/foes.png', '/art/folk.png', '/art/props.png', '/art/rooms.png', '/art/ui.png', '/art/wizards.png',
   '/art/ui/tower.png', '/art/ui/map.png', '/art/ui/board.png', '/art/ui/gear.png', '/art/ui/mana.png', '/art/ui/lore.png', '/art/ui/tea.png', '/art/ui/odd.png', '/art/ui/blade.png',
+  '/art/ui/g_swordstaff.png', '/art/ui/g_wandsword.png', '/art/ui/g_broom.png', '/art/ui/g_carpet.png', '/art/ui/g_tea.png', '/art/ui/g_hat.png',
   '/manifest.webmanifest', '/icons/favicon-32.png', '/icons/icon-180.png', '/icons/icon-192.png', '/icons/icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {}).then(() => self.skipWaiting()));
