@@ -142,3 +142,19 @@ test('the front page and the card gate play the grim threshold, with a speaker t
   expect(await asked(page, 'sfx')).toContain('ui_error');
   expect((await state(page)).want.music).toBe('threshold');
 });
+
+// the goose's dance: a five-second burst of goose_dance over a ducked tower theme, then back
+test('a dancing goose plays a burst of its beat, then the tower theme comes back', async ({page, request}) => {
+  const errors = []; page.on('pageerror', e => errors.push(e.message));
+  await tower(page, request, 'Disco Dee', {school: 'fire', hat: 'cone', beard: 'long', robe: 'bell', staff: 'orb'});
+  await page.mouse.click(5, 5);   // the first tap unlocks sound
+  await expect.poll(async () => (await state(page)).playing, {timeout: 15000}).toBe(true);
+  await page.evaluate(async () => (await import('/js/sound.js')).burst('goose_dance', 2));
+  await expect.poll(() => page.evaluate(() => window.wbSound.bursting()), {timeout: 15000}).toBe(true);
+  await expect.poll(() => page.evaluate(() => window.wbSound.bursting()), {timeout: 8000}).toBe(false);
+  expect((await state(page)).music).toBe('ember_rumba');
+  // a theme that doesn't exist plays nothing
+  await page.evaluate(async () => (await import('/js/sound.js')).burst('nope', 2));
+  expect(await page.evaluate(() => window.wbSound.bursting())).toBe(false);
+  expect(errors).toEqual([]);
+});

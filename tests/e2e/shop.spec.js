@@ -116,6 +116,54 @@ test('the prank goose waddles in front of the wizard, not under them', async ({p
   expect(got.scene).toBeTruthy();
 });
 
+// no moonwalking: going right the goose's head is on its right, and going left on its left
+test('the prank goose faces the way it walks', async ({page, request}) => {
+  const w = await placed(request, 'Forward Fen', 800, 470);
+  await asWizard(page, w.spell);
+  await page.goto('/play/?db=local');
+  await visible(page, 'tower');
+  const seen = await page.evaluate(async () => {
+    const X = await import('/js/pixel.js'), PT = await import('/js/play/pixeltower.js'), F = await import('/js/figures.js');
+    const T = {cx: 50, floors: [{x0: 25, x1: 75}]}, out = [];
+    for (const t of [0.5, 2, 10, 12, 20]) for (const frame of [0, 1]){
+      const g = {...PT.goosePath(T, 0, 60, t), frame}, L = new X.Layer(200, 80);
+      F.drawGoose(L, 100, 60, g);
+      // the head is the topmost row of the goose; which side of the body's middle is it on?
+      const d = L.x.getImageData(0, 0, 200, 80).data; let top = null, x0 = 200, x1 = 0;
+      for (let y = 0; y < 80; y++) for (let x = 0; x < 200; x++) if (d[(y*200 + x)*4 + 3] > 0){ if (top === null) top = {y, xs: []}; if (y === top.y) top.xs.push(x); x0 = Math.min(x0, x); x1 = Math.max(x1, x); }
+      const head = top.xs.reduce((a, b) => a + b, 0)/top.xs.length;
+      out.push({t, frame, dir: g.dir, side: Math.sign(head - (x0 + x1)/2)});
+    }
+    return out;
+  });
+  for (const s of seen) expect(s.side, JSON.stringify(s)).toBe(s.dir);
+});
+
+// tap a visiting goose and it dances to a funky beat for a few seconds, then walks on
+test('tapping the goose makes it dance to a beat', async ({page, request}) => {
+  const giver = await placed(request, 'Goose Giver', 1000, 520), w = await placed(request, 'Dance Floor Dot', 800, 470);
+  const r = await call(request, 'wb_shop', {spell: giver.spell, item: 'goose', tower: w.id});
+  expect(r.error).toBeFalsy();
+  await asWizard(page, w.spell);
+  await page.goto('/play/?db=local');
+  await visible(page, 'tower');
+  await expect.poll(() => page.evaluate(() => !!(window.wbTowerScene || {}).goose)).toBe(true);
+  expect((await page.evaluate(() => window.wbTowerScene.goose)).dancing).toBeFalsy();
+  // the goose's tap box is in screen (1600-wide) units; tap its middle
+  const fr = await page.locator('#frame').boundingBox(), k = fr.width/1600;
+  const box = await page.evaluate(() => window.wbTowerScene.goose.box);
+  await page.mouse.click(fr.x + (box.x + box.w/2)*k, fr.y + (box.y + box.h/2)*k);
+  await expect.poll(() => page.evaluate(() => !!window.wbTowerScene.goose.dancing)).toBe(true);
+  expect(await page.evaluate(() => window.wbSound.log.filter(x => x.kind === 'burst').map(x => x.name))).toEqual(['goose_dance']);
+  // it stays put while it dances (it hops and turns), and the tower view stays (no floor opened)
+  const x0 = (await page.evaluate(() => window.wbTowerScene.goose)).x;
+  await page.waitForTimeout(800);
+  expect((await page.evaluate(() => window.wbTowerScene.goose)).x).toBe(x0);
+  expect(await page.evaluate(() => window.wbTowerScene.goose.dancing)).toBe(true);
+  // about five seconds later it's done and waddles on
+  await expect.poll(() => page.evaluate(() => !!window.wbTowerScene.goose.dancing), {timeout: 8000}).toBe(false);
+});
+
 // the Rainbow Flag flies all six stripes on the pixel tower
 test('the Rainbow Flag shows its six colours on the roof', async ({page, request}) => {
   const w = await placed(request, 'Proud Pip', 800, 470);

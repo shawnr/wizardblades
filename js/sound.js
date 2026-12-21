@@ -170,6 +170,31 @@ export function sfx(name){
   }).catch(() => {});
 }
 
+// a short burst of a song (the goose's dance): the music and ambience duck under it, it plays
+// base and Music Room layers together from the top for `secs`, fades, and the scene comes back.
+// It goes through the effects volume, since a tap asked for it.
+let burstOn = null;
+export function burst(theme, secs){
+  note('burst', theme);
+  if (!ctx || !prefs.on || document.hidden || !THEMES[theme]) return;
+  if (burstOn) stopAll(burstOn.srcs, ctx.currentTime + .05);
+  const b = burstOn = {srcs: []};
+  Promise.all([load(`music/${theme}_base.mp3`), load(`music/${theme}_room.mp3`).catch(() => null)]).then(bufs => {
+    if (burstOn !== b) return;
+    const t = ctx.currentTime + .03, g = ctx.createGain(), fade = Math.min(.6, secs/4);
+    g.connect(bus.fx); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + .03);
+    g.gain.setValueAtTime(1, t + secs - fade); g.gain.linearRampToValueAtTime(0, t + secs);
+    for (const buf of bufs) if (buf){ const s = ctx.createBufferSource(); s.buffer = buf; s.connect(g); s.start(t, loopStart(buf, THEMES[theme])); s.stop(t + secs + .05); b.srcs.push(s); }
+    for (const c of [cyc.m, cyc.a]){ c.gain.cancelScheduledValues(t); c.gain.setTargetAtTime(.08, t, .05); }
+    setTimeout(() => {
+      if (burstOn !== b) return; burstOn = null;
+      // back to where the tower's round had the music and ambience
+      const now = ctx.currentTime, rest = round && round.phase !== 'music';
+      cyc.m.gain.setTargetAtTime(rest ? 0 : 1, now, .4); cyc.a.gain.setTargetAtTime(rest || !want.music ? ALONE : UNDER, now, .6);
+    }, (secs - fade/2)*1000);
+  }).catch(() => { burstOn = null; });
+}
+
 // ---------------------------------------------------------------- the scene: music and ambience
 let want = {music: null, room: false, amb: null, cycle: false};
 let mus = null;               // {name, srcs, gain, room, roomGain, t0}
@@ -298,6 +323,7 @@ export const unlocked = () => !!ctx && prefs.on;
 // for tests: what was asked for and what is playing
 window.wbSound = {
   log,
+  bursting: () => !!burstOn,
   state: () => ({unlocked: !!ctx, ctx: ctx && ctx.state, on: prefs.on, music: mus && mus.name, playing: !!(mus && mus.t0), room: !!(mus && mus.roomGain),
     amb: Object.keys(amb.layers).sort(), ambLoaded: Object.values(amb.layers).filter(l => l.src).length, want: {...want}, round: round && round.phase}),
   // jump the tower round along (tests)
