@@ -108,7 +108,7 @@ body{background:radial-gradient(ellipse at 50% -10%,#251b5e 0,var(--bg) 60%) fix
 .muted{color:var(--soft)}
 
 /* annotated screenshots: the picture beside its numbered legend, stacked on phones */
-.cx-fig{display:grid;grid-template-columns:1fr;gap:12px 22px;margin:18px 0 22px}
+.cx-fig{display:grid;grid-template-columns:1fr;gap:12px 22px;margin:18px 0 22px;clear:both}   /* never squeezed into the strip beside a floated picture */
 @media(min-width:640px){.cx-fig{grid-template-columns:minmax(0,320px) 1fr;align-items:start}.cx-fig figcaption{grid-column:1}.cx-fig .cx-legend{grid-column:2;grid-row:1/span 2}}
 .cx-shot{position:relative;width:min(100%,320px);margin:0 auto;border:2px solid var(--trim);border-radius:14px;overflow:hidden;background:#000;box-shadow:0 8px 26px rgba(0,0,0,.45)}
 .cx-shot img{display:block;width:100%;height:auto}

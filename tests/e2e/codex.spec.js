@@ -296,3 +296,24 @@ test('the Codex keeps up with the game: the mop, fewer diary pages, the tower lo
   for (const c of ['Apprentices', 'Tomes', 'Log']){ expect(chips).toContain(`'${c}'`); expect(book).toContain(c); }
   expect(errors).toEqual([]);
 });
+
+test('a screenshot never squeezes in beside the tower picture, at any width', async ({page}) => {
+  const errors = watch(page);
+  for (let width = 540; width <= 1600; width += 60){
+    await page.setViewportSize({width, height: 900});
+    await page.goto('/codex/?db=local#floors');
+    const art = page.locator('#floors canvas.cx-art.tower'), fig = page.locator('#floors figure.cx-fig');
+    await expect(fig.locator('.cx-legend li').first()).toBeVisible();
+    await expect.poll(async () => (await art.boundingBox()).height).toBeGreaterThan(100);   // painted at full size
+    // how far the picture reaches down depends on the reader's fonts and zoom; stretch it, and slim it so there is room beside it, so it always
+    // reaches past where the screenshot would start
+    await art.evaluate(c => { if (getComputedStyle(c).float !== 'none') { c.style.height = '1100px'; c.style.width = '120px'; } });
+    const a = await art.boundingBox(), f = await fig.boundingBox(), li = await fig.locator('.cx-legend li').first().boundingBox();
+    // the figure starts below the floated tower picture, never in the strip beside it
+    expect(f.y, `width ${width}`).toBeGreaterThanOrEqual(a.y + a.height - 1);
+    expect(li.width, `legend width at ${width}`).toBeGreaterThan(160);
+  }
+  // and every other annotated screenshot in the book clears floats the same way
+  for (const c of await page.locator('figure.cx-fig').evaluateAll(fs => fs.map(f => getComputedStyle(f).clear))) expect(c).toBe('both');
+  expect(errors).toEqual([]);
+});
