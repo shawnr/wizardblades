@@ -19,7 +19,7 @@ test('getting started comes first, with the server\'s numbers and the game\'s ar
   await expect(page.locator('#start')).toBeVisible();
   await expect(page.locator('#start h1')).toHaveText('Getting started');
   await expect(page.locator('.cx-page:visible')).toHaveCount(1);
-  await expect(page).toHaveTitle(/Getting started · The Codex/);
+  await expect(page).toHaveTitle(/Getting started · The Wizard Blades Codex/);
   // numbers come from wb_codex, never typed into the page
   await expect(page.locator('#start [data-n=conjure_at]').first()).toHaveText(`${e.conjure_at} minions`);
   await expect(page.locator('#start [data-n=floor_cost]').first()).toHaveText(`about ${e.floor_cost} Mana`);
@@ -259,4 +259,40 @@ test('the Codex keeps up with the game: tags, the home title, day and night, Ars
   expect(book).not.toMatch(/kite flying|competitive knitting/);
   for (const k of ['yoyo', 'kendama', 'begleri', 'snail_racing', 'silly_walks', 'backwards_talk'])
     expect((await sql(`select count(*)::int n from wb.life_events where key = $1`, [k]))[0].n, k).toBeGreaterThan(0);
+});
+
+test('the Codex keeps up with the game: the mop, fewer diary pages, the tower log, the Tomes, one wizard per address', async ({page}) => {
+  const errors = watch(page);
+  // the mop on the scene has its own callout in the tower picture
+  await page.goto('/codex/?db=local#tower-screen');
+  const fig = page.locator('#start figure.cx-fig[data-shot=tower]');
+  await expect.poll(() => fig.locator('svg.cx-callouts g.co[data-co=mop]').count()).toBe(1);
+  await expect(fig.locator('.cx-legend li[data-co=mop]')).toContainText('Tidy');
+  // Tidy lives in the Mood lane now, beside the Tea
+  await expect(page.locator('#fixing-mood')).toBeAttached();
+  expect(await page.locator('#mood').textContent()).toMatch(/Mood lane lists each messy floor/);
+  // the Tomes have a section of their own, found by search and by deep link
+  const menu = page.locator('#cx-menu');
+  if (await menu.isVisible()) await menu.click();
+  await page.locator('#cx-q').fill('tomes');
+  await expect(page.locator('#cx-results a').first()).toContainText('Tomes of History');
+  await page.goto('/codex/?db=local#tomes');
+  await expect(page.locator('#neighbours')).toBeVisible();
+  await expect(page.locator('#tomes')).toBeInViewport();
+  const book = await page.locator('main').evaluate(m => m.textContent);
+  expect(book).toMatch(/EPUB/);
+  expect(book).toMatch(/any tower you visit/);
+  await expect(page.locator('#tower-log')).toBeAttached();
+  await expect(page.locator('#g-tomes')).toHaveText('Tomes of History');
+  // diaries skip ordinary days, and the old line that every day goes in the diary is gone
+  expect(book).toMatch(/Most ordinary days go unwritten/);
+  expect(book).not.toMatch(/it all goes in the diar/);
+  // the maker asks for an address, one wizard each, and crow post is no longer called optional
+  const [{value: e}] = await sql(`select value from wb.config where key = 'econ'`);
+  await expect(page.locator('#crow-post + p [data-n="per_address"]')).toHaveText(`${e.wizards_per_email} wizard`);
+  expect(book).not.toMatch(/Crow post is optional/);
+  // the drawer's jump chips include the parts under the lanes, by the names the game gives them
+  const chips = await import('node:fs').then(fs => fs.readFileSync(new URL('../../js/play/folds.js', import.meta.url), 'utf8'));
+  for (const c of ['Apprentices', 'Tomes', 'Log']){ expect(chips).toContain(`'${c}'`); expect(book).toContain(c); }
+  expect(errors).toEqual([]);
 });

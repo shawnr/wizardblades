@@ -40,7 +40,7 @@ function show(){
   for (const a of document.querySelectorAll('#cx-chapters > li > a')) a.toggleAttribute('aria-current', a.getAttribute('href') === '#' + page.id);
   if (current !== page) sections(page);
   current = page;
-  document.title = `${page.dataset.title} · The Codex · Wizard Blades`;
+  document.title = `${page.dataset.title} · The Wizard Blades Codex`;
   menu(false);
   redraw(page);
   if (page.id === 'floors') rooms();

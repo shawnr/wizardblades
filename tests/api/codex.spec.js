@@ -37,10 +37,11 @@ test('wb_codex answers without a spell, straight from econ', async ({request}) =
   expect(c.shop.length).toBe(await n('wb.shop_items'));
   for (const s of c.spells){ expect(s.name).toBeTruthy(); expect(Array.isArray(s.kinds)).toBe(true); expect(['might', 'wisdom', 'mending', 'mischief', 'luck', 'any']).toContain(s.stat); }
   for (const i of c.shop){ expect(['decoration', 'prank', 'gift']).toContain(i.kind); expect(i.price).toBeGreaterThan(0); }
+  expect(c.per_address).toBe(e.wizards_per_email);   // how many wizards one address can make
   // nothing about anyone
   expect(JSON.stringify(c)).not.toMatch(/email|wizard_id|"spell"|"card"/i);
   expect(Object.keys(c).sort()).toEqual(['affinity_pct', 'archivist_lore', 'bigbads', 'builders_after', 'cap_hours', 'clipboard_lore', 'clipboard_more', 'conjure_at', 'defenses', 'floor_cost',
-    'floors_per_defense', 'foes', 'foreman_lore', 'list_lore', 'list_more', 'list_slots', 'named_at', 'queue_slots', 'rules', 'schools', 'shop', 'spells', 'start_mana', 'studies', 'unlock']);
+    'floors_per_defense', 'foes', 'foreman_lore', 'list_lore', 'list_more', 'list_slots', 'named_at', 'per_address', 'queue_slots', 'rules', 'schools', 'shop', 'spells', 'start_mana', 'studies', 'unlock']);
 });
 
 test('a change to econ shows up in the Codex at once', async ({request}) => {

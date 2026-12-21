@@ -1,6 +1,6 @@
 """Draw the Wizard Blades emblem: a wizard hat over crossed blades.
 
-Writes icons/ (favicon, home-screen icons, share.png) and /favicon.ico: the home-screen icons and the social share image.
+Writes icons/ (favicon, home-screen icons, share.png, codex.png) and /favicon.ico: the home-screen icons and the social share image.
 Run from the repo root:  python3 tools/art/emblem.py
 Shawn picked the variant in CHOSEN. Others, for comparing: swords (two crossed swords), staff (a sword crossed with a staff),
 three (three fanned blades, like the back of the membership card).
@@ -92,8 +92,8 @@ def glow_on(img, x, y, r, col, k):
     img.paste(Image.fromarray(a.astype(np.uint8)))
 
 
-def sky(w, h, seed=3):
-    """Night sky in dithered bands, with a few stars."""
+def sky(w, h, seed=3, clear=None):
+    """Night sky in dithered bands, with a few stars (none inside the box `clear`, where text goes)."""
     top, bot = rgb('#241650'), rgb('#0b0920')
     a = np.zeros((h, w, 4), np.uint8); a[..., 3] = 255
     yy, xx = np.mgrid[0:h, 0:w]
@@ -104,6 +104,7 @@ def sky(w, h, seed=3):
     rng = np.random.default_rng(seed)
     for _ in range(w * h // 90):
         x, y = rng.integers(0, w), rng.integers(0, h)
+        if clear and clear[0] <= x < clear[2] and clear[1] <= y < clear[3]: continue
         a[y, x, :3] = (200, 200, 235) if rng.random() < .7 else (255, 240, 190)
     return Image.fromarray(a)
 
@@ -141,6 +142,29 @@ def share(kind):
     return bg.resize((1200, 632), Image.NEAREST).crop((0, 1, 1200, 631))
 
 
+def codex(kind):
+    """1200x630 title plate for the Codex (its page banner and link preview), drawn at 300x158 like share()."""
+    W, H = 300, 158
+    bg = sky(W, H, seed=5, clear=(148, 96, 300, 124))   # no stars among the small letters
+    glow(bg, 78, 92, 70, (255, 170, 90), .3)
+    a = np.array(bg)
+    for x in range(W):   # the same hills, a little further along
+        hy = int(132 + 6 * math.sin(x / 23 + 2) + 4 * math.sin(x / 9 + 3))
+        a[hy:, x, :3] = (22, 18, 44)
+        a[min(H - 1, hy + 8):, x, :3] = (14, 12, 32)
+    bg = Image.fromarray(a)
+    e = emblem(kind).resize((128, 128), Image.NEAREST)
+    bg.alpha_composite(e, (14, 12))
+    x = 153   # 16 and 32 are the font's clean sizes; at 16 the I sinks into the W, so a pixel between letters
+    for ch in 'THE WIZARD BLADES':
+        x += text(bg, (x, 44), ch, fill=(246, 208, 96), f='big') + 1
+    text(bg, (152, 58), 'CODEX', fill=(255, 244, 220), f='huge')
+    # the subtitle in Silkscreen, which stays crisp at 8 px where Jersey's small e, a and s blur together
+    text(bg, (153, 100), 'THE BOOK THAT COMES', fill=(196, 150, 236), f='small')
+    text(bg, (153, 112), 'WITH THE TOWER', fill=(196, 150, 236), f='small')
+    return bg.resize((1200, 632), Image.NEAREST).crop((0, 1, 1200, 631))
+
+
 if __name__ == '__main__':
     kind = sys.argv[1] if len(sys.argv) > 1 else CHOSEN
     root = os.path.join(os.path.dirname(__file__), '..', '..')
@@ -154,4 +178,5 @@ if __name__ == '__main__':
     if len(sys.argv) <= 2:  # browsers ask for /favicon.ico on their own
         fav.save(os.path.join(root, 'favicon.ico'), sizes=[(16, 16), (32, 32)])
     share(kind).save(os.path.join(out, 'share.png'))
+    codex(kind).save(os.path.join(out, 'codex.png'))
     print('wrote icons for', kind, 'to', out)
