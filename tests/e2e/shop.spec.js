@@ -85,6 +85,37 @@ test('every decoration and every prank draws cleanly', async ({page, request}) =
   for (const a of arts) expect(lists.art).toContain(a);
 });
 
+// a goose prank is a pixel sprite on the ground in front of the wizard: drawn after the wizard,
+// feet a step lower, never the old smooth goose from decor.js behind them
+test('the prank goose waddles in front of the wizard, not under them', async ({page, request}) => {
+  const w = await placed(request, 'Goosed Gil', 800, 470);
+  await asWizard(page, w.spell);
+  await page.goto('/play/?db=local');
+  await visible(page, 'tower');
+  const got = await page.evaluate(async () => {
+    const X = await import('/js/pixel.js'), PT = await import('/js/play/pixeltower.js');
+    const look = {school: 'fire', hat: 'cone', beard: 'none', robe: 'slim', staff: 'orb'};
+    const floors = [0, 1].map(i => ({idx: i, kind: i ? 'library' : 'hearth', staff: 4}));
+    const p = {layer: new X.Layer(300, 500), static: new X.Layer(300, 500), lights: [], post: [], scale: 3, k: 2, w: 300, h: 500, bloomK: .45};
+    const calls = [], spr = p.layer.spr.bind(p.layer);
+    p.layer.spr = (n, x, y, o) => { calls.push({n, y}); return spr(n, x, y, o); };
+    // the old goose was a near-white ellipse filled with #f4f4f8; count those fills
+    let white = 0; const fill = p.layer.x.fill.bind(p.layer.x);
+    p.layer.x.fill = (...a) => { if (p.layer.x.fillStyle === '#f4f4f8') white++; return fill(...a); };
+    // at t = 0 the goose is right by the door, where the wizard stands
+    PT.drawPixelTower(p, 0, .016, {id: 'x', look, floors, decor: [], pranks: [{art: 'goose'}]});
+    const wiz = calls.filter(c => c.n.startsWith('wiz_')), goose = calls.filter(c => c.n.startsWith('goose_'));
+    return {wiz: wiz.length, goose: goose.length, after: calls.indexOf(goose[0]) > calls.indexOf(wiz[wiz.length - 1]),
+      lower: goose[0] && goose[0].y > wiz[0].y, white, scene: window.wbTowerScene.goose};
+  });
+  expect(got.wiz).toBeGreaterThan(0);
+  expect(got.goose).toBe(1);
+  expect(got.after).toBe(true);
+  expect(got.lower).toBe(true);
+  expect(got.white).toBe(0);
+  expect(got.scene).toBeTruthy();
+});
+
 // the Rainbow Flag flies all six stripes on the pixel tower
 test('the Rainbow Flag shows its six colours on the roof', async ({page, request}) => {
   const w = await placed(request, 'Proud Pip', 800, 470);
