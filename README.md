@@ -4,7 +4,7 @@ Website for Wizard Blades Secret Society of Magickal Nerds.
 
 ## How it fits together
 
-- **Static site on GitHub Pages**, served from `main`. No build step: plain HTML, CSS and JavaScript modules.
+- **Static site on GitHub Pages**, served from `main`. A private staging copy runs on Cloudflare Pages from `staging` (see `docs/staging.md`). No build step: plain HTML, CSS and JavaScript modules.
   - `index.html` is the threshold (front page: card or Spell of Return). `card/` is the card gate. `play/` is the game. `js/art.js` draws everything on a canvas in code.
 - **Supabase** holds the world. Tables live in a private `wb` schema; the browser can only call the `wb_*` functions in `supabase/migrations/`, and those check the player's Spell of Return.
   - Push to `staging` → the staging project gets the migrations. Merge to `main` → production gets them.
@@ -17,7 +17,7 @@ Website for Wizard Blades Secret Society of Magickal Nerds.
 python3 tools/serve.py 8000   # like http.server, but tells the browser not to cache
 ```
 
-Then open http://localhost:8000/. Off wizardblades.com the site uses the staging database (`?db=prod` for prod).
+Then open http://localhost:8000/. On your own machine the site uses the staging database (`?db=prod` for prod). wizardblades.com always uses prod and the staging copy always uses staging.
 
 ## Tests
 

@@ -2,16 +2,26 @@
 // that only a correctly rebuilt card can open (see gate.js).
 import { PUBLIC_DB } from './public-db.js';
 const K = {cfg:'wb.cfg', env:'wb.env', spell:'wb.spell', card:'wb.card', early:'wb.early'};
+// The two public copies of the site. Each one always talks to its own database, whatever
+// ?db= or a saved choice says, so players on the live site can't wander into staging.
+// The staging copy sits behind a Cloudflare Access sign-in (see docs/staging.md).
+export const SITES = {prod:'https://wizardblades.com', staging:'https://wizardblades-staging.pages.dev'};
+export function hostEnv(host = location.hostname){
+  if (/(^|\.)wizardblades\.com$/.test(host)) return 'prod';
+  if (/(^|\.)wizardblades-staging\.pages\.dev$/.test(host)) return 'staging';
+  return null;
+}
 export const store = {
   get cfg(){ try { return JSON.parse(localStorage.getItem(K.cfg)); } catch { return null; } },
   set cfg(v){ localStorage.setItem(K.cfg, JSON.stringify(v)); },
-  get env(){ return new URLSearchParams(location.search).get('db') || localStorage.getItem(K.env) || (/(^|\.)wizardblades\.com$/.test(location.hostname) ? 'prod' : 'staging'); },
+  // anywhere else (your own machine) ?db= picks, then the saved choice, then staging
+  get env(){ return hostEnv() || new URLSearchParams(location.search).get('db') || localStorage.getItem(K.env) || 'staging'; },
   set env(v){ localStorage.setItem(K.env, v); },
   // each database keeps its own spell, so ?db=staging on the live site can't mix them up
   get spellKey(){ return this.env === 'prod' ? K.spell : K.spell + '.' + this.env; },
   get spell(){
     const k = this.spellKey, v = localStorage.getItem(k);
-    if (v || k === K.spell || location.hostname.endsWith('wizardblades.com')) return v;
+    if (v || k === K.spell || hostEnv()) return v;
     // local testing before spells were split: move the old one over
     const old = localStorage.getItem(K.spell); if (old) { localStorage.setItem(k, old); localStorage.removeItem(K.spell); }
     return old;
@@ -63,3 +73,22 @@ export async function unseal(blob, card){
   const pt = await crypto.subtle.decrypt({name:'AES-GCM', iv:raw.slice(0, 12)}, key, raw.slice(12));
   return JSON.parse(new TextDecoder().decode(pt));
 }
+
+// ---------------------------------------------------------------- the staging copy marks itself
+// An amber stripe along the top with a tab back to the same page on the live site, and a
+// home-screen name that says Staging. Only on the staging copy's own address.
+export function markStaging(host = location.hostname){
+  if (hostEnv(host) !== 'staging' || document.getElementById('wb-staging')) return false;
+  const css = document.createElement('style');
+  css.textContent = `html::before{content:"";position:fixed;z-index:2147483646;top:0;left:0;right:0;height:3px;background:#ffaa28;pointer-events:none}
+.wb-staging{position:fixed;z-index:2147483647;top:0;left:50%;transform:translateX(-50%);padding:calc(env(safe-area-inset-top) + 1px) 10px 2px;border-radius:0 0 8px 8px;background:#ffaa28;color:#1c0e04;font:700 11px/1.3 system-ui,sans-serif;letter-spacing:.04em;text-decoration:none;opacity:.92}`;
+  const a = document.createElement('a');
+  a.id = 'wb-staging'; a.className = 'wb-staging';
+  a.href = SITES.prod + location.pathname;
+  a.textContent = 'STAGING · go live';
+  a.title = 'This is the private staging copy. Tap to open the same page on the live site.';
+  document.head.append(css); document.body.append(a);
+  const t = document.querySelector('meta[name="apple-mobile-web-app-title"]'); if (t) t.content = 'WB Staging';
+  return true;
+}
+if (typeof document !== 'undefined') markStaging();

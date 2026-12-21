@@ -2,7 +2,7 @@
 // It only appears on a device holding the founder's key (stored by /?key=phrase),
 // and the database checks that key on every lever (public.wb_bench), so hiding the
 // button is a convenience, not the lock.
-import { store, rpc } from './api.js';
+import { store, rpc, SITES } from './api.js';
 
 const $ = id => document.getElementById(id);
 const clock = iso => new Date(iso).toLocaleString('en-US', Date.parse(iso) - Date.now() > 12 * 36e5 ? {weekday:'short', hour:'numeric', minute:'2-digit'} : {hour:'numeric', minute:'2-digit', second:'2-digit'});
@@ -19,6 +19,10 @@ const inMin = iso => { const m = Math.round((Date.parse(iso) - Date.now()) / 6e4
 
 export function bench({onChange = () => {}} = {}){
   const btn = $('bench-btn'), box = $('bench');
+  // a hop between the live site and the private staging copy, landing on the same page
+  const other = store.env === 'prod' ? 'staging' : 'prod';
+  $('bench-site').href = SITES[other] + location.pathname;
+  $('bench-site').textContent = other === 'prod' ? 'Go to the live site' : 'Go to the staging copy';
   let on = false;
   const ask = (act, minutes = 0) => rpc('wb_bench', {spell:store.spell, early:store.early, act, minutes});
 

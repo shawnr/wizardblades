@@ -1,0 +1,29 @@
+{
+  "name": "Wizard Blades Staging",
+  "short_name": "WB Staging",
+  "description": "The private staging copy of Wizard Blades.",
+  "start_url": "/play/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b0920",
+  "theme_color": "#0b0920",
+  "icons": [
+    {
+      "src": "/icons/staging/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/staging/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/staging/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

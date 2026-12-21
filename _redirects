@@ -1,0 +1,9 @@
+# Read by Cloudflare Pages only (the private staging copy, wizardblades-staging.pages.dev).
+# GitHub Pages ignores this file. The staging copy gets its own home-screen name and
+# amber icons, so it can't be mistaken for the live site (tools/art/staging_icons.py).
+/manifest.webmanifest       /manifest-staging.webmanifest   200
+/icons/icon-180.png         /icons/staging/icon-180.png     200
+/icons/icon-192.png         /icons/staging/icon-192.png     200
+/icons/icon-512.png         /icons/staging/icon-512.png     200
+/icons/maskable-512.png     /icons/staging/maskable-512.png 200
+/icons/favicon-32.png       /icons/staging/favicon-32.png   200

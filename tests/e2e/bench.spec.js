@@ -38,6 +38,9 @@ test('the founder drills an attack and a Big Bad from the bench', async ({page, 
   const btn = page.locator('#bench-btn'), box = page.locator('#bench');
   await expect(btn).toBeVisible();
   await btn.click();
+  // on your own machine the hop goes to the live site, on the same page
+  await expect(page.locator('#bench-site')).toHaveText('Go to the live site');
+  await expect(page.locator('#bench-site')).toHaveAttribute('href', 'https://wizardblades.com/play/');
   await expect(box).toBeVisible();
   await expect(page.locator('#bench-now')).toContainText('Real:');
   await expect(page.locator('#bench-now')).not.toContainText('Drill:');
