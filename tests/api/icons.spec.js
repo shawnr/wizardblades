@@ -16,6 +16,7 @@ test('the icons are the sizes their names and the manifest promise', () => {
   expect(size('icons/favicon-32.png')).toEqual([32, 32]);
   expect(size('icons/icon-180.png')).toEqual([180, 180]);
   expect(size('icons/share.png')).toEqual([1200, 630]);
+  expect(size('icons/codex.png')).toEqual([1200, 630]);   // the Codex's cover and its own preview card
   const manifest = JSON.parse(read('manifest.webmanifest'));
   expect(manifest.icons.length).toBeGreaterThanOrEqual(3);
   expect(manifest.icons.some(i => i.purpose === 'maskable')).toBe(true);
@@ -43,7 +44,7 @@ test('shared links get a large preview card with the emblem', () => {
   for (const page of SHARED){
     const html = read(page).toString();
     const meta = k => html.match(new RegExp(`<meta (?:property|name)="${k}" content="([^"]*)"`))?.[1];
-    expect(meta('og:image'), page).toBe('https://wizardblades.com/icons/share.png');
+    expect(meta('og:image'), page).toBe(`https://wizardblades.com/icons/${page.startsWith('codex') ? 'codex' : 'share'}.png`);
     expect(meta('og:image:width')).toBe('1200');
     expect(meta('og:image:height')).toBe('630');
     expect(meta('og:title')).toBeTruthy();

@@ -19,7 +19,7 @@ test('getting started comes first, with the server\'s numbers and the game\'s ar
   await expect(page.locator('#start')).toBeVisible();
   await expect(page.locator('#start h1')).toHaveText('Getting started');
   await expect(page.locator('.cx-page:visible')).toHaveCount(1);
-  await expect(page).toHaveTitle(/Getting started · The Codex/);
+  await expect(page).toHaveTitle(/Getting started · The Wizard Blades Codex/);
   // numbers come from wb_codex, never typed into the page
   await expect(page.locator('#start [data-n=conjure_at]').first()).toHaveText(`${e.conjure_at} minions`);
   await expect(page.locator('#start [data-n=floor_cost]').first()).toHaveText(`about ${e.floor_cost} Mana`);

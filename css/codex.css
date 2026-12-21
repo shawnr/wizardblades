@@ -4,7 +4,9 @@ body{background:radial-gradient(ellipse at 50% -10%,#251b5e 0,var(--bg) 60%) fix
 .cx-top{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:12px;height:56px;padding:env(safe-area-inset-top) 16px 0;
   background:linear-gradient(180deg,rgba(30,34,96,.97),rgba(10,10,44,.97));border-bottom:2px solid var(--trim)}
 .cx-brand{display:flex;align-items:center;gap:10px;color:var(--gold);text-decoration:none;font:700 22px var(--head);letter-spacing:.02em}
-.cx-brand img{filter:drop-shadow(0 0 6px rgba(255,211,110,.6))}
+.cx-brand img{border-radius:6px;filter:drop-shadow(0 0 6px rgba(255,211,110,.6))}
+.cx-cover{display:block;width:100%;height:auto;margin:0 0 14px;border:2px solid var(--trim);border-radius:10px;box-shadow:var(--win-edge)}
+@media (max-width:420px){.cx-brand{font-size:18px;gap:8px}}
 .cx-menu{margin-left:auto;min-height:38px;font-family:var(--head);font-weight:700}
 .cx-shell{display:grid;grid-template-columns:1fr;width:min(100%,1100px);margin:0 auto;padding:0 max(12px,2vw) 64px;gap:24px}
 
