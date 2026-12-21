@@ -1,8 +1,8 @@
 # Working on wizardblades.com
 
-1. Branch from `main` and open a pull request into `main`. Staging is not used until the game has real players.
+1. Branch from `staging` and open a pull request into `staging`. Going live is a separate pull request from `staging` into `main`, opened only when Shawn asks. Urgent live fixes go into `main`, then `main` is merged back into `staging`. See `docs/staging.md`.
 2. Every feature ships with tests that check that feature. API and database behaviour goes in `tests/api`, and what a player sees goes in `tests/e2e`, which runs on desktop and on a Pixel 7.
-3. Set each pull request to auto-merge (squash). It merges once the required "Tests" check passes.
+3. Set each pull request to auto-merge (squash). It merges once the required "Tests" check passes. Promotions from `staging` into `main` use a merge commit, not squash, so the two branches keep one history.
 4. The "Tests" check includes a coverage gate, `tests/coverage/check.mjs`. It fails when JavaScript or SQL coverage drops 5 or more points below `tests/coverage/baseline.json`. When coverage goes up, raise the baseline with `npm run coverage -- --update` after a full `npm test`.
 5. Run everything locally with `npm test`. Postgres must be running, and `TEST_DATABASE_URL` must point at it.
 6. Never commit the real card string, a `secret` key or a `service_role` key.
