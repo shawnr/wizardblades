@@ -249,6 +249,10 @@ button.big .small{display:block;font-weight:600;font-size:12px;opacity:.75;line-
 .bigbad h4{margin:0 0 4px;font-size:15px;color:#ffd36e}
 .bigbad p{margin:2px 0}
 .tidy p{margin:6px 0 0}
+.tidy h4{color:#ffb070}
+/* the mop on the scene: bottom middle, just above the panel, out of the way of the top row */
+.onscene .tidy-pill{top:auto;bottom:calc(var(--ib,0px) + 12px);left:calc((100% - var(--ir,0px))/2);transform:translateX(-50%);white-space:nowrap;max-width:calc(100% - 120px - var(--ir,0px));overflow:hidden;text-overflow:ellipsis;color:#ffd9a8;border-color:rgba(255,176,112,.6)}
+#tw-ctl:has(#tw-skip:not(.hidden)) .tidy-pill,#tw-ctl:has(#siege-hud:not(.hidden)) .tidy-pill,#tw-ctl:has(.replay-card:not(.hidden)) .tidy-pill{display:none}
 .lanes.visiting > .lane:not(#lane-def):not(#lane-tea):not(#lane-odd){display:none}
 #odd-shelves .sub:first-child{margin-top:4px}
 #odd-shelves .picks button[aria-pressed="true"]{background:rgba(255,211,110,.08);color:inherit;border-color:var(--gold);opacity:1}
@@ -390,6 +394,7 @@ details.later > .picks{margin:0}
 .book-card .td.bk-spell.known{border:1px solid rgba(166,242,138,.3)}
 #sb-open{width:100%;margin-top:8px}
 #tw-body .lane,#named-wrap,#log-wrap{scroll-margin-top:58px}
+#tw-body #tidy{scroll-margin-top:72px}
 
 
 /* the wizard's character sheet, opened from the name on the tower scene */

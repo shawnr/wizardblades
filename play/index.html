@@ -100,6 +100,7 @@
     <button id="tw-mine" class="pill hidden">Back to my tower</button>
     <button id="tw-alert" class="pill alert hidden" aria-label="Invaders are coming: show the defenses"></button>
     <button id="tw-skip" class="pill skip hidden">Skip ›</button>
+    <button type="button" id="tw-tidy" class="pill tidy-pill hidden"></button>
     <!-- the siege, live: it takes over the scene while the Big Bad is here (js/play/siege.js) -->
     <div id="siege-hud" class="siege-hud hidden" role="region" aria-label="The siege">
       <div class="sg-top">
@@ -288,6 +289,7 @@
         <p class="small" id="tea-hint">Brew plenty of Tea to keep your apprentices in a good mood.</p>
         <p class="muted small" id="tea-note"></p>
         <p class="small hidden" id="tea-away"></p>
+        <div id="tidy" class="tidy sub hidden"></div>
         <div class="teabtns">
           <button class="primary" id="kettle" data-sfx="kettle_brew" type="button">Put the kettle on</button>
           <button id="party" data-sfx="kettle_brew" class="hidden" type="button">Throw a tea party</button>
@@ -339,7 +341,6 @@
           <p class="small muted" id="ar-note"></p>
         </details>
         <div id="attacks" class="attacks"></div>
-        <div id="tidy" class="tidy hidden"></div>
         <div id="bigbad" class="bigbad sub hidden">
           <h4><span id="bb-name"></span> <span class="muted small" id="bb-sum"></span></h4>
           <p class="small" id="bb-when"></p>
