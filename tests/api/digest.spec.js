@@ -71,7 +71,7 @@ test('at most one a day: later mail waits for the next day', async ({request}) =
 
 test('the crows sleep at night, except for a one-hour warning', async ({request}) => {
   const w = await subscriber(request, 'night@example.com', 'bigbad');
-  await alert('result', 'ALL CLEAR: Owls', 'The owls left.');
+  await alert('result', 'ALL CLEAR: Crows', 'The crows left.');
   await build(2); await build(23);
   expect(await digests('night@example.com')).toHaveLength(0);
   expect(await bag(w)).toHaveLength(1);
@@ -79,7 +79,7 @@ test('the crows sleep at night, except for a one-hour warning', async ({request}
   await build(4);
   const [m] = await digests('night@example.com');
   expect(m.subject).toBe('ONE HOUR WARNING: Moths (and 1 more)');
-  expect(m.body).toContain('The owls left.');
+  expect(m.body).toContain('The crows left.');
 });
 
 test('mail a wizard asked for does not use up the day', async ({request}) => {

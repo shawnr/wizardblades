@@ -101,7 +101,7 @@ export const STYLE = {
   ballroom:    {mat:'octagon', w:[52, 58], h:34, ex:['balcony', 'notes']},
   hatroom:     {mat:'round',   w:[34, 38], h:30, ex:['turret']},
   trophy:      {mat:'brick',   w:[38, 42], h:30, ex:['banner']},
-  owlery:      {mat:'round',   w:[30, 34], h:30, ex:['turret', 'balcony']},
+  rookery:     {mat:'round',   w:[30, 34], h:30, ex:['turret', 'balcony']},
   maze:        {mat:'planks',  w:[54, 60], h:30, ex:['plants', 'balcony']},
 };
 const AWNINGS = ['red', 'green', 'teal', 'purple'];
@@ -109,7 +109,7 @@ export const WARM = {hearth:'#ffb060', kitchen:'#ffbf70', library:'#ffd88a', gar
   rooftop:'#8ff6ee', hall:'#ffe08a', workshop:'#ffc070', bathhouse:'#a8e0ff', armory:'#c8d0f0', scriptorium:'#ffe0a8', belfry:'#ffd36e', alchemy:'#9effa8',
   dormitory:'#e0c8ff', menagerie:'#ffe08a', music:'#ffa8d8', tearoom:'#ffc8a0',
   nooks:'#c8b0ff', gameroom:'#b8ff9a', sauna:'#ffb080', gym:'#ffd0a0', laundry:'#bfe6ff', pantry:'#ffd890', jokeshop:'#ff9ee8', lostfound:'#e8d8a0',
-  gallery:'#ffd8a8', ballroom:'#ffe0f0', hatroom:'#d8b8ff', trophy:'#ffe070', owlery:'#f0d0a0', maze:'#9cff9a'};
+  gallery:'#ffd8a8', ballroom:'#ffe0f0', hatroom:'#d8b8ff', trophy:'#ffe070', rookery:'#c8d0e0', maze:'#9cff9a'};
 
 // The shape of every floor: {kind, idx, mat, w, h, dx (offset of its middle), ex (add-ons), awning}.
 // Pure: the same tower id and floor list always give the same shapes.

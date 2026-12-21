@@ -13,7 +13,7 @@ const addFloors = async (id, kinds) => { for (const [i, k] of kinds.entries()) a
 const tower = (request, w) => call(request, 'wb_tower', {spell: w.spell});
 const NEW = ['workshop', 'bathhouse', 'armory', 'scriptorium', 'belfry', 'alchemy', 'tearoom', 'dormitory', 'menagerie', 'music'];
 // and the late floors (tests/api/latefloors.spec.js)
-const LATE = ['nooks', 'gameroom', 'sauna', 'gym', 'laundry', 'pantry', 'jokeshop', 'lostfound', 'gallery', 'ballroom', 'hatroom', 'trophy', 'owlery', 'maze'];
+const LATE = ['nooks', 'gameroom', 'sauna', 'gym', 'laundry', 'pantry', 'jokeshop', 'lostfound', 'gallery', 'ballroom', 'hatroom', 'trophy', 'rookery', 'maze'];
 
 test('new floors unlock as the tower grows', async ({request}) => {
   const w = await towerFor(request);

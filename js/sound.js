@@ -57,7 +57,7 @@ export const AMB = {
   ballroom: {room_tone: .4, practice: .6, murmur: .6, cups: .3},
   hatroom: {room_tone: .6, pages: .3, shimmer: .4},
   trophy: {room_tone: .6, metal: .3, clock: .4},
-  owlery: {wind: .5, creatures: .8},
+  rookery: {wind: .5, creatures: .8},
   maze: {wind: .5, birds: .7, insects: .6},
   // the whole tower from outside
   outside: {wind: .6, birds: .5, insects: .2}

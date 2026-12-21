@@ -42,7 +42,7 @@ export const bio = {
     'moths', 'the dark under the bed', 'being asked to sing', 'geese', 'ladders', 'the Goblin Auditors', 'running out of biscuits',
     'very tall hats', 'deep water', 'being forgotten at supper', 'the cellar door that creaks', 'mirrors that wink', 'bats',
     'loud spoons', 'wet socks', 'being the first to arrive', 'being the last to arrive', 'buttons that come off', 'the number seven',
-    'unattended soup', 'owls who stare', 'sneezing in the Library', 'running out of ink', 'portraits with eyes that follow you',
+    'unattended soup', 'crows who remember faces', 'sneezing in the Library', 'running out of ink', 'portraits with eyes that follow you',
     'thunder (but they like storms)', 'goats', 'being tickled', 'stairs with one step missing', 'damp bread', 'surprise parties',
     'cobwebs in the hair', 'squeaky floorboards at night', 'the bottom of the well', 'forgetting a name', 'cold tea',
     'being asked to dance', 'falling asleep in a meeting', 'puddles that look deep', 'rhubarb', 'very quiet rooms',
@@ -338,7 +338,7 @@ export const events = [
   // ---- creatures
   {key: 'spider_friend', tone: 'good', memo: 'the spider', say: ['Made friends with a spider in my room. Named it Rupert. It is very good at corners.', 'A spider moved into my hat. We have agreed to share.']},
   {key: 'mouse_mischief', tone: 'meh', memo: 'the mouse', say: ['A mouse stole my bread crust right off my plate. Fair play to it.', 'A mouse has been eating my candle. I moved the candle. The mouse followed.']},
-  {key: 'owl_stare', tone: 'meh', memo: 'the owl', say: ['An owl stared at me through the window for an hour. I stared back. Draw.']},
+  {key: 'crow_stare', tone: 'meh', memo: 'the crow', say: ['A crow watched me through the window for an hour. I gave it a peanut. We have an understanding.']},
   {key: 'frog_pocket', tone: 'meh', memo: 'the frog', say: ['Found a frog in my pocket. No idea how long it had been there. It looked comfortable.']},
   {key: 'crow_gift', tone: 'good', memo: 'the crow\'s present', say: ['A crow left me a shiny button on the windowsill. I think we are friends.', 'The crow I feed brought me a present: a key. To what? Unknown.']},
   {key: 'goose_chase', tone: 'bad', memo: 'the goose chase', say: ['Chased by a goose across the courtyard. It was personal.', 'A goose took my hat. I got it back. The goose won on points.']},
@@ -980,7 +980,7 @@ const moreFallout = {
   library_whispers: [
     {c: 'The apprentices of {wizard}\'s tower whisper so much in the Library that the books have started whispering back.', d: 'The books in the Library whisper back now. Mostly gossip about other books.'},
     {c: 'Nobody in {wizard}\'s tower speaks above a whisper any more. A delivery of forty pies was ordered by mistake.', d: 'Everyone whispers now, and an order for "four pies" came out as forty. We are eating pie for a week.'},
-    {c: 'The tower of {wizard} has gone so quiet with whispering that a family of owls has moved in to enjoy it.', d: 'It is so quiet with all the whispering that owls moved in. They glare if you sneeze.'},
+    {c: 'The tower of {wizard} has gone so quiet with whispering that a family of crows has moved in to enjoy it.', d: 'It is so quiet with all the whispering that crows moved in. They glare if you sneeze.'},
   ],
   bell_tunes: [
     {c: 'The bell of {wizard}\'s tower has been rung in so many tunes that it now plays one by itself at midnight.', d: 'The bell played a tune all by itself at midnight. We all pretended to be asleep.'},

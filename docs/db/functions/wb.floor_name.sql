@@ -13,5 +13,5 @@ AS $function$
     when 'nooks' then 'Minion Nooks' when 'gameroom' then 'Game Room' when 'sauna' then 'Sauna' when 'gym' then 'Workout Room'
     when 'laundry' then 'Laundry' when 'pantry' then 'Pantry' when 'jokeshop' then 'Joke Shop' when 'lostfound' then 'Lost and Found'
     when 'gallery' then 'Portrait Gallery' when 'ballroom' then 'Ballroom' when 'hatroom' then 'Hat Room' when 'trophy' then 'Trophy Room'
-    when 'owlery' then 'Owlery' when 'maze' then 'Hedge Maze' else k end
+    when 'rookery' then 'Rookery' when 'maze' then 'Hedge Maze' else k end
 $function$;

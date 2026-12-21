@@ -584,7 +584,7 @@ function dayList(app){
   const ol = $('ap-day'), T = app.today; ol.innerHTML = '';
   $('ap-day-wrap').classList.toggle('hidden', !T || !T.blocks || !!app.away);
   if (!T || !T.blocks) return;
-  $('ap-day-note').textContent = [T.off ? 'Today is their day off.' : '', ['An early bird.', '', 'A night owl.'][T.owl] || '',
+  $('ap-day-note').textContent = [T.off ? 'Today is their day off.' : '', ['An early bird.', '', 'Up late most nights.'][T.owl] || '',
     T.dorm ? '' : 'Sleeps by the Hearth: the tower has no Dormitory.'].filter(Boolean).join(' ');
   const t = Date.now();
   // only what has happened so far: the rest of their day is theirs to find out

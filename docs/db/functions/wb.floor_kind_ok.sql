@@ -6,5 +6,5 @@ CREATE OR REPLACE FUNCTION wb.floor_kind_ok(k text)
 AS $function$
   select k in ('kitchen','library','garden','observatory','forge','mirrors','rooftop','hall',
                'workshop','bathhouse','armory','scriptorium','belfry','alchemy','dormitory','menagerie','music','tearoom',
-               'nooks','gameroom','sauna','gym','laundry','pantry','jokeshop','lostfound','gallery','ballroom','hatroom','trophy','owlery','maze')
+               'nooks','gameroom','sauna','gym','laundry','pantry','jokeshop','lostfound','gallery','ballroom','hatroom','trophy','rookery','maze')
 $function$;

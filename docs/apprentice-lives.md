@@ -319,8 +319,8 @@ One a day at most (on about 60% of days), never the same one twice in 60 days fo
 - **mouse_mischief**
   - A mouse stole my bread crust right off my plate. Fair play to it.
   - A mouse has been eating my candle. I moved the candle. The mouse followed.
-- **owl_stare**
-  - An owl stared at me through the window for an hour. I stared back. Draw.
+- **crow_stare**
+  - A crow watched me through the window for an hour. I gave it a peanut. We have an understanding.
 - **frog_pocket**
   - Found a frog in my pocket. No idea how long it had been there. It looked comfortable.
 - **squirrel_heist**
@@ -1245,8 +1245,8 @@ When a quarter of the tower (at least 3) is into a craze, something happens to t
     - Diaries: The books in the Library whisper back now. Mostly gossip about other books.
   - Chronicle: Nobody in {wizard}'s tower speaks above a whisper any more. A delivery of forty pies was ordered by mistake.
     - Diaries: Everyone whispers now, and an order for "four pies" came out as forty. We are eating pie for a week.
-  - Chronicle: The tower of {wizard} has gone so quiet with whispering that a family of owls has moved in to enjoy it.
-    - Diaries: It is so quiet with all the whispering that owls moved in. They glare if you sneeze.
+  - Chronicle: The tower of {wizard} has gone so quiet with whispering that a family of crows has moved in to enjoy it.
+    - Diaries: It is so quiet with all the whispering that crows moved in. They glare if you sneeze.
 - **ringing pop tunes on the bells**
   - Chronicle: The bells of {wizard}'s tower played a jig at midnight. Three towers danced in their nightclothes.
     - Diaries: The bells played a jig at midnight. Everyone danced in their nightclothes.
@@ -1631,7 +1631,7 @@ Again:
 
 They have a lot in common:
 - {other} and I like the same things. It is almost suspicious.
-- Turns out {other} is a night owl too. We had cocoa at midnight.
+- Turns out {other} stays up late too. We had cocoa at midnight.
 - {other} is good at exactly the thing I am bad at, and does not make a fuss about it.
 - Swapped tips with {other}. Theirs were better.
 
@@ -1649,7 +1649,7 @@ Doing something together ("{other} and I ..."):
 - danced a few steps in the Ballroom with nobody watching
 - got lost in the Hedge Maze on purpose
 - tried on every hat in the Hat Room
-- fed the owls in the Owlery
+- fed the crows in the Rookery
 
 ## Best friends and mentors
 
@@ -1739,7 +1739,7 @@ Gifts:
 - a scarf, slightly lopsided
 - a biscuit shaped like a heart (mostly)
 - a pressed leaf in a letter
-- a feather from the Owlery
+- a feather from the Rookery
 - a little bell from the Bell Tower
 - a pot of jam with a bow on
 - a polished conker
@@ -1880,27 +1880,27 @@ A line of jealousy (never more):
 
 ## Letters
 
-Apprentices with a friend or a sweetheart in another tower write to them when either tower has an Owlery or a Bell Tower.
+Apprentices with a friend or a sweetheart in another tower write to them when either tower has a Rookery or a Bell Tower.
 
 The first letter:
-- Wrote to {other} at {tower}'s tower. Hope the owl knows the way.
+- Wrote to {other} at {tower}'s tower. Hope the crow knows the way.
 - Got a letter from {other} at {tower}'s tower! Pen pals now, I suppose.
 
 Writing:
 - Wrote {other} four pages. Four. About my week. It was not that interesting a week.
-- Sent a letter to {other} by owl. Drew a picture of a minion on the back.
+- Sent a letter to {other} by crow. Drew a picture of a minion on the back.
 - Wrote back to {other}. Asked a lot of questions. Answered none of theirs. Will do better.
 
 Getting one:
 - A letter from {other}! Read it at breakfast, lunch and supper.
-- The owl brought a letter from {other}. It smelled faintly of {tower}'s Kitchen.
+- The crow brought a letter from {other}. It smelled faintly of {tower}'s Kitchen.
 - {other} wrote about their week. I feel like I was there.
 - Letter from {other}. They drew me a map of their tower. I will treasure it.
 
 Love letters:
 - A letter from {sweetheart}. I kept it under my pillow.
 - Wrote to {sweetheart}. Crossed out "love" three times, then left it in.
-- Missed {sweetheart} today. Wrote it down, sent it off. Waiting for the owl is the worst part.
+- Missed {sweetheart} today. Wrote it down, sent it off. Waiting for the crow is the worst part.
 - {sweetheart}'s letter came. Every line made me smile. One made me snort tea.
 
 Missing someone far away:
@@ -2155,7 +2155,7 @@ Every apprentice gets two likes, a fear, a dream, a strength, a weakness, where 
 
 **like**: collecting interesting pebbles · toast · long baths · sad songs about turnips · reading under the stairs · arguing about the best kind of cloud · pressing flowers · card games with no rules · feeding the pigeons · very small hats · puzzles · stargazing · gossip · jam · whittling spoons · dancing badly · maps of places that do not exist · thunderstorms (from indoors) · knitting · naps · soup of any colour · riddles with no answers · polishing doorknobs · counting things · kites · the smell of old books · skipping stones · teaching crows words · pickles · tidy drawers · humming in echoey places · mushroom spotting · collecting buttons · tiny paintings · tall tales · board games that take all night · shadow puppets · warm socks straight off the hearth · snails (as friends) · bells · rearranging furniture · writing letters nobody sends · boiled sweets · naming clouds · very loud whistles · fancy handwriting · bread with too much butter · sitting on the roof · collecting feathers · mending things · fog · lists · origami frogs · the first page of every book · the last biscuit · little bridges · nicknames · wearing capes indoors · herb gardens · clocks · swapping hats · learning words backwards · jumping in leaf piles · sea shanties · cheese · drawing on fogged windows · staying up late · getting up early · birdwatching · making forts out of cushions · string · candles of unusual shapes · other people's cats · lanterns
 
-**fear**: moths · the dark under the bed · being asked to sing · geese · ladders · the Goblin Auditors · running out of biscuits · very tall hats · deep water · being forgotten at supper · the cellar door that creaks · mirrors that wink · bats · loud spoons · wet socks · being the first to arrive · being the last to arrive · buttons that come off · the number seven · unattended soup · owls who stare · sneezing in the Library · running out of ink · portraits with eyes that follow you · thunder (but they like storms) · goats · being tickled · stairs with one step missing · damp bread · surprise parties · cobwebs in the hair · squeaky floorboards at night · the bottom of the well · forgetting a name · cold tea · being asked to dance · falling asleep in a meeting · puddles that look deep · rhubarb · very quiet rooms · the Foreman's whistle · pigeons in groups · hiccups that won't stop · being watched while they write
+**fear**: moths · the dark under the bed · being asked to sing · geese · ladders · the Goblin Auditors · running out of biscuits · very tall hats · deep water · being forgotten at supper · the cellar door that creaks · mirrors that wink · bats · loud spoons · wet socks · being the first to arrive · being the last to arrive · buttons that come off · the number seven · unattended soup · crows who remember faces · sneezing in the Library · running out of ink · portraits with eyes that follow you · thunder (but they like storms) · goats · being tickled · stairs with one step missing · damp bread · surprise parties · cobwebs in the hair · squeaky floorboards at night · the bottom of the well · forgetting a name · cold tea · being asked to dance · falling asleep in a meeting · puddles that look deep · rhubarb · very quiet rooms · the Foreman's whistle · pigeons in groups · hiccups that won't stop · being watched while they write
 
 **goal**: conjuring a minion that can whistle · reading every book in the Library · baking the perfect loaf · growing a pumpkin the size of a cart · learning to juggle three teacups · naming every star · writing a song people actually like · becoming a wizard one day · taming a very small dragon · climbing to the top of the tower without stopping · beating the Foreman at cards · finding the lost left sock · learning to whistle with two fingers · knitting a scarf long enough for the whole tower · making a wand from a branch they found themselves · teaching the pigeons to deliver letters · brewing a tea that tastes like summer · drawing a map of the whole island · learning every bell-ringing pattern · growing a moustache (any kind, even a magic one) · getting a minion to sit · writing the longest diary in the tower · building a boat that floats · learning to read upside down · catching the weathervane spinning backwards · making friends with a goose · sleeping a whole night without talking · carving a spoon for everyone they know · inventing a new colour of jam · visiting every tower on the map · being trusted with the good teapot · learning to cook something with no smoke · standing on their head for a minute · finishing a book they started three times · finding out what is behind the locked door on the stairs
 

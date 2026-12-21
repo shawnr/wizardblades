@@ -8,10 +8,10 @@ import { rpc, call, makeWizard, sql, resetLimits, clearTowers, freeSpot } from '
 test.beforeEach(async () => { await resetLimits(); await clearTowers(); });
 
 const LATE = {nooks: 4, gameroom: 10, sauna: 10, gym: 11, laundry: 12, pantry: 12, jokeshop: 13, lostfound: 14, gallery: 15,
-  ballroom: 16, hatroom: 17, trophy: 18, owlery: 19, maze: 20};
+  ballroom: 16, hatroom: 17, trophy: 18, rookery: 19, maze: 20};
 const NAMES = {nooks: 'Minion Nooks', gameroom: 'Game Room', sauna: 'Sauna', gym: 'Workout Room', laundry: 'Laundry', pantry: 'Pantry',
   jokeshop: 'Joke Shop', lostfound: 'Lost and Found', gallery: 'Portrait Gallery', ballroom: 'Ballroom', hatroom: 'Hat Room',
-  trophy: 'Trophy Room', owlery: 'Owlery', maze: 'Hedge Maze'};
+  trophy: 'Trophy Room', rookery: 'Rookery', maze: 'Hedge Maze'};
 async function towerFor(request){
   const w = await makeWizard(request);
   await call(request, 'wb_place', {spell: w.spell, ...freeSpot()});

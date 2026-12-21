@@ -490,11 +490,12 @@ def station(kind):
         p.poly([(3, 0), (22, 0), (19, 10), (6, 10)], 'G'); p.ell([5, 6, 20, 15], 'G')
         p.line([(3, 2), (0, 6), (4, 9)], 'G'); p.line([(22, 2), (25, 6), (21, 9)], 'G')
         return shade(p, m)
-    if kind == 'perch':      # an owl perch, with an owl on it and a letter rack
+    if kind == 'perch':      # a crow perch, with a crow on it and a letter rack
         p = OffPen(30, 38); p.line([(10, 10), (10, 36)], 'W', 2); p.line([(2, 10), (22, 10)], 'W', 2); p.rect([5, 35, 16, 37], 'W')
-        p.ell([6, -2, 16, 10], 'L'); p.ell([7, 0, 11, 4], 'C'); p.ell([11, 0, 15, 4], 'C'); p.pt([(9, 2), (13, 2)], 'K'); p.pt([(11, 5)], 'O')
+        p.poly([(1, 8), (6, 4), (8, 8)], 'Q'); p.ell([4, 2, 15, 9], 'Q'); p.ell([11, -1, 17, 5], 'Q')
+        p.poly([(16, 1), (21, 2), (16, 4)], 'K2'); p.pt([(14, 1)], 'C'); p.line([(9, 9), (9, 10)], 'K2'); p.line([(12, 9), (12, 10)], 'K2')
         p.rect([20, 18, 29, 30], 'W'); p.rect([21, 20, 28, 23], 'P'); p.rect([21, 25, 28, 28], 'P')
-        return shade(p, m)
+        return shade(p, {**m, 'Q': 'hairk'})
     if kind == 'hedge':      # a neatly clipped hedge in a box, part of the maze
         p = OffPen(34, 32); p.rect([0, 26, 32, 30], 'W'); p.rect([1, 6, 31, 26], 'N')
         for x in range(2, 30, 5): p.ell([x, 2, x + 7, 9], 'N')

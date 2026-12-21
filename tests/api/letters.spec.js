@@ -1,5 +1,5 @@
 // Apprentices who mingle and fall in love, part 3 (design: https://claude.ai/artifact/1hXDb12rKXGL55Ex31WQcc):
-// letters by Owlery or Bell Tower, love across towers, Ballroom dance nights, promises, kind partings
+// letters by Rookery or Bell Tower, love across towers, Ballroom dance nights, promises, kind partings
 // and a line or two of jealousy.
 import { test, expect } from '@playwright/test';
 import { call, makeWizard, sql, resetLimits, clearTowers, freeSpot } from '../helpers.js';
@@ -33,15 +33,15 @@ const marksOf = (ids, kind) => sql(`select apprentice_id::text as me, other::tex
 const today = async () => (await sql(`select wb.game_day(now())::text d`))[0].d;
 const pageOf = async (id, day) => (await sql(`select text from wb.diary where apprentice_id = $1 and day = $2::date`, [id, day]))[0]?.text;
 
-test('friends in two towers write letters when either tower has an Owlery or a Bell Tower', async ({request}) => {
+test('friends in two towers write letters when either tower has a Rookery or a Bell Tower', async ({request}) => {
   await setLife({...QUIET, letter: 100});
-  const A = await tower(request, 2, ['owlery']), B = await tower(request, 2), C = await tower(request, 2);
+  const A = await tower(request, 2, ['rookery']), B = await tower(request, 2), C = await tower(request, 2);
   await bond(A.ids[0], B.ids[0], 'friend', 20);
   await bond(B.ids[1], C.ids[0], 'friend', 20);     // neither B nor C sends post
   await readAll(request, A, B, C);
   const ls = await marksOf([...A.ids, ...B.ids, ...C.ids], 'letter');
   expect(ls.length).toBeGreaterThan(4);
-  // only the pair with an Owlery between them; the first letter makes them pen pals
+  // only the pair with a Rookery between them; the first letter makes them pen pals
   for (const m of ls) expect([String(A.ids[0]), String(B.ids[0])]).toContain(m.me);
   expect(ls[0].key).toBe('l_penpal');
   expect(ls.filter(m => m.key === 'l_penpal').length).toBe(2);
@@ -96,7 +96,7 @@ test('friends from two towers can fall for each other on a visit', async ({reque
   await setLife({...QUIET, errand: 100, visit_gap: 1, love: 1000, single: 0, court: 0});
   const A = await tower(request, 1, ['kitchen']), B = await tower(request, 1, ['kitchen']);
   await bond(A.ids[0], B.ids[0], 'friend', 20);
-  await sql(`update wb.apprentices set likes = array['toast', 'owls'] where id = any($1::bigint[])`, [[A.ids[0], B.ids[0]]]);
+  await sql(`update wb.apprentices set likes = array['toast', 'crows'] where id = any($1::bigint[])`, [[A.ids[0], B.ids[0]]]);
   await sql(`insert into wb.pairs (a, b, seen, met_on, met_at, last) values (least($1::bigint, $2::bigint), greatest($1::bigint, $2::bigint), 1, wb.game_day(now()) - 20, 'x', wb.game_day(now()) - 20)`, [A.ids[0], B.ids[0]]);
   await readAll(request, A, B);
   const [b] = await sql(`select kind, by_id::text as by_id from wb.bonds where a = least($1::bigint, $2::bigint)`, [A.ids[0], B.ids[0]]);

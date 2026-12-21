@@ -21,7 +21,7 @@ test('once the day\'s bundle has gone, the one-hour warning flies on its own and
   const [{token}] = await sql('select token from wb.emails where wizard_id = $1', [w.id]);
   await call(request, 'wb_email_token', {token, confirm: true});
   await sql(`insert into wb.outbox (to_email, subject, body, kind, created_at) values ('twice@example.com', 'This morning', 'x', 'digest', ${today(9)})`);
-  await sql('select wb.send_alert($1, $2, $3)', ['result', 'ALL CLEAR: Owls', 'The owls left.']);
+  await sql('select wb.send_alert($1, $2, $3)', ['result', 'ALL CLEAR: Crows', 'The crows left.']);
   await sql('select wb.send_alert($1, $2, $3)', ['hour', 'ONE HOUR WARNING: Soup', 'The soup is close.']);
   await sql(`update wb.mailbag set ready_at = ${today(12)}, created_at = ${today(12)}`);
   await sql(`select wb.build_digests(${today(12)})`);
@@ -29,7 +29,7 @@ test('once the day\'s bundle has gone, the one-hour warning flies on its own and
   expect(sent.map(m => m.kind).filter(k => k !== 'confirm')).toEqual(['digest', 'warning']);
   const warn = sent.find(m => m.kind === 'warning');
   expect(warn.subject).toBe('ONE HOUR WARNING: Soup');
-  expect(warn.body).not.toContain('The owls left.');
+  expect(warn.body).not.toContain('The crows left.');
   expect(warn.body).toContain('worth a second trip');
   expect((await sql('select kind from wb.mailbag where wizard_id = $1', [w.id])).map(r => r.kind)).toEqual(['alert']);
   // the warning does not count as the day's bundle: nothing else goes until tomorrow either way
