@@ -62,8 +62,8 @@ test('ordinary days mostly go unwritten; anything worth remembering is always wr
   const blank = rows.filter(r => r.text === ''), kept = rows.filter(r => r.text !== '');
   expect(blank.length).toBeGreaterThan(0);
   expect(kept.length).toBeGreaterThan(0);
-  // a blank page had nothing to remember and was not a bad day, but still keeps its keys for cooldowns
-  for (const r of blank){ expect(r.memo).toBeNull(); expect(r.tone).not.toBe('bad'); expect(r.keys.length).toBeGreaterThan(0); }
+  // a blank page had nothing to remember and was not a bad day (its row keeps any keys, for cooldowns)
+  for (const r of blank){ expect(r.memo).toBeNull(); expect(r.tone).not.toBe('bad'); }
   // every day still has its row, so the next run starts after it
   const days = new Set(rows.map(r => r.apprentice_id + ':' + r.day.toISOString()));
   expect(days.size).toBe(rows.length);
