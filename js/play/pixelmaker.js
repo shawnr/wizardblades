@@ -3,6 +3,7 @@
 // Also the small pictures on the maker's hat buttons, and the skin and hair swatch colours.
 import { drawWizard, LIGHT, wizardLook } from '../figures.js';
 import { sprite, sheet } from '../pixel.js';
+import { reduce } from '../art.js';
 
 // one swatch per skin tone and hair colour, in the order the sprites number them (light to deep)
 export const SKIN_SWATCH = ['#f8d2b0', '#f0b888', '#d8a070', '#a8703e', '#6e4630'];
@@ -56,9 +57,18 @@ export function drawPixelMaker(P, t, look, hero, cx = .5){
     if (i % 4 === 0) P.lights.push({x:mx, y:my, r:5, col, a:.3*(1 - ph)});
   }
   if (hop) P.lights.push({x, y:floor - 30, r:40, col, a:.4});
+  // the burst of sparks: thrown out from the wizard, falling and fading over the hop
+  const age = 1.4 - (hero.until - t);
+  let sparks = 0;
+  if (t < hero.until && !reduce) for (let i = 0; i < 24; i++){
+    if (i/24 < age - .5) continue;   // they wink out one by one
+    sparks++;
+    const a = i*2.4, v = 26 + (i*7) % 22;
+    P.layer.rect(x + Math.cos(a)*v*age, floor - 34 + Math.sin(a)*v*age - 12*age + 26*age*age, i % 3 ? 1 : 2, i % 3 ? 1 : 2, i % 4 ? `rgb(${col.join(',')})` : '#fff6d8');
+  }
   // where the wizard stands, in world units, for the tap handler
   const k = P.cam, toWorld = (ax, ay) => k ? [(ax*P.scale - k.ox)/k.s, (ay*P.scale - k.oy)/k.s] : [ax, ay];
   const [x0, y0] = toWorld(x - 16, floor - 50), [x1, y1] = toWorld(x + 16, floor + 2);
   hero.box = {x:x0, y:y0, w:x1 - x0, h:y1 - y0};
-  window.wbMaker = {look:L, box:hero.box, hop:t < hero.until};
+  window.wbMaker = {look:L, box:hero.box, hop:t < hero.until, sparks};
 }

@@ -1,27 +1,28 @@
 // The card gate: rebuild both sides of your membership card.
-import { stage, coverCamera, bind, c, dusk, fireflies, stepParts } from './art.js';
-import { DRAWERS, drawPiece } from './pieces.js';
+import { stage, reduce } from './art.js';
+import { loadAtlas, ART_BASE } from './pixel.js';
+import { gateScene } from './gatescene.js';
+import { DRAWERS, drawPiece, SIZE } from './pieces.js';
 import { store, unseal, gate, whenOpen } from './api.js';
 import { SEALED } from './sealed.js';
 import { sfx, setScene, muteButton, taps } from './sound.js';
 
 const $ = id => document.getElementById(id);
 if (store.cfg) $('back').classList.remove('hidden');
-const bgFrame = $('bg');
-stage($('bgc'), bgFrame, (t, dt) => { dusk(t); fireflies(t); stepParts(dt); }, {bloom:.6, res:.4, camera:(w, h) => coverCamera(w, h, 800, 600)});
+stage($('bgc'), $('bg'), () => {}, {pixel:() => gateScene, fps:() => 20});
 
-// ---------- piece canvases: one loop draws every little piece ----------
-function pieceCanvas(id){ const cv = document.createElement('canvas'); cv.width = cv.height = 128; cv.dataset.piece = id; return cv; }
-function drawPieces(ts){
-  const t = ts/1000;
-  for (const cv of document.querySelectorAll('canvas[data-piece]')){
-    if (!cv.isConnected) continue;
-    bind(cv); c.setTransform(cv.width/100, 0, 0, cv.width/100, 0, 0); c.clearRect(0, 0, 100, 100);
-    c.save(); drawPiece(cv.dataset.piece, t); c.restore();
-  }
-  requestAnimationFrame(drawPieces);
+// ---------- piece canvases: one slow loop draws every little piece ----------
+loadAtlas(ART_BASE, ['card']).catch(e => console.error(e));   // only the pieces; the names are on the buttons either way
+function pieceCanvas(id){
+  const cv = document.createElement('canvas'); cv.width = cv.height = SIZE; cv.dataset.piece = id;
+  drawPiece(cv.getContext('2d'), id, now()); return cv;   // drawn at once, so rebuilding the tray never blinks
 }
-requestAnimationFrame(drawPieces);
+const now = () => reduce ? 0 : performance.now()/1000;
+setInterval(() => {
+  if (document.hidden) return;
+  const t = now();
+  for (const cv of document.querySelectorAll('canvas[data-piece]')) drawPiece(cv.getContext('2d'), cv.dataset.piece, t);
+}, 80);
 
 // ---------- the tray ----------
 const LABEL = {}; DRAWERS.forEach(d => d.items.forEach(([id, name]) => LABEL[id] = {kind:d.kind, name}));

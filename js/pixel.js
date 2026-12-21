@@ -6,12 +6,13 @@ let atlas = null, loading = null;
 const sheets = {};
 export const ART_BASE = new URL('../art/', import.meta.url);
 
-// load the atlas and every sheet once; later calls get the same promise
-export function loadAtlas(base = ART_BASE){
+// load the atlas and every sheet once; later calls get the same promise. A page that needs only a
+// few sheets (the card gate) names them in `only`
+export function loadAtlas(base = ART_BASE, only = null){
   if (loading) return loading;
   loading = (async () => {
     const j = await (await fetch(new URL('atlas.json', base))).json();
-    await Promise.all(Object.entries(j.sheets).map(([k, s]) => new Promise((ok, no) => {
+    await Promise.all(Object.entries(j.sheets).filter(([k]) => !only || only.includes(k)).map(([k, s]) => new Promise((ok, no) => {
       const im = new Image(); im.onload = () => ok(sheets[k] = im); im.onerror = () => no(new Error(`art sheet ${s.file} did not load`)); im.src = new URL(s.file, base).href;
     })));
     atlas = j; return j;

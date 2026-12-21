@@ -33,7 +33,8 @@ test('make a pixel wizard with a skin tone and hair colour from one swatch row',
   const p = await page.evaluate(b => window.wbStage.toScreen(b.x + b.w/2, b.y + b.h*.6), box);
   expect(await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.id, [p.x, p.y])).toBe('cv');
   await page.mouse.click(p.x, p.y);
-  await expect.poll(() => page.evaluate(() => window.wbMaker.hop)).toBe(true);
+  // a tap makes them hop in a burst of sparks
+  await expect.poll(() => page.evaluate(() => window.wbMaker.hop && window.wbMaker.sparks > 0)).toBe(true);
   // faces start plain; the shadowed face is one tap away
   await expect(page.locator('#g-face button[data-face="lit"]')).toHaveAttribute('aria-pressed', 'true');
   await page.locator('#g-face button[data-face="shadow"]').click();

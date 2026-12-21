@@ -30,10 +30,19 @@ test('every sprite sits inside its sheet with its anchor near it', () => {
 });
 
 test('the sprites the first screens need are there', () => {
-  for (const n of ['tree1', 'tree2', 'tree3', 'barrel', 'crate', 'candle', 'door', 'banner_red'])
+  for (const n of ['tree1', 'tree2', 'tree3', 'barrel', 'crate', 'candle', 'door', 'banner_red', 'scaffold'])
     expect(atlas.sprites[n], n).toBeTruthy();
   for (const k of ['mana', 'lore', 'tea', 'odd', 'blade', 'tower', 'map', 'board', 'gear']){
     expect(atlas.sprites[`icon_${k}`], k).toBeTruthy();
     expect(existsSync(new URL(`art/ui/${k}.png`, root)), `art/ui/${k}.png`).toBe(true);
   }
+});
+
+// the ids are written into every sealed card, so changing one would lock its members out
+test('every piece on the card gate has a sprite, and the piece ids never change', () => {
+  const src = readFileSync(new URL('js/pieces.js', root), 'utf8');
+  const ids = [...src.slice(src.indexOf('DRAWERS'), src.indexOf('];\n')).matchAll(/\['([a-z]+)','/g)].map(m => m[1]);
+  expect(ids).toEqual(['wizard', 'cat', 'frog', 'knight', 'goose', 'ghost', 'blades', 'sword', 'wand', 'ladle', 'axe', 'bow',
+    'hourglass', 'potion', 'candle', 'key', 'teacup', 'book', 'glow', 'sparkle', 'smoke', 'moon']);
+  for (const id of ids) expect(atlas.sprites[`card_${id}_0`]?.s, id).toBe('card');
 });
