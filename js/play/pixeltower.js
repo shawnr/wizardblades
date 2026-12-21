@@ -71,9 +71,11 @@ function trimmings(L, T, ox, oy, ground, tw, arts, t, scroll){
 // a visiting goose waddles to and fro along the ground in front of the tower. It walks a step in
 // front of the wizard (its feet sit lower on the screen), so it passes over the wizard's robe and
 // the door instead of slipping behind them; it is drawn after the wizard for the same reason.
+// (drawGoose's flip:true leaves the sprite as drawn, which faces left, so a goose heading right
+// walks with flip:false; tests check the head leads)
 export function goosePath(T, ox, ground, t){
   const half = (T.floors[0] ? T.floors[0].x1 - T.floors[0].x0 : 50)/2;
-  return {x:T.cx + ox + Math.sin(t*.35)*(half + 22), y:ground + 3, flip:Math.cos(t*.35) > 0, frame:Math.floor(t*2) % 2};
+  return {x:T.cx + ox + Math.sin(t*.35)*(half + 22), y:ground + 3, dir:Math.cos(t*.35) > 0 ? 1 : -1, flip:Math.cos(t*.35) <= 0, frame:Math.floor(t*2) % 2};
 }
 
 const rgb = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
