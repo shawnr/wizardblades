@@ -43,6 +43,8 @@ export async function rebuild({name = DB_NAME, plain = false} = {}){
   await c.query(`update wb.config set value = to_jsonb(wb.sha('join:' || $1::text)) where key = 'card_hash'`, [TEST_CARD]);
   // the doors stand open in tests, except where a test closes them (tests/api/doors.spec.js)
   await c.query(`update wb.config set value = '"2000-01-01T00:00:00Z"' where key = 'doors_open_at'`);
+  // every diary day written, so life tests can read each day's page; tests/api/scribe.spec.js checks the skipping
+  await c.query(`update wb.config set value = value || '{"ordinary": 100}'::jsonb where key = 'life'`);
   await c.end();
 }
 

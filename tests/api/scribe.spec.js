@@ -35,7 +35,7 @@ test('the hourly job writes every apprentice a page for each finished day, card 
   // and the card shows the same pages the job wrote
   const [{id}] = await pagesOf(w);
   const p = await call(request, 'wb_apprentice', {spell: w.spell, id});
-  const [{n}] = await sql(`select count(*)::int n from wb.diary where apprentice_id = $1`, [id]);
+  const [{n}] = await sql(`select count(*)::int n from wb.diary where apprentice_id = $1 and text <> ''`, [id]);
   expect(p.diary.length).toBe(Math.min(n, 14));
 });
 
@@ -51,4 +51,35 @@ test('a first spell, a first charm and the Big Spell Test happen once in a life'
   await sql(`select wb.prune()`);
   const kept = await sql(`select text from wb.diary where apprentice_id = $1 and day < wb.game_day(now() - interval '30 days')`, [id]);
   expect(kept.map(k => k.text)).toEqual(['Cast my first proper spell!']);
+});
+
+test('ordinary days mostly go unwritten; anything worth remembering is always written', async ({request}) => {
+  await sql(`update wb.config set value = value || '{"ordinary": 0}'::jsonb where key = 'life'`);
+  const w = await tower(request, 5);
+  await sql(`update wb.apprentices set joined_at = now() - interval '39 hours' where wizard_id = $1`, [w.id]);   // 13 game days
+  await sql(`select wb.sim_all()`);
+  const rows = await sql(`select d.apprentice_id, d.day, d.text, d.memo, d.tone, d.keys from wb.diary d join wb.apprentices a on a.id = d.apprentice_id where a.wizard_id = $1`, [w.id]);
+  const blank = rows.filter(r => r.text === ''), kept = rows.filter(r => r.text !== '');
+  expect(blank.length).toBeGreaterThan(0);
+  expect(kept.length).toBeGreaterThan(0);
+  // a blank page had nothing to remember and was not a bad day, but still keeps its keys for cooldowns
+  for (const r of blank){ expect(r.memo).toBeNull(); expect(r.tone).not.toBe('bad'); expect(r.keys.length).toBeGreaterThan(0); }
+  // every day still has its row, so the next run starts after it
+  const days = new Set(rows.map(r => r.apprentice_id + ':' + r.day.toISOString()));
+  expect(days.size).toBe(rows.length);
+  const before = rows.length; await sql(`select wb.sim_all()`);
+  expect((await sql(`select count(*)::int n from wb.diary d join wb.apprentices a on a.id = d.apprentice_id where a.wizard_id = $1`, [w.id]))[0].n).toBe(before);
+  // the card and the annals show only written pages
+  for (const id of new Set(rows.map(r => r.apprentice_id))){
+    const p = await call(request, 'wb_apprentice', {spell: w.spell, id});
+    for (const page of p.diary) expect(page.text).not.toBe('');
+  }
+  const [{notes}] = await sql(`select wb.annal_notes($1, wb.game_day(now()) - 14, wb.game_day(now())) notes`, [w.id]);
+  for (const page of notes.pages) expect(page.text).not.toBe('');
+  // with ordinary at 100, every day is written
+  await sql(`update wb.config set value = value || '{"ordinary": 100}'::jsonb where key = 'life'`);
+  await sql(`delete from wb.diary d using wb.apprentices a where a.id = d.apprentice_id and a.wizard_id = $1`, [w.id]);
+  await sql(`update wb.apprentices set story = '[]', life = '{}' where wizard_id = $1`, [w.id]);
+  await sql(`select wb.sim_all()`);
+  expect((await sql(`select count(*)::int n from wb.diary d join wb.apprentices a on a.id = d.apprentice_id where a.wizard_id = $1 and d.text = ''`, [w.id]))[0].n).toBe(0);
 });

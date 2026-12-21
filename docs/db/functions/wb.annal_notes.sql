@@ -68,7 +68,7 @@ AS $function$
     -- in their own words: the pages with the most in them
     'pages', (select coalesce(jsonb_agg(jsonb_build_object('who', x.name, 'day', x.day, 'text', x.text) order by x.day, x.name), '[]') from (
                 select a.name, d.day, d.text, row_number() over (partition by a.id order by (d.memo is not null) desc, (d.tone <> 'meh') desc, length(d.text) desc, d.day) rn
-                from wb.diary d join folk a on a.id = d.apprentice_id where d.day between d0 and d1) x
+                from wb.diary d join folk a on a.id = d.apprentice_id where d.day between d0 and d1 and d.text <> '') x
               where x.rn <= (select (c->>'quotes')::int from k))
   )
 $function$;

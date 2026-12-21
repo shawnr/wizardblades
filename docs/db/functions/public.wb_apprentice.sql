@@ -37,7 +37,8 @@ begin
                               when b.kind = 'mentor' and b.by_id = a.id then 'mentee' else b.kind end) order by b.kind desc, o.name), '[]')
                from wb.bonds b join wb.apprentices o on o.id = case when b.a = a.id then b.b else b.a end
                left join wb.pairs p on p.a = b.a and p.b = b.b where a.id in (b.a, b.b)),
-    'diary', (select coalesce(json_agg(json_build_object('day', d.day, 'n', wb.game_day_n(d.day), 'text', d.text || coalesce(' ' || (select string_agg(n.text, ' ' order by n.id) from wb.tea_notes n where n.apprentice_id = a.id and n.day = d.day), '')) order by d.day desc), '[]') from (select * from wb.diary x where x.apprentice_id = a.id order by x.day desc limit 14) d),
+    'diary', (select coalesce(json_agg(json_build_object('day', d.day, 'n', wb.game_day_n(d.day), 'text', ltrim(d.text || coalesce(' ' || (select string_agg(n.text, ' ' order by n.id) from wb.tea_notes n where n.apprentice_id = a.id and n.day = d.day), ''))) order by d.day desc), '[]') from (select * from wb.diary x where x.apprentice_id = a.id
+                 and (x.text <> '' or exists (select 1 from wb.tea_notes n where n.apprentice_id = a.id and n.day = x.day)) order by x.day desc limit 14) d),
     'pets', (select coalesce(json_agg(json_build_object('kind', p.kind, 'name', p.name, 'from', z.name, 'at', p.at) order by p.at), '[]')
              from wb.pets p left join wb.wizards z on z.id = p.from_id where p.apprentice_id = a.id and p.gone is null),
     'condition', case a.condition when 'cane' then 'walks with a cane' when 'hand' then 'has a stiff hand' when 'eye' then 'sees little out of one eye'
