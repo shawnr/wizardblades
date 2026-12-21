@@ -18,6 +18,7 @@ import scenery as S
 from icons import icon, KINDS as ICONS
 import figures as F
 import giants as G
+import card as C
 
 OUT = os.path.join(os.path.dirname(__file__), '..', '..', 'art')
 WIDTH = {'giants': 512}   # sheets with sprites too wide for 256
@@ -59,6 +60,7 @@ def props():
     draw('props', 'telescope', lambda im: S.telescope(im, 20, 50), 60, 60)
     draw('props', 'teapot', lambda im: S.teapot(im, 10, 20), 30, 30)
     draw('props', 'bookshelf', lambda im: S.bookshelf(im, 2, 2, 40, 48), 50, 56)
+    draw('props', 'scaffold', S.scaffold, 40, 50)
     for col in ['red', 'blue', 'green', 'purple']:
         draw('props', f'banner_{col}', lambda im, col=col: S.banner(im, 4, 4, 16, 30, col), 30, 40)
 
@@ -123,6 +125,12 @@ def giants():
                 if i == 0: ALIAS[f'giant_{key}_{fr}'] = f'giant_{key}_{skin}_{fr}'
 
 
+def card():
+    # the card gate's pieces: every frame shares the middle of the box as its anchor
+    for k, (fn, frames) in C.PIECES.items():
+        for fr in range(frames): add('card', f'card_{k}_{fr}', fn(fr), C.ANCHOR)
+
+
 def ui():
     for k in ICONS:
         add('ui', f'icon_{k}', icon(k))
@@ -154,8 +162,10 @@ def build():
     foes()
     giants()
     rooms()
+    card()
     ui()
     os.makedirs(OUT, exist_ok=True)
+    C.slab().save(os.path.join(OUT, 'ui', 'slab.png'))   # a CSS background, so a file of its own
     atlas = {'sheets': {}, 'sprites': {}}
     for name in sorted(SHEETS):
         img, rects = pack(SHEETS[name], WIDTH.get(name, 256))

@@ -6,6 +6,7 @@ The game's pixel art is drawn by code, in Python with Pillow and numpy.
 - `icons.py` draws the UI icons into `art/ui/` (14x14 PNGs for the HTML, shown with `image-rendering: pixelated`).
 - `emblem.py` draws the site emblem (wizard hat over a crossed sword and staff) and writes the favicons, home-screen icons and the 1200x630 link preview `icons/share.png`. Run it after changing the emblem, and bump `CACHE` in `sw.js`.
 - `scenery.py` draws props, walls and furniture.
+- `card.py` draws the card gate's pieces (`js/pieces.js`) and the wooden card (`art/ui/slab.png`). The piece ids are part of every sealed card: redraw them freely, never rename them.
 - `figures.py` draws the characters as stackable layers (wizard: staff, robe, skin, beard, face shadow, hat, eyes; apprentice: body, skin, hair, prop), plus minions. `js/figures.js` stacks them.
 - `beasts.py` draws every attacker (band members, lone beasts, giant Big Bads, the goose) with `sculpt.py`: creatures built from named parts (`part`, `limb`, `wing`, `feathers`, `mark`) that are lit as rounded volumes, with dark seams and short shadows where a part in front overlaps one behind. Use it for anything with anatomy; `px.shade()` still suits robes, furniture and walls.
 - `build.py` packs every sprite into `art/<sheet>.png` and writes `art/atlas.json` (position, size and anchor of each sprite). `js/pixel.js` reads it and draws sprites by name.

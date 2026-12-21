@@ -290,3 +290,16 @@ def crate(img, x, yfoot, s=14):
     p = Pen(s, s)
     p.rect([0, 0, s - 1, s - 1], 'W'); p.line([(1, 1), (s - 2, s - 2)], 'D'); p.rect([0, 0, s - 1, 1], 'D')
     img.alpha_composite(shade(p, {'W': 'wood', 'D': 'brown'}), (x, yfoot - s - 1))
+
+
+def scaffold(img):
+    """Where a tower is about to stand (choosing a plot on the Map): a first course of stone in poles and planks."""
+    p = Pen(24, 34)
+    p.rect([3, 22, 20, 32], 'S')
+    for y in (25, 29): p.line([(3, y), (20, y)], 'D')
+    for x, y in ((8, 22), (15, 22), (5, 26), (12, 26), (18, 26), (9, 30), (16, 30)): p.line([(x, y), (x, y + 2)], 'D')
+    for x in (2, 11, 20): p.rect([x, 3, x + 1, 32], 'W')
+    for y in (8, 16): p.rect([0, y, 23, y + 1], 'P')
+    p.line([(4, 15), (10, 10)], 'W'); p.line([(13, 15), (19, 10)], 'W')
+    p.poly([(13, 0), (20, 2), (13, 5)], 'R'); p.line([(12, 0), (12, 3)], 'W')
+    img.alpha_composite(shade(p, {'S': 'stone', 'D': 'soot', 'W': 'wood', 'P': 'brown', 'R': 'gold'}), (6, 8))

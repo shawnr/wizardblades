@@ -1,6 +1,6 @@
 // The game: make a wizard, raise a tower, look around the map, use the Notice Board.
 // The tower, its battles, the Board and Settings live in js/play/; shared state is in js/play/state.js.
-import { stage, coverCamera, c, VW, VH, SCH, OPT, glow, lin, miniScaffold, plotOk, spawn, parts } from './art.js';
+import { stage, coverCamera, c, VW, VH, SCH, OPT, glow, lin, plotOk } from './art.js';
 import { store, rpc } from './api.js';
 import { TRAITS, STATS, describe } from './traits.js';
 import { bench } from './bench.js';
@@ -58,7 +58,7 @@ export function show(name){
   if (name === 'map' && S.me && S.me.tower && !placing){ mapCam.x = S.me.tower.x; mapCam.y = S.me.tower.y; }
   $('sheet').classList.toggle('hidden', name !== 'maker');
   for (const b of document.querySelectorAll('#nav button')) b.setAttribute('aria-pressed', b.dataset.go === name);
-  $('tip').classList.add('hidden'); parts.length = 0;
+  $('tip').classList.add('hidden');
   if (name === 'board') renderBoard();
   if (name === 'settings') renderSettings();
   if (name === 'map') renderMapNote();
@@ -124,7 +124,7 @@ function plotFree(x, y){ const gap = S.world ? S.world.plot_gap : Infinity; retu
 function drawMap(){ c.fillStyle = '#0a1430'; c.fillRect(0, 0, VW, VH); }
 // what sits on top of the island, in world units: names, the
 // bands' dashed lines, and the placement rings. The pixel map paints towers and foes itself.
-function mapMarks(t){
+function mapMarks(P, t){
   const T = towers();
   if (placing){
     for (const p of T){ c.strokeStyle = 'rgba(255,255,255,.12)'; c.lineWidth = 2; c.setLineDash([6, 8]); c.beginPath(); c.ellipse(p.x, p.y, 60, 20, 0, 0, 7); c.stroke(); c.setLineDash([]); }
@@ -143,7 +143,7 @@ function mapMarks(t){
   if (placing){
     const ring = (x, y, ok, strong) => { c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = ok ? `rgba(166,242,138,${strong ? .9 : .55})` : 'rgba(255,120,110,.6)'; c.lineWidth = 3; c.beginPath(); c.ellipse(x, y, 60, 20, 0, 0, 7); c.stroke(); glow(x, y, 50, ok ? '#a6f28a' : '#ff7a6a', .15); c.restore(); };
     if (hoverPt) ring(hoverPt.x, hoverPt.y, plotFree(hoverPt.x, hoverPt.y), false);
-    if (chosen){ ring(chosen.x, chosen.y, true, true); miniScaffold(chosen.x, chosen.y, S.me.look.school, t, true); }
+    if (chosen){ ring(chosen.x, chosen.y, true, true); worldSprite(c, 'scaffold', chosen.x, chosen.y + 6, P.cam); glow(chosen.x, chosen.y - 40, 34, SCH[S.me.look.school].light, .3 + .1*Math.sin(t*2)); }
   }
 }
 // the map in pixel art: the island picture under the map camera, soft lights for lit towers and
@@ -173,7 +173,7 @@ function pixelMapDraw(P, t){
     for (const a of foes) for (let i = 0; i < (a.solo ? 1 : 3); i++)
       worldSprite(cv, `foe_${FOES.includes(a.foe) ? a.foe : 'geese'}_${Math.floor(t*3 + i) & 1}`, a.x - 100 + i*20, a.y + 34 + (i % 2)*6, k, {scale:.7, flip:foeFlip(a.foe, i === 1)});
     cv.setTransform(k.s, 0, 0, k.s, k.ox, k.oy);
-    mapMarks(t);
+    mapMarks(P, t);
     cv.setTransform(1, 0, 0, 1, 0, 0);
   });
   window.wbMap = {tiers:Object.fromEntries(tierOf), marks:pic.marks, land:isLand, bands:foes, sky:{phase:D.phase, m:D.m, tint:D.tint}};
@@ -231,8 +231,7 @@ frame.addEventListener('pointerdown', e => {
   const p = st.toWorld(e);
   const b = heroHit.box;
   if (b && p.x > b.x && p.x < b.x + b.w && p.y > b.y && p.y < b.y + b.h){
-    heroHit.until = S.nowT + 1.4; const P = SCH[look.school];
-    for (let i = 0; i < 24; i++){ const a = Math.random()*7; spawn({x:b.x + b.w/2, y:b.y + b.h*.3, vx:Math.cos(a)*120, vy:Math.sin(a)*120 - 40, life:1, r:3, col:P.light}); }
+    heroHit.until = S.nowT + 1.4;
   }
 });
 

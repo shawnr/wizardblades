@@ -30,6 +30,32 @@ async function buildTestCard(page, inscription = 'Test  Card'){
   await tap(page, 'Effects', 'sparkle', 'B', .9, .85);
 }
 
+// how many canvas pixels of each piece on screen are drawn
+const inked = (page, sel) => page.locator(sel).evaluateAll(cvs => cvs.map(cv => {
+  const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; let n = 0;
+  for (let i = 3; i < d.length; i += 4) if (d[i] > 200) n++;
+  return n;
+}));
+
+test('every piece is a pixel sprite, in the tray and on the card', async ({page}) => {
+  const errors = [], art = []; page.on('pageerror', e => errors.push(e.message));
+  page.on('request', r => { const m = r.url().match(/\/art\/(\w+\.png)/); if (m) art.push(m[1]); });
+  await page.reload();
+  for (const [drawer, count] of [['Character', 6], ['Weapon', 6], ['Item', 6], ['Effects', 4], ['Inscription', 1]]){
+    await page.locator('#drawers button', {hasText: new RegExp(`^${drawer}$`)}).click();
+    await expect(page.locator('#pieces canvas')).toHaveCount(count);
+    await expect.poll(async () => Math.min(...await inked(page, '#pieces canvas')), drawer).toBeGreaterThan(300);
+  }
+  await tap(page, 'Item', 'teacup', 'B', .25, .5);
+  await expect.poll(async () => (await inked(page, '#slabB .placed canvas'))[0]).toBeGreaterThan(300);
+  // the dusk behind the form is painted too
+  expect(await page.locator('#bgc').evaluate(cv => cv.getContext('2d').getImageData(cv.width >> 1, cv.height >> 1, 1, 1).data[3])).toBe(255);
+  // a cardholder's phone loads the card's own art, not the game's big sheets
+  expect(art).toContain('card.png');
+  expect(art).not.toContain('giants.png');
+  expect(errors).toEqual([]);
+});
+
 test('an incomplete card is turned away with the checklist', async ({page}) => {
   await tap(page, 'Character', 'cat', 'A', .25, .5);
   await page.locator('#file').click();
