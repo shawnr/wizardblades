@@ -6,7 +6,7 @@ AS $function$
 declare a wb.apprentices; today date := wb.game_day(now()); d date; s text; r jsonb := wb.cfg('life');
         f wb.floors; kinds text[]; wiz text; parts text[]; ks text[]; good int; bad int; ctx jsonb; l wb.life_lines;
         e wb.life_events; m record; other wb.apprentices; bond wb.bonds; raid record; bb record; hap text; t text;
-        nxt jsonb; friend wb.apprentices; heart wb.apprentices; cnt int; v_story jsonb; v_life jsonb; cur_goal text; crew int; rt jsonb; v_tone text; v_memo text; wx int;  -- wx: how many lines are not their own (weather, work, the tower's day)
+        nxt jsonb; friend wb.apprentices; heart wb.apprentices; cnt int; v_story jsonb; v_life jsonb; cur_goal text; crew int; rt jsonb; v_tone text; v_memo text; wx int; n0 int;  -- wx: how many lines are not their own (weather, work, the tower's day)
 begin
   select * into a from wb.apprentices where id = aid;
   if a.id is null then return; end if;
@@ -22,6 +22,7 @@ begin
   v_story := a.story; v_life := a.life; cur_goal := a.goal;
   while d < today loop   -- only finished days get a page
     s := aid::text || ':' || d::text; parts := '{}'; ks := '{}'; good := 0; bad := 0; v_memo := null; wx := 0;
+    n0 := jsonb_array_length(coalesce(v_story, '[]'));
     select count(*) into crew from wb.crew(a.wizard_id, d);
     -- a friend for the day's story: their best friend more often than not
     select * into friend from wb.apprentices x where x.id = (select case when b.a = aid then b.b else b.a end from wb.bonds b
@@ -292,6 +293,13 @@ begin
       l := wb.fresh_line('close_' || v_tone, s, aid, d, 7); ks := ks || (l.kind || ':' || l.n); parts := parts || l.text;
     end if;
 
+    -- an ordinary day (nothing to remember, no new chapter in their story, no new bond, not a bad day) is
+    -- mostly left unwritten: the row keeps its keys, so cooldowns and wordings still count it, but no text
+    if v_memo is null and v_tone <> 'bad' and jsonb_array_length(coalesce(v_story, '[]')) = n0
+       and not exists (select 1 from wb.bonds b where aid in (b.a, b.b) and b.since = d)
+       and wb.pick(s || 'ordinary', 100) >= coalesce((r->>'ordinary')::int, 100) then
+      parts := '{}';
+    end if;
     insert into wb.diary (apprentice_id, day, text, keys, tone, memo) values (aid, d, array_to_string(parts, ' '), ks, v_tone, v_memo) on conflict do nothing;
     d := d + 1;
   end loop;
