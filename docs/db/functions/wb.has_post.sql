@@ -4,5 +4,5 @@ CREATE OR REPLACE FUNCTION wb.has_post(wid uuid)
  LANGUAGE sql
  STABLE
 AS $function$
-  select exists (select 1 from wb.floors f where f.wizard_id = wid and f.kind in ('owlery', 'belfry'))
+  select exists (select 1 from wb.floors f where f.wizard_id = wid and f.kind in ('rookery', 'belfry'))
 $function$;

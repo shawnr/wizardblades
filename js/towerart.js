@@ -37,7 +37,7 @@ export const KINDS = {
   ballroom:    {name:'Ballroom',         wall:'#2a1e3a', warm:'#ffe0f0', does:'The calmest floor there is. The dancing keeps everyone\'s Mood up.'},
   hatroom:     {name:'Hat Room',         wall:'#26203a', warm:'#d8b8ff', does:'Every hat a wizard ever wore, each with a little magic left in it. Makes extra Mana, and battle hats for the Arsenal.'},
   trophy:      {name:'Trophy Room',      wall:'#2e2a1a', warm:'#ffe070', does:'A cup for every win. Old cups do as shields, so it makes a little of every kind of gear. The tower feels mighty.'},
-  owlery:      {name:'Owlery',           wall:'#2a2418', warm:'#f0d0a0', does:'Owls carry the letters, and your help reaches further afield.'},
+  rookery:     {name:'Rookery',          wall:'#22232a', warm:'#c8d0e0', does:'Crows carry the letters, and your help reaches further afield.'},
   maze:        {name:'Hedge Maze',       wall:'#16301c', warm:'#9cff9a', does:'An indoor maze. Good for mischief, and for not being found.'},
 };
 
@@ -179,7 +179,7 @@ export const JOBS = {
   ballroom:    [{work:'drum', at:.15}, {work:'horn', at:.3}, {work:'sweep', at:.55, span:.6}, {work:'sweep', at:.7, span:.5}, {work:'polish', at:.88}],
   hatroom:     [{work:'brush', at:.2}, {work:'brush', at:.52}, {carry:'towel', from:.86, to:.2}, {work:'brush', at:.84}],
   trophy:      [{work:'shine', at:.22}, {work:'shine', at:.5}, {work:'shine', at:.78}, {carry:'bucket', from:.04, to:.5}],
-  owlery:      [{work:'feed', at:.28}, {carry:'chart', from:.28, to:.78}, {work:'feed', at:.56}, {work:'sort', at:.78}, {work:'sweep', at:.5, span:.4}],
+  rookery:     [{work:'feed', at:.28}, {carry:'chart', from:.28, to:.78}, {work:'feed', at:.56}, {work:'sort', at:.78}, {work:'sweep', at:.5, span:.4}],
   maze:        [{work:'trim', at:.2}, {work:'trim', at:.5}, {work:'trim', at:.8}, {work:'water', at:.35}, {carry:'pot', from:.05, to:.65}],
 };
 const SHOWN = 12;

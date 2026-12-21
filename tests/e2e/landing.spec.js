@@ -49,8 +49,8 @@ test('a pasted spell fills the four slots, and spaces move to the next', async (
   // typing a word and a space hops along; backspace in an empty slot hops back
   for (const i of [1, 2, 3, 4]) await page.locator('#w' + i).fill('');
   await page.locator('#w1').focus();
-  await page.keyboard.type('owl ');
-  await expect(page.locator('#w1')).toHaveValue('owl');
+  await page.keyboard.type('crow ');
+  await expect(page.locator('#w1')).toHaveValue('crow');
   await expect(page.locator('#w2')).toBeFocused();
   await page.keyboard.press('Backspace');
   await expect(page.locator('#w1')).toBeFocused();

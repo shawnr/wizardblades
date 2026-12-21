@@ -61,7 +61,7 @@ const DRESS = {
   ballroom: {deco:['banners', 'mirror', 'lanterns'], rug:'#8a2a5a', floor:'tile'},
   hatroom: {deco:['hats', 'hats', 'mirror'], rug:'#5a3a6a', floor:'boards'},
   trophy: {deco:['cups', 'shields', 'cups'], rug:'#8a2a2a', floor:'flag'},
-  owlery: {deco:['perches', 'perches'], floor:'boards'},
+  rookery: {deco:['perches', 'perches'], floor:'boards'},
   maze: {deco:['map', 'plants'], floor:'earth'},
 };
 const FLOORS = {flag:'#6e5e54', boards:'#8a5a32', tile:'#6a6a8a', earth:'#5a4a2a'};

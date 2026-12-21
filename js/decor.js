@@ -7,7 +7,7 @@ export const DECOR = ['bunting', 'teapot_flag', 'banner', 'lanterns', 'window_bo
   'pride_flag'];
 // the rainbow flag's six stripes, top to bottom
 export const RAINBOW = ['#e40303', '#ff8c00', '#ffed00', '#008026', '#004dff', '#750787'];
-export const PRANK_ART = ['goose', 'duck', 'pink', 'cloud', 'confetti', 'bubbles', 'hat', 'notes', 'snow', 'frogs', 'glitter', 'moustache', 'owls',
+export const PRANK_ART = ['goose', 'duck', 'pink', 'cloud', 'confetti', 'bubbles', 'hat', 'notes', 'snow', 'frogs', 'glitter', 'moustache', 'crows',
   'googly', 'chickens', 'cushion', 'ghost'];
 
 const circle = (x, y, r, col) => { c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
@@ -94,7 +94,10 @@ export function drawPranks(arts, t, g){
   if (arts.has('goose')){ const x = cx + Math.sin(t*.35)*(half + 90), y = ground + 30, face = Math.cos(t*.35) > 0 ? 1 : -1; c.save(); c.translate(x, y); c.scale(face, 1);
     c.fillStyle = '#f4f4f8'; c.beginPath(); c.ellipse(0, -14, 18, 11, 0, 0, 7); c.fill(); c.fillRect(10, -40, 6, 26); circle(14, -42, 7, '#f4f4f8'); tri([19, -44], [30, -41], [19, -38], '#ff9a2a'); c.restore(); }
   if (arts.has('frogs')){ for (let k = 0; k < 5; k++){ const x = cx - 80 + k*40, hop = Math.max(0, Math.sin(t*3 + k*1.3))*8, y = ground + 26 - hop; c.fillStyle = '#5ac05a'; c.beginPath(); c.ellipse(x, y, 10, 7, 0, 0, 7); c.fill(); circle(x - 5, y - 6, 3, '#fff'); circle(x + 5, y - 6, 3, '#fff'); } }
-  if (arts.has('owls')){ for (let k = 0; k < 3; k++){ const x = topF.x0 + 20 + k*(topF.w - 40)/2, y = high - 14; c.fillStyle = '#8a6a4a'; c.beginPath(); c.ellipse(x, y, 10, 13, 0, 0, 7); c.fill(); const blink = Math.sin(t*1.3 + k*2) > .95; circle(x - 4, y - 4, 3, blink ? '#8a6a4a' : '#ffd36e'); circle(x + 4, y - 4, 3, blink ? '#8a6a4a' : '#ffd36e'); } }
+  if (arts.has('crows')){ for (let k = 0; k < 3; k++){ const x = topF.x0 + 20 + k*(topF.w - 40)/2, y = high - 12, face = k % 2 ? -1 : 1, hop = Math.max(0, Math.sin(t*2.1 + k*2.4))*4;
+    c.save(); c.translate(x, y - hop); c.scale(face, 1); c.fillStyle = '#16141c'; c.beginPath(); c.ellipse(0, 0, 11, 7, -.2, 0, 7); c.fill();
+    circle(9, -7, 5, '#16141c'); tri([13, -9], [21, -6], [13, -5], '#3a3640'); tri([-9, -2], [-18, 2], [-9, 4], '#16141c');
+    circle(10, -8, 1.4, Math.sin(t*1.3 + k*2) > .95 ? '#16141c' : '#c8d0e0'); c.restore(); } }
   if (arts.has('moustache')){ const f = geo[0], x = cx, y = f.top + (f.bot - f.top)*.55; c.fillStyle = '#2a1a12'; for (const s of [-1, 1]){ c.beginPath(); c.ellipse(x + s*18, y, 18, 7, s*.3, 0, 7); c.fill(); circle(x + s*36, y - 6, 5, '#2a1a12'); } }
   // the Joke Shop's pranks
   if (arts.has('googly')) geo.forEach((f, i) => { for (const s of [-1, 1]){ const x = f.x0 + f.w/2 + s*12, y = f.top + (f.bot - f.top)*.45, a = t*2 + i + s;

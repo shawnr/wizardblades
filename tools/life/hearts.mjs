@@ -27,13 +27,13 @@ export const meet = {
   again: ['{other} was at {place} again. I am starting to think of it as our spot.', 'Saw {other} at {place}. We nodded. We are nodding friends now.',
     'Ran into {other} at {place} again. They saved me a seat. I did not ask. I was very pleased.', 'Same time, same place, same {other}. I like this.',
     '{other} and I are both at {place} most evenings now. Nobody planned it.', 'Spent the evening at {place} with {other}, as usual.'],
-  shared: ['{other} and I like the same things. It is almost suspicious.', 'Turns out {other} is a night owl too. We had cocoa at midnight.',
+  shared: ['{other} and I like the same things. It is almost suspicious.', 'Turns out {other} stays up late too. We had cocoa at midnight.',
     '{other} is good at exactly the thing I am bad at, and does not make a fuss about it.', 'Swapped tips with {other}. Theirs were better.'],
   // meet-up pastimes for two or more
   together: ['played cards at the Hearth', 'sang a duet in the Music Room (badly)', 'built a pillow fort in the Dormitory', 'had a picnic on the Rooftop',
     'raced rubber ducks in the Bathhouse', 'did a jigsaw in the Library', 'baked something lopsided in the Kitchen', 'counted stars in the Observatory',
     'sat in the Sauna until we were pink', 'played skittles in the Game Room', 'danced a few steps in the Ballroom with nobody watching',
-    'got lost in the Hedge Maze on purpose', 'tried on every hat in the Hat Room', 'fed the owls in the Owlery'],
+    'got lost in the Hedge Maze on purpose', 'tried on every hat in the Hat Room', 'fed the crows in the Rookery'],
 };
 
 export const closeFriends = {
@@ -70,7 +70,7 @@ export const love = {
       '{other} wrote me a poem. It does not rhyme. I have read it eleven times.', 'Walked the battlements with {other}. I think they like me. I think I like that.',
       '{other} keeps saving me a seat. I have started saving them one back.', '{other} carried my things up the stairs. I did not need help. I did not say so.']},
   gifts: ['a bunch of flowers from the Garden', 'a very smooth pebble', 'a hat from the Hat Room', 'a jar of honey', 'a tiny painted portrait',
-    'a scarf, slightly lopsided', 'a biscuit shaped like a heart (mostly)', 'a pressed leaf in a letter', 'a feather from the Owlery', 'a little bell from the Bell Tower',
+    'a scarf, slightly lopsided', 'a biscuit shaped like a heart (mostly)', 'a pressed leaf in a letter', 'a feather from the Rookery', 'a little bell from the Bell Tower',
     'a pot of jam with a bow on', 'a polished conker', 'a candle that smells of toffee', 'a drawing of the two of us, with labels'],
   // becoming sweethearts, both sides
   together: {a: ['Told {other} how I feel. They feel the same. THE SAME. I am writing this in very large letters.', 'Asked {other} to be my sweetheart. They said "about time". So, yes!',
@@ -128,15 +128,15 @@ export const visits = {
   seen: ['There was a visitor from {tower}\'s tower today. Everyone was on their best behaviour. For a bit.', 'Saw someone from {tower}\'s tower on our stairs. Waved. They waved. Neighbourly.'],
 };
 
-// ------------------------------------------------------------ letters (needs an Owlery or a Bell Tower)
+// ------------------------------------------------------------ letters (needs a Rookery or a Bell Tower)
 export const letters = {
-  penpal: ['Wrote to {other} at {tower}\'s tower. Hope the owl knows the way.', 'Got a letter from {other} at {tower}\'s tower! Pen pals now, I suppose.'],
-  send: ['Wrote {other} four pages. Four. About my week. It was not that interesting a week.', 'Sent a letter to {other} by owl. Drew a picture of a minion on the back.',
+  penpal: ['Wrote to {other} at {tower}\'s tower. Hope the crow knows the way.', 'Got a letter from {other} at {tower}\'s tower! Pen pals now, I suppose.'],
+  send: ['Wrote {other} four pages. Four. About my week. It was not that interesting a week.', 'Sent a letter to {other} by crow. Drew a picture of a minion on the back.',
     'Wrote back to {other}. Asked a lot of questions. Answered none of theirs. Will do better.'],
-  got: ['A letter from {other}! Read it at breakfast, lunch and supper.', 'The owl brought a letter from {other}. It smelled faintly of {tower}\'s Kitchen.',
+  got: ['A letter from {other}! Read it at breakfast, lunch and supper.', 'The crow brought a letter from {other}. It smelled faintly of {tower}\'s Kitchen.',
     '{other} wrote about their week. I feel like I was there.', 'Letter from {other}. They drew me a map of their tower. I will treasure it.'],
   love: ['A letter from {sweetheart}. I kept it under my pillow.', 'Wrote to {sweetheart}. Crossed out "love" three times, then left it in.',
-    'Missed {sweetheart} today. Wrote it down, sent it off. Waiting for the owl is the worst part.', '{sweetheart}\'s letter came. Every line made me smile. One made me snort tea.'],
+    'Missed {sweetheart} today. Wrote it down, sent it off. Waiting for the crow is the worst part.', '{sweetheart}\'s letter came. Every line made me smile. One made me snort tea.'],
   pine: ['Missed {sweetheart} today. Our towers feel very far apart.', 'Looked out at {sweetheart}\'s tower from the window. Waved, just in case.',
     'Only six more days until the next dance night. Not that I am counting. Six.'],
 };

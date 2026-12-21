@@ -37,7 +37,7 @@ test('twelve defenses, found by floors, a slot for every five floors, and each c
   expect(find(t, 'bucket').level).toBe(1);
   expect(find(t, 'goose_moat').level).toBe(1);
   expect(find(t, 'bramble').level).toBe(0);           // needs a Garden at level 5
-  expect((await tryDefend(request, w, 'owls')).error).toMatch(/not found Lookout Owls yet/);
+  expect((await tryDefend(request, w, 'crows')).error).toMatch(/not found Lookout Crows yet/);
   expect((await tryDefend(request, w, 'catapult')).error).toMatch(/Nobody here knows/);
   t = await defend(request, w, 'bucket');
   expect(t.lore).toBeCloseTo(960, 0);
@@ -91,19 +91,19 @@ test('each defense acts in its round: Might holds, Mischief scares, Wisdom wards
   await sql(`insert into wb.defenses (wizard_id, key) values ($1, 'goose_moat')`, [w.id]);
   const o2 = await odds();
   expect(o2.scared).toBeCloseTo(o1.scared + 0.05 * o1.size, 3);
-  await sql(`insert into wb.defenses (wizard_id, key) values ($1, 'owls')`, [w.id]);
+  await sql(`insert into wb.defenses (wizard_id, key) values ($1, 'crows')`, [w.id]);
   const o2b = await odds();
-  expect(o2b.power - o2.power).toBeCloseTo(15, 3);     // the owls' own Ward
+  expect(o2b.power - o2.power).toBeCloseTo(15, 3);     // the crows' own Ward
   // a Hush Field makes the Ward count double (needs a Library and Scriptorium at level 10)
   await ageFloors(w.id, 100); await visited(w.id, 45);
   const o3 = await odds();
   await sql(`insert into wb.defenses (wizard_id, key) values ($1, 'hush_field')`, [w.id]);
   const o4 = await odds();
-  expect(o4.power - o3.power).toBeGreaterThan(35);    // the 20 Ward and the owls' 15 count again, grown by level
+  expect(o4.power - o3.power).toBeGreaterThan(35);    // the 20 Ward and the crows' 15 count again, grown by level
   // the replay lists the defenses that stood
   await sql(`update wb.invasions set arrives_at = now() - interval '1 second' where id = $1`, [v.id]);
   t = await tower(request, w);
-  expect(t.last_raid.rounds.defenses.map(d => d.name)).toEqual(['Bucket Over the Door', 'Goose Moat', 'Lookout Owls', 'Grumpy Gargoyles', 'Hush Field']);
+  expect(t.last_raid.rounds.defenses.map(d => d.name)).toEqual(['Bucket Over the Door', 'Goose Moat', 'Lookout Crows', 'Grumpy Gargoyles', 'Hush Field']);
 });
 
 test('Mending defenses soften Shenanigans but never change who wins, and every defense helps against the Big Bad', async ({request}) => {

@@ -16,16 +16,16 @@ const AT = {stir:'cauldron', chop:'table', hammer:'anvil', pump:'bellows', dust:
   tuck:'cubbies', deal:'gametable', stoke:'stove', lift:'weights', wash:'washtub', fold:'table', wind:'jokebox', sort:'crate',
   brush:'hatstand', shine:'trophy', trim:'hedge'};
 const KIND_AT = {armory:{polish:'rack'}, belfry:{polish:'bell'}, observatory:{polish:'orrery'}, hall:{crank:'orrery'}, workshop:{crank:'orrery'}, alchemy:{pour:'shelf'},
-  pantry:{pour:'barrel'}, jokeshop:{polish:'mirror'}, gallery:{dust:'portrait'}, ballroom:{polish:'mirror'}, owlery:{feed:'perch', sort:'desk'}, sauna:{scrub:'barrel'}, maze:{water:'planter'}};
+  pantry:{pour:'barrel'}, jokeshop:{polish:'mirror'}, gallery:{dust:'portrait'}, ballroom:{polish:'mirror'}, rookery:{feed:'perch', sort:'desk'}, sauna:{scrub:'barrel'}, maze:{water:'planter'}};
 // where carried things come from and go to
 const STORE = {log:'logs', plate:'table', book:'bookshelf', pot:'planter', chart:'desk', ingot:'crate', blade:'rack', bucket:'barrel', jar:'shelf',
   chalk:'crate', gear:'crate', towel:'rack', flask:'shelf', pillow:'bed'};
 // some floors keep things in their own place
-const KIND_STORE = {nooks:{pillow:'cubbies'}, pantry:{jar:'shelf', plate:'table'}, jokeshop:{plate:'jokebox'}, owlery:{chart:'perch'}};
+const KIND_STORE = {nooks:{pillow:'cubbies'}, pantry:{jar:'shelf', plate:'table'}, jokeshop:{plate:'jokebox'}, rookery:{chart:'perch'}};
 // what each floor's apprentices tend to hold
 const PROP = {kitchen:'ladle', library:'book', garden:'watering', observatory:'telescope', forge:'hammer', scriptorium:'quill', workshop:'hammer',
   tearoom:'cup', alchemy:'pot', menagerie:'basket', bathhouse:'broom', dormitory:'broom', hearth:'broom',
-  nooks:'broom', sauna:'broom', laundry:'broom', pantry:'ladle', gallery:'quill', owlery:'basket', maze:'watering', lostfound:'basket'};
+  nooks:'broom', sauna:'broom', laundry:'broom', pantry:'ladle', gallery:'quill', rookery:'basket', maze:'watering', lostfound:'basket'};
 // a few messes have their own pixel pile; the rest share a heap
 const MESS = {puddle:'#78b4ff', stamp:'#c83a3a', cones:'#ff8a30', scrolls:'#efe4c8', weeds:'#4ab04a', notes:'#ffd36e', graffiti:'#ff9ee8', teacups:'#ffffff',
   glitter:'#f0c8ff', feathers:'#f4f0e6', coffee:'#5a3418', crumbs:'#d8a860', sand:'#b8a070', soot:'#3a3440'};
