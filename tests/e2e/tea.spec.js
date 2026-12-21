@@ -124,3 +124,49 @@ test('a tall tower wants cosy floors, and Dread builds as the Big Bad draws near
   await sql('delete from wb.bigbads');
   expect(errors).toEqual([]);
 });
+
+test('a mess shows up beside the Mood, with a mop on the scene, even when the Tea is full', async ({page, request}) => {
+  const errors = []; page.on('pageerror', e => errors.push(e.message));
+  const w = await wizardWithTower(request, 'Mop Moss', 800, 470);
+  await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, 1, 'kitchen')`, [w.id]);
+  // a fresh Disaster: 3 mess points of the 6 that spoil the tidy part of Mood entirely
+  await sql(`update wb.floors set mess = 'goose', mess_until = now() + make_interval(secs => 2.5 * wb.mess_fade(wb.tower_stats($1))) where wizard_id = $1 and idx = 1`, [w.id]);
+  await sql(`update wb.towers set tea = 1, mana = 100, settled_at = now() where wizard_id = $1`, [w.id]);
+  const econ = (await sql(`select value from wb.config where key = 'econ'`))[0].value;
+  const lost = Math.round(econ.mood.mess * (3 / econ.mood.mess_full) * 100);
+  await asWizard(page, w.spell);
+  await page.goto('/play/?db=local');
+  await visible(page, 'tower');
+  // the scene says so, and the Mood lane's heading says so even when folded
+  const pill = page.locator('#tw-tidy');
+  await expect(pill).toHaveText('🧹 1 messy floor: tidy up');
+  await expect(page.locator('#ln-tea')).toContainText('· 1 messy floor');
+  // tapping it opens the panel at the messes, which live in the Mood lane now (not under Defenses)
+  const handle = page.locator('#tw-handle');
+  if (await handle.getAttribute('aria-expanded') === 'true') await handle.click();
+  await expect(handle).toHaveAttribute('aria-expanded', 'false');
+  await pill.click();
+  await expect(page.locator('#tw-handle')).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('#lane-tea #tidy')).toBeInViewport();
+  await expect(page.locator('#lane-def #tidy')).toHaveCount(0);
+  await expect(page.locator('#tidy h4')).toContainText(`costing ${lost}% Mood`);
+  await expect(page.locator('#tidy')).toContainText('Tea can\'t fix a mess.');
+  await expect(page.locator('#tidy button')).toHaveText(`Tidy Kitchen: Disaster (${econ.tidy_mana} Mana)`);
+  // on the messy floor itself the mop tidies that floor, one level a tap
+  await page.evaluate(() => window.wbDebugFloor(1));
+  await expect(pill).toHaveText(`🧹 Tidy the Kitchen (${econ.tidy_mana} Mana)`);
+  // it never covers the floor name or the way back up
+  for (const id of ['#tw-where', '#tw-up']){
+    const a = await pill.boundingBox(), b = await page.locator(id).boundingBox();
+    expect(a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y).toBe(true);
+  }
+  await pill.click();
+  await expect(page.locator('#tidy button')).toHaveText(`Tidy Kitchen: Messy (${econ.tidy_mana} Mana)`);
+  await pill.click();
+  await expect(page.locator('#tidy button')).toHaveText(/Kitchen: Untidy/);
+  await pill.click();
+  await expect(pill).toBeHidden();
+  await expect(page.locator('#tidy')).toBeHidden();
+  await expect(page.locator('#ln-tea')).not.toContainText('messy');
+  expect(errors).toEqual([]);
+});

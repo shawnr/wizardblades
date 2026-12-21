@@ -203,7 +203,7 @@ export function renderTower(){
     : `Conjure minions to do the work. Your Wisdom (${wis}) makes each spell stronger. At ${S.tw.conjure_at} minions, your apprentices learn to conjure them on their own.`;
   $('conjure').disabled = full;
   if (full) $('ln-app').textContent = `Every nook is full. Each new floor makes room for ${S.tw.nooks_per_floor} more minions${S.tw.nooks_floor ? `, and Minion Nooks for ${S.tw.nooks_per_floor + S.tw.nooks_floor}` : ''}.` + (S.tw.conjuring ? ' Your apprentices will keep conjuring as room opens up.' : '');
-  teaLane(L);
+  teaLane(L); messes(L, f);
   // floors lane
   $('ln-floors').textContent = `${S.tw.floors.length} built`;
   $('building').classList.toggle('hidden', !S.tw.building);
@@ -664,6 +664,41 @@ const teaAct = args => spend(async () => {
 $('kettle').onclick = () => teaAct({act:'kettle'});
 $('party').onclick = () => teaAct({act:'party'});
 $('pot').onclick = () => teaAct({act:'pot', tower:S.tw.id});
+// Messes sit with the Mood, since that is what they spoil: a full pot of Tea can't make up for goose
+// feathers in the cauldron. A pill on the scene says so too, and on a messy floor it mops that floor.
+function messes(L, f){
+  const C = S.tw.teacup || {}, W = C.weights || {}, messy = S.tw.floors.filter(q => q.mess_level > 0);
+  const can = !!(messy.length && S.me && S.me.tower), mine = S.tw.you, box = $('tidy'), pill = $('tw-tidy');
+  box.classList.toggle('hidden', !can); pill.classList.toggle('hidden', !can);
+  if (!can){ box.dataset.sig = ''; return; }
+  const far = !mine && Math.hypot((S.tw.x ?? S.me.tower.x) - S.me.tower.x, (S.tw.y ?? S.me.tower.y) - S.me.tower.y) > (S.tw.reach || 200);
+  const cost = S.tw.rules.tidy_mana, rich = !mine || L.mana >= cost;   // a visitor's purse isn't on this page; the server checks it
+  // how much Mood the mess is costing right now, from the server's own weights
+  const lost = Math.round((W.mess || 0) * (1 - (C.tidy ?? 1)) * 100);
+  const n = messy.length, floors = `${n} messy floor${n > 1 ? 's' : ''}`;
+  const here = f && f.mess_level > 0 ? f : null;
+  if (S.tw.teacup) $('ln-tea').textContent += ` · ${floors}`;   // seen on the lane's heading even while it is folded
+  pill.textContent = here ? `🧹 Tidy the ${kname(here.kind)} (${cost} Mana)` : `🧹 ${floors}: tidy up`;
+  pill.disabled = !!here && (far || !rich);
+  pill.dataset.idx = here ? here.idx : '';
+  const sig = JSON.stringify([messy.map(q => q.idx + ':' + q.mess_level), far, rich, lost, cost, mine]);
+  if (box.dataset.sig === sig) return; box.dataset.sig = sig;
+  box.innerHTML = `<h4>${esc(floors)}${lost > 0 ? ` <span class="muted small">costing ${lost}% Mood</span>` : ''}</h4>`
+    + `<p class="small">${far ? 'This tower is out of your reach. Mending reaches farther.'
+      : `${mine ? 'Tea can\'t fix a mess. ' : ''}Each mop takes a mess down one level: Disaster, Messy, Untidy, tidy. Messy floors work slower, and a Disaster stops one.`}</p>`;
+  const row = document.createElement('div'); row.className = 'pledges';
+  for (const q of messy){
+    const b = document.createElement('button'); b.type = 'button'; b.dataset.tidy = q.idx;
+    b.textContent = `Tidy ${(KINDS[q.kind] || KINDS.hearth).name}: ${MESS[q.mess_level]} (${cost} Mana)`; b.disabled = far || !rich;
+    b.onclick = () => tidyUp(q.idx); row.appendChild(b);
+  }
+  box.appendChild(row);
+}
+$('tw-tidy').onclick = () => {
+  const i = $('tw-tidy').dataset.idx;
+  if (i !== '') return tidyUp(Number(i));
+  setDrawer(true); reveal('tidy');
+};
 export const tidyUp = idx => spend(async () => {
   $('e-tower').textContent = '';
   try { await flush(); took(await rpc('wb_tidy', {spell:store.spell, tower:S.tw.id, idx})); renderTower(); sfx('mend'); }

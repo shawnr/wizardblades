@@ -1,12 +1,12 @@
 // Attacks and the Big Bad: forecasts, the siege, siege chat, defenses and replays.
 import { store, rpc } from '../api.js';
 import { KINDS, replay, battleLines, REPLAY_SECONDS } from '../towerart.js';
-import { S, $, esc, fmt, until, dateName, dayAt, names, MESS, gearMix, gearLost, armsPhrase, readyWord } from './state.js';
+import { S, $, esc, fmt, until, dateName, dayAt, names, gearMix, gearLost, armsPhrase, readyWord } from './state.js';
 import { twoTap, say } from './confirm.js';
 import { sfx } from '../sound.js';
 import { siegeTick, liveBigBad, join } from './siege.js';
 import { reveal, later } from './folds.js';
-import { took, flush, renderTower, renderShop, help, pour, tidyUp, setDrawer, closeCard, closeWiz } from './tower.js';
+import { took, flush, renderTower, renderShop, help, pour, setDrawer, closeCard, closeWiz } from './tower.js';
 
 // ---------------------------------------------------------------- attacks and the Big Bad
 
@@ -87,23 +87,6 @@ export function defenses(L){
   }
   arsenal(L);
   renderShop();
-  // messes here that you can reach to tidy
-  const messy = S.tw.floors.filter(f => f.mess_level > 0);
-  const tidy = $('tidy'); tidy.classList.toggle('hidden', !messy.length || !S.me || !S.me.tower);
-  if (messy.length && S.me && S.me.tower){
-    const far = Math.hypot((S.tw.x ?? S.me.tower.x) - S.me.tower.x, (S.tw.y ?? S.me.tower.y) - S.me.tower.y) > (S.tw.reach || 200);
-    const cost = S.tw.rules.tidy_mana, sig2 = messy.map(f => f.idx + ':' + f.mess_level).join() + far + (purse.mana >= cost);
-    if (tidy.dataset.sig !== sig2){
-      tidy.dataset.sig = sig2; tidy.innerHTML = `<p class="small">${far ? 'This tower is out of your reach. Mending reaches farther.' : 'Each mop takes a mess down one level: Disaster, Messy, Untidy, tidy.'}</p>`;
-      const row = document.createElement('div'); row.className = 'pledges';
-      for (const f of messy){
-        const b = document.createElement('button'); b.type = 'button'; b.dataset.tidy = f.idx;
-        b.textContent = `Tidy ${(KINDS[f.kind] || KINDS.hearth).name}: ${MESS[f.mess_level]} (${cost} Mana)`; b.disabled = far || purse.mana < cost;
-        b.onclick = () => tidyUp(f.idx); row.appendChild(b);
-      }
-      tidy.appendChild(row);
-    }
-  }
   // the Big Bad on the calendar
   $('bigbad').classList.toggle('hidden', !bb);
   if (bb){
