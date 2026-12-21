@@ -116,6 +116,9 @@ test('with a Foreman you queue a floor, take it off, get a second place, and the
   await page.locator('#clipboard').click();
   await expect(page.locator('#clipboard')).toBeHidden();
   await pick(page.locator('#build-pick button', {hasText: 'Library'}));
+  // wait for the first order to land: the cards are redrawn when it does (the tower counts as taller),
+  // and one order goes at a time, so a second pick made meanwhile can be lost
+  await expect(page.locator('#queue li')).toHaveCount(1);
   await pick(page.locator('#build-pick button', {hasText: 'Hall of Mirrors'}));
   await expect(page.locator('#queue-note')).toContainText('2 of 2');
   // with Mana, the Foreman starts the top of the list the next time anything happens; the × still takes off
