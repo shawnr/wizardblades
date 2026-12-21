@@ -139,6 +139,31 @@ test('the prank goose faces the way it walks', async ({page, request}) => {
   for (const s of seen) expect(s.side, JSON.stringify(s)).toBe(s.dir);
 });
 
+// tap a visiting goose and it dances to a funky beat for a few seconds, then walks on
+test('tapping the goose makes it dance to a beat', async ({page, request}) => {
+  const giver = await placed(request, 'Goose Giver', 1000, 520), w = await placed(request, 'Dance Floor Dot', 800, 470);
+  const r = await call(request, 'wb_shop', {spell: giver.spell, item: 'goose', tower: w.id});
+  expect(r.error).toBeFalsy();
+  await asWizard(page, w.spell);
+  await page.goto('/play/?db=local');
+  await visible(page, 'tower');
+  await expect.poll(() => page.evaluate(() => !!(window.wbTowerScene || {}).goose)).toBe(true);
+  expect((await page.evaluate(() => window.wbTowerScene.goose)).dancing).toBeFalsy();
+  // the goose's tap box is in screen (1600-wide) units; tap its middle
+  const fr = await page.locator('#frame').boundingBox(), k = fr.width/1600;
+  const box = await page.evaluate(() => window.wbTowerScene.goose.box);
+  await page.mouse.click(fr.x + (box.x + box.w/2)*k, fr.y + (box.y + box.h/2)*k);
+  await expect.poll(() => page.evaluate(() => !!window.wbTowerScene.goose.dancing)).toBe(true);
+  expect(await page.evaluate(() => window.wbSound.log.filter(x => x.kind === 'burst').map(x => x.name))).toEqual(['goose_dance']);
+  // it stays put while it dances (it hops and turns), and the tower view stays (no floor opened)
+  const x0 = (await page.evaluate(() => window.wbTowerScene.goose)).x;
+  await page.waitForTimeout(800);
+  expect((await page.evaluate(() => window.wbTowerScene.goose)).x).toBe(x0);
+  expect(await page.evaluate(() => window.wbTowerScene.goose.dancing)).toBe(true);
+  // about five seconds later it's done and waddles on
+  await expect.poll(() => page.evaluate(() => !!window.wbTowerScene.goose.dancing), {timeout: 8000}).toBe(false);
+});
+
 // the Rainbow Flag flies all six stripes on the pixel tower
 test('the Rainbow Flag shows its six colours on the roof', async ({page, request}) => {
   const w = await placed(request, 'Proud Pip', 800, 470);

@@ -78,6 +78,20 @@ export function goosePath(T, ox, ground, t){
   return {x:T.cx + ox + Math.sin(t*.35)*(half + 22), y:ground + 3, dir:Math.cos(t*.35) > 0 ? 1 : -1, flip:Math.cos(t*.35) <= 0, frame:Math.floor(t*2) % 2};
 }
 
+// tap the goose and it dances to a funky beat for a few seconds (tower.js plays the music). It
+// keeps its own walking clock, which stops while it dances, so it walks on from the same spot.
+export const DANCE_SECONDS = 5, DANCE_BEAT = 60/122;   // goose_dance is 122 BPM
+export const gooseState = {clock:0, until:0, box:null};
+export function danceGoose(now = performance.now()){ gooseState.until = now + DANCE_SECONDS*1000; }
+export const gooseDancing = (now = performance.now()) => now < gooseState.until;
+function gooseMoves(g, now){
+  const b = (DANCE_SECONDS*1000 - (gooseState.until - now))/1000/DANCE_BEAT;   // beats since it began
+  g.y -= Math.round(Math.abs(Math.sin(b*Math.PI))*4);   // a hop on every beat
+  g.flip = Math.floor(b/2) % 2 === 0; g.dir = g.flip ? -1 : 1;   // turns about every two beats
+  g.frame = Math.floor(b) % 2; g.dancing = true;
+  return b;
+}
+
 const rgb = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 let built = null, builtKey = '', towerCanvas = null;
 
@@ -227,9 +241,21 @@ export function drawPixelTower(P, t, dt, tw){
   const power = powerOf(tw.stats, tw.rules);
   if (wizard) P.lights.push(...drawPower(P.layer, tw.look, door.x0 + ox - 14, ground + 1 + scroll, power, t, {frame:Math.floor(t*1.5) % 2}));
   let goose = null;
+  gooseState.box = null;
   if (arts.has('goose') && ground + scroll < H + 40){
-    goose = goosePath(T, ox, ground + 1 + scroll, t);
+    const now = performance.now(), dancing = gooseDancing(now);
+    if (!dancing) gooseState.clock += dt;
+    goose = goosePath(T, ox, ground + 1 + scroll, gooseState.clock);
+    if (dancing){
+      const b = gooseMoves(goose, now);
+      // party lights swing over the dance floor
+      for (let i = 0; i < 3; i++) P.lights.push({x:goose.x + Math.sin(b*1.6 + i*2.1)*14, y:goose.y - 20 + Math.cos(b*1.2 + i)*6, r:14,
+        col:[[255, 90, 200], [90, 220, 255], [255, 220, 90]][i], a:.45});
+    }
     drawGoose(P.layer, goose.x, goose.y, goose);
+    // its tap box in screen units, at least a fingertip wide
+    const min = 48*VW/cssW, w = Math.max(min, 30*unit), h = Math.max(min, 30*unit);
+    gooseState.box = {x:hx + goose.x*unit - w/2, y:hy + (goose.y - 14)*unit - h/2, w, h};
   }
   // building: minions haul stone up the scaffold, and the new stones glow a little
   if (T.scaffold){
@@ -253,6 +279,6 @@ export function drawPixelTower(P, t, dt, tw){
   const orb = sunMoon(D, freeW, ground);
   if (orb) P.lights.push(orb.sun ? {x:orb.x, y:orb.y, r:40, col:[255, 236, 180], a:.35} : {x:orb.x, y:orb.y, r:24, col:[200, 210, 255], a:.18});
   // where the ground line is (screen units, like the hit boxes) and whether the wizard is drawn, for tests
-  window.wbTowerScene = {power, ground:hy + (ground + 1 + scroll)*unit, wizard, goose, sky:{phase:D.phase, m:D.m, tint:D.tint, sun:!!(orb && orb.sun), moon:!!(orb && !orb.sun)}};
+  window.wbTowerScene = {power, ground:hy + (ground + 1 + scroll)*unit, wizard, goose:goose && {...goose, box:gooseState.box}, sky:{phase:D.phase, m:D.m, tint:D.tint, sun:!!(orb && orb.sun), moon:!!(orb && !orb.sun)}};
   return {scrollable:maxUp > 0 || Z > 1};
 }
