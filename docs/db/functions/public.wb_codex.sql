@@ -20,6 +20,7 @@ AS $function$
     'archivist_lore', (e#>>'{research,archivist_lore}')::int, 'list_slots', (e#>>'{research,list_slots}')::int,
     'list_lore', (e#>'{research,list_lore}'->>0)::int, 'list_more', (e#>>'{research,list_extra}')::int,
     'cap_hours', (e->>'cap_hours')::int,
+    'per_address', (e->>'wizards_per_email')::int,
     'affinity_pct', round(((e->>'affinity')::numeric - 1) * 100),
     'rules', wb.rules(),
     'studies', (select json_agg(json_build_object('name', u.name, 'does', u.does, 'max', u.max, 'needs', u.needs) order by u.ord) from wb.upgrades u),
