@@ -350,6 +350,25 @@ test('a band at the gate takes over the screen for a fight, and the result remem
   await expect(page.locator('#rc-rounds')).toContainText('At the gate, you struck 1 time');
 });
 
+test('when the database runs out of time mid-fight, the game says so in its own words and the spell can be tried again', async ({page, request}) => {
+  const w = await enter(page, request, 'Timeout Tim');
+  await sql('delete from wb.bigbads');
+  await band([w.id], 'geese', 1);
+  await sql(`update wb.invasions set arrives_at = now() + interval '70 seconds', warned_at = now() - interval '20 minutes'`);
+  await page.goto('/play/?db=local');
+  await expect(page.locator('#siege-hud')).toBeVisible();
+  await page.route('**/rest/v1/rpc/wb_strike', r => r.fulfill({status: 500, json: {code: '57014', message: 'canceling statement due to statement timeout'}}));
+  const spark = page.locator('#sg-cmds .cmd[data-key=spark]');
+  await spark.click();
+  await expect(page.locator('#sg-err')).toContainText('Try again in a moment');
+  await expect(page.locator('#siege-hud')).not.toContainText('statement');
+  await expect(spark).toBeEnabled();
+  await page.unroute('**/rest/v1/rpc/wb_strike');
+  await spark.click();
+  await expect(page.locator('#sg-done')).toContainText('Last strike: Spark');
+  await expect(page.locator('#sg-err')).toHaveText('');
+});
+
 test('leaving the siege leaves a way back in, on the tower and on every screen', async ({page, request}) => {
   await enter(page, request, 'Wandering Wim');
   await sql(`update wb.bigbads set arrives_at = now() - interval '1 minute' where outcome is null`);
