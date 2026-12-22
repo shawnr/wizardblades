@@ -105,6 +105,23 @@ test('the tower sounds its work: conjuring, a new floor, an Odd Thing', async ({
   expect(fx).toContain('gain_odd');
 });
 
+test('the sounds tapped over and over stay soft: a conjured minion under a laid stone, and a page that crackles, not hisses', async ({page}) => {
+  await page.goto('/play/?db=local');
+  const heard = await page.evaluate(async () => {
+    const out = {}, ctx = new OfflineAudioContext(1, 1, 32000);
+    for (const name of ['conjure_minion', 'tap_stone', 'tap_page']){
+      const d = (await ctx.decodeAudioData(await (await fetch(`/audio/sfx/${name}.mp3`)).arrayBuffer())).getChannelData(0);
+      let peak = 0, sum = 0, diff = 0;
+      for (let i = 1; i < d.length; i++){ peak = Math.max(peak, Math.abs(d[i])); sum += d[i]**2; diff += (d[i] - d[i - 1])**2; }
+      out[name] = {peak, energy: sum/32000, hiss: diff/sum};   // hiss: 0 is a low hum, 2 is white noise
+    }
+    return out;
+  });
+  expect(heard.conjure_minion.peak).toBeLessThan(heard.tap_stone.peak*.6);
+  expect(heard.conjure_minion.energy).toBeLessThan(heard.tap_stone.energy);
+  expect(heard.tap_page.hiss).toBeLessThan(.5);
+});
+
 test('an attack replay plays the battle theme, then the result stinger', async ({page, request}) => {
   await sql('delete from wb.invasions');
   const w = await makeWizard(request, 'Stinging Sid');
