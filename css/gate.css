@@ -16,9 +16,9 @@
 .placed canvas{width:100%;height:100%;display:block}
 .placed.sel{outline:2px solid var(--gold);border-radius:8px}
 .inscr{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:2px;width:56%}
-.inscr input{background:transparent;border:1px dashed rgba(255,220,170,.4);color:#ffe2ae;font:700 clamp(11px,1.45vw,18px)/1.1 var(--head);text-align:center;padding:4px;text-shadow:0 1px 0 #2a160a,0 0 3px #2a160a;border-radius:6px}
-.inscr input::placeholder{color:rgba(255,226,174,.7)}
-.inscr input:focus{border-style:solid;background:rgba(255,220,170,.12)}
+.inscr textarea{background:transparent;border:1px dashed rgba(255,220,170,.4);color:#ffe2ae;font:700 clamp(11px,1.45vw,18px)/1.1 var(--head);text-align:center;padding:4px;text-shadow:0 1px 0 #2a160a,0 0 3px #2a160a;border-radius:6px;display:block;resize:none;min-height:0;overflow:hidden auto;max-height:calc(5lh + 10px);scrollbar-width:none}
+.inscr textarea::placeholder{color:rgba(255,226,174,.7)}
+.inscr textarea:focus{border-style:solid;background:rgba(255,220,170,.12)}
 .grip{cursor:grab;color:#f2d9b0;font-size:18px;padding:4px;user-select:none;touch-action:none}
 .tray{grid-area:tray}
 .drawers{margin-bottom:10px}
@@ -63,6 +63,7 @@
   .pieces::-webkit-scrollbar,.drawers::-webkit-scrollbar{display:none}
   .piece{flex:0 0 84px;scroll-snap-align:start}
   .piece canvas{width:60px;height:60px}
+  .inscr textarea{font-size:16px}   /* smaller than this and iPhones zoom the page when you tap it */
   .form{position:static}
   .check{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:14px}
   #file{width:100%}
