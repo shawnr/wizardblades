@@ -1,7 +1,7 @@
 // The whole tower in pixel art (?art=pixel): a sky that follows the game clock (js/daylight.js), the hodge-podge tower from js/hodge.js,
 // figures jostling behind lit windows, the wizard at the door, minions hauling stone up the
 // scaffold, and any band in sight gathering at the foot. Taps and scrolling work as before.
-import { VW, cv as mainCanvas, bind, SCH } from '../art.js';
+import { VW, cv as mainCanvas, bind } from '../art.js';
 import { drawTower as hodgeTower, WARM, Pix, q, hsramp } from '../hodge.js';
 import { drawMinion, drawFoe, drawGoose } from '../figures.js';
 import { drawPower, powerOf } from '../power.js';
@@ -43,11 +43,11 @@ export function panTower(dx, dy){
   const rest = dy - (tz.y - y0);
   if (rest) cam.y = Math.max(0, cam.y + rest/Z*VW/free().cssW/view().z);
 }
-import { drawDecor, drawPranks } from '../decor.js';
+import { drawDecor, drawDecorLights, decorHeadroom, crowdsLabel, labelNudge, drawPranks } from '../decor.js';
 
-// decor.js draws in the old art's units (a floor about 200 wide); here one art pixel is 1/DS of those
+// decor.js draws pranks in the old art's units (a floor about 200 wide); here one art pixel is 1/DS of those
 const DS = 4;
-function trimmings(L, T, ox, oy, ground, tw, arts, t, scroll){
+function pranks(L, T, ox, oy, ground, arts, t, scroll){
   // pink walls: the floors take on a pink hue but keep their light and shade
   if (arts.has('pink')){
     L.x.save(); L.x.globalCompositeOperation = 'color'; L.x.fillStyle = '#ff6ab8';
@@ -55,12 +55,11 @@ function trimmings(L, T, ox, oy, ground, tw, arts, t, scroll){
     L.x.restore();
   }
   const geo = T.floors.map(f => ({x0:(f.x0 + ox)*DS, w:(f.x1 - f.x0)*DS, top:(f.y0 + oy)*DS, bot:(f.y1 + oy)*DS}));
-  const g = {geo, cx:(T.cx + ox)*DS, ground:(scroll ? T.ground + oy : ground)*DS, W:L.w*DS, tip:{x:(T.roofTip.x + ox)*DS, y:(T.roofTip.y + oy)*DS}, school:(SCH[tw.look.school] || SCH.fire).light};
+  const g = {geo, cx:(T.cx + ox)*DS, ground:(scroll ? T.ground + oy : ground)*DS, W:L.w*DS, tip:{x:(T.roofTip.x + ox)*DS, y:(T.roofTip.y + oy)*DS}};
   const back = mainCanvas;
   bind(L.cv);   // decor.js draws on art.js's context: point it at the layer for a moment
   try {
     const x = L.x; x.save(); x.setTransform(1/DS, 0, 0, 1/DS, 0, 0);
-    if ((tw.decor || []).length) drawDecor(tw.decor, t, g);
     // the goose is a sprite on the ground with the wizard (see goose() below), so it isn't drawn here
     const flat = new Set([...arts].filter(a => a !== 'goose'));
     if (flat.size) drawPranks(flat, t, g);
@@ -187,7 +186,10 @@ export function drawPixelTower(P, t, dt, tw){
   // scrolling: the drag code moves cam.y in old scene units; turn that into art pixels here
   const {z} = view(), perArt = toArt*VW/cssW/z;   // scene units per art pixel
   const {built: T, canvas} = towerPicture(tw);
-  const maxUp = Math.max(0, T.h - ground - 10);
+  const decor = tw.decor || [];
+  // high enough to see whatever flies from the roof, clear of the date and the threat signs at the top of the screen
+  const above = decorHeadroom(decor);
+  const maxUp = Math.max(0, T.h - ground - 10 + (above && above + 72));
   cam.y = Math.min(maxUp*perArt, Math.max(0, cam.y + cam.vy*dt)); cam.vy *= .9;
   const scroll = Math.round(cam.y/perArt);
   // the sky moves only with the clock: cached in the static layer (a step every ten game minutes),
@@ -201,9 +203,12 @@ export function drawPixelTower(P, t, dt, tw){
   if (ground + scroll - LAND_TOP < H) P.layer.blit(landLayer, 0, ground + scroll - LAND_TOP);
   const cx = Math.floor(freeW/2), ox = cx - T.cx, oy = ground - T.ground + scroll;
   P.layer.x.drawImage(canvas, ox, oy);
-  // decorations bought in the shop and pranks played by visitors (js/decor.js), drawn in art pixels
+  // decorations bought in the shop and pranks played by visitors (js/decor.js)
+  const trim = {floors:decor.length ? T.floors.map(f => ({...f, x0:f.x0 + ox, x1:f.x1 + ox, y0:f.y0 + oy, y1:f.y1 + oy, windows:f.windows.map(w => ({...w, x:w.x + ox, y:w.y + oy}))})) : [],
+    cx, ground:ground + scroll, tip:{x:T.roofTip.x + ox, y:T.roofTip.y + oy}, look:tw.look, m:D.m};
+  if (decor.length) drawDecor(P.layer, decor, t, trim);
   const arts = new Set((tw.pranks || []).map(p => p.art).filter(Boolean));
-  if (arts.size || (tw.decor || []).length) trimmings(P.layer, T, ox, oy, ground + 1, tw, arts, t, scroll);
+  if (arts.size) pranks(P.layer, T, ox, oy, ground + 1, arts, t, scroll);
   // hit boxes in screen (1600-wide) units, zoom included, so a tap needs no unzooming
   const hits = [], unit = toArt*VW/cssW*Z, hx = zx/k*VW/cssW, hy = zy/k*VW/cssW;
   // floors: hit boxes, lit windows, figures inside, labels
@@ -222,15 +227,20 @@ export function drawPixelTower(P, t, dt, tw){
         P.layer.rect(fx, fy - 4, 2, 4, '#1a1020'); P.layer.rect(fx, fy - 6, 2, 2, m.app ? '#2a1a26' : '#1a1020'); }
       if (data.mess_level >= 3) P.layer.rect(w.x + ox - w.w/2, w.y + oy - w.h/2, w.w, w.h, 'rgba(20,10,30,.55)');
     });
-    const K = KINDS[f.kind] || KINDS.hearth, lx = (Math.max(f.x1, ...f.windows.map(w => w.x + 6)) + ox + 22)*toArt, ly = ((y0 + y1)/2)*toArt;
+    const K = KINDS[f.kind] || KINDS.hearth, lx = (Math.max(f.x1, ...f.windows.map(w => w.x + 6)) + ox + 22 + labelNudge(decor, T.floors, i))*toArt, ly = ((y0 + y1)/2 - (i === 1 && crowdsLabel(decor) ? 12 : 0))*toArt;
     const label = data.level > 1 ? `Level ${data.level} · ` : '';
+    // a big thing standing right of the door takes the ground floor's label's place: that label
+    // goes on the grass, on one line, and the next floor's moves up a little to clear its head
+    const low = i === 0 && crowdsLabel(decor), gy = (ground + scroll + 11)*toArt, gx = (freeW - 4)*toArt;
     P.post.push((c, ps) => {
       const kk = ps/toArt;   // canvas px per CSS px
       // the labels stay the same size and ride along with the zoom
       c.save(); c.setTransform(kk, 0, 0, kk, zx, zy); c.textAlign = 'left'; c.lineWidth = 3; c.strokeStyle = 'rgba(8,6,24,.8)';
-      c.font = '700 15px Almendra, serif'; c.fillStyle = 'rgba(240,232,255,.95)'; c.strokeText(K.name, lx*Z, ly*Z); c.fillText(K.name, lx*Z, ly*Z);
-      c.font = '500 12px "Alegreya Sans", sans-serif'; c.fillStyle = f.kind === tw.affinity ? '#ffd36e' : 'rgba(200,190,240,.85)';
-      const sub = `${label}${Math.round(data.staff || 0)} at work${f.kind === tw.affinity ? ' · ✦' : ''}`; c.strokeText(sub, lx*Z, ly*Z + 15); c.fillText(sub, lx*Z, ly*Z + 15);
+      const sub = `${label}${Math.round(data.staff || 0)} at work${f.kind === tw.affinity ? ' · ✦' : ''}`;
+      const NAME = '700 15px Almendra, serif', SUB = '500 12px "Alegreya Sans", sans-serif', say = (s, x, y, font, col) => { c.font = font; c.fillStyle = col; c.strokeText(s, x, y); c.fillText(s, x, y); };
+      const subCol = f.kind === tw.affinity ? '#ffd36e' : 'rgba(200,190,240,.85)';
+      if (low){ c.textAlign = 'right'; say(sub, gx*Z, gy*Z, SUB, subCol); const w = c.measureText(sub).width; say(K.name, gx*Z - w - 7, gy*Z, NAME, 'rgba(240,232,255,.95)'); }
+      else { say(K.name, lx*Z, ly*Z, NAME, 'rgba(240,232,255,.95)'); say(sub, lx*Z, ly*Z + 15, SUB, subCol); }
       c.restore();
     });
   }
@@ -275,6 +285,7 @@ export function drawPixelTower(P, t, dt, tw){
   // the time of day: the land, the tower and everyone on it take the light's colour, then the sky
   // goes in behind them, and the sun or moon glows
   tint(P.layer, D.tint);
+  if (decor.length) drawDecorLights(P.layer, decor, t, trim, Math.min(1, D.glow));
   P.layer.x.save(); P.layer.x.globalCompositeOperation = 'destination-over'; P.layer.blit(P.static); P.layer.x.restore();
   const orb = sunMoon(D, freeW, ground);
   if (orb) P.lights.push(orb.sun ? {x:orb.x, y:orb.y, r:40, col:[255, 236, 180], a:.35} : {x:orb.x, y:orb.y, r:24, col:[200, 210, 255], a:.18});

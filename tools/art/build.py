@@ -19,6 +19,7 @@ from icons import icon, KINDS as ICONS
 import figures as F
 import giants as G
 import card as C
+import decor as D
 
 OUT = os.path.join(os.path.dirname(__file__), '..', '..', 'art')
 WIDTH = {'giants': 512}   # sheets with sprites too wide for 256
@@ -131,6 +132,11 @@ def card():
         for fr in range(frames): add('card', f'card_{k}_{fr}', fn(fr), C.ANCHOR)
 
 
+def decor():
+    # the Odd Things shop's decorations (js/decor.js places them)
+    for name, im, anc in D.sprites(): add('decor', name, im, anc)
+
+
 def ui():
     for k in ICONS:
         add('ui', f'icon_{k}', icon(k))
@@ -163,6 +169,7 @@ def build():
     giants()
     rooms()
     card()
+    decor()
     ui()
     os.makedirs(OUT, exist_ok=True)
     C.slab().save(os.path.join(OUT, 'ui', 'slab.png'))   # a CSS background, so a file of its own
