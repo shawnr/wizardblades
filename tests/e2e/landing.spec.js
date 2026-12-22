@@ -35,7 +35,7 @@ test('the sigil is a hat over a crossed staff and sword, and the page glows gree
   await page.goto('/?db=local');
   for (const part of ['.staff', '.sword', '.hat']) await expect(page.locator('#sigil ' + part)).toHaveCount(1);
   await expect(page.locator('#sigil .glass, #sigil .blades')).toHaveCount(0);
-  await expect(page.locator('#sigil text')).toContainText('ENSIS ET BACULUS · UNUS PILEUS · NULLI CULI ADMITTUNTUR');
+  await expect(page.locator('#sigil text')).toContainText('CURA ALIORUM · CURA SUI · NULLI CULI ADMITTUNTUR');
   // the staff and sword tuck inside the ring of words, so every word can be read
   const reach = await page.locator('#sigil').evaluate(svg => {
     const inv = svg.getScreenCTM().inverse(); let far = 0;

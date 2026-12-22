@@ -20,7 +20,7 @@ a{color:var(--jade-hi)}
   filter:drop-shadow(0 0 10px rgba(95,174,124,.35)) drop-shadow(0 0 2px rgba(0,0,0,.9));opacity:0;animation:rise 2.4s .2s ease-out forwards}
 .sigil *{fill:none;stroke:var(--jade);stroke-width:1.4;vector-effect:non-scaling-stroke}
 .sigil .thin{stroke-width:.6;opacity:.6}
-.sigil text{fill:var(--jade);stroke:none;font:600 8.8px Cinzel,serif;letter-spacing:.2px;opacity:.75}
+.sigil text{fill:var(--jade);stroke:none;font:600 9.6px Cinzel,serif;letter-spacing:.2px;opacity:.75}
 .sigil .wheel{transform-origin:100px 100px;animation:turn 240s linear infinite}
 .sigil .staff *,.sigil .sword *,.sigil .hat *{fill:#070b09}
 .sigil .hat path{stroke:var(--jade-hi);stroke-width:1.8;stroke-linejoin:round}
