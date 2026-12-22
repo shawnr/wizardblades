@@ -220,6 +220,8 @@ button.big .small{display:block;font-weight:600;font-size:12px;opacity:.75;line-
 #named-wrap{margin:12px 0}
 #tome-wrap{margin:12px 0}
 .tome-list{display:grid;gap:8px;margin-top:8px}
+.tome-cover{display:flex;gap:8px;align-items:center;margin:8px 0}
+.tome-cover select{min-height:44px}
 .tome-list button.tome{min-height:44px;text-align:left}
 #tower-chron{margin-top:10px}
 .wd{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:4px 10px}

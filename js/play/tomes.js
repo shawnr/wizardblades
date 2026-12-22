@@ -3,7 +3,7 @@
 // and kept; the month under way, or any month the Archivist can't reach, is set down from the plain record.
 import { store, rpc, db } from '../api.js';
 import { S, $, dateName, dayOf, names } from './state.js';
-import { towerPicture } from './pixeltower.js';
+import { ready as artReady, bytes, cover as drawCover, portrait, scene, cast, roomName, COVERS } from './bookart.js';
 import { epub, html, esc } from '../epub.js';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -64,19 +64,11 @@ async function download(tower, year, btn){
       note(`The Archivist is writing ${MONTHS[m.month - 1]} (${++n} of ${todo.length}). A chapter takes a minute or two, and is kept for every reader after.`);
       m.chapter = await write(tower, year, m.month);
     }
-    const chapters = t.months.map(m => {
-      const name = `${MONTHS[m.month - 1]}, Year ${year}${m.so_far ? ' (so far)' : ''}`;
-      if (m.chapter){
-        const md = m.chapter.prose.replace(/^#\s.*\n?/, '');
-        return {title:m.chapter.title || name, html:`<h1>${esc(m.chapter.title || name)}</h1><p class="small">${esc(name)}</p>\n${html(md)}`};
-      }
-      return {title:name, html:record(m.notes, name, t.wizard, m.so_far)};
-    });
-    if (!chapters.length){ note('There is nothing in that year yet.'); return; }
-    const title = `The Tomes of History: The Tower of ${t.wizard}, Year ${year}`;
-    const bytes = epub({title, author:'Set down by the Archivist', id:`urn:uuid:${tower}`, chapters, cover:await cover(t.wizard, year)});
+    note(`Binding Year ${year}…`);
+    const book = await bind(t, year, S.tw.id === tower ? S.tw : null, $('tome-cover').value);
+    if (!book){ note('There is nothing in that year yet.'); return; }
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([bytes], {type:'application/epub+zip'}));
+    a.href = URL.createObjectURL(new Blob([book], {type:'application/epub+zip'}));
     a.download = `Tomes of History - ${t.wizard.replace(/[\\/:*?"<>|]/g, '')} - Year ${year}.epub`;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
@@ -86,8 +78,28 @@ async function download(tower, year, btn){
   finally { busy = false; buttons.forEach(b => { b.disabled = false; }); }
 }
 
+// the year as an EPUB: t is wb_tome's answer for one year, tw the tower (for its pictures; null for none)
+export async function bind(t, year, tw, style = 'tower'){
+  const pics = await pictures(tw), folk = household(t.months), rooms = roomsOf(t.months), chapters = [];
+  for (const m of t.months){
+    const name = `${MONTHS[m.month - 1]}, Year ${year}${m.so_far ? ' (so far)' : ''}`;
+    const here = folkOf(m.notes, folk);
+    if (m.chapter){
+      const title = m.chapter.title || name, md = m.chapter.prose.replace(/^#\s.*\n?/, '');
+      chapters.push({title, html:`<h1>${esc(title)}</h1><p class="small">${esc(name)}</p>\n${await illustrated(md, here, rooms, pics, m.month)}`});
+    } else {
+      const quoted = [...new Set((m.notes.pages || []).map(p => p.who))], c = cast(quoted.join(' '), here, rooms);
+      chapters.push({title:name, html:await record(m.notes, name, t.wizard, m.so_far, {open:await pics.scene(c.kind, quoted, m.month), pics, folk:here})});
+    }
+  }
+  if (!chapters.length) return null;
+  const front = folk.length ? [{title:'The Household', html:await householdPage(folk, pics, t.wizard)}] : [];
+  return epub({title:`The Tomes of History: The Tower of ${t.wizard}, Year ${year}`, author:'Set down by the Archivist', id:`urn:uuid:${t.tower}`,
+    chapters, front, images:pics.images, cover:pics.on ? await bytes(drawCover(style in COVERS ? style : 'tower', tw, t.wizard, year), 'image/jpeg', .9) : null});
+}
+
 // a month set down from the plain record: what happened in the tower, and the best diary pages
-export function record(notes, name, wizard, soFar){
+export async function record(notes, name, wizard, soFar, art = {}){
   const day = d => dateName(dayOf(d));
   const BOND = {friend:'friends', best:'best friends', mentor:'mentor and pupil', courting:'courting', sweetheart:'sweethearts', steady:'a steady pair', rival:'rivals'};
   const fix = s => String(s || '').replace(/\{wizard\}/g, wizard);
@@ -101,25 +113,74 @@ export function record(notes, name, wizard, soFar){
   const visitors = [...new Set((notes.visitors || []).map(v => v.who))];
   if (visitors.length) said.push(`Visitors this month: ${names(visitors.slice(0, 8))}.`);
   if (!said.length) said.push('It was a quiet month. The kettle was kept busy.');
+  if (art.open) out.push(picture(art.open.src, art.open.cap));
   out.push(...said.map(s => `<p>${esc(s)}</p>`));
   const pages = (notes.pages || []).slice(0, 12);
   if (pages.length){
     out.push('<h2>From the diaries</h2>');
-    for (const p of pages) out.push(`<blockquote><p>${esc(fix(p.text))}</p></blockquote><p class="small">${esc(p.who)}, ${esc(day(p.day))}</p>`);
+    for (const p of pages){
+      const f = art.pics && await art.pics.face(p.who, ((art.folk || []).find(x => x.name === p.who) || {}).floor);
+      out.push(`<div class="who">${f ? `<img class="face" src="${f}" alt="${esc(p.who)}"/>` : ''}<blockquote><p>${esc(fix(p.text))}</p></blockquote><p class="small">${esc(p.who)}, ${esc(day(p.day))}</p></div>`);
+    }
   }
   return out.join('\n');
 }
 
-// the tower as it stands today, on a dark cover
-async function cover(wizard, year){
-  try {
-    const {canvas:t} = towerPicture(S.tw), W = 600, H = 900, c = document.createElement('canvas'); c.width = W; c.height = H;
-    const x = c.getContext('2d'); x.fillStyle = '#1d1a2e'; x.fillRect(0, 0, W, H);
-    const k = Math.max(1, Math.floor(Math.min(520 / t.width, 600 / t.height)));
-    x.imageSmoothingEnabled = false; x.drawImage(t, (W - t.width * k) / 2, 760 - t.height * k, t.width * k, t.height * k);
-    x.fillStyle = '#f3e6c4'; x.textAlign = 'center'; x.font = '40px serif'; x.fillText('The Tomes of History', W / 2, 80);
-    x.font = '28px serif'; x.fillText(`The Tower of ${wizard}`, W / 2, 125); x.fillText(`Year ${year}`, W / 2, 840);
-    const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.9));
-    return blob ? new Uint8Array(await blob.arrayBuffer()) : null;
-  } catch { return null; }
+// ---------------------------------------------------------------- pictures
+const picture = (src, cap) => `<div class="pic"><img src="${src}" alt="${esc(cap)}"/><p class="cap">${esc(cap)}</p></div>`;
+const caption = (kind, names) => `The ${roomName(kind)}${names.length ? `, with ${names.slice(0, 5).join(names.length > 2 ? ', ' : ' and ').replace(/, ([^,]*)$/, ' and $1')}` : ''}`;
+
+// every picture in the book, as files; a face is drawn once and used wherever that apprentice appears
+async function pictures(tw){
+  const on = !!tw && await artReady(), images = [], faces = {};
+  let n = 0;
+  const add = async (c, base) => { const data = await bytes(c); if (!data) return null; const name = `img/${base}${++n}.png`; images.push({name, data}); return name; };
+  return {on, images,
+    face:(name, kind) => on ? (faces[name] ??= add(portrait(name, kind || 'hearth'), 'face')) : null,
+    scene:async (kind, names, seed) => { if (!on) return null; const src = await add(scene(tw, kind, names, seed), 'room'); return src && {src, cap:caption(kind, names.slice(0, 5))}; }};
+}
+// everyone in the year's records, latest details first; and the rooms the tower had
+function household(months){
+  const by = new Map();
+  for (const m of months) for (const f of (m.notes && m.notes.folk) || []) by.set(f.name, f);
+  const said = {};
+  for (const m of months) for (const p of (m.notes && m.notes.pages) || []) said[p.who] = (said[p.who] || 0) + 1;
+  return [...by.values()].sort((a, b) => (said[b.name] || 0) - (said[a.name] || 0) || a.name.localeCompare(b.name));
+}
+const folkOf = (notes, all) => { const here = new Set(((notes && notes.folk) || []).map(f => f.name)); return all.filter(f => here.has(f.name)); };
+function roomsOf(months){
+  const k = new Set();
+  for (const m of months){ for (const f of (m.notes && m.notes.floors) || []) k.add(f.kind); for (const f of (m.notes && m.notes.folk) || []) if (f.floor) k.add(f.floor); }
+  return [...k];
+}
+// a chapter with a room scene at its head, and one under up to two of its sections that name people
+async function illustrated(md, folk, rooms, pics, seed){
+  const parts = md.split(/\n(?=## )/), out = [];
+  const whole = cast(md, folk, rooms), open = await pics.scene(whole.kind, whole.names, seed);
+  let more = 2;
+  const shown = new Set([whole.kind]);   // never the same room twice in a chapter
+  for (const [i, part] of parts.entries()){
+    const [head, ...rest] = part.split('\n'), isHead = head.startsWith('## ');
+    if (i === 0 && open) out.push(picture(open.src, open.cap));
+    out.push(html(isHead ? head : part));
+    if (isHead){
+      const c = cast(rest.join('\n'), folk, rooms);
+      if (i > 0 && more > 0 && c.names.length && !shown.has(c.kind)){ const p = await pics.scene(c.kind, c.names, seed*31 + i); if (p){ out.push(picture(p.src, p.cap)); shown.add(c.kind); more--; } }
+      out.push(html(rest.join('\n')));
+    }
+  }
+  return out.join('\n');
+}
+// the cast, before the first chapter: a portrait and a line or two for each apprentice, most quoted first
+const cap1 = s => s ? s[0].toUpperCase() + s.slice(1) : '';
+async function householdPage(folk, pics, wizard){
+  const quirks = {}; for (const f of folk) quirks[f.quirk] = (quirks[f.quirk] || 0) + 1;   // "Hums." twelve times tells nobody anything
+  const out = ['<h1>The Household</h1>', `<p class="small">The apprentices of ${esc(wizard)}'s tower, as the Archivist found them.</p>`];
+  for (const [i, f] of folk.entries()){
+    const src = i < 40 ? await pics.face(f.name, f.floor) : null, likes = (f.likes || []).filter(Boolean);
+    const line = [f.home && `Grew up ${f.home}.`, f.quirk && quirks[f.quirk] < 3 && `${cap1(f.quirk)}.`, likes.length && `Likes ${likes.join(' and ')}.`,
+      f.fear && `Afraid of ${f.fear}.`, f.dream && `Dreams of ${f.dream}.`].filter(Boolean).join(' ');
+    out.push(`<div class="who">${src ? `<img class="face" src="${src}" alt="${esc(f.name)}"/>` : ''}<p><b>${esc(f.name)}</b>${f.floor ? `, ${esc(roomName(f.floor))}` : ''}</p><p>${esc(line)}</p></div>`);
+  }
+  return out.join('\n');
 }
