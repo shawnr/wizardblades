@@ -1,56 +1,50 @@
 /* The threshold: the front page. Deliberately unlike the towers game: cold stone,
-   old gold, ash and embers. */
-:root{color-scheme:dark;--void:#07070a;--bone:#d9d2c3;--ash:#8d877c;--gold:#c9a45c;--gold-hi:#f0d79a;--ember:#ff8a3d;--blood:#d0614a}
+   green witch-light, ash and drifting wisps. */
+:root{color-scheme:dark;--void:#07070a;--bone:#d2ddd3;--ash:#84918a;--jade:#5fae7c;--jade-hi:#b4e8c0;--wisp:#5cf08c;--blood:#d0614a}
 *{box-sizing:border-box;min-width:0}
 html{background:var(--void)}
 html,body{margin:0;min-height:100%;color:var(--bone);font:19px/1.45 "Cormorant Garamond",Georgia,serif;overflow-x:clip}
 body{min-height:100svh;display:flex;flex-direction:column}
-a{color:var(--gold-hi)}
+a{color:var(--jade-hi)}
 .hidden{display:none!important}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-:focus-visible{outline:1px solid var(--gold-hi);outline-offset:4px}
+:focus-visible{outline:1px solid var(--jade-hi);outline-offset:4px}
 
 #vista{position:fixed;inset:0;width:100%;height:100%;z-index:-1;background:#050507}
 
 .threshold{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
   padding:max(28px,env(safe-area-inset-top)) 20px 24px;gap:0}
 
-/* the sigil: an hourglass before three blades, inside a ring of old words */
+/* the sigil: a wizard hat over a crossed staff and sword, inside a ring of old words */
 .sigil{width:clamp(120px,24vmin,210px);height:auto;margin-bottom:14px;overflow:visible;
-  filter:drop-shadow(0 0 10px rgba(201,164,92,.35)) drop-shadow(0 0 2px rgba(0,0,0,.9));opacity:0;animation:rise 2.4s .2s ease-out forwards}
-.sigil *{fill:none;stroke:var(--gold);stroke-width:1.4;vector-effect:non-scaling-stroke}
+  filter:drop-shadow(0 0 10px rgba(95,174,124,.35)) drop-shadow(0 0 2px rgba(0,0,0,.9));opacity:0;animation:rise 2.4s .2s ease-out forwards}
+.sigil *{fill:none;stroke:var(--jade);stroke-width:1.4;vector-effect:non-scaling-stroke}
 .sigil .thin{stroke-width:.6;opacity:.6}
-.sigil text{fill:var(--gold);stroke:none;font:600 9.6px Cinzel,serif;letter-spacing:.5px;opacity:.75}
+.sigil text{fill:var(--jade);stroke:none;font:600 8.8px Cinzel,serif;letter-spacing:.2px;opacity:.75}
 .sigil .wheel{transform-origin:100px 100px;animation:turn 240s linear infinite}
-.sigil .blades path,.sigil .blades circle{fill:#0b0a0c;stroke:var(--gold)}
-.sigil .blades .fuller{stroke-width:.5;opacity:.5;fill:none}
-.sigil .blades .guard{fill:none;stroke-width:2.2}
-.sigil .glass path{fill:#0b0a0c;stroke:var(--gold-hi);stroke-width:1.8}
-.sigil .glass .sand{fill:rgba(255,138,61,.45);stroke:none;animation:smoulder 5s ease-in-out infinite}
-.sigil .glass .fall{stroke:var(--ember);stroke-width:1;stroke-dasharray:2 3;animation:fall 1.6s linear infinite}
+.sigil .staff *,.sigil .sword *,.sigil .hat *{fill:#070b09}
+.sigil .hat path{stroke:var(--jade-hi);stroke-width:1.8;stroke-linejoin:round}
+.sigil .sword .guard,.sigil .staff .claw{fill:none;stroke-width:2.2}
+.sigil .staff .orb{fill:rgba(92,240,140,.45);animation:smoulder 5s ease-in-out infinite}
+.sigil .fine,.sigil .hat .fine{fill:none;stroke-width:.7;opacity:.6}
+.sigil .hat .band{fill:#12301f;stroke-width:1.2}
+.sigil .hat .gem{fill:var(--wisp);stroke:none}
+.sigil .hat .spark{fill:var(--jade-hi);stroke:none;transform-origin:66px 53px;animation:twinkle 3.2s ease-in-out infinite}
 
 .over{margin:0;font:400 clamp(11px,1.6vw,14px) Cinzel,serif;letter-spacing:.5em;text-transform:uppercase;color:var(--ash);padding-left:.5em;
   opacity:0;animation:rise 2s .8s ease-out forwards}
 h1{margin:.18em 0 .12em;font:400 clamp(38px,9vw,104px)/1 Cinzel,serif;letter-spacing:.08em;text-transform:uppercase;
-  background:linear-gradient(180deg,#fff3cf 0%,#e0c07c 38%,#9b7637 62%,#5e4320 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
-  filter:drop-shadow(0 2px 0 rgba(0,0,0,.85)) drop-shadow(0 0 22px rgba(201,164,92,.28));
+  background:linear-gradient(180deg,#effff2 0%,#9edcb1 38%,#438a5e 62%,#1f4b2f 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 2px 0 rgba(0,0,0,.85)) drop-shadow(0 0 22px rgba(95,174,124,.28));
   opacity:0;animation:emerge 3s .4s ease-out forwards}
 .oath{display:flex;align-items:center;justify-content:center;gap:.8em;width:min(100%,640px);margin:0 0 clamp(24px,5vh,48px);font-style:italic;font-size:clamp(18px,2.4vw,24px);color:var(--ash);white-space:nowrap;opacity:0;animation:rise 2s 1.4s ease-out forwards}
 .oath::before,.oath::after{content:"";flex:0 1 70px;min-width:10px;height:1px;
-  background:linear-gradient(90deg,transparent,var(--gold))}
-.oath::after{background:linear-gradient(90deg,var(--gold),transparent)}
+  background:linear-gradient(90deg,transparent,var(--jade))}
+.oath::after{background:linear-gradient(90deg,var(--jade),transparent)}
 
-/* the vigil: a countdown to the solstice, while the gate is sealed */
-.vigil{margin:-8px 0 clamp(22px,4vh,40px);opacity:0;animation:rise 2s 1.6s ease-out forwards}
-.vigil-cap{margin:0 0 10px;font:400 clamp(11px,1.5vw,13px) Cinzel,serif;letter-spacing:.45em;padding-left:.45em;text-transform:uppercase;color:var(--ember);opacity:.85}
-.clock{display:flex;justify-content:center;gap:clamp(10px,3vw,30px)}
-.clock span{display:flex;flex-direction:column;align-items:center;min-width:clamp(52px,10vw,92px)}
-.clock b{font:400 clamp(32px,6vw,64px)/1 Cinzel,serif;color:var(--bone);font-variant-numeric:tabular-nums;text-shadow:0 0 18px rgba(255,138,61,.25),0 2px 0 #000}
-.clock i{margin-top:4px;font:400 10px Cinzel,serif;font-style:normal;letter-spacing:.3em;text-transform:uppercase;color:var(--ash)}
-.clock span+span{border-left:1px solid rgba(201,164,92,.25);padding-left:clamp(10px,3vw,30px)}
-.vigil-when{margin:10px 0 0;font-style:italic;color:var(--ash)}
-.vigil-key{margin:4px 0 0;font-style:italic;color:var(--gold-hi)}
-.way.sealed{cursor:not-allowed;border-color:rgba(141,135,124,.35);transform:none;box-shadow:inset 0 0 0 4px rgba(0,0,0,.55),0 12px 40px rgba(0,0,0,.6)}
+/* what became of a founder's key, and the card while the gate is sealed */
+.gate-key{margin:-8px 0 22px;font-style:italic;color:var(--jade-hi)}
+.way.sealed{cursor:not-allowed;border-color:rgba(132,145,138,.35);transform:none;box-shadow:inset 0 0 0 4px rgba(0,0,0,.55),0 12px 40px rgba(0,0,0,.6)}
 .way.sealed .name{color:var(--ash)}
 .way.sealed::before,.way.sealed::after{border-color:var(--ash)}
 
@@ -58,14 +52,14 @@ h1{margin:.18em 0 .12em;font:400 clamp(38px,9vw,104px)/1 Cinzel,serif;letter-spa
 .ways{display:flex;flex-wrap:wrap;justify-content:center;gap:16px 22px;width:min(100%,880px);opacity:0;animation:rise 2s 1.9s ease-out forwards}
 .way{position:relative;flex:1 1 300px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:18px 22px 16px;min-height:44px;
   color:var(--bone);text-decoration:none;cursor:pointer;font:inherit;text-align:center;
-  background:linear-gradient(180deg,rgba(24,21,20,.82),rgba(10,9,10,.9));border:1px solid rgba(201,164,92,.45);
-  box-shadow:inset 0 0 0 4px rgba(0,0,0,.55),inset 0 0 0 5px rgba(201,164,92,.16),0 12px 40px rgba(0,0,0,.6);
+  background:linear-gradient(180deg,rgba(17,25,20,.82),rgba(8,11,9,.9));border:1px solid rgba(95,174,124,.45);
+  box-shadow:inset 0 0 0 4px rgba(0,0,0,.55),inset 0 0 0 5px rgba(95,174,124,.16),0 12px 40px rgba(0,0,0,.6);
   transition:border-color .4s,box-shadow .4s,transform .4s}
-.way::before,.way::after{content:"";position:absolute;top:50%;width:9px;height:9px;border:1px solid var(--gold);background:var(--void);transform:translateY(-50%) rotate(45deg)}
+.way::before,.way::after{content:"";position:absolute;top:50%;width:9px;height:9px;border:1px solid var(--jade);background:var(--void);transform:translateY(-50%) rotate(45deg)}
 .way::before{left:-5px}.way::after{right:-5px}
-.way:hover,.way[aria-expanded=true]{border-color:var(--gold-hi);transform:translateY(-1px);
-  box-shadow:inset 0 0 0 4px rgba(0,0,0,.55),inset 0 0 0 5px rgba(240,215,154,.3),0 0 34px rgba(201,164,92,.22),0 12px 40px rgba(0,0,0,.6)}
-.way .name{font:600 clamp(14px,1.7vw,17px) Cinzel,serif;letter-spacing:.14em;text-transform:uppercase;color:var(--gold-hi)}
+.way:hover,.way[aria-expanded=true]{border-color:var(--jade-hi);transform:translateY(-1px);
+  box-shadow:inset 0 0 0 4px rgba(0,0,0,.55),inset 0 0 0 5px rgba(180,232,192,.3),0 0 34px rgba(95,174,124,.22),0 12px 40px rgba(0,0,0,.6)}
+.way .name{font:600 clamp(14px,1.7vw,17px) Cinzel,serif;letter-spacing:.14em;text-transform:uppercase;color:var(--jade-hi)}
 .way .hint{font-style:italic;color:var(--ash);font-size:17px}
 
 /* the incantation */
@@ -74,37 +68,35 @@ h1{margin:.18em 0 .12em;font:400 clamp(38px,9vw,104px)/1 Cinzel,serif;letter-spa
 .say{margin:0 0 12px;color:var(--ash);font-style:italic}
 .runes{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 @media(max-width:520px){.runes{grid-template-columns:1fr 1fr}}
-.rune{width:100%;padding:12px 6px 10px;font:500 19px "Cormorant Garamond",Georgia,serif;letter-spacing:.06em;text-align:center;color:var(--gold-hi);
-  background:rgba(8,7,8,.78);border:0;border-bottom:1px solid rgba(201,164,92,.55);border-radius:0;caret-color:var(--ember);
-  box-shadow:inset 0 -14px 18px -16px rgba(255,138,61,.0);transition:box-shadow .5s,border-color .5s}
-.rune:focus{outline:none;border-color:var(--gold-hi);box-shadow:inset 0 -14px 18px -12px rgba(255,138,61,.45)}
+.rune{width:100%;padding:12px 6px 10px;font:500 19px "Cormorant Garamond",Georgia,serif;letter-spacing:.06em;text-align:center;color:var(--jade-hi);
+  background:rgba(7,9,8,.78);border:0;border-bottom:1px solid rgba(95,174,124,.55);border-radius:0;caret-color:var(--wisp);
+  box-shadow:inset 0 -14px 18px -16px rgba(92,240,140,.0);transition:box-shadow .5s,border-color .5s}
+.rune:focus{outline:none;border-color:var(--jade-hi);box-shadow:inset 0 -14px 18px -12px rgba(92,240,140,.45)}
 .speak{margin-top:18px;min-height:44px;padding:10px 42px;font:600 14px Cinzel,serif;letter-spacing:.4em;text-transform:uppercase;padding-left:calc(42px + .4em);
-  color:#160f06;background:linear-gradient(180deg,#f0d79a,#b38a45);border:1px solid #f0d79a;cursor:pointer;
-  box-shadow:0 0 24px rgba(201,164,92,.25)}
-.speak:hover{box-shadow:0 0 34px rgba(240,215,154,.45)}
+  color:#06160c;background:linear-gradient(180deg,#b4e8c0,#4f9a6c);border:1px solid #b4e8c0;cursor:pointer;
+  box-shadow:0 0 24px rgba(95,174,124,.25)}
+.speak:hover{box-shadow:0 0 34px rgba(180,232,192,.45)}
 .speak:disabled{opacity:.55;cursor:wait}
 .omen{min-height:1.5em;margin:14px 0 4px;font-style:italic;color:var(--blood)}
-.omen.ok{color:var(--gold-hi)}
+.omen.ok{color:var(--jade-hi)}
 .lost{margin:0;font-size:16px;color:var(--ash)}
 .incant.shake .runes{animation:shake .5s}
 .known{margin:22px 0 0;font-style:italic}
 
-.mark{text-align:center;padding:0 0 max(14px,env(safe-area-inset-bottom));font:400 11px Cinzel,serif;letter-spacing:.5em;color:#4b4741}
+.mark{text-align:center;padding:0 0 max(14px,env(safe-area-inset-bottom));font:400 11px Cinzel,serif;letter-spacing:.5em;color:#414b45}
 
 @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @keyframes emerge{from{opacity:0;letter-spacing:.2em;filter:blur(6px)}to{opacity:1}}
 @keyframes turn{to{transform:rotate(360deg)}}
-@keyframes smoulder{50%{fill:rgba(255,138,61,.75)}}
-@keyframes fall{to{stroke-dashoffset:-10}}
+@keyframes smoulder{50%{fill:rgba(92,240,140,.75)}}
+@keyframes twinkle{50%{transform:scale(.6) rotate(45deg);opacity:.6}}
 @keyframes shake{20%{transform:translateX(-6px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important}}
 /* narrow phones: tighter letter-spacing so the small caps lines stay on one line */
 @media(max-width:480px){
   .oath{font-size:17px;gap:.6em}
-  .vigil-cap{letter-spacing:.28em;padding-left:.28em}
   .way{padding:16px 14px 14px}
   .way .name{letter-spacing:.08em}
-  .clock{gap:8px}.clock span+span{padding-left:8px}.clock i{letter-spacing:.18em}
 }
 @media(max-height:640px){.sigil{width:96px;margin-bottom:6px}.oath{margin-bottom:18px}}
 

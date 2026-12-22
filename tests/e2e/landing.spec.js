@@ -25,10 +25,32 @@ test('the threshold shows the name, the sigil and both ways in, with no errors o
   expect(errors).toEqual([]);
 });
 
+test('the sigil is a hat over a crossed staff and sword, and the page glows green, not gold', async ({page}) => {
+  await page.goto('/?db=local');
+  for (const part of ['.staff', '.sword', '.hat']) await expect(page.locator('#sigil ' + part)).toHaveCount(1);
+  await expect(page.locator('#sigil .glass, #sigil .blades')).toHaveCount(0);
+  await expect(page.locator('#sigil text')).toContainText('ENSIS ET BACULUS');
+  // the staff and sword tuck inside the ring of words, so every word can be read
+  const reach = await page.locator('#sigil').evaluate(svg => {
+    const inv = svg.getScreenCTM().inverse(); let far = 0;
+    for (const el of svg.querySelectorAll('.staff *, .sword *, .hat *')){
+      const m = inv.multiply(el.getScreenCTM()), n = el.getTotalLength();
+      for (let i = 0; i <= 40; i++){ const p = el.getPointAtLength(n * i / 40).matrixTransform(m); far = Math.max(far, Math.hypot(p.x - 100, p.y - 100)); }
+    }
+    return far;
+  });
+  expect(reach).toBeLessThan(75);
+  // green leads in every accent colour
+  const rgb = await page.evaluate(() => ['#sigil circle|stroke', '#present .name|color', '#present|borderTopColor'].map(s => { const [q, k] = s.split('|'); return getComputedStyle(document.querySelector(q))[k].match(/[\d.]+/g).map(Number); }));
+  for (const [r, gr, b] of rgb){ expect(gr).toBeGreaterThan(r); expect(gr).toBeGreaterThan(b); }
+  // and in the painted sky, down by the horizon
+  const px = await page.locator('#vista').evaluate(c => { const d = c.getContext('2d').getImageData(0, c.height * .6 | 0, c.width, c.height * .2 | 0).data; let r = 0, g = 0; for (let i = 0; i < d.length; i += 4){ r += d[i]; g += d[i + 1]; } return g / r; });
+  expect(px).toBeGreaterThan(1.1);
+});
+
 test('presenting a card leads to the card gate, keeping the database choice', async ({page}) => {
   await page.goto('/?db=local');
   await expect(page.locator('body')).toHaveAttribute('data-gate', 'open');
-  await expect(page.locator('#vigil')).toBeHidden();
   await page.locator('#present').click();
   await page.waitForURL(/\/card\/\?db=local$/);
   await expect(page.locator('#slabA')).toBeVisible();
@@ -87,12 +109,12 @@ test('a wrong spell is refused; the right one opens the tower', async ({page, re
 test.describe('on a narrow phone (375 wide)', () => {
   test.use({viewport: {width: 375, height: 667}});
   test.afterEach(() => openDoors());
-  test('the tagline, the vigil and the buttons each stay on one line', async ({page}) => {
+  test('the tagline and the buttons each stay on one line', async ({page}) => {
     await closeDoors();
     await page.goto('/?db=local');
     await expect(page.locator('body')).toHaveAttribute('data-gate', 'sealed');
     const oneLine = sel => page.locator(sel).evaluate(e => { const s = getComputedStyle(e); return e.getBoundingClientRect().height < parseFloat(s.fontSize) * 1.9; });
-    for (const sel of ['.oath', '.vigil-cap', '#present .name', '#speak .name']) expect(await oneLine(sel), sel).toBe(true);
+    for (const sel of ['.oath', '#present .name', '#speak .name']) expect(await oneLine(sel), sel).toBe(true);
     // the dashes either side of the tagline sit level with it
     const ws = await page.locator('.oath').evaluate(e => ['::before', '::after'].map(p => getComputedStyle(e, p).width));
     expect(ws.every(w => parseFloat(w) >= 10)).toBe(true);
