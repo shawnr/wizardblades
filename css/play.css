@@ -322,6 +322,8 @@ button.big .small{display:block;font-weight:600;font-size:12px;opacity:.75;line-
 .tidy h4{color:#ffb070}
 /* the mop on the scene: bottom middle, just above the panel, out of the way of the top row */
 .onscene .tidy-pill{top:auto;bottom:calc(var(--ib,0px) + 12px);left:calc((100% - var(--ir,0px))/2);transform:translateX(-50%);white-space:nowrap;max-width:calc(100% - 120px - var(--ir,0px));overflow:hidden;text-overflow:ellipsis;color:#ffd9a8;border-color:rgba(255,176,112,.6)}
+.onscene .tidy-pill.room{bottom:auto;top:calc((100% - var(--ib,0px))/2 - 22px);font-size:17px;min-height:48px;box-shadow:0 0 0 3px rgba(255,176,112,.25)}
+.onscene .tidy-pill.busy{opacity:1;color:#ffd36e;animation:alertpulse 1s ease-in-out infinite}
 #tw-ctl:has(#tw-skip:not(.hidden)) .tidy-pill,#tw-ctl:has(#siege-hud:not(.hidden)) .tidy-pill,#tw-ctl:has(.replay-card:not(.hidden)) .tidy-pill{display:none}
 .lanes.visiting > .lane:not(#lane-def):not(#lane-tea):not(#lane-odd){display:none}
 #odd-shelves .sub:first-child{margin-top:4px}

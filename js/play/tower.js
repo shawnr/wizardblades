@@ -665,44 +665,70 @@ $('kettle').onclick = () => teaAct({act:'kettle'});
 $('party').onclick = () => teaAct({act:'party'});
 $('pot').onclick = () => teaAct({act:'pot', tower:S.tw.id});
 // Messes sit with the Mood, since that is what they spoil: a full pot of Tea can't make up for goose
-// feathers in the cauldron. A pill on the scene says so too, and on a messy floor it mops that floor.
+// feathers in the cauldron. Each mess in the list takes you to its room, and in a messy room a button
+// floats in the middle saying what the whole room costs; press it and the minions mop on fast-forward.
+const TIDY_MS = 2400;
 function messes(L, f){
   const C = S.tw.teacup || {}, W = C.weights || {}, messy = S.tw.floors.filter(q => q.mess_level > 0);
   const can = !!(messy.length && S.me && S.me.tower), mine = S.tw.you, box = $('tidy'), pill = $('tw-tidy');
-  box.classList.toggle('hidden', !can); pill.classList.toggle('hidden', !can);
-  if (!can){ box.dataset.sig = ''; return; }
+  box.classList.toggle('hidden', !can); pill.classList.toggle('hidden', !can && !S.tidying);
+  if (!can && !S.tidying){ box.dataset.sig = ''; return; }
   const far = !mine && Math.hypot((S.tw.x ?? S.me.tower.x) - S.me.tower.x, (S.tw.y ?? S.me.tower.y) - S.me.tower.y) > (S.tw.reach || 200);
-  const cost = S.tw.rules.tidy_mana, rich = !mine || L.mana >= cost;   // a visitor's purse isn't on this page; the server checks it
+  const cost = S.tw.rules.tidy_mana, purse = mine ? L.mana : Infinity;   // a visitor's purse isn't on this page; the server checks it
   // how much Mood the mess is costing right now, from the server's own weights
   const lost = Math.round((W.mess || 0) * (1 - (C.tidy ?? 1)) * 100);
-  const n = messy.length, floors = `${n} messy floor${n > 1 ? 's' : ''}`;
-  const here = f && f.mess_level > 0 ? f : null;
-  if (S.tw.teacup) $('ln-tea').textContent += ` · ${floors}`;   // seen on the lane's heading even while it is folded
-  pill.textContent = here ? `🧹 Tidy the ${kname(here.kind)} (${cost} Mana)` : `🧹 ${floors}: tidy up`;
-  pill.disabled = !!here && (far || !rich);
-  pill.dataset.idx = here ? here.idx : '';
-  const sig = JSON.stringify([messy.map(q => q.idx + ':' + q.mess_level), far, rich, lost, cost, mine]);
+  const n = messy.length, rooms = `${n} messy room${n > 1 ? 's' : ''}`;
+  const here = f && (f.mess_level > 0 || (S.tidying && S.tidying.idx === f.idx)) ? f : null;
+  if (S.tw.teacup && n) $('ln-tea').textContent += ` · ${rooms}`;   // seen on the lane's heading even while it is folded
+  // in a messy room the button floats in the middle of it; elsewhere it points the way to the worst mess
+  pill.classList.toggle('room', !!here); pill.classList.toggle('busy', !!S.tidying);
+  if (S.tidying){ pill.textContent = '⏩ The minions are on it…'; pill.disabled = true; pill.dataset.idx = ''; }
+  else if (here){
+    const all = cost * here.mess_level;
+    pill.textContent = far ? '🧹 Too far to tidy (Mending reaches farther)' : `🧹 Tidy this room · ${all} Mana`;
+    pill.disabled = far || purse < all;
+    if (!far && purse < all) pill.textContent += ` (you have ${Math.floor(purse)})`;
+    pill.dataset.idx = here.idx; pill.dataset.levels = here.mess_level;
+  } else {
+    pill.textContent = `🧹 ${rooms}: go tidy ›`; pill.disabled = false; pill.dataset.idx = '';
+  }
+  const sig = JSON.stringify([messy.map(q => q.idx + ':' + q.mess_level), far, lost, cost, mine]);
   if (box.dataset.sig === sig) return; box.dataset.sig = sig;
-  box.innerHTML = `<h4>${esc(floors)}${lost > 0 ? ` <span class="muted small">costing ${lost}% Mood</span>` : ''}</h4>`
+  box.innerHTML = n ? `<h4>${esc(rooms)}${lost > 0 ? ` <span class="muted small">costing ${lost}% Mood</span>` : ''}</h4>`
     + `<p class="small">${far ? 'This tower is out of your reach. Mending reaches farther.'
-      : `${mine ? 'Tea can\'t fix a mess. ' : ''}Each mop takes a mess down one level: Disaster, Messy, Untidy, tidy. Messy floors work slower, and a Disaster stops one.`}</p>`;
+      : `${mine ? 'Tea can\'t fix a mess. ' : ''}Messy rooms work slower, and a Disaster stops one. Tap a room to go and tidy it: ${cost} Mana a level.`}</p>` : '';
   const row = document.createElement('div'); row.className = 'pledges';
   for (const q of messy){
     const b = document.createElement('button'); b.type = 'button'; b.dataset.tidy = q.idx;
-    b.textContent = `Tidy ${(KINDS[q.kind] || KINDS.hearth).name}: ${MESS[q.mess_level]} (${cost} Mana)`; b.disabled = far || !rich;
-    b.onclick = () => tidyUp(q.idx); row.appendChild(b);
+    b.textContent = `${kname(q.kind)}: ${MESS[q.mess_level]} ›`;
+    b.onclick = () => goTidy(q.idx); row.appendChild(b);
   }
   box.appendChild(row);
 }
+// go to a messy room: the worst one when none is named
+function goTidy(idx){
+  if (!S.tw) return;
+  if (idx == null){ const w = [...S.tw.floors].filter(q => q.mess_level > 0).sort((a, b) => b.mess_level - a.mess_level || a.idx - b.idx)[0]; if (!w) return; idx = w.idx; }
+  unfollow(); S.floorIdx = idx;
+  if (!wideUI.matches) setDrawer(false);   // on a phone the room needs the screen
+  renderTower();
+}
 $('tw-tidy').onclick = () => {
-  const i = $('tw-tidy').dataset.idx;
-  if (i !== '') return tidyUp(Number(i));
-  setDrawer(true); reveal('tidy');
+  const p = $('tw-tidy'), i = p.dataset.idx;
+  if (i !== '') return tidyRoom(Number(i), Number(p.dataset.levels) || 1);
+  goTidy();
 };
-export const tidyUp = idx => spend(async () => {
+// the minions fast-forward through the mopping while the server takes the Mana and the mess
+export const tidyRoom = (idx, levels) => spend(async () => {
   $('e-tower').textContent = '';
-  try { await flush(); took(await rpc('wb_tidy', {spell:store.spell, tower:S.tw.id, idx})); renderTower(); sfx('mend'); }
-  catch (err){ $('e-tower').textContent = err.message; }
+  const ms = matchMedia('(prefers-reduced-motion: reduce)').matches ? 400 : TIDY_MS;
+  S.tidying = {idx, at:performance.now(), ms}; renderTower(); sfx('mend');
+  try {
+    await flush();
+    const [r] = await Promise.all([rpc('wb_tidy', {spell:store.spell, tower:S.tw.id, idx, levels}), new Promise(ok => setTimeout(ok, ms))]);
+    S.tidying = null; took(r);
+  } catch (err){ S.tidying = null; $('e-tower').textContent = err.message; }
+  renderTower();
 });
 for (const b of document.querySelectorAll('#pledges button')) b.onclick = () => act({act:'pledge', n:Number(b.dataset.pledge)});
 $('tw-alert').onclick = () => { if (liveBattle()) return join(); setDrawer(true); reveal('lane-def'); };
