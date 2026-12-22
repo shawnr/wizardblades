@@ -14,5 +14,5 @@ AS $function$
       from wb.spell_kinds k join wb.towers t on t.wizard_id = viewer where k.gear is not null and coalesce((t.gear->>k.gear)::float, 0) >= 1),
     'last', (select x.spell from wb.strikes x where x.invasion_id = v.id and x.wizard_id = viewer order by x.n desc limit 1),
     'others', (select coalesce(json_agg(distinct z.name), '[]') from wb.strikes x join wb.wizards z on z.id = x.wizard_id where x.invasion_id = v.id and x.wizard_id <> viewer))
-  from (select wb.recharge_speed(viewer) spd) s
+  from (select wb.recharge_speed(viewer) spd offset 0) s   -- offset 0: work it out once, not once per spell
 $function$;

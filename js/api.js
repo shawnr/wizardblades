@@ -55,7 +55,13 @@ export async function rpc(name, args = {}){
   try { r = await fetch(`${d.url}/rest/v1/rpc/${name}`, {method:'POST', headers:h, body:JSON.stringify(args)}); }
   catch { const e = new Error('The crows could not get through. Check your connection and try again.'); e.offline = true; throw e; }
   const body = await r.json().catch(() => null);
-  if (!r.ok) throw new Error((body && body.message) || 'Something went sideways.');
+  if (!r.ok){
+    // the game's own refusals are raised as P0001 (wb.fail) and are written for players. Anything else is
+    // the database or the gateway talking (a timeout, say): keep that in the console.
+    if (body && body.code === 'P0001') throw new Error(body.message);
+    console.warn(name, r.status, body && body.code, body && body.message);
+    throw new Error('The crows got tangled up and that didn\'t go through. Try again in a moment.');
+  }
   // a refused spell comes back as {error} so the database can remember the wrong guess
   if (body && typeof body === 'object' && !Array.isArray(body) && Object.keys(body).length === 1 && body.error){
     const e = new Error(body.error);
