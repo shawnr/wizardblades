@@ -176,17 +176,6 @@
     <button id="tw-prev" class="side l hidden" aria-label="Floor below">‹</button>
     <button id="tw-next" class="side r hidden" aria-label="Floor above">›</button>
   </div>
-  <!-- the wizard's character sheet (maker only); moved below the scene on narrow screens -->
-  <aside class="sheet hidden" id="sheet" aria-live="polite">
-    <p class="kicker" id="sh-school"></p>
-    <h2 id="sh-title"></h2>
-    <p class="prose" id="sh-prose"></p>
-    <dl class="stats" id="sh-stats"></dl>
-    <div class="tq">
-      <div><h3>Strengths</h3><ul id="sh-good"></ul></div>
-      <div><h3>Quirks</h3><ul id="sh-bad"></ul></div>
-    </div>
-  </aside>
 </div>
 <main class="wrap">
   <!-- no card yet -->
@@ -228,32 +217,53 @@
     </details>
   </section>
 
-  <!-- the wizard maker -->
+  <!-- the wizard maker: choices, the form that finishes the job, and the character sheet. Wide screens lay
+       them out around the wizard (choices left, form under the wizard, sheet right); phones stack them. -->
   <section id="s-maker" class="screen maker hidden">
-    <div class="panel picks-m">
-      <div class="grp" id="g-school"><b>School</b></div>
-      <div class="grp" id="g-hat"><b>Hat</b></div>
-      <div class="grp" id="g-beard"><b>Beard</b></div>
-      <div class="grp" id="g-colours"><b>Colours</b></div>
-      <div class="grp" id="g-face"><b>Face</b></div>
-      <div class="grp" id="g-robe"><b>Robe</b></div>
-      <div class="grp" id="g-staff"><b>Staff</b></div>
-      <p><button type="button" id="rnd">Surprise me</button></p>
+    <div class="mk-picks" id="mk-picks">
+      <div class="mk-head"><h2>Make your wizard</h2><button type="button" id="rnd">Surprise me</button></div>
+      <div class="grp five" id="g-school" role="group" aria-labelledby="gl-school"><h3 id="gl-school">School</h3></div>
+      <div class="grp five" id="g-hat" role="group" aria-labelledby="gl-hat"><h3 id="gl-hat">Hat</h3></div>
+      <div class="grp four" id="g-beard" role="group" aria-labelledby="gl-beard"><h3 id="gl-beard">Beard</h3></div>
+      <div class="grp two" id="g-face" role="group" aria-labelledby="gl-face"><h3 id="gl-face">Face</h3></div>
+      <div class="grp dots" id="g-body" role="group" aria-labelledby="gl-body"><h3 id="gl-body">Body <span></span></h3></div>
+      <div class="grp dots" id="g-hair" role="group" aria-labelledby="gl-hair"><h3 id="gl-hair">Hair <span></span></h3></div>
+      <div class="grp three" id="g-robe" role="group" aria-labelledby="gl-robe"><h3 id="gl-robe">Robe</h3></div>
+      <div class="grp three" id="g-staff" role="group" aria-labelledby="gl-staff"><h3 id="gl-staff">Staff</h3></div>
     </div>
-    <div id="sheet-below"></div>
-    <form id="f-make" class="panel makebar">
-      <label for="name-in" class="sr">Your wizard's name</label>
-      <input id="name-in" maxlength="40" placeholder="Your wizard's name" autocomplete="off" required>
-      <label for="make-mail" class="sr">Your email</label>
-      <input id="make-mail" type="email" maxlength="200" placeholder="Your email, for crow post" autocomplete="email" required>
-      <p class="muted small" id="make-mail-why">A crow brings a confirm link here, and a new Spell of Return if you ever lose yours.</p>
-      <div class="row titlerow">
-        <span class="titlebox"><span class="muted small">Title</span> <b id="title-out" aria-live="polite">…</b></span>
-        <button type="button" id="roll">Roll again</button>
+    <div class="mk-stage" id="mk-stage" aria-hidden="true"></div>
+    <form id="f-make">
+      <div class="mk-fields">
+        <h2>Name your wizard</h2>
+        <div class="mk-name">
+          <label for="name-in">Your wizard's name</label>
+          <input id="name-in" maxlength="40" autocomplete="off" required>
+        </div>
+        <div class="mk-title">
+          <span class="lab">Title</span>
+          <div class="titlerow"><b id="title-out" aria-live="polite">…</b><button type="button" id="roll">Roll again</button></div>
+        </div>
+        <div class="mk-mail">
+          <label for="make-mail">Your email</label>
+          <input id="make-mail" type="email" maxlength="200" autocomplete="email" aria-describedby="make-mail-why" required>
+          <p class="muted small" id="make-mail-why">A crow brings a confirm link here, and a new Spell of Return if you ever lose yours.</p>
+        </div>
       </div>
-      <button class="primary big">Become this wizard</button>
-      <p class="err" id="e-make" role="status"></p>
+      <div class="mk-go">
+        <p class="err" id="e-make" role="status"></p>
+        <button class="primary big" id="become">Become this wizard</button>
+      </div>
     </form>
+    <aside class="sheet" id="sheet" aria-live="polite" aria-label="Character sheet" tabindex="0">
+      <p class="kicker" id="sh-school"></p>
+      <h2 id="sh-title"></h2>
+      <p class="prose" id="sh-prose"></p>
+      <dl class="stats" id="sh-stats"></dl>
+      <div class="tq">
+        <div><h3>Strengths</h3><ul id="sh-good"></ul></div>
+        <div><h3>Quirks</h3><ul id="sh-bad"></ul></div>
+      </div>
+    </aside>
   </section>
 
   <!-- your Spell of Return -->
@@ -380,7 +390,7 @@
     <p class="err" id="e-tower" role="status"></p>
     <details class="card" id="named-wrap"><summary id="named-sum">Your named apprentices</summary><ul class="named" id="named"></ul></details>
     <details class="card hidden" id="log-wrap"><summary id="log-sum">Your tower's log</summary><ul class="named" id="tlog"></ul></details>
-    <details class="card" id="tome-wrap"><summary id="tome-sum">Tomes of History</summary><p class="small muted" id="tome-note" role="status"></p><div class="tome-list" id="tome-list"></div></details>
+    <details class="card" id="tome-wrap"><summary id="tome-sum">Tomes of History</summary><label class="small tome-cover">Cover <select id="tome-cover"><option value="tower">The tower</option><option value="wizard">The wizard</option><option value="both">The wizard before the tower</option></select></label><p class="small muted" id="tome-note" role="status"></p><div class="tome-list" id="tome-list"></div></details>
     <div class="chron" id="tower-chron"></div>
     </div>
   </section>
@@ -469,7 +479,7 @@
           <label>Beard <select id="wd-beard"></select></label>
           <label>Robe <select id="wd-robe"></select></label>
           <label>Staff <select id="wd-staff"></select></label>
-          <label>Skin <select id="wd-skin"></select></label>
+          <label>Body <select id="wd-skin"></select></label>
           <label>Hair <select id="wd-hair"></select></label>
           <label>Face <select id="wd-face"><option value="lit">Plain</option><option value="shadow">Shadowed</option></select></label>
         </div>

@@ -1,8 +1,8 @@
 // The wizard maker in pixel art: your wizard big on a little stone dais under a dusk sky, lit in
 // the school's colour, with motes drifting up. Tap the wizard for a hop and a burst of sparks.
-// Also the small pictures on the maker's hat buttons, and the skin and hair swatch colours.
-import { drawWizard, LIGHT, wizardLook } from '../figures.js';
-import { sprite, sheet } from '../pixel.js';
+// Also the small pictures on the maker's buttons, and the skin and hair swatch colours.
+import { drawWizard, LIGHT, wizardLayers, wizardLook } from '../figures.js';
+import { ready, Layer } from '../pixel.js';
 import { reduce } from '../art.js';
 
 // one swatch per skin tone and hair colour, in the order the sprites number them (light to deep)
@@ -11,14 +11,20 @@ export const HAIR_SWATCH = ['#eeeaf4', '#9a98a8', '#8a5430', '#2e2a3c', '#d8682e
 export const SKIN_NAMES = ['Pale', 'Fair', 'Tan', 'Brown', 'Deep'];
 export const HAIR_NAMES = ['White', 'Grey', 'Brown', 'Black', 'Red'];
 
-// a hat on its own, scaled up sharp, for the hat buttons; null until the art has loaded
-export function hatThumb(kind, school, scale = 2){
-  const s = sprite(`wiz_hat_${kind}_${school}`); if (!s) return null;
-  const cv = document.createElement('canvas'); cv.width = s.w*scale; cv.height = s.h*scale;
-  const x = cv.getContext('2d'); x.imageSmoothingEnabled = false;
-  x.drawImage(sheet(s.s), s.x, s.y, s.w, s.h, 0, 0, s.w*scale, s.h*scale);
-  cv.className = 'thumb'; cv.setAttribute('aria-hidden', 'true');
-  return cv;
+// The picture on a choice's button: your own wizard wearing it, cropped to the part that changes.
+// Each crop is [left, top, width, height] from the wizard's feet, and the layers worth showing in it.
+const CROP = {
+  hat:[-16, -50, 32, 27, /skin|beard|face|eyes|shade|hat/], beard:[-11, -40, 22, 26, /skin|beard|face|eyes|shade|hat|robe/],
+  face:[-11, -44, 22, 26, /skin|beard|face|eyes|shade|hat|robe/], robe:[-12, -28, 24, 29, /robe|skin/], staff:[-2, -50, 22, 29, /staff/],
+};
+// null until the art has loaded
+export function partThumb(part, value, look){
+  if (!ready() || !CROP[part]) return null;
+  const [x, y, w, h, show] = CROP[part], L = new Layer(w, h);
+  for (const n of wizardLayers({...look, [part]:value})) if (show.test(n)) L.spr(n, -x, -y);
+  L.cv.className = 'thumb'; L.cv.setAttribute('aria-hidden', 'true');
+  L.cv.style.setProperty('--w', w); L.cv.style.setProperty('--h', h);   // css scales it by a whole number, so every pixel stays square
+  return L.cv;
 }
 
 function dusk(L, W, H, floor){
@@ -29,14 +35,18 @@ function dusk(L, W, H, floor){
   });
   let s = 5; const R = () => (s = (s*1664525 + 1013904223) >>> 0)/4294967296;
   for (let i = 0; i < W*floor/260; i++) L.rect(R()*W, R()*floor*.7, 1, 1, R() > .85 ? '#fff6c8' : '#8f86c8');
+  // two lines of far hills, the back one hazier
+  for (const [col, up, a, b] of [['#2f2158', 15, .043, .017], ['#211745', 7, .031, .071]])
+    for (let x = 0; x < W; x++){ const h = Math.round(up + Math.sin(x*a + 1)*up*.45 + Math.sin(x*b)*up*.4); L.rect(x, floor - h, 1, h, col); }
   L.rect(0, floor, W, H - floor, '#140f2c');
   for (let y = floor; y < H; y += 3) for (let x = (y*5) % 7; x < W; x += 7) L.rect(x, y, 1, 1, '#1e1640');
 }
 
 // hero: {box, until} shared with the tap handler, box in world units (it uses the stage camera)
-export function drawPixelMaker(P, t, look, hero, cx = .5){
-  const W = P.w, H = P.h, floor = Math.round(H*.74), x = Math.round(W*cx), L = wizardLook(look), col = LIGHT[L.school];
-  P.static.cached(`maker:${W}x${H}`, Lr => {
+// spot: where the wizard's feet go, in css pixels from the scene's corner
+export function drawPixelMaker(P, t, look, hero, spot){
+  const W = P.w, H = P.h, px = P.k/P.scale, floor = Math.round(spot.y*px), x = Math.round(spot.x*px), L = wizardLook(look), col = LIGHT[L.school];
+  P.static.cached(`maker:${W}x${H}:${x},${floor}`, Lr => {
     dusk(Lr, W, H, floor);
     // the dais: an oval of old stones
     const rx = 30, ry = 7;

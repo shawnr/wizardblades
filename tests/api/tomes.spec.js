@@ -63,6 +63,8 @@ test('the Archivist gets calendar dates, the house rules and the month\'s record
   expect(p).toContain('first chapter');
   expect(prompt({notes, previous: 'And so it ended.', clock, year: 1, month: 2, gentle: true})).toMatch(/And so it ended\.[\s\S]*<\/previous>/);
   for (const rule of [/Nobody ever dies/, /word for word/, /they\/them/, /No em dashes/]) expect(SYSTEM).toMatch(rule);
+  // a cozy fantasy drama (Shawn, Dec 21) that never ends on a stock line
+  for (const rule of [/cozy fantasy, told as a gentle drama/, /small arc and a turn/, /Never end on a summing-up/, /never quote the same sentence twice/]) expect(SYSTEM).toMatch(rule);
 });
 
 test('a chapter that breaks a house rule is sent back', () => {

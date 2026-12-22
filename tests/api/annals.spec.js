@@ -97,3 +97,16 @@ test('any visiting wizard can open a tower\'s tomes: the volumes, then a year mo
   const src = (await import('node:fs')).readFileSync(new URL('../../supabase/migrations/20261220210000_tower_annals.sql', import.meta.url), 'utf8');
   expect(src).toMatch(/cron\.schedule\('tower-annals', '47 \* \* \* \*', 'select wb\.write_annals\(\)'\)/);
 });
+
+test('the pages the Archivist quotes lose the stock line that closes a diary page', async ({request}) => {
+  const w = await tower(request, 1), [aid] = w.ids;
+  const [close] = await sql(`select kind, n, text from wb.life_lines where kind = 'close_good' order by n limit 1`);
+  await sql(`insert into wb.diary (apprentice_id, day, text, keys, tone, memo) values
+             ($1, ${jan(3)}, 'Found a frog in the teapot. ' || $2, array['close_good:' || $3], 'good', 'the frog'),
+             ($1, ${jan(4)}, 'Swept the stairs. ' || $2 || ' Then more stairs.', array['close_good:' || $3], 'good', 'the stairs')`, [aid, close.text, close.n]);
+  const [{notes}] = await sql(`select wb.annal_notes($1, ${jan(1)}, ${jan(31)}) notes`, [w.id]);
+  const texts = notes.pages.map(p => p.text);
+  expect(texts).toContain('Found a frog in the teapot.');
+  // only a closing line at the very end goes
+  expect(texts).toContain(`Swept the stairs. ${close.text} Then more stairs.`);
+});

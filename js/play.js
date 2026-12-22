@@ -7,10 +7,10 @@ import { bench } from './bench.js';
 import { cam } from './towerart.js';
 import { resetZoom } from './play/pixeltower.js';
 import { S, $, frame, esc, until, sky, dateName, dayAt } from './play/state.js';
-import { loadAtlas, ready as atlasReady } from './pixel.js';
+import { loadAtlas, ready as atlasReady, pixelScale } from './pixel.js';
 import { mapPicture, isLand, worldSprite, U as MAP_U } from './pixelmap.js';
 import { FOES, LIGHT, foeFlip } from './figures.js';
-import { drawPixelMaker, hatThumb, SKIN_SWATCH, HAIR_SWATCH, SKIN_NAMES, HAIR_NAMES } from './play/pixelmaker.js';
+import { drawPixelMaker, partThumb, SKIN_SWATCH, HAIR_SWATCH, SKIN_NAMES, HAIR_NAMES } from './play/pixelmaker.js';
 import { loadTower, renderTower, closeCard, closeWiz, openWiz, drawTowerScreen, visit, pixelTower, unfollow } from './play/tower.js';
 import { renderBoard, badge } from './play/board.js';
 import { renderSettings } from './play/settings.js';
@@ -56,7 +56,6 @@ export function show(name){
   document.body.dataset.screen = name;
   $('tw-ctl').classList.toggle('hidden', name !== 'tower');
   if (name === 'map' && S.me && S.me.tower && !placing){ mapCam.x = S.me.tower.x; mapCam.y = S.me.tower.y; }
-  $('sheet').classList.toggle('hidden', name !== 'maker');
   for (const b of document.querySelectorAll('#nav button')) b.setAttribute('aria-pressed', b.dataset.go === name);
   $('tip').classList.add('hidden');
   if (name === 'board') renderBoard();
@@ -79,8 +78,8 @@ $('home').addEventListener('click', goHome);
 
 // ---------------------------------------------------------------- the canvas
 
-// how each screen frames the 1600x900 world: the map pans and zooms, the maker
-// keep their subject in the middle of a tall phone screen, the tower draws its own camera
+// how each screen frames the 1600x900 world: the map pans and zooms,
+// the maker stands its wizard where the page leaves room (makerSpot), the tower draws its own camera
 const mapCam = {x:800, y:470, zoom:1};
 function camera(cw, ch){
   if (S.view === 'map'){
@@ -91,14 +90,24 @@ function camera(cw, ch){
     mapCam.x = (cw/2 - k.ox)/k.s; mapCam.y = (ch/2 - k.oy)/k.s;
     return k;
   }
-  if (S.view === 'maker' && !sheetOver) return coverCamera(cw, ch, 800, 600);
   return null;
 }
 // ?art=pixel turns on the new pixel art on this device while it is being built. Screens add their
 // pixel draw functions to PIXEL as they are ported (each returns a draw function, or null to use
 // the old art for now); until then each screen keeps its old art.
-const pixelMakerDraw = (P, t) => drawPixelMaker(P, t, look, heroHit, sheetOver ? .275 : .5);
-pixelMakerDraw.zoom = () => 3;
+const pixelMakerDraw = (P, t) => drawPixelMaker(P, t, look, heroHit, makerSpot);
+pixelMakerDraw.zoom = () => makerSpot.zoom;
+// where the maker's wizard stands (feet, in css pixels inside the frame) and how big: the middle of the gap the
+// page leaves for it on wide screens (#mk-stage), or the whole strip on a phone. The biggest whole zoom that fits.
+let makerSpot = {x:0, y:0, zoom:1};
+function placeWizard(){
+  if (S.view !== 'maker') return;
+  const f = frame.getBoundingClientRect(), g = $('mk-stage').getBoundingClientRect(), wideGap = g.height > 0;
+  const [x, top, w, h] = wideGap ? [g.left - f.left + g.width/2, g.top + scrollY - f.top, g.width, g.height] : [f.width/2, 0, f.width, f.height];
+  const px = pixelScale(st.k)/st.k, zoom = Math.max(1, Math.min(5, Math.floor(Math.min((h - 4)/(57*px), w/(64*px)))));   // 57 x 64 art px: the wizard, staff, hop and dais
+  makerSpot = {x, y:top + Math.min(h - 9*zoom*px, h/2 + 28*zoom*px), zoom};
+}
+const spotWatch = new ResizeObserver(placeWizard); spotWatch.observe(frame); spotWatch.observe($('mk-stage'));
 const PIXEL = {tower:pixelTower, map:() => pixelMapDraw, maker:() => pixelMakerDraw};
 loadAtlas().then(() => { if (S.view === 'maker') buildMaker(); }).catch(() => {});
 const pixelDraw = () => {
@@ -238,7 +247,7 @@ frame.addEventListener('pointerdown', e => {
 // ---------------------------------------------------------------- chips
 export function chips(){
   const L = $('chipL'), R = $('chipR');
-  if (S.view === 'maker'){ L.textContent = 'The wizard maker · click your wizard'; R.textContent = ''; return; }
+  if (S.view === 'maker'){ L.textContent = 'Tap your wizard'; R.textContent = ''; return; }
   if (!S.me || !S.world){ L.textContent = ''; R.textContent = ''; return; }
   // on the tower the name is a button that opens the wizard's character sheet
   const tap = S.view === 'tower' && !!S.tw; L.classList.toggle('tap', tap);
@@ -263,29 +272,39 @@ function chronTick(){
 setInterval(chronTick, 9000);
 
 // ---------------------------------------------------------------- the maker
+// a choice's short name on its button ("Long" under Beard); its full name is what screen readers hear
+const shortName = n => n.replace(/^No .*/, 'None').replace(/ (hat|beard|robe|staff)$/, '');
 function buildMaker(){
-  const mk = (gid, key, vals, swatch) => { const g = $(gid); g.querySelectorAll('button').forEach(b => b.remove());
-    vals.forEach(v => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-pressed', look[key] === v);
-      if (swatch){ b.className = 'sw'; b.style.background = `radial-gradient(circle at 60% 40%, ${SCH[v].light}, ${SCH[v].mid} 55%, ${SCH[v].deep})`; b.setAttribute('aria-label', SCH[v].name); b.style.outline = look[key] === v ? '3px solid #ffd36e' : ''; }
-      else { b.textContent = TRAITS[key][v].name; b.title = TRAITS[key][v].good; }
-      b.onclick = () => { look[key] = v; buildMaker(); }; g.appendChild(b); }); };
-  mk('g-school', 'school', SK, true); mk('g-hat', 'hat', OPT.hat); mk('g-beard', 'beard', OPT.beard); mk('g-robe', 'robe', OPT.robe); mk('g-staff', 'staff', OPT.staff);
-  // the hats show themselves, once the pixel art has loaded
-  if (atlasReady()) for (const b of $('g-hat').querySelectorAll('button')){ const th = hatThumb(OPT.hat[[...b.parentNode.querySelectorAll('button')].indexOf(b)], look.school); if (th) b.prepend(th); }
-  // skin and hair: one compact row of swatches
-  const g = $('g-colours'); g.querySelectorAll('button, i').forEach(b => b.remove());
-  const sw = (key, i, col, name) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'sw sm'; b.dataset[key] = i;
-    b.style.background = col; b.setAttribute('aria-label', `${key === 'skin' ? 'Skin' : 'Hair'}: ${name}`); b.setAttribute('aria-pressed', look[key] === i);
-    b.onclick = () => { look[key] = i; buildMaker(); }; g.appendChild(b); };
-  SKIN_SWATCH.forEach((col, i) => sw('skin', i, col, SKIN_NAMES[i]));
-  g.appendChild(Object.assign(document.createElement('i'), {className:'sw-gap'}));
-  HAIR_SWATCH.forEach((col, i) => sw('hair', i, col, HAIR_NAMES[i]));
+  // redrawing replaces the buttons, so a keyboard player keeps their place
+  const on = document.activeElement, held = on && on.closest && on.closest('.grp') && [on.closest('.grp'), [...on.closest('.grp').querySelectorAll('button')].indexOf(on)];
+  const group = (id, key, vals, make) => {
+    const g = $(id); g.querySelectorAll('button').forEach(b => b.remove());
+    vals.forEach((v, i) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-pressed', look[key] === v);
+      make(b, v, i); b.onclick = () => { look[key] = v; buildMaker(); }; g.appendChild(b); });
+  };
+  const tile = (key, name, tip) => (b, v) => {
+    b.className = 'tile'; b.setAttribute('aria-label', name(v)); b.title = tip(v);
+    const th = partThumb(key, v, look), s = document.createElement('span'); s.textContent = shortName(name(v)); if (th) b.append(th); b.append(s);
+  };
+  group('g-school', 'school', SK, (b, v) => {
+    const o = document.createElement('i'), s = document.createElement('span'), C = SCH[v];
+    b.className = 'tile'; b.setAttribute('aria-label', C.name); b.title = TRAITS.school[v].good; s.textContent = C.name;
+    o.className = 'orb'; o.style.background = `radial-gradient(circle at 60% 35%, ${C.light}, ${C.mid} 55%, ${C.deep})`; o.style.setProperty('--c', C.mid); b.append(o, s);
+  });
+  for (const key of ['hat', 'beard', 'robe', 'staff']) group('g-' + key, key, OPT[key], tile(key, v => TRAITS[key][v].name, v => TRAITS[key][v].good));
   // the face: lit by default, or shadowed under the hat with glowing eyes
-  const fg = $('g-face'); fg.querySelectorAll('button').forEach(b => b.remove());
-  for (const [v, name] of [['lit', 'Plain face'], ['shadow', 'Shadowed']]){
-    const b = document.createElement('button'); b.type = 'button'; b.dataset.face = v; b.textContent = name;
-    b.setAttribute('aria-pressed', (look.face || 'lit') === v); b.onclick = () => { look.face = v; buildMaker(); }; fg.appendChild(b);
+  look.face = look.face || 'lit';
+  const FACE = {lit:'Plain', shadow:'Shadow'}, face = tile('face', v => FACE[v], v => v === 'lit' ? 'A face like anyone\'s' : 'Two glowing eyes under the hat');
+  group('g-face', 'face', Object.keys(FACE), (b, v) => { b.dataset.face = v; face(b, v); });
+  // body and hair colours: swatches, with the picked one named beside the heading
+  for (const [id, key, label, cols, names] of [['g-body', 'skin', 'Body', SKIN_SWATCH, SKIN_NAMES], ['g-hair', 'hair', 'Hair', HAIR_SWATCH, HAIR_NAMES]]){
+    group(id, key, cols.map((_, i) => i), (b, v) => {
+      b.className = 'dot'; b.dataset[key] = v; b.title = names[v]; b.setAttribute('aria-label', `${label}: ${names[v]}`);
+      b.style.setProperty('--c', cols[v]); b.append(document.createElement('i'));
+    });
+    $(id).querySelector('h3 span').textContent = names[look[key]];
   }
+  if (held){ const b = held[0].querySelectorAll('button')[held[1]]; if (b) b.focus({preventScroll:true}); }
   renderSheet();
 }
 
@@ -325,14 +344,17 @@ function renderSheet(){
   list('sh-good', d.strengths); list('sh-bad', d.quirks);
   lastLook = {...look};
 }
-// wide screens: the sheet floats beside the wizard; narrow: it drops below the scene
-let sheetOver = true;
-const wide = matchMedia('(min-width: 900px)');
-function placeSheet(){ sheetOver = wide.matches; (sheetOver ? $('frame') : $('sheet-below')).appendChild($('sheet')); }
-wide.addEventListener('change', placeSheet); placeSheet();
 $('name-in').addEventListener('input', () => { if (S.view === 'maker') renderSheet(); });
+// on a phone the form starts out of sight under the choices, so until there is a name the gold button leads to it
+let fieldsSeen = false;
+function becomeLabel(){ $('become').textContent = !fieldsSeen && !$('name-in').value.trim() ? 'Name your wizard' : 'Become this wizard'; }
+new IntersectionObserver(l => { fieldsSeen = l[l.length - 1].isIntersecting; becomeLabel(); }, {rootMargin:'0px 0px -90px'}).observe($('name-in'));
+$('become').addEventListener('click', e => {
+  if (fieldsSeen || $('name-in').value.trim()) return;
+  e.preventDefault(); $('name-in').focus({preventScroll:true}); document.querySelector('.mk-fields').scrollIntoView({block:'start'});
+});
 $('rnd').onclick = () => { look = {...randomLook(), face:look.face || 'lit'}; buildMaker(); };
-$('go-make').onclick = () => { buildMaker(); show('maker'); if (!rolled.title) rollTitle(); $('name-in').focus(); };
+$('go-make').onclick = () => { buildMaker(); show('maker'); if (!rolled.title) rollTitle(); scrollTo(0, 0); if ($('mk-stage').offsetHeight) $('name-in').focus(); };   // on a phone the keyboard would hide the wizard
 $('f-make').onsubmit = async e => {
   e.preventDefault(); const btn = e.submitter; btn.disabled = true; $('e-make').textContent = '';
   try {

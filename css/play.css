@@ -8,14 +8,7 @@ main.wrap{padding-bottom:30px}
 .screen h3{font-size:17px;margin:22px 0 8px}
 .panel{width:min(100%,1280px);margin:0 auto 20px;padding:16px max(16px,1.5vw);background:var(--panel)}
 @media(min-width:1300px){.panel{border-radius:0 0 14px 14px}}
-.grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.grp b{width:4.5em;color:var(--soft);font-weight:600}
 .panel .row{margin-bottom:10px}
-.sw{width:44px;height:44px;border-radius:50%;padding:0}
-.sw.sm{width:30px;height:30px;min-height:30px;border:2px solid rgba(255,255,255,.25)}
-.sw.sm[aria-pressed=true]{border-color:#ffd36e;box-shadow:0 0 0 2px rgba(255,211,110,.35)}
-.sw-gap{display:inline-block;width:10px}
-.grp button .thumb{width:22px;height:auto;image-rendering:pixelated;vertical-align:middle;margin-right:6px}
 .grow{flex:1 1 320px}
 .chron{color:var(--soft)}.chron b{color:var(--gold)}
 .tl{left:1.5%;top:2.5%}.tr{right:1.5%;top:2.5%}
@@ -64,13 +57,11 @@ time.tm{font:600 12px var(--body);color:rgba(255,233,168,.75);font-variant-numer
 .post .meta button.date{all:unset;cursor:pointer;color:inherit;text-decoration:underline dotted;text-underline-offset:3px;padding:6px 0;margin:-6px 0}
 .post .meta button.date:focus-visible{outline:2px solid #4a2f9a}
 
-/* the wizard maker's character sheet: sized in container units so it scales with the scene */
+/* the wizard maker's character sheet (where it sits is with the rest of the maker, below) */
 .frame{container-type:inline-size}
-.sheet{position:absolute;right:2.2cqw;top:2.2cqw;bottom:2.2cqw;width:44cqw;padding:2cqw 2.4cqw;border-radius:1.4cqw;
-  background:linear-gradient(160deg,rgba(23,18,58,.9),rgba(14,10,40,.82));border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(8px);
-  overflow:auto;font-size:max(12.5px,1.16cqw);line-height:1.4;--hue:var(--gold)}
+.sheet{padding:16px;border-radius:14px;font-size:15px;line-height:1.4;--hue:var(--gold)}
 .sheet .kicker{margin:0;color:var(--hue);font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:.9em}
-.sheet h2{font:700 2.3em/1.1 var(--head);color:var(--ink);margin:.15em 0 .35em}
+.sheet h2{font:700 1.75em/1.1 var(--head);color:var(--ink);margin:.15em 0 .35em}
 .sheet .prose{margin:0 0 .8em;font-size:1.05em;color:#e4dcff}
 .sheet h3{font:700 .85em var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--soft);margin:0 0 .4em}
 .stats{display:grid;grid-template-columns:auto 1fr auto;gap:.25em .8em;align-items:center;margin:0 0 .9em}
@@ -87,15 +78,8 @@ time.tm{font:600 12px var(--body);color:rgba(255,233,168,.75);font-variant-numer
 .tq li b{color:var(--soft);font-weight:600}
 .tq li.new{animation:flash 1.2s ease-out}
 @keyframes flash{from{background:rgba(255,211,110,.25)}to{background:transparent}}
-/* narrow screens: the sheet sits under the scene at a normal size */
-#sheet-below .sheet{position:static;width:auto;margin:0 auto;max-width:1280px;border-radius:0;font-size:15px;padding:16px max(16px,1.5vw);overflow:visible}
-@media(max-width:560px){#sheet-below .tq{grid-template-columns:1fr}}
-.grp button:not(.sw){padding:0 14px}
 button.danger{border-color:var(--bad);color:var(--bad)}
 button.danger:hover{background:rgba(255,154,138,.12)}
-.titlebox{display:inline-flex;gap:.5em;align-items:baseline;font:700 18px var(--head);color:var(--gold)}
-.titlebox .muted{font:600 14px var(--body)}
-#f-make input{width:100%}
 
 /* ---------------- the app shell (phone first) ----------------
    A slim header on top, a tab bar at the bottom, and on the tower and map
@@ -220,27 +204,113 @@ button.big .small{display:block;font-weight:600;font-size:12px;opacity:.75;line-
 #named-wrap{margin:12px 0}
 #tome-wrap{margin:12px 0}
 .tome-list{display:grid;gap:8px;margin-top:8px}
+.tome-cover{display:flex;gap:8px;align-items:center;margin:8px 0}
+.tome-cover select{min-height:44px}
 .tome-list button.tome{min-height:44px;text-align:left}
 #tower-chron{margin-top:10px}
 .wd{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:4px 10px}
 
-/* the wizard maker on phones: wizard on top, choices in rows you can swipe, the sheet, then a bar to finish */
-@media(max-width:899px){
-  body[data-screen=maker] .frame{height:40dvh;aspect-ratio:auto}
-  .picks-m{padding:10px 0 4px;margin:0}
-  .picks-m .grp{flex-wrap:nowrap;overflow-x:auto;padding:4px 12px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-  .picks-m .grp::-webkit-scrollbar{display:none}
-  .picks-m .grp b{flex:0 0 4.2em}
-  .picks-m .grp button{flex:0 0 auto}
-  .picks-m p{padding:4px 12px;margin:0}
-  .makebar{position:sticky;bottom:0;z-index:4;margin:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid #3a2f7a;box-shadow:0 -8px 20px rgba(0,0,0,.4)}
-  #s-maker{margin:0 calc(-1*max(16px,2vw))}
+/* ---------------- the wizard maker ----------------
+   Phones and small windows: the wizard stays in view at the top while the choices scroll under it, then
+   the form, then the sheet. The gold button sits at the bottom of the screen until you reach the form.
+   Wide screens: the scene fills the window, choices on the left, sheet on the right, and the form right
+   under the wizard. js/play.js stands the wizard in the middle of .mk-stage. */
+.mk-picks,.mk-fields,#s-maker .sheet{background:var(--win);border:2px solid var(--trim);box-shadow:var(--win-edge);border-radius:14px}
+.mk-picks{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px 10px;padding:14px}
+.mk-head{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.mk-head h2{margin:0;font-size:24px}
+.mk-head button{flex:none;padding:0 14px}
+.grp{display:grid;grid-column:span 12;gap:6px;align-content:start}
+.grp h3,.mk-fields label,.mk-fields .lab{display:block;margin:0;font:700 15px/1.2 var(--body);color:var(--soft)}
+#s-maker .grp h3{grid-column:1/-1;font:700 15px/1.2 var(--body);color:var(--soft);margin:0;letter-spacing:0}
+.grp h3 span{color:var(--ink);font-weight:500;margin-left:.3em}
+.grp.five{grid-template-columns:repeat(5,minmax(0,1fr))}
+.grp.four{grid-template-columns:repeat(4,minmax(0,1fr));grid-column:span 8}
+.grp.two{grid-template-columns:repeat(2,minmax(0,1fr));grid-column:span 4}
+.grp.three{grid-template-columns:repeat(3,minmax(0,1fr));grid-column:span 6}
+.grp.dots{grid-template-columns:repeat(5,minmax(0,1fr));grid-column:span 6}
+#g-body{padding-right:8px}#g-hair{padding-left:8px}
+/* a choice you can see: a little picture of your wizard wearing it, and its name */
+.tile{display:grid;grid-template:1fr auto / minmax(0,1fr);justify-items:center;align-items:center;gap:2px;min-height:0;padding:3px 2px 5px;border-radius:9px;overflow:hidden;
+  font-size:14px;line-height:1.15;color:#ddd5f8;background:linear-gradient(180deg,#3b2f74,#1c1a56);border:2px solid transparent;box-shadow:inset 0 0 0 1px rgba(201,162,74,.35)}
+.tile span{white-space:nowrap}
+.tile .thumb{display:block;justify-self:center;width:calc(var(--w)*var(--z,2)*1px);height:calc(var(--h)*var(--z,2)*1px);image-rendering:pixelated;image-rendering:crisp-edges}
+.tile .orb{width:30px;height:30px;margin:5px 0 3px;border-radius:50%;box-shadow:0 0 10px var(--c,transparent)}
+.tile:hover{border-color:rgba(255,211,110,.55)}
+.tile[aria-pressed=true]{background:linear-gradient(180deg,#6b5494,#3a2c66);border-color:var(--gold);color:var(--gold);font-weight:700;box-shadow:0 0 12px rgba(255,211,110,.3)}
+.dot{position:relative;min-height:44px;padding:0;border:none;background:none;border-radius:9px}
+.dot[aria-pressed=true]{background:none}
+.dot i{display:block;width:26px;height:26px;margin:auto;border-radius:50%;background:var(--c);box-shadow:0 0 0 1px rgba(255,255,255,.35)}
+.dot:hover i{box-shadow:0 0 0 2px rgba(255,211,110,.6)}
+.dot[aria-pressed=true] i{box-shadow:0 0 0 2px #1d1f5c,0 0 0 4px var(--gold)}
+.mk-stage{display:none}
+.mk-fields{display:grid;gap:12px;padding:14px;margin-top:12px}
+.mk-fields h2{margin:0;font-size:22px}
+.mk-fields input{margin-top:5px}
+.mk-title{display:flex;align-items:center;gap:12px}
+.mk-fields .titlerow{flex:1}
+#name-in{font:700 21px/1.2 var(--head)}
+.mk-fields .titlerow{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}
+#title-out{font:700 20px/1.1 var(--head);color:var(--gold)}
+.mk-fields .titlerow button{flex:none;padding:0 14px}
+#make-mail-why{margin:5px 0 0;line-height:1.35}
+.mk-go .err{margin:0;min-height:0}.mk-go .err:empty{display:none}
+.mk-go button{width:100%;min-height:54px;font-size:19px;touch-action:manipulation}
+
+@media not all and (min-width:900px) and (min-height:560px){
+  body[data-screen=maker] .frame{position:sticky;top:var(--top);z-index:3;height:30dvh;min-height:170px;aspect-ratio:auto;border-radius:0}
+  body[data-screen=maker] main.wrap{padding-left:10px;padding-right:10px}
+  #s-maker{max-width:640px;margin:0 auto;padding-top:10px}
+  #s-maker input,.mk-fields{scroll-margin:calc(var(--top) + max(170px,30dvh) + 10px) 0 100px}
+  #f-make{display:contents}
+  .mk-go{position:sticky;bottom:0;z-index:4;margin:0 -10px 12px;padding:20px 10px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(180deg,transparent,rgba(11,9,32,.92) 20px)}
+  .mk-go .err{padding:8px 12px;margin-bottom:8px;border-radius:10px;background:var(--bg)}
 }
-.makebar input{width:100%}
-.makebar .titlerow{margin:8px 0;justify-content:space-between}
-.makebar .titlerow button{min-height:36px;padding:0 12px}
-.makebar .err:empty{display:none}
-@media(min-width:900px){.makebar{display:grid;grid-template-columns:1fr auto 260px;gap:12px;align-items:center}.makebar .titlerow{margin:0}.makebar .err{grid-column:1/-1}}
+@media (max-height:559px){body[data-screen=maker] .frame{position:relative;top:0}}
+@media(max-width:480px){
+  .dot i{width:32px;height:32px}
+  .sheet .tq{grid-template-columns:1fr}
+  .grp.dots{grid-column:1/-1;padding:0!important}
+}
+
+@media (min-width:900px) and (min-height:560px){
+  body[data-screen=maker] .frame{position:fixed;top:var(--top);bottom:0;left:0;right:0;width:auto;max-width:none;aspect-ratio:auto;border-radius:0}
+  body[data-screen=maker] #chipL{display:none}
+  body[data-screen=maker] main.wrap{width:100%;max-width:1760px;padding:0 16px}
+  body[data-screen=maker] .foot{display:none}
+  #s-maker{--h:calc(100dvh - var(--top) - 60px);position:relative;display:grid;gap:16px;padding:16px 0;pointer-events:none;
+    grid-template:"picks stage" minmax(0,1fr) "picks form" auto / minmax(370px,410px) minmax(0,1fr);height:calc(var(--h) + 32px)}
+  #s-maker>*{pointer-events:auto}
+  .mk-picks{grid-area:picks;align-self:start;max-height:var(--h);overflow:auto;overscroll-behavior:contain}
+  #s-maker .mk-stage{display:block;grid-area:stage;pointer-events:none}
+  #f-make{grid-area:form;width:min(100%,600px);justify-self:center;padding:14px;background:var(--win);border:2px solid var(--trim);box-shadow:var(--win-edge);border-radius:14px}
+  .mk-fields{margin:0;gap:10px;padding:0;background:none;border:0;box-shadow:none}
+  .mk-go .err,.mk-go .err:empty{display:block;min-height:1.35em;margin:2px 0;font-size:15px;line-height:1.35}   /* its line is kept, so a refusal never moves the wizard */
+  /* the sheet waits below the fold until there is room for a third column */
+  #s-maker .sheet{position:absolute;top:calc(100% - 1px);left:0;right:0;margin-bottom:16px}
+}
+@media (min-width:1200px) and (min-height:560px){
+  #s-maker{grid-template:"picks stage sheet" minmax(0,1fr) "picks form sheet" auto / clamp(380px,30vw,440px) minmax(0,1fr) clamp(312px,26vw,410px);--h:calc(100dvh - var(--top) - 32px)}
+  #s-maker .sheet{position:static;grid-area:sheet;align-self:start;max-height:var(--h);overflow:auto;overscroll-behavior:contain}
+  .sheet .tq{grid-template-columns:1fr;gap:.8em}
+  /* a short window: tighter, and what still spills over fades out at the bottom edge until it is scrolled */
+  #s-maker .sheet{scrollbar-width:thin;scrollbar-color:var(--trim) transparent;padding-bottom:0}
+  #s-maker .sheet::after{content:'';display:block;position:sticky;bottom:0;height:24px;background:linear-gradient(transparent,#12143c);pointer-events:none}
+}
+@media (min-width:1200px) and (min-height:560px) and (max-height:859px){
+  #s-maker .sheet{font-size:14px;line-height:1.32;padding-top:12px}
+  #s-maker .sheet .tq ul{gap:.15em}
+}
+@media (min-width:1200px) and (min-height:860px){.mk-picks{gap:22px 12px;padding:18px}#s-maker .sheet{padding:20px 20px 0;font-size:16px}}
+/* a small laptop window: drop the form's heading so the wizard keeps their size */
+@media (min-width:900px) and (max-width:1199px) and (min-height:560px) and (max-height:759px){.mk-fields h2{display:none}.mk-go .err:empty{display:none}.mk-go{margin-top:10px}}
+/* a big screen: bigger pictures and type to match the bigger wizard */
+@media (min-width:1600px) and (min-height:960px){
+  #s-maker{grid-template-columns:560px minmax(0,1fr) 440px}
+  .mk-picks{--z:3}
+  .tile{font-size:16px}.tile .orb{width:44px;height:44px}.dot i{width:34px;height:34px}
+  #s-maker .sheet{font-size:17.5px}
+}
 /* attacks and the Big Bad */
 .attacks .attack{border-left:3px solid rgba(255,176,112,.6);padding:4px 0 2px 10px;margin:8px 0}
 .attacks .attack.you{border-left-color:#ff7a6a}
@@ -252,6 +322,8 @@ button.big .small{display:block;font-weight:600;font-size:12px;opacity:.75;line-
 .tidy h4{color:#ffb070}
 /* the mop on the scene: bottom middle, just above the panel, out of the way of the top row */
 .onscene .tidy-pill{top:auto;bottom:calc(var(--ib,0px) + 12px);left:calc((100% - var(--ir,0px))/2);transform:translateX(-50%);white-space:nowrap;max-width:calc(100% - 120px - var(--ir,0px));overflow:hidden;text-overflow:ellipsis;color:#ffd9a8;border-color:rgba(255,176,112,.6)}
+.onscene .tidy-pill.room{bottom:auto;top:calc((100% - var(--ib,0px))/2 - 22px);font-size:17px;min-height:48px;box-shadow:0 0 0 3px rgba(255,176,112,.25)}
+.onscene .tidy-pill.busy{opacity:1;color:#ffd36e;animation:alertpulse 1s ease-in-out infinite}
 #tw-ctl:has(#tw-skip:not(.hidden)) .tidy-pill,#tw-ctl:has(#siege-hud:not(.hidden)) .tidy-pill,#tw-ctl:has(.replay-card:not(.hidden)) .tidy-pill{display:none}
 .lanes.visiting > .lane:not(#lane-def):not(#lane-tea):not(#lane-odd){display:none}
 #odd-shelves .sub:first-child{margin-top:4px}
