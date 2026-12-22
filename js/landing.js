@@ -82,7 +82,7 @@ function shake(){ void form.offsetWidth; form.classList.add('shake'); }
 // ---------------------------------------------------------------- the vista
 const cv = $('vista'), g = cv.getContext('2d');
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-let W = 0, H = 0, S = 1, back = null, fog = null, grain = null, flare = 0;
+let W = 0, H = 0, S = 1, back = null, fog = null, grain = null, flare = 0, sunY = 0;
 // a seeded random, so the crags stay put between visits
 function rng(seed){ return () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }; }
 function layer(w, h){ const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; }
@@ -135,7 +135,8 @@ function build(){
   sky.addColorStop(0, '#050507'); sky.addColorStop(.45, '#0a0f0d'); sky.addColorStop(.72, '#10221a'); sky.addColorStop(.86, '#143a24'); sky.addColorStop(1, '#080b09');
   c.fillStyle = sky; c.fillRect(0, 0, W, H);
   // the dark sun behind the far crags: a black disc in a thin ring of green
-  const sx = W * .5, sy = H * .66, sr = Math.min(W, H) * .2;
+  // it never rises past the top of the title, so its rim stays clear of the small lines above
+  const sr = Math.min(W, H) * .2, sx = W * .5, sy = sunY = Math.max(H * .66, $('title').offsetTop * H / innerHeight + sr * 1.08);
   const halo = c.createRadialGradient(sx, sy, sr * .9, sx, sy, sr * 2.6);
   halo.addColorStop(0, 'rgba(130,230,165,.26)'); halo.addColorStop(.25, 'rgba(60,170,100,.12)'); halo.addColorStop(1, 'rgba(0,0,0,0)');
   c.fillStyle = halo; c.fillRect(0, 0, W, H);
@@ -208,7 +209,7 @@ function frame(ts){
   }
   // when the spell is right, the dark sun flares
   if (flare > 0){
-    const sx = W * .5, sy = H * .66, rr = Math.min(W, H) * (.2 + (1 - flare) * .9);
+    const sx = W * .5, sy = sunY, rr = Math.min(W, H) * (.2 + (1 - flare) * .9);
     const b = g.createRadialGradient(sx, sy, 0, sx, sy, rr * 2);
     b.addColorStop(0, `rgba(190,255,210,${.5 * flare})`); b.addColorStop(1, 'rgba(80,230,130,0)');
     g.fillStyle = b; g.fillRect(0, 0, W, H); flare = Math.max(0, flare - dt * .7);
@@ -222,7 +223,8 @@ function frame(ts){
 build(); frame(0);
 if (still) for (let i = 0; i < 3; i++) frame(i * 400);
 let rs; addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(() => { build(); if (still) frame(0); }, 120); });
-window.wbThreshold = {embers};   // for tests
+document.fonts.ready.then(() => { build(); if (still) frame(0); });   // the title settles once its font is in
+window.wbThreshold = {embers, sunTop: () => (sunY - Math.min(W, H) * .2 * 1.08) * innerHeight / H};   // for tests
 
 // the grim threshold music, from the first tap; the speaker in the corner mutes it
 setScene({music:'threshold'}); taps(); muteButton($('snd'));

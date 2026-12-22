@@ -33,6 +33,7 @@ a{color:var(--jade-hi)}
 
 .over{margin:0;font:400 clamp(11px,1.6vw,14px) Cinzel,serif;letter-spacing:.5em;text-transform:uppercase;color:var(--ash);padding-left:.5em;
   opacity:0;animation:rise 2s .8s ease-out forwards}
+.over .tea{display:block;margin-top:2px;font:italic 400 clamp(16px,2vw,19px)/1.2 "Cormorant Garamond",Georgia,serif;letter-spacing:.06em;text-transform:none;color:var(--jade)}
 h1{margin:.18em 0 .12em;font:400 clamp(38px,9vw,104px)/1 Cinzel,serif;letter-spacing:.08em;text-transform:uppercase;
   background:linear-gradient(180deg,#effff2 0%,#9edcb1 38%,#438a5e 62%,#1f4b2f 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
   filter:drop-shadow(0 2px 0 rgba(0,0,0,.85)) drop-shadow(0 0 22px rgba(95,174,124,.28));
