@@ -21,7 +21,7 @@ async function tap(page, drawer, id, side, fx, fy){
 async function buildTestCard(page, inscription = 'Test  Card'){
   await tap(page, 'Character', 'cat', 'A', .25, .5);
   await tap(page, 'Inscription', 'text', 'A', .62, .5);
-  await page.locator('.inscr input').fill(inscription);
+  await page.locator('.inscr textarea').fill(inscription);
   await tap(page, 'Effects', 'glow', 'A', .1, .15);
   await tap(page, 'Effects', 'glow', 'A', .9, .85);
   await tap(page, 'Item', 'teacup', 'B', .25, .5);
@@ -78,6 +78,32 @@ test('the right card opens the way to the Reaches', async ({page}) => {
   await expect(page.locator('#letter')).toContainText('The committee is satisfied');
   await page.waitForURL(/\/play\/\?db=local$/);
   await expect(page.locator('#s-welcome')).toBeVisible();
+});
+
+test('the inscription can be stacked, one word to a line, and still opens the way', async ({page}) => {
+  await buildTestCard(page, '');
+  if (await page.locator('#flip-A').isVisible()) await page.locator('#flip-A').click();
+  const box = page.locator('.inscr textarea'), height = async () => (await box.boundingBox()).height;
+  await expect(box).toHaveAttribute('placeholder', /line by line/);
+  const empty = await height();
+  await box.click();
+  await page.keyboard.type('TEST'); await page.keyboard.press('Enter');
+  await page.keyboard.type('Card '); await page.keyboard.press('Enter'); await page.keyboard.press('Enter');
+  expect(await box.inputValue()).toBe('TEST\nCard \n\n');
+  // the box grew, so every line shows, and it is still inside the card
+  expect(await height()).toBeGreaterThan(empty);
+  expect(await box.evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+  const b = await box.boundingBox(), slab = await page.locator('#slabA').boundingBox();
+  expect(b.y).toBeGreaterThanOrEqual(slab.y); expect(b.y + b.height).toBeLessThanOrEqual(slab.y + slab.height);
+  await page.locator('#file').click();
+  await expect(page.locator('#letter')).toContainText('The committee is satisfied');
+  await page.waitForURL(/\/play\/\?db=local$/);
+});
+
+test('the tray says an inscription can have more than one line', async ({page}) => {
+  await expect(page.locator('#hint')).not.toContainText('new line');
+  await page.locator('#drawers button', {hasText: /^Inscription$/}).click();
+  await expect(page.locator('#hint')).toContainText('Enter starts a new line');
 });
 
 test('pieces can be dragged on and off a slab', async ({page, isMobile}) => {

@@ -28,12 +28,14 @@ setInterval(() => {
 const LABEL = {}; DRAWERS.forEach(d => d.items.forEach(([id, name]) => LABEL[id] = {kind:d.kind, name}));
 LABEL.text = {kind:'text', name:'Inscription'};
 let drawer = 0, armed = null;
+const HINT = $('hint').textContent, TEXT_HINT = 'Tap the inscription, then tap the card where it goes. Write it on one line or several; Enter starts a new line.';
 function buildTray(){
   const dr = $('drawers'); dr.innerHTML = '';
   [...DRAWERS, {label:'Inscription', kind:'text'}].forEach((d, i) => {
     const b = document.createElement('button'); b.textContent = d.label; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', i === drawer); b.setAttribute('aria-pressed', i === drawer);
     b.onclick = () => { drawer = i; buildTray(); }; dr.appendChild(b);
   });
+  $('hint').textContent = drawer < DRAWERS.length ? HINT : TEXT_HINT;
   const ps = $('pieces'); ps.innerHTML = '';
   const items = drawer < DRAWERS.length ? DRAWERS[drawer].items : [['text', 'Inscription']];
   for (const [id, name] of items){
@@ -55,6 +57,8 @@ function flip(side){
 $('flip-A').onclick = () => flip('A'); $('flip-B').onclick = () => flip('B');
 
 // ---------- placing ----------
+// the inscription box grows with its lines (the stylesheet sets the smallest and tallest it gets)
+function fitLines(el){ el.style.height = 'auto'; el.style.height = el.scrollHeight + el.offsetHeight - el.clientHeight + 'px'; }
 const placed = {A:[], B:[]};   // {id, kind, x, y, el, text?}
 function place(side, id, x, y, existing){
   const slab = $('slab' + side), kind = LABEL[id].kind;
@@ -64,8 +68,8 @@ function place(side, id, x, y, existing){
     if (kind === 'text'){
       const w = document.createElement('div'); w.className = 'inscr';
       const g = document.createElement('span'); g.className = 'grip'; g.textContent = '⠿'; g.setAttribute('aria-hidden', 'true');
-      const inp = document.createElement('input'); inp.placeholder = 'Inscribe here'; inp.setAttribute('aria-label', 'Inscription text'); inp.maxLength = 40;
-      inp.addEventListener('input', update);
+      const inp = document.createElement('textarea'); inp.rows = 2; inp.placeholder = 'Inscribe here,\nline by line'; inp.setAttribute('aria-label', 'Inscription text, one line or several'); inp.maxLength = 40;
+      inp.addEventListener('input', () => { fitLines(inp); update(); });
       inp.addEventListener('keydown', e => { if (e.key === 'Escape'){ remove(item); } });
       w.append(g, inp); item.el = w; item.input = inp;
       g.addEventListener('pointerdown', e => startDrag(e, {id, from:item}));
@@ -147,6 +151,7 @@ function cardString(){
   const side = s => placed[s].map(p => {
     const zone = p.x < .5 ? 'L' : 'R';
     if (p.kind === 'fx') return `fx:${p.id}`;
+    // line breaks count as spaces, so stacked words and one line are the same card
     if (p.kind === 'text') return `text:${p.input.value.trim().toLowerCase().replace(/\s+/g, ' ')}@${zone}`;
     return `${p.kind}:${p.id}@${zone}`;
   }).sort().join(',');
