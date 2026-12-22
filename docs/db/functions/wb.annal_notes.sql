@@ -67,7 +67,10 @@ AS $function$
               order by c.at limit (select (c->>'lines')::int from k)) c),
     -- in their own words: the pages with the most in them
     'pages', (select coalesce(jsonb_agg(jsonb_build_object('who', x.name, 'day', x.day, 'text', x.text) order by x.day, x.name), '[]') from (
-                select a.name, d.day, d.text, row_number() over (partition by a.id order by (d.memo is not null) desc, (d.tone <> 'meh') desc, length(d.text) desc, d.day) rn
+                -- without the stock line that closes a page ("More days like this, please"): only 24 of them
+                select a.name, d.day, coalesce((select rtrim(left(d.text, length(d.text) - length(l.text))) from wb.life_lines l
+                                                where (l.kind || ':' || l.n) = any(d.keys) and l.kind like 'close\_%' and right(d.text, length(l.text)) = l.text limit 1), d.text) as text,
+                       row_number() over (partition by a.id order by (d.memo is not null) desc, (d.tone <> 'meh') desc, length(d.text) desc, d.day) rn
                 from wb.diary d join folk a on a.id = d.apprentice_id where d.day between d0 and d1 and d.text <> '') x
               where x.rn <= (select (c->>'quotes')::int from k))
   )

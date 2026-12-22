@@ -40,6 +40,7 @@ test('a visitor downloads a year: the Archivist writes the ended month, the plai
   const btn = page.locator('#tome-list button.tome').first();
   await expect(btn).toHaveText(/Download Year 1 \(1 of 12 months\)/);
   await expect(page.locator('#tome-note')).toContainText("Archived Ada's tower");
+  await page.locator('#tome-cover').selectOption('both');
   const [dl] = await Promise.all([page.waitForEvent('download'), btn.click()]);
   expect(dl.suggestedFilename()).toBe('Tomes of History - Archived Ada - Year 1.epub');
   const bytes = readFileSync(await dl.path());
@@ -50,6 +51,14 @@ test('a visitor downloads a year: the Archivist writes the ended month, the plai
   expect(ch1).toContain('<h1>The Month of Kettles</h1>');
   expect(ch1).toContain('<em>never</em>');
   expect(ch1).toContain('<blockquote>');
+  // pictures from the game's own art: a room at the head of the chapter, a portrait of everyone on the Household page
+  expect(ch1).toMatch(/<div class="pic"><img src="img\/room\d+\.png" alt="The [A-Z][a-z ]+/);
+  const household = entry(bytes, 'OEBPS/front1.xhtml');
+  expect(household).toContain('<h1>The Household</h1>');
+  expect(household).toMatch(/<img class="face" src="img\/face\d+\.png"/);
+  expect(entry(bytes, 'OEBPS/nav.xhtml')).toContain('The Household');
+  for (const m of household.matchAll(/src="(img\/[a-z0-9]+\.png)"/g)) expect(bytes.indexOf(Buffer.from('OEBPS/' + m[1]))).toBeGreaterThan(0);
+  expect(entry(bytes, 'OEBPS/book.opf')).toMatch(/href="img\/face\d+\.png" media-type="image\/png"/);
   expect(entry(bytes, 'OEBPS/book.opf')).toContain('The Tomes of History: The Tower of Archived Ada, Year 1');
   expect(entry(bytes, 'OEBPS/book.opf')).toContain('properties="cover-image"');
   expect(bytes.indexOf(Buffer.from('OEBPS/cover.jpg'))).toBeGreaterThan(0);
