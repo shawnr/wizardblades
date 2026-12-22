@@ -5,7 +5,7 @@
 import { drawRoom } from '../roomart.js';
 import { drawMinion, drawApprentice, apprenticeLook, hash } from '../figures.js';
 import { floorScene, JOBS, KINDS, inset, view, follow } from '../towerart.js';
-import { frame, sky } from './state.js';
+import { S, frame, sky } from './state.js';
 import { tint } from '../pixel.js';
 import { step } from '../daylight.js';
 
@@ -78,6 +78,9 @@ export function drawPixelFloor(P, t, dt, tw, idx){
   const freeW = Math.max(60, Math.floor(((box.width || 1) - inset.r)/toArt)), freeH = Math.max(60, Math.floor(((box.height || 1) - inset.b)/toArt));
   // figures move in the old scene's units; map them across this room
   const {W:Wf, R:Ri} = view(true), W = Wf - Ri;
+  // tidying: the minions go on fast-forward and the mess fades as they mop
+  const T = S.tidying && S.tidying.idx === idx ? S.tidying : null, prog = T ? Math.min(1, (performance.now() - T.at)/T.ms) : 0;
+  if (T){ dt *= 8; t *= 4; }
   const {f, agents, extra} = floorScene(tw, idx, W, dt);
   const floorY = Math.round(freeH*(freeH > 160 ? .7 : .66)), sx = freeW/W;
   const D = sky(), {room: Rm, canvas} = roomPicture(tw, f, freeW, freeH, floorY, D);
@@ -95,21 +98,32 @@ export function drawPixelFloor(P, t, dt, tw, idx){
     if (s.s === 'crystal') P.lights.push({x, y:floorY - 8, r:18, col:[200, 150, 255], a:.4 + .1*Math.sin(t*3)});
   }
   // messes
+  const spots = f.mess ? [.14, .9, .38, .64, .26, .78].slice(0, (f.mess_level || 1)*2) : [];
   if (f.mess){
     const lv = f.mess_level || 1, col = MESS[f.mess] || '#8a7a6a';
-    for (const [k, x] of [.14, .9, .38, .64, .26, .78].slice(0, lv*2).entries()){
+    for (const [k, x] of spots.entries()){
       const mx = Math.round(x*freeW), my = floorY + 10 + (k % 2)*4;
-      P.layer.x.fillStyle = col; P.layer.x.globalAlpha = f.mess === 'puddle' ? .6 : 1;
+      P.layer.x.fillStyle = col; P.layer.x.globalAlpha = (f.mess === 'puddle' ? .6 : 1) * (1 - prog);
       for (let i = 0; i < 7 + lv*2; i++){ const h = hash(`${k}:${i}`); P.layer.x.fillRect(mx - 6 + h % 12, my - (h >> 4) % 4, 2 + (h >> 8) % 3, 2); }
       P.layer.x.globalAlpha = 1;
     }
-    if (lv >= 3) P.layer.rect(0, 0, P.w, P.h, 'rgba(20,10,30,.3)');
+    if (lv >= 3) P.layer.rect(0, 0, P.w, P.h, `rgba(20,10,30,${.3*(1 - prog)})`);
+    // sparkles where the mops have been
+    if (T) for (const [k, x] of spots.entries()) P.lights.push({x:Math.round(x*freeW), y:floorY + 10 + (k % 2)*4, r:10, col:[255, 240, 200], a:.5*prog*(.6 + .4*Math.sin(t*9 + k))});
   }
   // the people: back row first
   const sorted = [...agents].sort((a, b) => (a.back ? 0 : 1) - (b.back ? 0 : 1));
   const labels = [], zs = [], people = [];
   for (const a of sorted){
-    const x = Math.round(a.x*sx), y = floorY + (a.back ? 8 : 18);
+    let x = Math.round(a.x*sx); const y = floorY + (a.back ? 8 : 18);
+    if (a.minion && T && spots.length){
+      // every minion rushes to a pile and scrubs at it, a blur of little hops and dust
+      const h = hash(`${a.t0}`), sp = spots[h % spots.length]*freeW;
+      x = Math.round(sp + Math.sin(t*6 + h)*8);
+      drawMinion(P.layer, h % 5, x, y - Math.round(Math.abs(Math.sin(t*8 + h))*4), {frame:Math.floor(t*6 + h) % 3, flip:Math.cos(t*6 + h) < 0});
+      if ((h + Math.floor(t*4)) % 3 === 0) P.layer.rect(x + (h % 2 ? 5 : -7), y - 2, 2, 2, 'rgba(255,255,255,.7)');
+      continue;
+    }
     if (a.minion){
       const hop = a.moving ? Math.round(Math.abs(Math.sin((t + a.t0)*14))*3) : a.atWork ? Math.round(Math.abs(Math.sin((t + a.t0)*6))) : 0;
       const face = a.atWork && a.job.at != null ? (a.job.at*W - a.x >= 0) : a.dir > 0;
@@ -158,6 +172,6 @@ export function drawPixelFloor(P, t, dt, tw, idx){
   tint(P.layer, inside);
   P.vignette = Math.max(.4, D.vignette);
   // for tests: where the followed apprentice is, in CSS pixels from the frame's left
-  window.wbFloorView = {kind:f.kind, sky:{phase:D.phase, m:D.m, tint:inside}, followed:labels.find(l => l.followed) || null, width:freeW*toArt, agents:agents.length, mess:f.mess || null,
+  window.wbFloorView = {kind:f.kind, sky:{phase:D.phase, m:D.m, tint:inside}, followed:labels.find(l => l.followed) || null, width:freeW*toArt, agents:agents.length, mess:f.mess || null, tidying:!!T,
     named:agents.filter(a => !a.minion).map(a => ({name:a.named, what:a.what, asleep:a.asleep})), people};
 }

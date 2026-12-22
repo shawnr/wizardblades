@@ -175,6 +175,27 @@ test('Wisdom spots a band coming for you sooner; an Observatory sees every band'
   expect((await tower(request, other)).attacks).toHaveLength(1);
 });
 
+test('tidying a whole room at once: a level per tidy_mana, never more levels than the mess has', async ({request}) => {
+  const me = await towerFor(request, {x: 400, y: 400});
+  await addFloors(me.id, ['kitchen']);
+  const e = (await sql(`select value from wb.config where key = 'econ'`))[0].value;
+  const disaster = () => sql(`update wb.floors set mess = 'goose', mess_until = now() + make_interval(secs => 2.5 * wb.mess_fade(wb.tower_stats($1))) where wizard_id = $1 and idx = 1`, [me.id]);
+  await disaster();
+  await sql(`update wb.towers set mana = $2 where wizard_id = $1`, [me.id, 3 * e.tidy_mana - 1]);
+  let r = await rpc(request, 'wb_tidy', {spell: me.spell, tower: me.id, idx: 1, levels: 3});
+  expect(r.error).toContain(`${3 * e.tidy_mana} Mana`);
+  // asking for more levels than there are costs only what is there
+  await sql(`update wb.towers set mana = 100 where wizard_id = $1`, [me.id]);
+  r = await rpc(request, 'wb_tidy', {spell: me.spell, tower: me.id, idx: 1, levels: 9});
+  expect(r.ok).toBe(true);
+  expect(r.body.floors[1].mess).toBeNull();
+  expect((await tower(request, me)).mana).toBeCloseTo(100 - 3 * e.tidy_mana, 0);
+  // two of three levels leaves it Untidy
+  await disaster();
+  r = await rpc(request, 'wb_tidy', {spell: me.spell, tower: me.id, idx: 1, levels: 2});
+  expect(r.body.floors[1].mess_level).toBe(1);
+});
+
 test('tidying a mess: your own or a neighbour within reach, for a little Mana', async ({request}) => {
   const me = await towerFor(request, {x: 400, y: 400});
   const next = await towerFor(request, {x: 530, y: 400});

@@ -101,25 +101,36 @@ test('tidying a neighbour\'s mess, and the reach of Mending', async ({page, requ
   await page.goto(`/play/?db=local`);
   await visible(page, 'tower');
   await page.evaluate(id => window.wbWatch(id), next.id);
-  const btn = page.locator('#tidy button', {hasText: 'Tidy Kitchen'});
-  await expect(btn).toBeEnabled();
-  await btn.click();
+  // the list takes you to the room, and the button in the room mops it
+  await page.locator('#tidy button', {hasText: 'Kitchen: '}).click();
+  await expect(page.locator('#tw-where')).toContainText('Kitchen');
+  const pill = page.locator('#tw-tidy.room');
+  await expect(pill).toHaveText('🧹 Tidy this room · 20 Mana');
+  await pill.click();
   await expect(page.locator('#tidy')).toBeHidden();
+  await expect(pill).toBeHidden();
   expect((await sql(`select mess from wb.floors where wizard_id = $1 and idx = 1`, [next.id]))[0].mess).toBeNull();
 });
 
-test('a Disaster says so, and each mop takes it down one level', async ({page, request}) => {
+test('a Disaster says so, and the room\'s button mops all of it on fast-forward', async ({page, request}) => {
   const w = await enter(page, request, 'Sloppy Sal');
   await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, 1, 'library')`, [w.id]);
   await sql(`update wb.floors set mess = 'scrolls', mess_until = now() + make_interval(secs => 2.5 * wb.mess_fade(wb.tower_stats($1))) where wizard_id = $1 and idx = 1`, [w.id]);
   await sql(`update wb.towers set mana = 100 where wizard_id = $1`, [w.id]);
   await page.goto('/play/?db=local');
   await visible(page, 'tower');
-  await page.evaluate(() => window.wbDebugFloor(1));
+  await page.locator('#tidy button', {hasText: 'Library: Disaster'}).click();
   await expect(page.locator('#tw-hint')).toContainText('Disaster: stopped until somebody tidies.');
-  await page.locator('#tidy button', {hasText: 'Tidy Library: Disaster'}).click();
-  await expect(page.locator('#tidy button', {hasText: 'Tidy Library: Messy'})).toBeVisible();
-  await expect(page.locator('#tw-hint')).toContainText('Messy: working at 40%.');
+  // three levels of mess, 20 Mana a level, all at once
+  const pill = page.locator('#tw-tidy');
+  await expect(pill).toHaveText('🧹 Tidy this room · 60 Mana');
+  await pill.click();
+  await expect(pill).toHaveText('⏩ The minions are on it…');
+  await expect.poll(() => page.evaluate(() => window.wbFloorView && window.wbFloorView.tidying)).toBe(true);
+  await expect(pill).toBeHidden();
+  await expect(page.locator('#tw-hint')).not.toContainText('Disaster');
+  expect((await sql(`select mess from wb.floors where wizard_id = $1 and idx = 1`, [w.id]))[0].mess).toBeNull();
+  expect(Math.round((await sql(`select mana from wb.towers where wizard_id = $1`, [w.id]))[0].mana)).toBeLessThanOrEqual(43);
 });
 
 test('pledging to the Big Bad\'s Ward', async ({page, request}) => {

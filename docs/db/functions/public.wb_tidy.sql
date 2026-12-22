@@ -1,11 +1,12 @@
 -- callable by: anon
-CREATE OR REPLACE FUNCTION public.wb_tidy(spell text, tower uuid, idx integer)
+CREATE OR REPLACE FUNCTION public.wb_tidy(spell text, tower uuid, idx integer, levels integer DEFAULT 1)
  RETURNS json
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO ''
 AS $function$
 declare w wb.wizards := wb.who(spell); e jsonb := wb.cfg('econ'); mine wb.towers; there wb.towers; fl wb.floors; d double precision; fade double precision;
+  lv int; n int; cost double precision;
 begin
   if w.id is null then return wb.denied(); end if;
   mine := wb.settle(w.id);
@@ -13,14 +14,18 @@ begin
   select * into there from wb.towers where wizard_id = tower;
   select * into fl from wb.floors f where f.wizard_id = tower and f.idx = wb_tidy.idx for update;
   fade := wb.mess_fade(wb.tower_stats(tower));
-  if fl.wizard_id is null or wb.mess_level(fl.mess_until, now(), fade) = 0 then perform wb.fail('That floor is as tidy as it gets.'); end if;
+  lv := case when fl.wizard_id is null then 0 else wb.mess_level(fl.mess_until, now(), fade) end;
+  if lv = 0 then perform wb.fail('That floor is as tidy as it gets.'); end if;
   d := sqrt(power(there.x - mine.x, 2) + power(there.y - mine.y, 2));
   if d > wb.reach(w.id) then perform wb.fail('That tower is out of your reach. Mending reaches farther.'); end if;
-  if mine.mana < (e->>'tidy_mana')::float then perform wb.fail(format('Tidying up takes %s Mana.', e->>'tidy_mana')); end if;
-  update wb.towers set mana = mana - (e->>'tidy_mana')::float where wizard_id = w.id;
-  -- one mop takes the mess down one level
-  update wb.floors set mess = case when mess_until - make_interval(secs => fade) > now() then mess end,
-    mess_until = case when mess_until - make_interval(secs => fade) > now() then mess_until - make_interval(secs => fade) end
+  -- never more levels than the mess has, and at least one
+  n := least(lv, greatest(1, coalesce(levels, 1)));
+  cost := (e->>'tidy_mana')::float * n;
+  if mine.mana < cost then perform wb.fail(format('Tidying up takes %s Mana.', cost)); end if;
+  update wb.towers set mana = mana - cost where wizard_id = w.id;
+  -- each level mopped takes the mess down one level
+  update wb.floors set mess = case when mess_until - make_interval(secs => fade * n) > now() then mess end,
+    mess_until = case when mess_until - make_interval(secs => fade * n) > now() then mess_until - make_interval(secs => fade * n) end
   where wizard_id = tower and floors.idx = wb_tidy.idx;
   if tower <> w.id then
     insert into wb.chronicle (text, kind)
