@@ -36,6 +36,10 @@ test('the sigil is a hat over a crossed staff and sword, and the page glows gree
   for (const part of ['.staff', '.sword', '.hat']) await expect(page.locator('#sigil ' + part)).toHaveCount(1);
   await expect(page.locator('#sigil .glass, #sigil .blades')).toHaveCount(0);
   await expect(page.locator('#sigil text')).toContainText('CURA ALIORUM · CURA SUI · NULLI CULI ADMITTUNTUR');
+  // no ring runs through the band of letters (they stand on radius 80, about 8 tall)
+  const rings = await page.locator('#sigil .wheel circle').evaluateAll(cs => cs.map(c => c.r.baseVal.value));
+  expect(rings.length).toBe(2);
+  for (const r of rings) expect(r < 78 || r > 90, `ring at ${r}`).toBe(true);
   // the staff and sword tuck inside the ring of words, so every word can be read
   const reach = await page.locator('#sigil').evaluate(svg => {
     const inv = svg.getScreenCTM().inverse(); let far = 0;
