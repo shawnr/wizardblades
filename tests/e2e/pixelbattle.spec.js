@@ -212,6 +212,9 @@ test('a frightened attacker\'s bubble never covers a face, whatever its size', a
     await X.needSheet('beasts');
     const tw = {id: 'x', look: {school: 'trickery'}, floors: [{idx: 0, kind: 'hearth'}]}; let seen = 0;
     const w = 480, h = 420;
+    // a battle always tucks the panel away first, so measure with the space it really gets: the panel's peek
+    // along the bottom and nothing else (the page may still have the panel open here, or halfway down)
+    Object.assign(T.inset, {b: 110, r: 0, t: 0});
     for (const f of foes) for (const p of [.24, .3, .4]){
       const P = {layer: new X.Layer(w, h), static: new X.Layer(w, h), lights: [], post: [], scale: 4, k: 2, w, h, bloomK: .45};
       T.replay.r = {id: f.key, name: f.key, foe: f.key, solo: f.solo, outcome: 'rout', size: 36, scared: 12, rounds: {}}; T.replay.kind = 'attack'; T.replay.start = 10 - p*T.REPLAY_SECONDS;
