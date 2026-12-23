@@ -75,7 +75,7 @@ test('dawn is pink and dusk is orange near the horizon, and the clock keeps movi
   const dawn = await page.evaluate(() => window.wbTowerScene.sky);
   expect(dawn.phase).toBe('dawn');
   expect(dawn.m).toBe(390);
-  await expect(page.locator('#tw-where')).toContainText('6:30 am');   // the clock face shows the asked hour too
+  await expect(page.locator('#tw-clock')).toContainText('6:30 am');   // the clock face shows the asked hour too
   const box = await page.locator('#frame').boundingBox(), low = (await page.evaluate(() => window.wbTowerScene.ground))*box.width/1600 - 60;
   const pink = await patch(page, 6, low);
   expect(pink[0]).toBeGreaterThan(pink[2]);                     // warm low in the sky

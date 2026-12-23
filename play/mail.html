@@ -12,7 +12,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="../icons/icon-192.png">
 <link rel="apple-touch-icon" href="../icons/icon-180.png">
 </head>
-<body>
+<body class="crowpost">
 <main class="wrap">
   <section class="card narrow">
     <h2 id="title">Crow post</h2>
@@ -31,6 +31,8 @@
 </main>
 <script type="module">
 import { rpc } from '../js/api.js';
+import { doorstep } from '../js/play/doorstep.js';
+doorstep(document.querySelector('.card'), {crow:true});
 const q = new URLSearchParams(location.search), token = q.get('t'), $ = id => document.getElementById(id);
 const fill = r => { for (const el of document.querySelectorAll('input[name=level]')) el.checked = el.value === r.level; $('f').classList.remove('hidden'); };
 try {

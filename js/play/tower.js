@@ -3,10 +3,11 @@ import { c, VW, VH } from '../art.js';
 import { store, rpc } from '../api.js';
 import { STATS, describe } from '../traits.js';
 import { rankOf, tierOf, powerOf, drawPower } from '../power.js';
-import { Layer, present, lights } from '../pixel.js';
+import { Layer, present, lights, ready as atlasReady } from '../pixel.js';
+import { drawApprentice, apprenticeLook } from '../figures.js';
 import { SCH } from '../art.js';
 import { KINDS, hits, cam, inset, view as towerView, replay, REPLAY_SECONDS, follow } from '../towerart.js';
-import { S, $, frame, esc, fmt, names, MESS, wait, toPacificMidnight, gameNow, hm, dayName, dateName, dayAt, dayOf, byDay, stamp, spend } from './state.js';
+import { S, $, frame, esc, fmt, names, MESS, wait, toPacificMidnight, gameNow, hm, dayName, dateName, dayAt, dayOf, byDay, stamp, spend, sky as daylight } from './state.js';
 import { show, chips } from '../play.js';
 import { defenses, maybeReplay, endReplay, closeBook, replayBars } from './battle.js';
 import { syncJump, reveal, later, subFold } from './folds.js';
@@ -20,6 +21,7 @@ import { portrait } from './bookart.js';
 import { liveBattle, join } from './siege.js';
 import { heard, scene } from './sounds.js';
 import { syncTomes } from './tomes.js';
+import { cardPic } from './cardart.js';
 
 // ---------------------------------------------------------------- the tower (Drop 1)
 // The server keeps the real numbers. Between polls the page counts them up from
@@ -160,6 +162,13 @@ function visitLook(mine, mood, md){
     if (chip) lane.dataset.chip = chip; else delete lane.dataset.chip;
   }
 }
+// a small picture of an apprentice for the list, drawn once the list is open (a big tower has a lot of them)
+function faceOf(name){ const c = document.createElement('canvas'); c.width = c.height = 24; c.className = 'face px'; c.setAttribute('aria-hidden', 'true'); c.dataset.name = name; return c; }
+function drawFaces(){
+  if (!$('named-wrap').open || !atlasReady()) return;
+  for (const c of $('named').querySelectorAll('canvas.face:not([data-on])')){ const L = new Layer(24, 24); drawApprentice(L, apprenticeLook(c.dataset.name), 12, 41); c.getContext('2d').drawImage(L.cv, 0, 0); c.dataset.on = ''; }
+}
+$('named-wrap').addEventListener('toggle', drawFaces);
 export function renderTower(){
   if (!S.tw) return;
   scene();
@@ -182,7 +191,10 @@ export function renderTower(){
   const f = S.floorIdx === null ? null : S.tw.floors.find(q => q.idx === S.floorIdx);
   // on the whole tower, the game clock: a game day every three hours, so a visitor sees day and night
   const g = gameNow();
-  $('tw-where').textContent = f ? `${kname(f.kind)}${f.level ? ` · level ${f.level}` : ''} · floor ${f.idx + 1} of ${S.tw.floors.length}` : g ? `${dateName(g.n, 'short')} · ${hm(g.m)}` : '';
+  $('tw-where').textContent = f ? `${kname(f.kind)}${f.level ? ` · level ${f.level}` : ''} · floor ${f.idx + 1} of ${S.tw.floors.length}` : '';
+  $('tw-ctl').classList.toggle('inroom', !!f);
+  const ck = $('tw-clock'); ck.classList.toggle('hidden', !!f || !g);
+  if (g && !f){ const D = daylight(), up = D.sun != null; ck.innerHTML = `<img class="ico" src="../art/ui/${up ? 'sun' : 'moon'}.png" alt="" width="18" height="18"><b>${hm(g.m)}</b> <span>${dateName(g.n, 'short').replace(/, Year.*/, '')}</span>`; ck.title = dateName(g.n, 'short'); }
   // the four stats, as they stand now (floors grow them; how much each floor adds is for players to work out)
   $('tw-stats').textContent = `${mine ? 'Your' : 'Their'} stats: ` + STATS.map(([k, label]) => `${label} ${Math.floor(S.tw.stats[k] ?? 0)}`).join(' · ') + ' ›';
   $('tw-stats').title = STATS.map(([, label, what]) => `${label}: ${what}`).join('\n');
@@ -253,6 +265,7 @@ export function renderTower(){
     const tally = [have ? `${have} built` : '', due ? `${due} on the way` : ''].filter(Boolean).join(', ') || 'Not built yet';
     const tip = sug.find(x => x.kind === k);   // a gentle star for a good next floor
     b.innerHTML = `<b>${tip ? '<span class="star" aria-hidden="true">★</span> ' : ''}${KINDS[k].name}${k === S.tw.affinity ? ' ✦' : ''}</b>${locked ? '' : `<em class="have${have || due ? '' : ' none'}">${tally}</em>`}<span>${locked ? `Unlocks at ${U[k]} floors.` : `${KINDS[k].does}${S.tw.foreman ? '' : ` <i class="cost">${cost} Mana</i>`}`}</span>${tip ? `<em class="why">Suggested: ${tip.why}</em>` : ''}`;
+    b.classList.add('pictured'); b.prepend(cardPic('floor', k));
     if (tip) b.classList.add('suggest');
     b.dataset.cost = cost;
     if (locked){ b.disabled = true; b.classList.add('locked'); }
@@ -284,12 +297,13 @@ export function renderTower(){
     b.dataset.app = a.id; b.onclick = () => openApprentice(a.id);
     const gone = a.away && away.find(x => x.id === a.id);
     const work = a.work != null ? S.tw.floors.find(q => q.idx === a.work) : S.tw.floors[here++ % S.tw.floors.length];
-    li.append(b, ` ${a.quirk}. ${gone ? `Away for tea at ${gone.at}.` : `${worksIn(work.kind)}.${a.doing ? ` Now ${a.doing}.` : ''}`}`); ul.appendChild(li); });
+    const say = document.createElement('span'); say.className = 'say'; say.append(b, ` ${a.quirk}. ${gone ? `Away for tea at ${gone.at}.` : `${worksIn(work.kind)}.${a.doing ? ` Now ${a.doing}.` : ''}`}`); li.append(faceOf(a.name), say); ul.appendChild(li); });
   // apprentices from other towers spending the evening here: tap to read their card
   guests.forEach(g => { const li = document.createElement('li'); li.className = 'guest'; const b = document.createElement('button'); b.type = 'button'; b.className = 'who'; b.textContent = g.name;
     b.dataset.app = g.id; b.onclick = () => openApprentice(g.id);
     const fl = S.tw.floors.find(q => q.idx === g.at);
-    li.append(b, ` Visiting from ${g.from}'s tower${fl ? `, in the ${(KINDS[fl.kind] || {}).name || fl.kind}` : ''}.`); ul.appendChild(li); }); }
+    const say = document.createElement('span'); say.className = 'say'; say.append(b, ` Visiting from ${g.from}'s tower${fl ? `, in the ${(KINDS[fl.kind] || {}).name || fl.kind}` : ''}.`); li.append(faceOf(g.name), say); ul.appendChild(li); }); }
+  drawFaces();
   // the tower's own small news; the chronicle keeps to world history
   const log = S.tw.log || [], lsig = log.length + (log[0] ? log[0].at + log[0].text : '');
   $('log-wrap').classList.toggle('hidden', !log.length);
@@ -351,6 +365,7 @@ function research(L){
     const maxed = u.level >= u.max;
     const tip = st && st.key === u.key;
     b.innerHTML = `<b>${tip ? '<span class="star" aria-hidden="true">★</span> ' : ''}${esc(u.name)} <span class="lv">${'●'.repeat(u.level)}${'○'.repeat(u.max - u.level)}</span></b><span>${esc(u.does)}${maxed ? ' Fully studied.' : ` ${big(u.cost)} Lore.`}</span>${tip ? `<em class="why">Suggested: ${st.why}</em>` : ''}`;
+    b.classList.add('iconed'); b.prepend(cardPic('study', u.key));
     if (tip) b.classList.add('suggest');
     if (A){ b.disabled = taken(u.key) >= u.max; twoTap(b, 'study:' + u.key, 'List?', async () => {
       const err = await act({act:'list_study', kind:u.key}), q = S.tw.study_queue || [];
@@ -402,7 +417,8 @@ export function renderShop(){
         const b = document.createElement('button'); b.type = 'button'; b.dataset.item = i.key;
         // the Joke Shop's pranks need one in your own tower
         const why = i.owned ? 'On your tower.' : i.active ? 'They already have one.' : i.locked ? `Needs a ${kname(i.needs)} in your tower.` : '';
-        b.innerHTML = `<b>${esc(i.name)}</b><span>${esc(i.does)} ${why ? `<i>${why}</i>` : `<i class="cost">${i.price} Odd Things</i>`}</span>`;
+        b.innerHTML = `<b>${esc(i.name)}</b><span>${esc(i.does)} ${why ? `<i>${why}</i>` : `<i class="cost"><img class="ico" src="../art/ui/odd.png" alt="" width="14" height="14">${i.price} Odd Things</i>`}</span>`;
+        b.classList.add('pictured'); b.prepend(cardPic('shop', i.key));
         b.disabled = i.owned || i.active || i.locked || s.odd < i.price || (k === 'prank' && (!s.prank_ready || S.tw.no_pranks));
         if (i.owned) b.setAttribute('aria-pressed', 'true');
         const ask = k === 'prank' ? 'Prank?' : k === 'gift' ? 'Send?' : 'Buy?';
@@ -511,11 +527,11 @@ function fillWiz(force = false){
   const t = S.tw, mine = t.you, sch = SCH[t.look.school] || {name: t.look.school}, d = describe(t.look, t.name, sch.name, t.title || '');
   $('wz-school').textContent = `${sch.name} wizard`;
   $('wz-name').textContent = d.title;
-  const R = t.rules, st = t.stats || {}, sd = t.standing, tier = tierOf(st, R), ul = $('wz-stats'); ul.innerHTML = '';
+  const R = t.rules, st = t.stats || {}, sd = t.standing, tier = tierOf(st, R), ranks = ((R && R.power && R.power.ranks) || []).length, ul = $('wz-stats'); ul.innerHTML = '';
   for (const [k, label, what] of STATS){
     const v = Math.floor(st[k] ?? 0), r = rankOf(v, R), li = document.createElement('li'); li.dataset.stat = k; li.className = `r${r.i}`;
     const lead = sd && (sd.best || []).includes(k) ? `<span class="rk best">Best in the world</span>` : '';
-    li.innerHTML = `<b>${label}</b><span class="val"><span class="n">${v}</span><span class="rk">${esc(r.word)}${'★'.repeat(r.stars)}</span>${lead}</span><small>${esc(what)}</small>`;
+    li.innerHTML = `<b>${label}</b><span class="val"><span class="n">${v}</span><span class="rk">${esc(r.word)}${'★'.repeat(r.stars)}</span>${lead}</span><small>${esc(what)}</small>${ranks > 1 ? `<span class="pips" aria-hidden="true">${Array.from({length:ranks}, (_, i) => `<i${i <= r.i ? ' class="on"' : ''}></i>`).join('')}</span>` : ''}`;
     ul.appendChild(li);
   }
   $('wz-tier').innerHTML = [tier.word && `<b>${esc(tier.word)}</b>`, sd && sd.of > 1 && `${ordinal(sd.place)} of ${sd.of} wizards`].filter(Boolean).join(' · ');
@@ -689,15 +705,16 @@ function messes(L, f){
   if (S.tw.teacup && n) $('ln-tea').textContent += ` · ${rooms}`;   // seen on the lane's heading even while it is folded
   // in a messy room the button floats in the middle of it; elsewhere it points the way to the worst mess
   pill.classList.toggle('room', !!here); pill.classList.toggle('busy', !!S.tidying);
-  if (S.tidying){ pill.textContent = '⏩ The minions are on it…'; pill.disabled = true; pill.dataset.idx = ''; }
+  const broom = '<img class="ico" src="../art/ui/broom.png" alt="" width="20" height="20">'; pill.removeAttribute('aria-label');
+  if (S.tidying){ pill.innerHTML = broom + 'The minions are on it…'; pill.disabled = true; pill.dataset.idx = ''; }
   else if (here){
     const all = cost * here.mess_level;
-    pill.textContent = far ? '🧹 Too far to tidy (Mending reaches farther)' : `🧹 Tidy this room · ${all} Mana`;
+    const short = !far && purse < all ? ` (you have ${Math.floor(purse)})` : '';
+    pill.innerHTML = broom + (far ? 'Too far to tidy (Mending reaches farther)' : `Tidy this room · ${all} Mana${short}`);
     pill.disabled = far || purse < all;
-    if (!far && purse < all) pill.textContent += ` (you have ${Math.floor(purse)})`;
     pill.dataset.idx = here.idx; pill.dataset.levels = here.mess_level;
   } else {
-    pill.textContent = `🧹 ${rooms}: go tidy ›`; pill.disabled = false; pill.dataset.idx = '';
+    pill.innerHTML = `${broom}${rooms} ›`; pill.setAttribute('aria-label', `${rooms}: go tidy`); pill.disabled = false; pill.dataset.idx = '';
   }
   const sig = JSON.stringify([messy.map(q => q.idx + ':' + q.mess_level), far, lost, cost, mine]);
   if (box.dataset.sig === sig) return; box.dataset.sig = sig;
@@ -774,7 +791,7 @@ function measureInset(){
   if (wideUI.matches) inset.r = Math.max(0, Math.min(fr.width*.6, fr.right - r.left));
   else inset.b = Math.max(0, Math.min(fr.height*.7, fr.bottom - r.top));
   // the on-scene buttons stay in the visible part too
-  const ctl = $('tw-ctl'); ctl.style.setProperty('--ib', inset.b + 'px'); ctl.style.setProperty('--ir', inset.r + 'px');
+  const ctl = $('tw-ctl'); ctl.classList.toggle('short', fr.height - inset.b < 380); ctl.style.setProperty('--ib', inset.b + 'px'); ctl.style.setProperty('--ir', inset.r + 'px');
 }
 const replayDone = t => { if (replay.r && (t - replay.start >= REPLAY_SECONDS || S.floorIdx !== null || !S.tw.you)) endReplay(); };
 export function drawTowerScreen(t, dt){
