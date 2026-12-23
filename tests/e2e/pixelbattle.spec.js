@@ -50,7 +50,7 @@ test('every foe, outcome and Big Bad kind draws, and the band does what the resu
       for (const outcome of ['rout', 'standoff', 'shenanigans']) runs.push(['bigbad', {name: 'The Big Bad', kind, outcome, band: kind === 'developers' ? 'auditors' : null, rounds: {ward: 40, stat: 'might', luck: 1.07}}]);
     // every giant in every skin, and a dragon breathing each of its breaths
     const F = await import('/js/figures.js');
-    for (const giant of F.GIANTS) for (const colour of F.GIANT_SKINS[giant])
+    for (const giant of F.GIANTS) for (const colour of F.GIANT_SKINS[giant] || ['Plain'])
       for (const outcome of ['rout', 'shenanigans']) runs.push(['bigbad', {name: 'The Big Bad', kind: 'dragon', giant, outcome, traits: {colour, breath: ['Fire', 'Frost', 'Bubbles', 'Glitter', 'Confetti'][colour.length % 5]}, rounds: {ward: 40, stat: 'might', luck: .95}}]);
     const c = document.createElement('canvas').getContext('2d');
     for (const [kind, rr] of runs){
@@ -69,7 +69,9 @@ test('every foe, outcome and Big Bad kind draws, and the band does what the resu
       routGone: rout.foes.every(f => f.x < 0), standHeld: stand.foes.filter(f => !f.nervous).every(f => f.x > 0),
       shenIn: shen.foes.filter(f => !f.nervous).every(f => f.x > 200 && f.alpha < .2), shy: rout.shy, startOff: start.foes.every(f => f.x < 0),
       solo: [0, .6, 1].map(p => B.battleState({foe: 'dragon', solo: true, outcome: 'rout', size: 36, scared: 12}, 'attack', p, 300, 200)),
-      giant: B.battleState({kind: 'horde', giant: 'newt', outcome: 'standoff'}, 'bigbad', .6, 300, 200),
+      giant: B.battleState({kind: 'horde', giant: 'enormous_newt', outcome: 'standoff'}, 'bigbad', .6, 300, 200),
+      crowd: ['standoff', 'rout'].map(outcome => B.battleState({kind: 'horde', giant: 'grand_army', band: 'knights', outcome}, 'bigbad', outcome === 'rout' ? 1 : .6, 300, 200)),
+      wide: B.battleState({kind: 'horde', giant: 'grand_army', outcome: 'standoff'}, 'bigbad', .6, 260, 200, 93).foes[0].x,
       same: JSON.stringify(B.friendLook('Pal One')) === JSON.stringify(B.friendLook('Pal One')), horde: B.battleState({kind: 'horde', outcome: 'rout'}, 'bigbad', .5, 300, 200).n,
       banded: B.battleState({kind: 'developers', band: 'auditors', outcome: 'rout'}, 'bigbad', .5, 300, 200).n,
       weather: B.battleState({kind: 'season', outcome: 'rout'}, 'bigbad', .5, 300, 200).n};
@@ -92,7 +94,11 @@ test('every foe, outcome and Big Bad kind draws, and the band does what the resu
   expect(r.solo[1].rattled).toBe(true);
   expect(r.solo[1].shy).toBe(0);
   expect(r.solo[2].foes[0].x).toBeLessThan(0);
-  expect(r.giant.n).toBe(1);              // a giant Big Bad is one enormous creature
+  expect(r.giant.n).toBe(1);              // a Big Bad with nobody behind it stands alone
+  expect(r.crowd[0].foes.filter(f => f.big)).toHaveLength(1);   // one with a crowd leads it from the middle
+  expect(r.crowd[0].n).toBe(6);
+  expect(r.crowd[1].foes.every(f => f.x < 0)).toBe(true);       // and a Rout sends all of them home
+  expect(r.wide).toBeGreaterThanOrEqual(93);                    // a wide one fits on a phone, nothing cut off
 });
 
 test('a phone with a slow CPU plays the pixel battle in under 16 ms a frame', async ({page, request}, info) => {
@@ -163,8 +169,66 @@ test('battles get comic book bursts, sweat, shouts, stars and focus lines, varie
   expect(r.eekWord).toBe(true);
 });
 
+// Dec 22: a siege showed an empty field in the snow for "the Summer That Would Not End", with the
+// battle cry stuck half-faded and two sky words on top of each other.
+test('a live Big Bad is there to be hit: its picture, its own weather, one battle cry, and a spell that flies', async ({page, request}) => {
+  await attacked(page, request, 'Summery Sue');
+  await page.evaluate(() => window.wbReplayEnd());
+  const r = await page.evaluate(async () => {
+    const B = await import('/js/play/pixelbattle.js'), X = await import('/js/pixel.js'), C = await import('/js/play/comic.js');
+    const P = {layer: new X.Layer(300, 400), static: new X.Layer(300, 400), lights: [], post: [], scale: 3, k: 2, w: 300, h: 400, bloomK: .45};
+    const tw = {id: 'x', look: {school: 'trickery'}, floors: [{idx: 0, kind: 'hearth'}]}, c = document.createElement('canvas').getContext('2d');
+    await X.needSheet('bb_season');
+    const live = {start: 100, fx: [], r: {id: 's1', name: 'the Summer', kind: 'season', giant: 'endless_summer', traits: {}, rounds: {}}};
+    const at = (age, giant = 'endless_summer') => {
+      live.r.giant = giant; P.lights.length = 0; P.post.length = 0; P.layer.clear();
+      B.drawPixelBattle(P, 100 + age, .016, tw, live); for (const f of P.post) f(c, 3);
+      return {pic: [...P.layer.x.getImageData(0, 0, 300, 400).data].join(), ...window.wbComic};
+    };
+    const cries = [3.4, 7, 20, 90].map(a => at(a).cry);
+    const words = []; let closest = 1e9;
+    for (let a = 4; a < 40; a += .3){ const w = at(a).words; words.push(...w.map(x => x.text)); if (w.length === 2) closest = Math.min(closest, Math.max(Math.abs(w[0].x - w[1].x)/90, Math.abs(w[0].y - w[1].y)/24)); }
+    const calm = at(20).pic; live.fx.push({t0: 119.62, n: 1, text: 'Spark!'}); const cast = at(20).pic;
+    return {cries, closest, own: words.every(w => C.WORDS.own.endless_summer.includes(w)), some: new Set(words).size, flies: calm !== cast, differs: at(20).pic !== at(20, 'july_snow').pic};
+  });
+  expect(r.cries).toEqual([true, false, false, false]);   // shouted once, then gone
+  expect(r.closest).toBeGreaterThan(1);                   // the two sky words never touch
+  expect(r.own).toBe(true);                               // a heatwave never goes BRRR
+  expect(r.some).toBeGreaterThan(2);
+  expect(r.flies).toBe(true);
+  expect(r.differs).toBe(true);
+});
+
 // Shawn read a purple "Routed!" with a dark green outline on a lime burst as mush on his phone.
 // Every ink must keep its letters apart from their outline, and the lettering apart from the burst.
+// Shawn, Dec 23: the first bubble often sat on the attacker's face. Attackers run from a snail to a
+// minotaur, so the bubble is placed from each one's own drawn size.
+test('a frightened attacker\'s bubble never covers a face, whatever its size', async ({page, request}) => {
+  await attacked(page, request, 'Bubble Bea');
+  await page.evaluate(() => window.wbReplayEnd());
+  const solo = (await sql('select key, solo from wb.foes order by key'));
+  const bad = await page.evaluate(async foes => {
+    const B = await import('/js/play/pixelbattle.js'), T = await import('/js/towerart.js'), X = await import('/js/pixel.js'), out = [], c = document.createElement('canvas').getContext('2d');
+    await X.needSheet('beasts');
+    const tw = {id: 'x', look: {school: 'trickery'}, floors: [{idx: 0, kind: 'hearth'}]}; let seen = 0;
+    const w = 480, h = 420;
+    // a battle always tucks the panel away first, so measure with the space it really gets: the panel's peek
+    // along the bottom and nothing else (the page may still have the panel open here, or halfway down)
+    Object.assign(T.inset, {b: 110, r: 0, t: 0});
+    for (const f of foes) for (const p of [.24, .3, .4]){
+      const P = {layer: new X.Layer(w, h), static: new X.Layer(w, h), lights: [], post: [], scale: 4, k: 2, w, h, bloomK: .45};
+      T.replay.r = {id: f.key, name: f.key, foe: f.key, solo: f.solo, outcome: 'rout', size: 36, scared: 12, rounds: {}}; T.replay.kind = 'attack'; T.replay.start = 10 - p*T.REPLAY_SECONDS;
+      B.drawPixelBattle(P, 10, .016, tw); for (const q of P.post) q(c, 4);
+      const s = window.wbComic.shoutAt; if (!s) continue; seen++;
+      const ox = Math.min(s.x + s.rx, s.face.x1) - Math.max(s.x - s.rx, s.face.x0), oy = Math.min(s.y + s.ry, s.face.y1) - Math.max(s.y - s.ry, s.face.y0);
+      if (ox > 1 && oy > 1) out.push(`${f.key} at ${p}: ${Math.round(ox)}x${Math.round(oy)}`);
+    }
+    T.replay.r = null; if (seen < foes.length*2) out.push(`only ${seen} bubbles seen`);
+    return out;
+  }, solo);
+  expect(bad).toEqual([]);
+});
+
 test('every comic ink is readable: letters, outlines, bubbles, captions and sky words', async ({page}) => {
   await page.goto('/play/?db=local');
   const r = await page.evaluate(async () => {

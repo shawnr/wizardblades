@@ -4,11 +4,17 @@
 // fight was settled by the server; this only replays it. The words (each round, the result, who
 // was there) sit in RPG windows drawn smooth on top, with comic book touches under them (js/play/comic.js).
 import { towerPicture, towerKey } from './pixeltower.js';
-import { drawWizard, drawMinion, drawFoe, drawGiant, GIANT_MOUTH, hash, SCHOOLS, LOOK } from '../figures.js';
+import { drawWizard, blinks, drawMinion, drawFoe, drawGiant, foeSprite, giantLook, giantSprite, GIANT_HOVER, GIANT_MOUTH, hash, SCHOOLS, LOOK } from '../figures.js';
+import { sprite, Layer } from '../pixel.js';
 import { drawPower, powerOf } from '../power.js';
 import { inset, replay, REPLAY_SECONDS, replayBeats } from '../towerart.js';
 import { frame } from './state.js';
+import { replayHits, drawHits, HIT_S } from './health.js';
+import { reduce } from '../art.js';
 import { Pix, q, hsramp } from '../hodge.js';
+import { scenery, front } from './battlefield.js';
+import { shadow, castFx, castTap, landed, flingGear } from './battlefx.js';
+import { castProp, helpsUs, drawEnding, cheer, lasts } from './spellprops.js';
 import { comicPlan, comicUnder, comicOver, comicPost, burst } from './comic.js';
 
 const ease = x => x < 0 ? 0 : x > 1 ? 1 : x*x*(3 - 2*x);
@@ -43,6 +49,9 @@ const FX = {deluge:[122, 184, 255], tempest:[207, 224, 255], curse:[197, 138, 25
 const STORM = {deluge:'rain', tempest:'wind', sky:'meteors', curse:'motes', wild:'motes', rift:'motes', dragon:'embers', colossus:'dust',
   rustlers:'dust', visitors:'meteors', season:'snow', plainfolk:'paper', recruiters:'paper', developers:'paper', feast:'crumbs',
   carnival:'confetti', slumber:'zzz', blight:'leaves'};
+// a season is not all one weather: these have their own
+const STORM_OWN = {endless_summer:'embers', bee_strike:'leaves'};
+const FX_OWN = {endless_summer:[255, 200, 90], bee_strike:[255, 214, 90], july_snow:[236, 244, 255], lost_glacier:[190, 230, 255]};
 const CONFETTI = ['#ff6a8a', '#ffd84a', '#6ad4ff', '#8aff7a', '#d08aff'];
 // what a dragon breathes, by the breath it rolled (wb.bigbad_variants.traits)
 const BREATH = {fire:[[255, 150, 60], [255, 220, 120]], frost:[[170, 230, 255], [240, 250, 255]], bubbles:[[150, 210, 255], [220, 245, 255]],
@@ -84,7 +93,7 @@ export function backdrop(L, W, H, horizon, field, sky){
   const bands = (SKIES[sky] || SKIES.night).map(rgbOf), p = new Pix(W, H), R = rand(11);
   const [farCol, nearCol] = HILLS[sky] || ['#2c2454', '#1c2a40'], FAR = hsramp(farCol, 5), NEAR = hsramp(nearCol, 5);
   const GR = hsramp(FIELD[sky] || '#33603a'), DIRT = hsramp(sky === 'horde' ? '#6a4a2a' : '#7a5a3a', 4), ROCK = hsramp('#6a6478', 4);
-  const moon = ['night', 'sky', 'slumber', 'visitors'].includes(sky), mx = Math.round(W*.22), my = Math.round(horizon*.32), mr = sky === 'sky' || sky === 'slumber' ? 14 : 8;
+  const moon = ['night', 'sky', 'slumber', 'visitors'].includes(sky), mx = Math.round(W*.3), my = Math.round(horizon*.42), mr = sky === 'sky' || sky === 'slumber' ? 17 : 13;
   // sky: a dithered gradient through the bands, a halo round the moon
   p.fill(0, 0, W, H, (x, y) => {
     let c = q(bands, Math.min(1, y/(horizon + 8)), x, y, .9);
@@ -93,78 +102,48 @@ export function backdrop(L, W, H, horizon, field, sky){
   });
   if (sky !== 'tempest' && sky !== 'deluge') for (let i = 0; i < W*horizon/160; i++) p.set(R()*W, R()*horizon*.8, R() > .85 ? [255, 246, 200] : [143, 134, 200]);
   if (moon){ p.ellipse(mx - mr, my - mr, mx + mr, my + mr, [244, 236, 200]); p.ellipse(mx - mr*.4, my - mr*.5, mx, my - mr*.1, [226, 214, 176]); p.ellipse(mx + mr*.2, my + mr*.2, mx + mr*.6, my + mr*.55, [226, 214, 176]); }
-  if (sky === 'tempest' || sky === 'deluge')     // heavy cloud banks
-    p.fill(0, 0, W, Math.round(horizon*.7), (x, y) => { const n = Math.sin(x/17 + y/9) + Math.sin(x/7 - y/13)*.6 + hv(x >> 3, y >> 2, 3); return n > 1.1 ? q(hsramp(sky === 'deluge' ? '#2a3a5a' : '#3a3e52', 4), .3 + (n - 1.1)*.4 - y/horizon*.2, x, y) : null; });
-  // far mountains: lit left faces, a rim of light on the ridge, snow on the high peaks
-  const fr = x => Math.round(horizon - 6 - 26*(.6 + .4*Math.sin(x/31)) - 10*Math.sin(x/13 + 1));
-  const nr = x => Math.round(horizon + 4 - 12*(.6 + .4*Math.sin(x/23)) - 5*Math.sin(x/9 + 1));
-  for (let x = 0; x < W; x++){
-    const top = fr(x), slope = fr(x + 1) - fr(x - 1);
-    for (let y = top; y < H; y++){
-      const d = y - top;
-      let c = q(FAR, (slope > 0 ? .55 : .3) - d/60, x, y, .5);
-      if (d === 0) c = FAR[3];
-      else if (top < horizon - 26 && d < (horizon - 26 - top)*.7 + 1 && sky !== 'horde') c = q(hsramp('#c8c4e0', 4), slope > 0 ? .8 : .45, x, y);
-      p.set(x, y, c);
-    }
-    const ntop = nr(x);
-    for (let y = ntop; y < H; y++) p.set(x, y, y === ntop ? NEAR[3] : q(NEAR, .45 - (y - ntop)/20, x, y, .5));
-  }
-  // the field
-  for (let y = horizon + 6; y < H; y++){
-    const d = (y - horizon)/Math.max(1, H - horizon);
-    for (let x = 0; x < W; x++){
-      const pw = 1.5 + (y - horizon)*.14, onPath = Math.abs(x - W*.62 - (y - horizon)*.35) < pw + (hv(x, y, 12) - .5)*1.5 && sky !== 'deluge';
-      let c = onPath ? q(DIRT, .6 - d*.4, x, y, .4) : q(GR, .7 - d*.6 + (hv(x >> 2, y >> 1, 5) - .5)*.2, x, y, .5);
-      if (!onPath && hv(x, y, 7) < .012) c = GR[Math.min(4, 3 + (hv(x, y, 8) < .3 ? 1 : 0))];
-      if (sky === 'horde' && hv(x >> 2, y >> 2, 6) < .12) c = q(DIRT, .35, x, y);                                              // trampled
-      if (sky === 'wild' && hv(x, y, 9) < .01) c = hv(x, y, 2) < .5 ? [250, 200, 90] : [230, 120, 200];
-      if (sky === 'curse' && hv(x, y, 9) < .006) c = [200, 150, 255];
-      p.set(x, y, c);
-    }
-  }
-  p.fill(0, horizon + 6, W, horizon + 7, (x, y) => GR[3]);
-  if (sky === 'deluge'){      // puddles that catch the light
-    const PU = hsramp('#4a6aa0', 4);
-    for (let i = 0; i < W/14; i++){
-      const x = Math.floor(R()*W), y = horizon + 10 + Math.floor(R()*(H - horizon - 12)), rx = 4 + Math.floor(R()*8) + Math.floor((y - horizon)/12), ry = 1 + Math.floor((y - horizon)/30);
-      p.ellipse(x - rx, y - ry, x + rx, y + ry, PU[1]); p.ellipse(x - rx + 1, y - ry, x + rx - 2, y + ry - 1, PU[2]); p.line(x - (rx >> 1), y - ry, x, y - ry, PU[3]);
-    }
-  }
-  for (let i = 0; i < W/24; i++){
-    const x = Math.floor(R()*W), y = horizon + 10 + Math.floor(R()*(H - horizon - 14)), r = 1 + Math.floor(R()*2);
-    p.ellipse(x - r - 1, y - r, x + r + 1, y + 1, ROCK[1]); p.ellipse(x - r, y - r, x + r - 1, y, ROCK[2]); p.set(x - r + 1, y - r + 1, ROCK[3]);
-  }
+  scenery(p, W, H, horizon, field, sky, {FAR, NEAR, GR, DIRT, ROCK, moon, mx});
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   c.getContext('2d').putImageData(new ImageData(p.d, W, H), 0, 0);
   L.x.drawImage(c, 0, 0);
-  for (const [fx, n] of [[.06, 3], [.3, 1], [.52, 2]]) L.spr(`tree${n}`, fx*W, horizon + 10);
 }
 
+const TAP_FLIES = .35;   // seconds from your staff to the foe
 // where everyone is, at p (0 to 1) through the show
-export function battleState(r, kind, p, W, gy){
+// (reach: how far a big one's picture goes to the left of its feet, so all of it fits on a phone)
+export function battleState(r, kind, p, W, gy, reach = 0){
   const march = ease(p/.2), end = ease((p - .72)/.28), foes = [];
-  // one big beast (or one enormous Big Bad): it lumbers in alone, gets rattled but never runs early
-  if (r.solo || (kind === 'bigbad' && r.giant)){
-    const near = Math.round(W*(kind === 'bigbad' ? .3 : .38)), far = -90;
+  // one big beast, or a Big Bad with nobody behind it: it lumbers in alone, gets rattled but never runs early
+  const boss = kind === 'bigbad' && !!r.giant;
+  if (r.solo || boss){
+    const near = Math.round(Math.max(W*.3, Math.min(W*.42, reach + 2))), far = -Math.max(90, reach + 24);
     let x = far + (near - far)*march, flip = false, alpha = 1;
     if (p > .72){
       if (r.outcome === 'rout'){ x += (far - near)*end; flip = true; }
       else if (r.outcome === 'shenanigans'){ x += (W*.86 - x)*end*.6; }
     }
     foes.push({x, y:gy + 6, flip, alpha, nervous:false, i:0, big:true});
-    return {foes, fight:p > .5 && p < .72, n:1, shy:0, solo:true, rattled:kind !== 'bigbad' && (r.scared || 0) > 0};
+    // the crowd that marches with it, in a line along its feet
+    if (boss && r.band) for (let i = 0; i < 5; i++){
+      const off = -46 + i*23, x0 = near + off; let cx = x0 + (far*2)*(1 - march), fl = false, al = 1;
+      if (p > .72 && r.outcome === 'rout'){ cx += (far*2)*end; fl = true; }
+      else if (p > .72 && r.outcome === 'shenanigans'){ cx += (W*.86 - cx)*end; al = end < .75 ? 1 : 1 - (end - .75)*4; }
+      foes.push({x:cx, y:gy + 20 + (i % 2)*9, flip:fl, alpha:al, nervous:false, i:i + 1});
+    }
+    return {foes, fight:p > .5 && p < .72, n:foes.length, shy:0, solo:!(boss && r.band), rattled:!boss && (r.scared || 0) > 0};
   }
   const n = kind === 'bigbad' ? (r.band || r.kind === 'horde' ? 8 : 0) : Math.max(4, Math.min(12, Math.round((r.size || 20)/6)));
   const shy = kind === 'bigbad' ? 0 : Math.min(n - 1, Math.round(n*(r.scared || 0)/Math.max(1, r.size || 1)));
+  // a small band spreads out in twos, a big one packs in threes
+  const files = n <= 6 ? 2 : 3, gap = n <= 6 ? 38 : 26, deep = n <= 6 ? 20 : 13;
   for (let i = 0; i < n; i++){
-    const rank = Math.floor(i/3), file = i % 3, nervous = i >= n - shy;
-    const near = Math.round(W*.42 - rank*20 - file*6), far = -30 - rank*14;
-    let x = far + (near - far)*march, y = gy - 10 + file*12, flip = false, alpha = 1;
+    const rank = Math.floor(i/files), file = i % files, nervous = i >= n - shy;
+    const near = Math.round(W*.42 - rank*gap - file*14), far = -40 - rank*18;
+    let x = far + (near - far)*march, y = gy - 8 + file*deep, flip = false, alpha = 1;
     if (nervous && p > .22){ x += (far - near)*ease((p - .22)/.2); flip = true; }
     if (p > .72 && !nervous){
       if (r.outcome === 'rout'){ x += (far - near)*end; flip = true; }
-      else if (r.outcome === 'shenanigans'){ x += (W*.86 - x)*end; alpha = 1 - end*.9; }   // they barge in through the door
+      else if (r.outcome === 'shenanigans'){ x += (W*.86 - x)*end; alpha = end < .75 ? 1 : 1 - (end - .75)*4; }   // they barge in through the door
     }
     foes.push({x, y, flip, alpha, nervous, i});
   }
@@ -175,32 +154,42 @@ export function battleState(r, kind, p, W, gy){
 // until the siege ends, with a burst for each spell this wizard casts; no beats, no result
 export function drawPixelBattle(P, t, dt, tw, live = null){
   const r = live ? live.r : replay.r, kind = live ? live.kind || 'bigbad' : replay.kind;
-  const p = live ? (t - live.start < 3 ? (t - live.start)/3*.2 : .6) : Math.min(1, (t - replay.start)/REPLAY_SECONDS);
+  // live: three seconds to march in, a moment for your battle cry, then the clash goes on
+  const age = live ? t - live.start : 0;
+  const p = live ? (age < 3 ? Math.max(0, age)/3*.2 : .505 + Math.min(1, (age - 3)/3)*.145) : Math.min(1, (t - replay.start)/REPLAY_SECONDS);
   const W = P.w, H = P.h, ps = P.scale, k = P.k, toArt = ps/k;
   const box = frame.getBoundingClientRect();
-  const freeW = Math.max(60, Math.floor(((box.width || 1) - inset.r)/toArt)), freeH = Math.max(60, Math.floor(((box.height || 1) - inset.b)/toArt));
-  const horizon = Math.round(freeH*.36), gy = Math.round(freeH*.62), sky = kind === 'bigbad' ? r.kind : 'night';
+  // a folded panel is only a strip along the top, so the fight may run on under it
+  const strip = inset.r && document.getElementById('s-tower').classList.contains('closed') ? .4 : 1;
+  const freeW = Math.max(60, Math.floor(((box.width || 1) - inset.r*strip)/toArt)), freeH = Math.max(60, Math.floor(((box.height || 1) - inset.b)/toArt));
+  const horizon = Math.round(freeH*.48), gy = Math.round(freeH*.73), sky = kind === 'bigbad' ? r.kind : 'night';
   const {built: T, canvas} = towerPicture(tw);
   // your tower stands at the right edge, stepped in a little so most of it shows
   const tx = Math.round(freeW + 4 - T.cx - Math.min(T.cx*.6, freeW*.14));
   // the sky, the hills and your tower don't move: cached in the static layer, which bloom reads
   P.static.cached(`battle:${W}x${H}:${freeW}x${freeH}:${tx}:${sky}:${towerKey(tw)}`, L => {
     backdrop(L, W, H, horizon, gy, sky);
+    shadow(L, tx + T.cx, gy - 11, 42, 4);
     L.x.drawImage(canvas, tx, gy - 14 - T.ground);
+    front(L, W, H, gy, sky, FIELD[sky] || '#33603a', tx + T.cx);
   });
   P.layer.blit(P.static);
   P.bloomK = .35;
   // the lit tower windows still glow
   for (const f of T.floors) for (const w of f.windows) if (!w.small && f.y0 + gy - 14 - T.ground > -10) P.lights.push({x:w.x + tx, y:w.y + gy - 14 - T.ground, r:12, col:[255, 190, 110], a:.22});
-  const st = battleState(r, kind, p, freeW, gy);
+  const bossArt = kind === 'bigbad' && r.giant ? sprite(giantSprite(r.giant, giantLook(r.traits))) : null;
+  const crowd = kind === 'bigbad' ? r.band || 'knights' : r.foe, crowdArt = sprite(foeSprite(crowd)), bigArt = bossArt || (r.solo ? crowdArt : null);
+  const st = battleState(r, kind, p, freeW, gy, bigArt ? bigArt.ax : 0), boss = kind === 'bigbad' && r.giant ? st.foes[0] : null;
+  if (crowdArt) for (const f of st.foes){ f.top = Math.round(crowdArt.h*.72); f.tall = crowdArt.ay; f.wide = crowdArt.w; }
+  if (boss && bigArt){ boss.tall = bigArt.ay; boss.wide = bigArt.w; }
+  if (bossArt) boss.top = Math.round(bossArt.h*.8) + (GIANT_HOVER[r.giant] || 0);
   // a Big Bad darkens the sky and fills it with its weather, then lifts
   if (kind === 'bigbad'){
-    const storm = ease(p/.25)*(1 - ease((p - .8)/.2)*(r.outcome === 'shenanigans' ? .3 : 1)), col = FX[r.kind] || [255, 211, 110];
-    P.layer.x.save(); P.layer.x.globalAlpha = .4*storm; P.layer.rect(0, 0, W, H, '#05040e'); P.layer.x.restore();
-    const R = rand(3), n = Math.round(90*storm);
+    const storm = ease(p/.25)*(1 - ease((p - .8)/.2)*(r.outcome === 'shenanigans' ? .3 : 1)), col = FX_OWN[r.giant] || FX[r.kind] || [255, 211, 110];
+    P.layer.x.save(); P.layer.x.globalAlpha = .1*storm; P.layer.rect(0, 0, W, H, '#05040e'); P.layer.x.restore();
+    const R = rand(3), n = Math.round(90*Math.max(1, W/300)*storm), style = STORM_OWN[r.giant] || STORM[r.kind];
     for (let i = 0; i < n; i++){
       const sx = R()*W, sp = .4 + R()*.6, ph = (t*sp*.6 + R()) % 1, sy = ph*gy*1.1;
-      const style = STORM[r.kind];
       if (style === 'rain'){ P.layer.rect(sx - ph*6, sy, 1, 4, hex(col)); }
       else if (style === 'wind'){ const x = (sx + t*90*sp) % W; P.layer.rect(x, sy*.8, 7 + (i % 3)*3, 1, hex(col)); }
       else if (style === 'meteors'){ if (i % 6 === 0){ const x = sx - ph*40; for (let k2 = 0; k2 < 5; k2++) P.layer.rect(x + k2, sy - k2, 1, 1, hex(col)); if (i % 18 === 0) P.lights.push({x, y:sy, r:10, col, a:.4}); } }
@@ -219,15 +208,21 @@ export function drawPixelBattle(P, t, dt, tw, live = null){
   }
   // the comic book touches: one ink and one set of words per battle (js/play/comic.js)
   const plan = comicPlan(r, kind, tw.look && tw.look.school), lines = comicUnder(P.layer, st, p, t, r);
+  // a spell you tapped takes a moment to fly there
+  const taps = live ? live.fx.filter(f => t >= f.t0 && t - f.t0 < TAP_FLIES + .25) : [], tapHit = taps.some(f => !helpsUs(f) && t - f.t0 >= TAP_FLIES);
+  // who the spells are landing on just now: they light up and get shoved back
+  const school = SPELL[tw.look && tw.look.school] ? tw.look.school : 'fire', targets = st.foes.filter(f => !f.nervous), hurt = st.fight ? landed(t, targets) : new Map();
+  for (const f of st.foes) if (f !== boss) shadow(P.layer, f.x, f.y, crowdArt ? crowdArt.w*.34 : 10, f.big ? 5 : 3, f.alpha);
   // the band
-  for (const f of st.foes){
+  for (const f of [...st.foes].sort((a, b) => a.y - b.y)){
     P.layer.x.save(); P.layer.x.globalAlpha = f.alpha;
-    let x = f.x; if (st.fight) x += Math.round(Math.sin(t*14 + f.i*1.7)*2);
+    const ow = hurt.get(f) || 0; let x = f.x - Math.round(ow*(f.big ? 3 : 5)); if (st.fight) x += Math.round(Math.sin(t*14 + f.i*1.7)*2);
     const fr = Math.floor(t*(p < .2 || f.flip ? 8 : 3) + f.i) % 2;
-    if (kind === 'bigbad' && r.giant){
+    if (f === boss){
       const tr = r.traits || {};
-      drawGiant(P.layer, r.giant, x, f.y, {frame:fr, flip:f.flip, skin:tr.colour});
-      if (r.giant === 'saucer') P.lights.push({x, y:f.y - 10, r:40, col:[150, 255, 190], a:.35 + .1*Math.sin(t*4)});
+      if (tapHit) x -= 4;      // your own spell knocks it back a step
+      P.lights.push(...drawGiant(P.layer, r.giant, x, f.y, {frame:Math.floor(t*(p < .2 || f.flip ? 6 : 2)) % 2, flip:f.flip, skin:giantLook(tr), t}));
+      if (r.giant === 'star_saucer' || r.giant === 'hat_collectors') P.lights.push({x, y:f.y - 10, r:40, col:[150, 255, 190], a:.35 + .1*Math.sin(t*4)});
       // a dragon breathes on the towers while they clash: fire, frost, bubbles, glitter or confetti
       const mouth = GIANT_MOUTH[r.giant];
       if (mouth && st.fight && !f.flip){
@@ -240,64 +235,91 @@ export function drawPixelBattle(P, t, dt, tw, live = null){
         }
       }
     }
-    else drawFoe(P.layer, kind === 'bigbad' ? r.band || 'knights' : r.foe, x, f.y, {frame:fr, flip:f.flip});
+    else drawFoe(P.layer, crowd, x, f.y, {frame:fr, flip:f.flip, who:f.i});
+    if (ow > .35){ const X = P.layer.x; X.globalCompositeOperation = 'lighter'; X.globalAlpha = f.alpha*ow*(f === boss ? .3 : .6);
+      if (f === boss) P.layer.spr(giantSprite(r.giant, giantLook(r.traits || {}), Math.floor(t*2) % 2), x, f.y - (GIANT_HOVER[r.giant] || 0) + (GIANT_HOVER[r.giant] ? Math.round(Math.sin(t*1.7)*3) : 0), {flip:f.flip});
+      else P.layer.spr(foeSprite(crowd, f.i, fr), x, f.y, {flip:f.flip}); }
     P.layer.x.restore();
+  }
+  // the near rain and snow falls in front of everyone, and the rain splashes on the road
+  if (kind === 'bigbad' && !reduce){
+    const style = STORM_OWN[r.giant] || STORM[r.kind], wet = style === 'rain', R = rand(17), storm = ease(p/.25)*(1 - ease((p - .8)/.2)), col = FX_OWN[r.giant] || FX[r.kind] || [255, 255, 255];
+    if (wet || style === 'snow') for (let i = 0; i < W/7*storm; i++){ const sp = .9 + R()*.6, ph = (t*sp*(wet ? 1.1 : .35) + R()) % 1, x = R()*(W + 40), y = ph*H*.95; P.layer.x.globalAlpha = wet ? .55 : .85;
+      if (wet){ for (let k = 0; k < 4; k++) P.layer.rect(x - ph*22 - k*.7, y + k*2, 1, 2, hex(col)); const s = (t*2.3 + i*.37) % 1; if (i % 2 && s < .35) for (const d of [-1, 1]) P.layer.rect(x + d*(1 + s*9), gy + 2 + (i*7 % 22) - Math.sin(s*9)*3, 1, 1, '#dff0ff'); }
+      else P.layer.rect(x + Math.sin(t*1.2 + i)*9, y, 2, 2, '#ffffff'); }
+    P.layer.x.globalAlpha = 1;
   }
   const marks = comicOver(P, st, p, t, r);
   // your side: you, up to two friends who stood with you, and a couple of minions
-  const look = tw.look, wx = Math.round(freeW*.68), friends = (r.with || []).slice(0, 2);
+  const look = tw.look, wx = Math.round(boss ? Math.max(freeW*.68, Math.min(freeW*.78, boss.x + (bossArt.w - bossArt.ax) + 14)) : freeW*.68), friends = (r.with || []).slice(0, 2);
   const power = powerOf(tw.stats, tw.rules);
-  P.lights.push(...drawPower(P.layer, look, wx, gy, power, t, {flip:true, frame:st.fight ? 2 + (Math.floor(t*6) & 1) : Math.floor(t*1.5) % 2}));
-  friends.forEach((name, i) => P.lights.push(...drawWizard(P.layer, friendLook(name), wx + 14 + i*12, gy + 16 + i*4, {flip:true, frame:Math.floor(t*1.5 + i) % 2})));
-  for (let m = 0; m < 2; m++) drawMinion(P.layer, m, wx - 16 - m*10, gy + 8 + m*5, {frame:Math.floor(t*6 + m) % 3, flip:true});
+  shadow(P.layer, wx, gy, 15, 3); friends.forEach((_, i) => shadow(P.layer, wx + 27 + i*25, gy + (i ? 3 : 13), 10, 3));
+  const over = live ? 0 : Math.max(0, (p - .75)/.25), glad = i => cheer(r.outcome, over, t, i);
+  // how your side looks about it: fierce in the fight, delighted by a rout, astonished by the rest
+  const feel = i => st.fight ? 'fierce' : over > .3 && r.outcome === 'rout' ? 'joy' : over > .3 && r.outcome === 'shenanigans' ? 'wow' : blinks(t, i);
+  const last = live || p < .75 ? null : drawEnding(P, r.outcome, over, {W:freeW, gy, wx, near:Math.max(...st.foes.map(f => f.x)), door:T.floors[0] && {x:T.floors[0].cx + tx, y:gy - 14}, windows:T.floors.flatMap(f => f.windows.map(w => ({x:w.x + tx, y:w.y + gy - 14 - T.ground}))).filter(w => w.y > 0), seed:hash(r.name || '')}, t);
+  P.lights.push(...drawPower(P.layer, look, wx, gy - glad(0), power, t, {flip:true, mood:feel(0), frame:st.fight ? 2 + (Math.floor(t*6) & 1) : Math.floor(t*1.5) % 2}));
+  friends.forEach((name, i) => P.lights.push(...drawWizard(P.layer, friendLook(name), wx + 27 + i*25, gy + (i ? 3 : 13) - glad(i + 1), {flip:true, mood:feel(i + 1), frame:Math.floor(t*1.5 + i) % 2})));
+  for (let m = 0; m < 2; m++) drawMinion(P.layer, m, wx - 22 + m*13, gy + 14 + m*6 - glad(m + 3), {frame:Math.floor(t*6 + m) % 3, flip:true});
   // spells arc from the staff to the band while they clash
-  const spell = SPELL[look.school] || SPELL.fire, targets = st.foes.filter(f => !f.nervous);
-  if (st.fight && targets.length){
-    for (let s = 0; s < 3; s++){
-      const ph = (t*1.6 + s/3) % 1, tg = targets[(Math.floor(t*1.6 + s/3) + s) % targets.length];
-      const sx = wx - 9, sy = gy - 42, ex = tg.x, ey = tg.y - (tg.big ? 40 : 14), x = sx + (ex - sx)*ph, y = sy + (ey - sy)*ph - Math.sin(ph*Math.PI)*24;
-      for (let tr = 0; tr < 5; tr++){ const q = Math.max(0, ph - tr*.03), tx = sx + (ex - sx)*q, ty = sy + (ey - sy)*q - Math.sin(q*Math.PI)*24; P.layer.rect(tx, ty, tr ? 1 : 2, tr ? 1 : 2, tr % 2 ? hex(spell) : '#fff4d0'); }
-      P.lights.push({x, y, r:9, col:spell, a:.6});
-      if (ph > .9) P.lights.push({x:ex, y:ey, r:18, col:[255, 230, 170], a:.7});
-    }
-  }
+  const spell = SPELL[school];
+  if (st.fight && targets.length) castFx(P, school, targets, wx - 16, gy - 52, t, gy);
+  // the spell you tapped: a big bright bolt, straight at it
+  if (targets.length) for (const f of taps) if (!helpsUs(f) && !f.gear) castTap(P, school, targets[0], wx - 16, gy - 52, (t - f.t0)/TAP_FLIES, t);
+  // and what that spell brings along: a goose, a kettle, a wall of light over your side
+  const props = live ? live.fx.filter(f => t >= f.t0 && t - f.t0 < lasts(f)).map(f => castProp(P, f, {tg:targets[0] || null, wx, gy, W:freeW, icon:gearIcon, foe:i => foeSprite(crowd, i)}, t)) : [];
   // the gear flies in with the spells: brooms and carpets loop, the rest are flung
   const gear = kind === 'bigbad' ? [] : battleGear(tw);
-  if (st.fight && targets.length) gear.forEach((key, gi) => {
-    const im = gearIcon(key); if (!im.complete || !im.naturalWidth) return;
-    for (let s = 0; s < 2; s++){
-      const ph = (t*1.1 + s/2 + gi/4) % 1, tg = targets[(gi + s) % targets.length];
-      const sx = wx - 4, sy = gy - 30, ex = tg.x, ey = tg.y - (tg.big ? 36 : 12);
-      const x = sx + (ex - sx)*ph, y = sy + (ey - sy)*ph - Math.sin(ph*Math.PI)*(key === 'broom' || key === 'carpet' ? 34 : 18);
-      P.layer.x.drawImage(im, Math.round(x - 7), Math.round(y - 7));
-    }
-  });
+  if (st.fight && targets.length) flingGear(P, gear, gearIcon, targets, wx - 4, gy - 30, t);
+  // what each side took, as numbers over the fighters; a tap's number waits for its bolt to land
+  const hits = live ? (live.hits || []).map(h => ({...h, age:t - h.t0 - TAP_FLIES})).filter(h => h.age >= 0 && h.age < HIT_S) : replayHits(r.health, p);
   // the words: this round's beat at the top, who came and how it ended below
   const beats = live ? [] : replayBeats(kind, r).filter(([a, b]) => p >= a && p < b);
   const word = !live && p > .75 ? (kind === 'bigbad' ? {rout:'Held off!', standoff:'Weathered it', shenanigans:'What a mess!'} : {rout:'Routed!', standoff:'A Standoff', shenanigans:'Shenanigans!'})[r.outcome] || '' : '';
+  const title = kind === 'bigbad' || st.solo ? r.name : `${r.name}${st.n ? ` ×${Math.max(0, r.size ? Math.round(r.size - (p > .4 ? r.scared || 0 : 0)) : st.n - (p > .4 ? st.shy : 0))}` : ''}`;
   P.post.push((c, ps2) => {
     const kk = ps2/toArt, cw = freeW*toArt;   // canvas px per CSS px; the free width in CSS px
     c.save(); c.setTransform(kk, 0, 0, kk, 0, 0);
     // the comic layer goes first, so the windows with the facts in them always sit on top
-    const comic = comicPost(c, {toArt, cw, horizon, gy, st, p, t, r, kind, wx, targets, word}, plan);
+    const comic = comicPost(c, {toArt, cw, top:live ? inset.t : 0, horizon, gy, st, p, t, r, kind, wx, targets, word}, plan);
     const win = (x, y, w, h) => { c.fillStyle = 'rgba(16,20,58,.88)'; c.strokeStyle = '#c9a24a'; c.lineWidth = 2; c.beginPath(); c.roundRect(x, y, w, h, 8); c.fill(); c.stroke(); };
     // the band's name and size, top left
-    const title = kind === 'bigbad' || st.solo ? r.name : `${r.name}${st.n ? ` ×${Math.max(0, st.n - (p > .4 ? st.shy : 0))}` : ''}`;
     // the band's window sits on the field below them, clear of the chips along the top
     c.font = '700 17px Almendra, serif'; const tw2 = Math.min(cw - 24, c.measureText(title).width + 24), ty = (gy + 30)*toArt;
-    if (!live){ win(12, ty, tw2, 34); c.fillStyle = '#f0e8ff'; c.textAlign = 'left'; c.fillText(title, 24, ty + 23, tw2 - 24); }   // live, the siege's own window names it
+    if (!live && !(p > .9 && r.outcome === 'rout')){ win(12, ty, tw2, 34); c.fillStyle = '#f0e8ff'; c.textAlign = 'left'; c.fillText(title, 24, ty + 23, tw2 - 24); }   // live, the siege's own window names it
     // the spells this wizard just cast, each a burst over the foe for a moment
     if (live) for (const f of live.fx){
-      const age = t - f.t0; if (age < 0 || age > 1.6) continue;
-      const tg = targets[0], x = tg ? tg.x*toArt : cw*.35, y = tg ? (tg.y - (tg.big ? 60 : 24))*toArt : horizon*toArt*.7;
+      const age = t - f.t0 - (targets.length ? TAP_FLIES : 0); if (age < 0 || age > 1.6) continue;
+      const tg = targets[0], ours = helpsUs(f), x = ours ? Math.min(cw - 70, (wx + 6)*toArt) : tg ? Math.min(cw - 80, (tg.x + (tg.big ? 34 : 0))*toArt) : cw*.35, y = ours ? (gy - 118)*toArt : tg ? (tg.y - (tg.top || 40) - (tg.big ? 6 : 26))*toArt : horizon*toArt*.7;
       burst(c, x + (f.n % 3 - 1)*30, y - (f.n % 2)*24, f.text, plan.ink, {size:22, pop:age/.25, alpha:1 - Math.max(0, age - 1.2)/.4, seed:f.n, rot:((f.n % 5) - 2)*.06});
     }
+    const mark = targets[0];   // low on the foe, clear of the bursts over its head
+    drawHits(c, hits, {foe:mark ? [Math.max(40, mark.x*toArt), (mark.y - (mark.big ? 4 : 0))*toArt] : [cw*.35, horizon*toArt], us:[Math.min(cw - 44, (wx + 18)*toArt), (gy - 50)*toArt]}, reduce);
     for (const [, , words] of beats){
       c.font = '600 15px "Alegreya Sans", sans-serif'; const bw = Math.min(cw - 24, c.measureText(words).width + 28);
-      const by = horizon*toArt - 24; win((cw - bw)/2, by, bw, 30); c.fillStyle = '#e8f4ff'; c.textAlign = 'center'; c.fillText(words, cw/2, by + 20, bw - 20);
+      const by = ty + (live ? 0 : 42); win((cw - bw)/2, by, bw, 30); c.fillStyle = '#e8f4ff'; c.textAlign = 'center'; c.fillText(words, cw/2, by + 20, bw - 20);
     }
     c.restore();
     window.wbComic = {ink:plan.ink, words:plan, lines, ...marks, ...comic};
   });
-  window.wbBattle = {power, kind, live:!!live, casts:live ? live.fx.length : 0, p, gear, foes:st.foes.length, solo:!!st.solo, rattled:!!st.rattled, shy:st.shy, fight:st.fight, word, friends:friends.length, sky};
+  window.wbBattle = {power, kind, live:!!live, casts:live ? live.fx.length : 0, hits:hits.map(h => h.text), p, gear, foes:st.foes.length, solo:!!st.solo, rattled:!!st.rattled, shy:st.shy, fight:st.fight, word, friends:friends.length, sky, props, title, ending:last};
+}
+
+// the picture along the top of the results card: whoever came, looking the way it went, on their own sky
+export function drawResult(cv, kind, r, t = 0){
+  const W = 212, H = 60, L = new Layer(W, H), sky = kind === 'bigbad' ? r.kind : 'night', gy = 50, boss = kind === 'bigbad' && r.giant, big = boss || r.solo;
+  backdrop(L, W, H, 34, gy, sky);
+  const name = boss ? giantSprite(r.giant, giantLook(r.traits)) : foeSprite(kind === 'bigbad' ? r.band || 'knights' : r.foe), art = sprite(name); if (!art) return false;
+  const run = r.outcome === 'rout', inside = r.outcome === 'shenanigans'; let ok = true;
+  // a big one leans in from below, so its face shows; a band is three of them on the road
+  const k = big ? Math.min(1, 58/art.h) : Math.min(1, 46/art.h);
+  for (const i of big ? [0] : [0, 1, 2]){
+    const x = big ? 104 : 70 + i*32, y = gy + 4 + (big ? 3 : (i % 2)*3); L.x.save(); L.x.translate(x, y); L.x.scale(k, k);
+    ok = L.spr(big && !boss ? foeSprite(r.foe, 0, t & 1) : boss ? giantSprite(r.giant, giantLook(r.traits), t & 1) : foeSprite(kind === 'bigbad' ? r.band || 'knights' : r.foe, i, (t + i) & 1), 0, 0, {flip:run}) && ok; L.x.restore();
+    if (run) for (let d = 0; d < 4; d++) L.rect(x + (big ? art.w*k*.4 : 10) + d*4, y - 1 - (d*5 % 4), 3, 2, '#d8c8a8');
+    if (inside) for (let d = 0; d < 9; d++) L.rect(x - 9 + d*2, y - (big ? 38 : 24) + Math.round(Math.abs(d - 4)*.8), 2, 8, d % 3 ? '#c03a4a' : '#ffd070');   // wearing your curtains
+  }
+  drawEnding({layer:L, lights:[]}, r.outcome === 'shenanigans' ? '' : r.outcome, 1, {W:W*1.9, gy:gy - 2, wx:206, near:160, door:null, windows:[], seed:hash(r.name || '')}, .4);
+  cv.width = W; cv.height = H; cv.getContext('2d').drawImage(L.cv, 0, 0);
+  return ok;
 }

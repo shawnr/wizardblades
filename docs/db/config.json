@@ -439,14 +439,15 @@
     "research": {
       "archivist_lore": 120,
       "base": 15,
-      "growth": 1.7,
+      "click_pages": 0.25,
+      "growth": 8,
       "list_extra": 1,
       "list_lore": [
         150
       ],
       "list_slots": 1,
       "pages": 20,
-      "pages_growth": 1.5,
+      "pages_growth": 3.5,
       "scribe_rate": 0.02
     },
     "rooftop": 0.02,

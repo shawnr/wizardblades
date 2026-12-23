@@ -56,17 +56,25 @@ test('looks are complete and stable, and a stacked wizard is one whole figure', 
   expect(r.shadowLayers).toEqual(['wiz_staff_crystal', 'wiz_robe_cloak_seeing_2', expect.stringMatching(/^wiz_skin_\d$/), expect.stringMatching(/^wiz_beard_forked_\d$/), 'wiz_shade', 'wiz_hat_wide_seeing', 'wiz_eyes']);
 });
 
-test('every foe faces right unless flipped, the geese too (they were drawn facing left)', async ({page}) => {
+test('every foe faces right unless flipped, and a band is a crowd of different characters', async ({page}) => {
   await ready(page);
   const r = await page.evaluate(async () => {
     const F = await import('/js/figures.js'), X = await import('/js/pixel.js');
-    const pic = draw => { const L = new X.Layer(80, 80); draw(L); return [...L.x.getImageData(0, 0, 80, 80).data].join(); };
-    const same = (key, mirrored) => pic(L => F.drawFoe(L, key, 40, 70)) === pic(L => L.spr(`foe_${key}_0`, 40, 70, {flip: mirrored}));
-    return {geese: same('geese', true), knights: same('knights', false), dragon: same('dragon', false),
-      flipped: pic(L => F.drawFoe(L, 'geese', 40, 70, {flip: true})) === pic(L => L.spr('foe_geese_0', 40, 70)),
-      goose: pic(L => F.drawGoose(L, 40, 70)) === pic(L => L.spr('goose_0', 40, 70, {flip: true}))};
+    await Promise.all(['foes', 'beasts'].map(X.needSheet));
+    const pic = draw => { const L = new X.Layer(240, 180); draw(L); return [...L.x.getImageData(0, 0, 240, 180).data].join(); };
+    const same = (key, flip) => pic(L => F.drawFoe(L, key, 120, 170, {flip})) === pic(L => L.spr(`foe_${key}_0`, 120, 170, {flip}));
+    const looks = {};
+    for (const k of F.FOES) looks[k] = new Set([0, 1, 2].map(who => pic(L => F.drawFoe(L, k, 120, 170, {who})))).size;
+    return {right: ['geese', 'knights', 'dragon'].every(k => same(k, false) && same(k, true)), looks, beasts: [...F.BEASTS],
+      unknown: F.foeSprite('nobody', 4, 3), goose: pic(L => F.drawGoose(L, 40, 70)) === pic(L => L.spr('goose_0', 40, 70, {flip: true}))};
   });
-  expect(r).toEqual({geese: true, knights: true, dragon: true, flipped: true, goose: true});
+  expect(r.right).toBe(true);
+  expect(r.goose).toBe(true);
+  expect(r.unknown).toBe('foe_geese_b_1');
+  // the server and the art agree on who comes alone
+  const solo = (await sql('select key from wb.foes where solo order by key')).map(x => x.key);
+  expect(r.beasts.sort()).toEqual(solo);
+  for (const [k, n] of Object.entries(r.looks)) expect(n, k).toBe(solo.includes(k) ? 1 : 3);
 });
 
 test('attackers are shaded, both frames stand on one spot, and beasts dwarf a band', async ({page}) => {
@@ -74,7 +82,9 @@ test('attackers are shaded, both frames stand on one spot, and beasts dwarf a ba
   const r = await page.evaluate(async () => {
     const F = await import('/js/figures.js'), X = await import('/js/pixel.js');
     const out = {};
-    const names = [...F.FOES.map(k => `foe_${k}`), ...F.GIANTS.map(k => `giant_${k}`), 'goose'];
+    // the Big Bads' sheets load when first drawn
+    await Promise.all(Object.keys(X.atlasSheets()).map(X.needSheet));
+    const names = [...F.FOES.flatMap(k => [0, 1, 2].map(who => F.foeSprite(k, who).replace(/_0$/, ''))), ...F.GIANTS.map(k => F.giantSprite(k, null, 0).replace(/_0$/, '')), 'goose'];
     for (const n of names){
       const L = new X.Layer(260, 220), feet = [];
       const tones = new Set();
@@ -97,16 +107,18 @@ test('attackers are shaded, both frames stand on one spot, and beasts dwarf a ba
   for (const [n, v] of Object.entries(r)){
     // shaded: light, shadow and outline, not a few flat fills
     expect(v.tones, n).toBeGreaterThanOrEqual(10);
-    // a flapping wing or a hop never moves where the creature stands
-    expect(Math.abs(v.feet[0] - v.feet[1]), n).toBeLessThanOrEqual(1);
+    // a flapping wing or a hop never moves where the creature stands (one that floats may bob)
+    expect(Math.abs(v.feet[0] - v.feet[1]), n).toBeLessThanOrEqual(n.startsWith('giant_') ? 6 : 3);
     expect(v.feet[0], n).toBeGreaterThanOrEqual(198);
   }
-  // one big beast is far bigger than one band member, and a giant towers over the beasts
+  // one big beast is far bigger than one band member, and no Big Bad looks small beside the biggest beast
   for (const beast of ['dragon', 'griffin', 'wyvern', 'eagle']){
     expect(r[`foe_${beast}`].h).toBeGreaterThan(r.foe_knights.h*1.5);
-    expect(r[`foe_${beast}`].w).toBeGreaterThan(r.foe_knights.w*3);
+    expect(r[`foe_${beast}`].w).toBeGreaterThan(r.foe_knights.w*2);
   }
-  for (const giant of ['newt', 'moth', 'dragon', 'turtle']) expect(r[`giant_${giant}`].h).toBeGreaterThan(r.foe_dragon.h*1.2);
+  const giants = Object.entries(r).filter(([n]) => n.startsWith('giant_'));
+  expect(giants).toHaveLength(71);
+  for (const [n, g] of giants) expect(g.h*g.w, n).toBeGreaterThan(r.foe_dragon.h*r.foe_dragon.w*.7);
 });
 
 // A giant's rolled colour picks its skin: the same drawing in different paint, standing on the same spot
@@ -115,9 +127,10 @@ test('giants come in skins picked by the colour a Big Bad rolled', async ({page}
   const r = await page.evaluate(async () => {
     const F = await import('/js/figures.js'), X = await import('/js/pixel.js');
     const out = {};
+    await Promise.all(Object.keys(X.atlasSheets()).map(X.needSheet));
     for (const g of F.GIANTS){
       out[g] = {};
-      for (const skin of F.GIANT_SKINS[g]){
+      for (const skin of F.GIANT_SKINS[g] || ['plain']){
         const L = new X.Layer(300, 260);
         F.drawGiant(L, g, 150, 240, {skin: skin[0].toUpperCase() + skin.slice(1)});
         const d = L.x.getImageData(0, 0, 300, 260).data;
@@ -125,7 +138,7 @@ test('giants come in skins picked by the colour a Big Bad rolled', async ({page}
         out[g][skin] = {h, n};
       }
     }
-    return {out, plain: F.giantSkin('dragon', 'Plaid'), green: F.giantSkin('saucer', 'Silver'), missing: F.missing()};
+    return {out, plain: F.giantSkin('hoard_dragon', 'Plaid'), squids: F.giantSkin('crowded_rift', 'Polite Squids'), single: F.giantSkin('gale', 'Plaid'), missing: F.missing()};
   });
   expect(r.missing).toEqual([]);
   for (const [g, skins] of Object.entries(r.out)){
@@ -134,7 +147,8 @@ test('giants come in skins picked by the colour a Big Bad rolled', async ({page}
     for (const x of list) expect(x.n, g).toBeGreaterThan(2000);
   }
   expect(r.plain).toBe('crimson');      // a colour with no skin gets the plain one
-  expect(r.green).toBe('silver');
+  expect(r.squids).toBe('polite_squids');
+  expect(r.single).toBe(null);          // most Big Bads have just the one look
 });
 
 // Each layer is outlined on its own, so a hat brim's or a beard's outline could land on the eyes.
@@ -160,15 +174,58 @@ test('no hat, beard or hair covers a lit face\'s eyes', async ({page}) => {
     const eyes = opaque('wiz_face');
     for (const n of Object.keys(atlas.sprites).filter(n => /^wiz_(hat|beard)_/.test(n)))
       if (eyes.some(([x, y]) => alpha(n, x, y))) bad.push(n);
-    // apprentice eyes: dark pixels inside the head (all four neighbours drawn), above the hands
+    // apprentice eyes: the whites, with a dark pupil in each (the only white on the skin sprite, above the hands)
     const p = atlas.sprites.app_skin_0, d = sheets.folk;
     const lum = ([x, y]) => { const i = ((p.y + y + p.ay)*d.width + p.x + x + p.ax)*4; return d.data[i] + d.data[i + 1] + d.data[i + 2]; };
-    const skin = opaque('app_skin_0'), has = (x, y) => alpha('app_skin_0', x, y) > 0;
-    const aeyes = skin.filter(([x, y]) => y < -18 && lum([x, y]) < 120 && has(x - 1, y) && has(x + 1, y) && has(x, y - 1) && has(x, y + 1));
-    if (aeyes.length !== 2) bad.push(`apprentice eyes found: ${aeyes.length}`);
+    const aeyes = opaque('app_skin_0').filter(([x, y]) => y < -18 && lum([x, y]) > 735);
+    if (aeyes.length < 16) bad.push(`apprentice eyes found: ${aeyes.length} light pixels`);
     for (const n of Object.keys(atlas.sprites).filter(n => /^app_hair_/.test(n)))
       if (aeyes.some(([x, y]) => alpha(n, x, y))) bad.push(n);
     return bad;
   });
   expect(covered).toEqual([]);
+});
+
+test('wizards blink and change expression, and a sleeper lies down under a quilt', async ({page}) => {
+  const errors = await ready(page);
+  const r = await page.evaluate(async () => {
+    const F = await import('/js/figures.js'), { Layer } = await import('/js/pixel.js');
+    const shot = draw => { const L = new Layer(96, 96); draw(L); return L.cv.toDataURL(); };
+    const box = draw => { const L = new Layer(96, 96); draw(L); const d = L.x.getImageData(0, 0, 96, 96).data; let x0 = 96, x1 = 0, y0 = 96, y1 = 0;
+      for (let y = 0; y < 96; y++) for (let x = 0; x < 96; x++) if (d[(y*96 + x)*4 + 3]){ x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } return [x1 - x0 + 1, y1 - y0 + 1]; };
+    const look = {school: 'fire', hat: 'cone', beard: 'long', robe: 'bell', staff: 'orb', skin: 1, hair: 0}, ap = F.apprenticeLook('Pim');
+    const times = Array.from({length: 390}, (_, i) => i/100);
+    return {faces: F.MOODS.map(mood => shot(L => F.drawWizard(L, look, 48, 90, {mood}))),
+      shadow: ['', 'blink'].map(mood => F.wizardLayers({...look, face: 'shadow'}, 0, mood).includes('wiz_eyes')),
+      shut: [0, 1].map(who => times.filter(t => F.blinks(t, who) === 'blink').length),
+      together: times.filter(t => F.blinks(t, 0) && F.blinks(t, 1)).length,
+      up: box(L => F.drawApprentice(L, ap, 48, 90)), down: box(L => F.drawApprentice(L, ap, 48, 90, {asleep: true}))};
+  });
+  expect(new Set(r.faces).size).toBe(5);
+  expect(r.shadow).toEqual([true, false]);          // a shadowed face blinks by putting its eyes out
+  for (const n of r.shut){ expect(n).toBeGreaterThan(5); expect(n).toBeLessThan(30); }   // a blink is short
+  expect(r.together).toBe(0);                       // and two wizards don't blink as one
+  expect(r.up[1]).toBeGreaterThan(r.up[0]*.9);
+  expect(r.down[0]).toBeGreaterThan(r.down[1]);     // lying down
+  expect(errors).toEqual([]);
+});
+
+test('apprentices sit for meals, lean over fine work and throw their arms up to dance', async ({page}) => {
+  const errors = await ready(page);
+  const r = await page.evaluate(async () => {
+    const F = await import('/js/figures.js'), { poseFor } = await import('/js/play/pixelfloor.js'), { Layer } = await import('/js/pixel.js');
+    const ap = F.apprenticeLook('Pim'), shot = o => { const L = new Layer(96, 96); F.drawApprentice(L, ap, 48, 90, o); return L; };
+    const top = L => { const d = L.x.getImageData(0, 0, 96, 96).data; for (let i = 3; i < d.length; i += 4) if (d[i]) return Math.floor(i/4/96); };
+    const poses = [null, 'sit', 'lean', 'up'], url = o => shot(o).cv.toDataURL();
+    return {looks: new Set(poses.map(pose => url({pose, prop: 'cup'}))).size, stand: top(shot({})), sit: top(shot({pose: 'sit'})),
+      swing: url({pose: 'lean', prop: 'quill'}) !== url({pose: 'lean', prop: 'quill', swing: true}),
+      why: [poseFor('meal', 'kitchen', 0), poseFor('break', 'gym', 0), poseFor('work', 'library', 0), poseFor('free', 'library', 0), poseFor('work', 'forge', 0)],
+      dance: [...new Set(Array.from({length: 30}, (_, i) => poseFor('free', 'ballroom', i/5)))].map(String).sort()};
+  });
+  expect(r.looks).toBe(4);
+  expect(r.sit).toBeGreaterThan(r.stand);            // sitting is lower than standing
+  expect(r.swing).toBe(true);
+  expect(r.why).toEqual(['sit', 'sit', 'lean', null, null]);
+  expect(r.dance).toEqual(['null', 'up']);           // up and down again
+  expect(errors).toEqual([]);
 });

@@ -34,7 +34,13 @@ def centred(im):
 
 
 # ---------------------------------------------------------------- characters
-def wizard(f): return centred(F.wizard_whole('seeing', 'cone', 'long', 'bell', 'orb', frame=f, face='lit'))
+def wizard(f):
+    """The wizard is taller than the box, so the piece shows them from the hat down to the belt, closed off with ink."""
+    im = F.wizard_whole('seeing', 'cone', 'long', 'bell', 'orb', frame=f, face='lit'); im = im.crop(im.getbbox()).crop((0, 0, im.getbbox()[2] - im.getbbox()[0], BOX - 1))
+    px = im.load(); y = im.height - 1
+    for x in range(im.width):
+        if px[x, y][3]: px[x, y] = (18, 10, 26, 255)
+    return centred(im)
 
 
 def cat(f):

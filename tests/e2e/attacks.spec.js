@@ -69,7 +69,7 @@ test('a plural band "are" after you, a lone beast "is", and the lookouts add a l
   await visible(page, 'tower');
   await page.locator('#tw-alert').click();
   const card = page.locator('#attacks .attack');
-  await expect(card).toContainText('The Unicorns With Notes on the Puppet Show are after you');
+  await expect(card).toContainText('The Unicorns Who Are Not Sparkly are after you');
   await expect(card.locator('[data-hint]')).toContainText('easily upset');
   await band([w.id], 'yeti', 20);
   await page.reload();
@@ -105,7 +105,7 @@ test('tidying a neighbour\'s mess, and the reach of Mending', async ({page, requ
   await page.locator('#tidy button', {hasText: 'Kitchen: '}).click();
   await expect(page.locator('#tw-where')).toContainText('Kitchen');
   const pill = page.locator('#tw-tidy.room');
-  await expect(pill).toHaveText('🧹 Tidy this room · 20 Mana');
+  await expect(pill).toHaveText('Tidy this room · 20 Mana');
   await pill.click();
   await expect(page.locator('#tidy')).toBeHidden();
   await expect(pill).toBeHidden();
@@ -123,9 +123,9 @@ test('a Disaster says so, and the room\'s button mops all of it on fast-forward'
   await expect(page.locator('#tw-hint')).toContainText('Disaster: stopped until somebody tidies.');
   // three levels of mess, 20 Mana a level, all at once
   const pill = page.locator('#tw-tidy');
-  await expect(pill).toHaveText('🧹 Tidy this room · 60 Mana');
+  await expect(pill).toHaveText('Tidy this room · 60 Mana');
   await pill.click();
-  await expect(pill).toHaveText('⏩ The minions are on it…');
+  await expect(pill).toHaveText('The minions are on it…');
   await expect.poll(() => page.evaluate(() => window.wbFloorView && window.wbFloorView.tidying)).toBe(true);
   await expect(pill).toBeHidden();
   await expect(page.locator('#tw-hint')).not.toContainText('Disaster');

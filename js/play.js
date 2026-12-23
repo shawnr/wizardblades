@@ -8,11 +8,12 @@ import { cam } from './towerart.js';
 import { resetZoom } from './play/pixeltower.js';
 import { S, $, frame, esc, until, sky, dateName, dayAt } from './play/state.js';
 import { loadAtlas, ready as atlasReady, pixelScale } from './pixel.js';
-import { mapPicture, isLand, worldSprite, U as MAP_U } from './pixelmap.js';
-import { FOES, LIGHT, foeFlip } from './figures.js';
+import { mapPicture, seaTile, isLand, worldSprite, U as MAP_U } from './pixelmap.js';
+import { LIGHT, foeSprite } from './figures.js';
 import { drawPixelMaker, partThumb, SKIN_SWATCH, HAIR_SWATCH, SKIN_NAMES, HAIR_NAMES } from './play/pixelmaker.js';
 import { loadTower, renderTower, closeCard, closeWiz, openWiz, drawTowerScreen, visit, pixelTower, unfollow } from './play/tower.js';
 import { renderBoard, badge } from './play/board.js';
+import { doorstep } from './play/doorstep.js';
 import { renderSettings } from './play/settings.js';
 import { sfx, muteButton } from './sound.js';
 import { scene } from './play/sounds.js';
@@ -95,16 +96,18 @@ function camera(cw, ch){
 // ?art=pixel turns on the new pixel art on this device while it is being built. Screens add their
 // pixel draw functions to PIXEL as they are ported (each returns a draw function, or null to use
 // the old art for now); until then each screen keeps its old art.
-const pixelMakerDraw = (P, t) => drawPixelMaker(P, t, look, heroHit, makerSpot);
+// (the first measurement can come before the canvas knows the screen's pixel ratio, so measure again when that changes)
+const pixelMakerDraw = (P, t) => { if (P.k !== spotK) placeWizard(); drawPixelMaker(P, t, look, heroHit, makerSpot); };
 pixelMakerDraw.zoom = () => makerSpot.zoom;
 // where the maker's wizard stands (feet, in css pixels inside the frame) and how big: the middle of the gap the
 // page leaves for it on wide screens (#mk-stage), or the whole strip on a phone. The biggest whole zoom that fits.
-let makerSpot = {x:0, y:0, zoom:1};
+let makerSpot = {x:0, y:0, zoom:1}, spotK = 0;
 function placeWizard(){
   if (S.view !== 'maker') return;
+  spotK = st.k;
   const f = frame.getBoundingClientRect(), g = $('mk-stage').getBoundingClientRect(), wideGap = g.height > 0;
   const [x, top, w, h] = wideGap ? [g.left - f.left + g.width/2, g.top + scrollY - f.top, g.width, g.height] : [f.width/2, 0, f.width, f.height];
-  const px = pixelScale(st.k)/st.k, zoom = Math.max(1, Math.min(5, Math.floor(Math.min((h - 4)/(57*px), w/(64*px)))));   // 57 x 64 art px: the wizard, staff, hop and dais
+  const px = pixelScale(st.k)/st.k, zoom = Math.max(1, Math.min(5, Math.floor(Math.min((h - 4)/(68*px), w/(64*px)))));   // 68 x 64 art px: the wizard, staff, hop and dais
   makerSpot = {x, y:top + Math.min(h - 9*zoom*px, h/2 + 28*zoom*px), zoom};
 }
 const spotWatch = new ResizeObserver(placeWizard); spotWatch.observe(frame); spotWatch.observe($('mk-stage'));
@@ -133,7 +136,7 @@ function plotFree(x, y){ const gap = S.world ? S.world.plot_gap : Infinity; retu
 function drawMap(){ c.fillStyle = '#0a1430'; c.fillRect(0, 0, VW, VH); }
 // what sits on top of the island, in world units: names, the
 // bands' dashed lines, and the placement rings. The pixel map paints towers and foes itself.
-function mapMarks(P, t){
+function mapMarks(P, t, foes = []){
   const T = towers();
   if (placing){
     for (const p of T){ c.strokeStyle = 'rgba(255,255,255,.12)'; c.lineWidth = 2; c.setLineDash([6, 8]); c.beginPath(); c.ellipse(p.x, p.y, 60, 20, 0, 0, 7); c.stroke(); c.setLineDash([]); }
@@ -143,7 +146,7 @@ function mapMarks(P, t){
     c.fillStyle = p.you ? '#ffd36e' : 'rgba(240,232,255,.92)'; c.fillText(p.name, p.x, p.y + 32, 220);
   });
   // bands on the move: a little knot of trouble beside the towers it is after
-  if (!placing && S.world && S.world.attacks) for (const a of S.world.attacks){
+  if (!placing && S.world && S.world.attacks) for (const a of foes){
     const hx = a.x - 80, hy = a.y + 30;
     c.save(); c.strokeStyle = 'rgba(255,140,110,.45)'; c.lineWidth = 2; c.setLineDash([5, 7]); c.lineDashOffset = -t*20;
     for (const g of a.targets){ c.beginPath(); c.moveTo(hx, hy - 10); c.lineTo(g.x, g.y - 10); c.stroke(); }
@@ -162,6 +165,8 @@ function pixelMapDraw(P, t){
   P.vignette = Math.min(.4, D.vignette); P.bloomK = 0;
   P.under.push(cv => {
     cv.setTransform(1, 0, 0, 1, 0, 0); cv.fillStyle = '#0a1430'; cv.fillRect(0, 0, cv.canvas.width, cv.canvas.height);
+    cv.imageSmoothingEnabled = false;
+    { const pat = cv.createPattern(seaTile(), 'repeat'); cv.setTransform(k.s*MAP_U, 0, 0, k.s*MAP_U, k.ox, k.oy); const u = k.s*MAP_U; cv.fillStyle = pat; cv.fillRect(-k.ox/u, -k.oy/u, cv.canvas.width/u, cv.canvas.height/u); }
     cv.imageSmoothingEnabled = false; cv.setTransform(k.s*MAP_U, 0, 0, k.s*MAP_U, k.ox, k.oy); cv.drawImage(pic.canvas, 0, 0);
     cv.setTransform(1, 0, 0, 1, 0, 0);
     // the time of day (js/daylight.js) lies over the whole island and the sea around it
@@ -176,13 +181,18 @@ function pixelMapDraw(P, t){
     light(m.x, m.y - 20, (m.you ? 70 : 40) + k2*12, m.you ? [255, 211, 110] : LIGHT[m.school] || [255, 200, 140], ((m.you ? .22 : .1) + k2*.03)*(.5 + .5*D.glow));
     if (k2 >= 2) light(m.x, m.y - 46, 18 + k2*4, LIGHT[m.school] || [255, 200, 140], (.06 + k2*.03)*(.6 + .4*Math.sin(t*1.5 + m.x)));
   }
-  const foes = !placing && S.world && S.world.attacks ? S.world.attacks : [];
+  // a band waits on open grass near its mark: the first place that hides no tower and no name
+  const boxes = pic.marks.map(m => [m.x - 34, m.top - 10, m.x + 34, m.y + 8]).concat(towers().map(p => [p.x - p.name.length*5 - 4, p.y + 12, p.x + p.name.length*5 + 4, p.y + 40]), (pic.sights || []).map(([x, y]) => [x - 34, y - 40, x + 34, y + 16]));
+  const taken = [], foes = !placing && S.world && S.world.attacks ? S.world.attacks.map(a => {
+    const w = a.solo ? 76 : 62, h = a.solo ? 122 : 62; let best = null, bs = 1e9;
+    for (const dx of [-80, 80, -120, 120, -160, 160, 0]) for (const dy of [30, 0, 70, -40, 110, 160]){ const X = a.x + dx, Y = a.y + dy, hit = [...boxes, ...taken].reduce((t, b) => t + Math.max(0, Math.min(X + w, b[2]) - Math.max(X - w, b[0]))*Math.max(0, Math.min(Y + 10, b[3]) - Math.max(Y - h, b[1])), 0), score = hit + Math.hypot(dx, dy)*2 + (isLand(X - 60, Y) && isLand(X + 60, Y) ? 0 : 9e4); if (score < bs){ bs = score; best = [X, Y]; } }
+    taken.push([best[0] - w, best[1] - h, best[0] + w, best[1] + 10]); return {...a, x:best[0] + 80, y:best[1] - 30}; }) : [];
   for (const a of foes) light(a.x - 80, a.y + 20, 60, a.you ? [255, 122, 106] : [255, 176, 112], .16 + .06*Math.sin(t*3));
   P.post.push(cv => {
     for (const a of foes) for (let i = 0; i < (a.solo ? 1 : 3); i++)
-      worldSprite(cv, `foe_${FOES.includes(a.foe) ? a.foe : 'geese'}_${Math.floor(t*3 + i) & 1}`, a.x - 100 + i*20, a.y + 34 + (i % 2)*6, k, {scale:.7, flip:foeFlip(a.foe, i === 1)});
+      worldSprite(cv, foeSprite(a.foe, i, Math.floor(t*3 + i)), a.x - 108 + i*28, a.y + 34 + (i % 2)*6, k, {scale:.5});
     cv.setTransform(k.s, 0, 0, k.s, k.ox, k.oy);
-    mapMarks(P, t);
+    mapMarks(P, t, foes);
     cv.setTransform(1, 0, 0, 1, 0, 0);
   });
   window.wbMap = {tiers:Object.fromEntries(tierOf), marks:pic.marks, land:isLand, bands:foes, sky:{phase:D.phase, m:D.m, tint:D.tint}};
@@ -354,6 +364,7 @@ $('become').addEventListener('click', e => {
   e.preventDefault(); $('name-in').focus({preventScroll:true}); document.querySelector('.mk-fields').scrollIntoView({block:'start'});
 });
 $('rnd').onclick = () => { look = {...randomLook(), face:look.face || 'lit'}; buildMaker(); };
+doorstep($('s-welcome'));
 $('go-make').onclick = () => { buildMaker(); show('maker'); if (!rolled.title) rollTitle(); scrollTo(0, 0); if ($('mk-stage').offsetHeight) $('name-in').focus(); };   // on a phone the keyboard would hide the wizard
 $('f-make').onsubmit = async e => {
   e.preventDefault(); const btn = e.submitter; btn.disabled = true; $('e-make').textContent = '';

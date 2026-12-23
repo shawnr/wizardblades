@@ -28,6 +28,8 @@ Voice: cozy fantasy, told as a gentle drama. A warm, observant narrator who is f
 
 Make it read like a story: follow two to four threads through the month, each with a small arc and a turn in it (a romance, a craze, a quarrel, an illness, a pet, a battle, the wizard's building), and connect them where the records connect them. Open with whatever the month was most about. Weave quotations in; do not list them. Small leftovers can share one closing paragraph. End the chapter, and each section, on something that happened: a concrete detail or a line someone wrote. Never end on a summing-up, a wish, a hope for more days like it, or a look ahead. The diaries repeat themselves; if several pages say the same thing, quote it once, and never quote the same sentence twice.
 
+Be clear above all. The reader has never played the game and has met nobody. Introduce each person the first time they appear (an apprentice of this tower, what they do here; or a visitor and which tower they come from), and each cold, craze or squabble the first time it comes up, using its "about" line. Say plainly what happened. Never write a vague line that sounds wise but tells the reader nothing, such as "Some things simply became regular." Put the writer's name right beside every quotation, so it is never unclear whose words they are. When an apprentice shares a name with a wizard, make clear which one you mean every time. Connect two moments only when the records connect them (the same people on the same day, or a mark that links them); otherwise keep them apart.
+
 House rules, which always win:
 - Use only what the records say. Do not invent events, people, places, objects or outcomes. You may describe and connect, and say what something was like, but not add happenings.
 - Quote diary pages word for word, inside quotation marks, and say whose page it is. Never alter or make up a quotation.
@@ -48,8 +50,21 @@ export function prompt({notes, previous, clock, year, month, words, gentle}){
     gentle ? 'This tower keeps gentle diaries: leave out anything sad that the records might still hold.' : '',
     previous ? `Last month's chapter ended like this, so carry on from it without repeating it:\n<previous>\n${previous}\n</previous>` : 'This is the first chapter of the tower\'s history.',
     'The month\'s records follow as JSON. "folk" is who lives in the tower; "pages" are diary pages you may quote; "marks" are the first and last day of each love stage, cold, craze, squabble, letter, pet and hard time; "story" is what went in each apprentice\'s life story; "floors", "battles", "help_sent", "gifts" and "posts" are the wizard\'s own doings; "log" is the tower log and the world\'s news.',
+    clashes(n),
+    'In "marks", heart keys mean: h_shy shy around someone, h_crush a secret crush, h_court courting, h_together became sweethearts, h_steady going steady, h_anniv an anniversary, h_jealous a moment of jealousy, h_fade drifted apart kindly. "about" says what any other mark is.',
     `<records>\n${JSON.stringify(n)}\n</records>`,
   ].filter(Boolean).join('\n\n');
+}
+
+// apprentices who share a first name with a wizard in the records: the Archivist is told to keep them apart
+export function clashes(n){
+  const wizards = new Set([n.tower?.wizard, ...(n.marks || []).map(m => m.other_tower), ...(n.visitors || []).map(v => v.from),
+    ...(n.bonds || []).map(b => b.b_tower)].filter(Boolean));
+  const out = [];
+  for (const f of n.folk || []) for (const w of wizards){
+    if (f.name !== w && (w.split(' ')[0] === f.name.split(' ')[0])) out.push(`${f.name} (an apprentice of this tower) and ${w} (a wizard) are different people.`);
+  }
+  return out.length ? `Take care with names: ${out.join(' ')}` : '';
 }
 
 // the same words the apprentices' content may never use (tools/life/build.mjs), and nobody dies

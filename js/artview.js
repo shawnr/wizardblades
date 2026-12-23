@@ -1,7 +1,7 @@
 // The art sheet viewer (play/art.html): every sprite in the atlas with its name, plus a test scene
 // on the pixel stage that is about as busy as a real screen. Tests use it to check sheets and speed.
 import { stage, rng } from './art.js';
-import { loadAtlas, sprite, names, sheet } from './pixel.js';
+import { loadAtlas, needSheet, sprite, names, sheet } from './pixel.js';
 import { drawWizard, drawApprentice, apprenticeLook, drawMinion, drawFoe, drawGoose, SCHOOLS, LOOK, PROPS, FOES, missing } from './figures.js';
 
 const $ = id => document.getElementById(id);
@@ -64,12 +64,13 @@ function scene(P, t){
     drawApprentice(P.layer, apprenticeLook(`a${i}`), x, g + 26, {frame:Math.floor(t*6 + i) % 4, prop, flip:i % 2 === 1});
   });
   for (let i = 0; i < 5; i++) drawMinion(P.layer, i, W*.62 + i*14, g + 12 + Math.round(Math.sin(t*3 + i)*2), {frame:Math.floor(t*4 + i) % 3});
-  FOES.forEach((key, i) => drawFoe(P.layer, key, W*.72 + i*24, g + 30, {frame:Math.floor(t*3 + i) % 2, flip:true}));
+  FOES.forEach((key, i) => drawFoe(P.layer, key, W*.72 + i*24, g + 30, {frame:Math.floor(t*3 + i) % 2, flip:true, who:i}));
   drawGoose(P.layer, W*.55, g + 30, {frame:Math.floor(t) % 2});
   for (const l of lamps){ const x = l.x*W, y = g - 4 + (l.y - .7)*20; P.layer.spr('candle', x, y); P.lights.push({x, y:y - 6, r:14, col:[255, 190, 110], a:.35 + .1*Math.sin(t*7 + l.p)}); }
 }
 
-loadAtlas().then(atlas => {
+loadAtlas().then(async atlas => {
+  await Promise.all(Object.keys(atlas.sheets).map(needSheet));
   showSheets(atlas);
   info.missing = missing();
   const st = info.st = stage($('art-cv'), $('art-frame'), () => {}, {pixel:() => scene, fps:() => 30});

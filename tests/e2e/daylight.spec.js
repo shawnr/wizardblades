@@ -47,7 +47,7 @@ test('the tower sky is blue with the sun at noon, dark with the moon at midnight
   expect(noon.sun).toBe(true);
   expect(noon.moon).toBe(false);
   expect(noon.m).toBeGreaterThan(690); expect(noon.m).toBeLessThan(750);
-  const daySky = await patch(page, 6, 30);
+  const daySky = await patch(page, 6, 4);
   expect(daySky[2]).toBeGreaterThan(150);                       // blue
   expect(daySky[2]).toBeGreaterThan(daySky[0] + 60);
   const dayGrass = await patch(page, 4, (await page.evaluate(() => window.wbTowerScene.ground))*(await page.locator('#frame').boundingBox()).width/1600 + 6, 6);
@@ -60,7 +60,7 @@ test('the tower sky is blue with the sun at noon, dark with the moon at midnight
   const night = await page.evaluate(() => window.wbTowerScene.sky);
   expect(night.moon).toBe(true);
   expect(night.sun).toBe(false);
-  const nightSky = await patch(page, 6, 30);
+  const nightSky = await patch(page, 6, 4);
   expect(lum(nightSky)).toBeLessThan(40);
   expect(lum(nightSky)).toBeLessThan(lum(daySky) - 50);
   // the meadow and the tower take the night's colour too: the grass is darker than at noon
@@ -75,7 +75,7 @@ test('dawn is pink and dusk is orange near the horizon, and the clock keeps movi
   const dawn = await page.evaluate(() => window.wbTowerScene.sky);
   expect(dawn.phase).toBe('dawn');
   expect(dawn.m).toBe(390);
-  await expect(page.locator('#tw-where')).toContainText('6:30 am');   // the clock face shows the asked hour too
+  await expect(page.locator('#tw-clock')).toContainText('6:30 am');   // the clock face shows the asked hour too
   const box = await page.locator('#frame').boundingBox(), low = (await page.evaluate(() => window.wbTowerScene.ground))*box.width/1600 - 60;
   const pink = await patch(page, 6, low);
   expect(pink[0]).toBeGreaterThan(pink[2]);                     // warm low in the sky

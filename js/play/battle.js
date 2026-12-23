@@ -4,8 +4,11 @@ import { KINDS, replay, battleLines, REPLAY_SECONDS } from '../towerart.js';
 import { S, $, esc, fmt, until, dateName, dayAt, names, gearMix, gearLost, armsPhrase, readyWord } from './state.js';
 import { twoTap, say } from './confirm.js';
 import { sfx } from '../sound.js';
+import { drawResult } from './pixelbattle.js';
 import { siegeTick, liveBigBad, join } from './siege.js';
+import { cardPic } from './cardart.js';
 import { reveal, later } from './folds.js';
+import { showHealth, replayHealth } from './health.js';
 import { took, flush, renderTower, renderShop, help, pour, setDrawer, closeCard, closeWiz } from './tower.js';
 
 // ---------------------------------------------------------------- attacks and the Big Bad
@@ -18,10 +21,10 @@ const oddsWord = r => r >= S.tw.rules.rout_at ? 'The towers look strong.' : r >=
 // the bands after this tower, and the Big Bad if it is less than a day off
 function towerAlarm(t){
   const here = (t.attacks || []).filter(a => a.targets.some(x => x.id === t.id)).sort((a, b) => new Date(a.arrives_at) - new Date(b.arrives_at));
-  if (here.length) return `⚔ ${short(here[0].name)} · ${until(here[0].arrives_at)}`;
-  if (t.bigbad && t.bigbad.wave >= 1) return `☄ Wave ${Math.min(t.bigbad.wave, t.bigbad.waves_total)} of ${t.bigbad.waves_total} · ${short(t.bigbad.name)}`;
-  if (t.bigbad && new Date(t.bigbad.arrives_at) - Date.now() < 864e5) return `☄ ${short(t.bigbad.name)} · ${until(t.bigbad.arrives_at)}`;
-  return '';
+  if (here.length) return ['blade', `${short(here[0].name)} · ${until(here[0].arrives_at)}`];
+  if (t.bigbad && t.bigbad.wave >= 1) return ['comet', `Wave ${Math.min(t.bigbad.wave, t.bigbad.waves_total)} of ${t.bigbad.waves_total} · ${short(t.bigbad.name)}`];
+  if (t.bigbad && new Date(t.bigbad.arrives_at) - Date.now() < 864e5) return ['comet', `${short(t.bigbad.name)} · ${until(t.bigbad.arrives_at)}`];
+  return null;
 }
 // a lookout's report on what the band makes of your gear: the biggest pile, never the numbers
 function scout(a){
@@ -40,7 +43,7 @@ function arsenal(L){
     li.innerHTML = `<img class="gico" src="../art/ui/g_${esc(k.key)}.png" alt="" width="28" height="28"><div><b>${Math.floor(k.n)}</b> ${esc(Math.floor(k.n) === 1 ? k.one : k.many)} <span class="muted small">${esc(k.says)}${k.perk ? ` <i class="perk">${esc(k.perk)}</i>` : ''}</span></div>`;
     box.appendChild(li);
   }
-  $('ar-note').textContent = mine ? 'The whole Arsenal fights in every attack and against the Big Bad. Each floor makes its own gear: Forges, Workshops, Rooftops, Laundries, kitchens and Hat Rooms all chip in.'
+  $('ar-note').textContent = mine ? 'The whole Arsenal fights in every attack and against the Big Bad. Each floor makes its own gear: Forges, Workshops, Broom Lofts, Laundries, kitchens and Hat Rooms all chip in.'
     : `${S.tw.name}'s Arsenal fights for them in every attack.`;
 }
 export function defenses(L){
@@ -48,7 +51,7 @@ export function defenses(L){
   const purse = mine ? L : {mana: Infinity, blades: Infinity};   // a visitor's own purse isn't on this page; the server checks it
   const alarm = towerAlarm(S.tw);
   $('tw-alert').classList.toggle('hidden', !alarm || !!replay.r);
-  $('tw-alert').textContent = alarm;
+  $('tw-alert').innerHTML = alarm ? `<img class="ico" src="../art/ui/${alarm[0]}.png" alt="" width="20" height="20">${esc(alarm[1])}` : '';
   $('ln-def').textContent = list.length ? list.length === 1 && list[0].solo ? 'A beast in sight' : `${list.length} band${list.length > 1 ? 's' : ''} in sight` : '';
   $('def-note').textContent = list.length ? '' : `No bands in sight. Small bands of marauders go after one to three towers every hour or so; the lookouts shout ${S.tw.rules.attack_warn_minutes} minutes ahead.`
     + (mine ? ' Observatories and Bell Towers see them sooner. Anyone can send Mana or gear from their Arsenal to help, from anywhere on the map.' : '');
@@ -63,6 +66,7 @@ export function defenses(L){
       d.innerHTML = `<p class="small"><b>${esc(a.name)}</b> ${a.plural ? 'are' : 'is'} after ${a.you ? (who.length > 1 ? `you and ${esc(names(who.filter(n => n !== S.me.name)))}` : 'you') : esc(names(who))}. ${until(a.arrives_at) === 'any moment' ? 'Any moment now.' : `${until(a.arrives_at)} away.`}${a.hint ? ` <span class="muted" data-hint>${esc(a.hint)}</span>` : ''}</p>
         <div class="odds"><div class="mbar" aria-hidden="true"><i style="width:${Math.round(r/2*100)}%"></i></div>
         <p class="muted small">Defenders ${a.power} against ${a.size}${a.scared ? (a.solo ? ', and it already looks a little nervous' : `, and ${a.scared} of them already look nervous`) : ''}. ${a.you && mine && readyWord(r) ? `Your Arsenal: ${readyWord(r)}.${scout(a)}` : oddsWord(r)}${a.helped ? ` You sent ${[a.helped.mana && `${Math.round(a.helped.mana)} Mana`, a.helped.blades && `${Math.round(a.helped.blades)} gear`].filter(Boolean).join(' and ')}.` : ''}</p></div>`;
+      d.prepend(cardPic('foe', a.foe));
       if (S.me && S.me.tower){
         const row = document.createElement('div'); row.className = 'pledges help';
         for (const args of S.tw.rules.help){   // the help sizes come from the server (econ.help_sizes)
@@ -186,6 +190,7 @@ function towerDefenses(L){
   for (const d of (mine ? list : built)){
     const row = document.createElement('div'); row.className = 'td' + (d.built ? ' built' : d.level ? '' : ' hidden-yet'); row.dataset.def = d.key;
     row.innerHTML = `<b>${esc(d.name)}${d.level > 1 ? ` · level ${d.level}` : ''}</b><span>${ROUND[d.round]}: ${esc(d.does)}${d.level ? '' : ` ${esc(foundWith(d))}`}</span>`;
+    row.prepend(cardPic('defense', d.key));
     if (mine && (d.built || d.level)){
       const b = document.createElement('button'); b.type = 'button';
       if (d.built){ b.textContent = 'Take down'; twoTap(b, 'def-off:' + d.key, 'Take down?', async () => {
@@ -244,6 +249,7 @@ function renderBook(){
     const row = document.createElement('div'); row.className = 'td bk-spell' + (x.level ? ' known' : ' hidden-yet'); row.dataset.spell = x.key;
     const tag = x.level ? `Known${x.level > 1 ? ` · level ${x.level}` : ''}` : 'Not found yet';
     row.innerHTML = `<b>${esc(x.name)}</b><em class="tag">${tag}</em><span>${STATW[x.stat]}: ${esc(x.does)}${x.level ? '' : ` ${esc(foundWith(x))}`}</span>`;
+    row.prepend(cardPic('spell', x.key));
     box.appendChild(row);
   }
   if (!list.length) box.innerHTML = `<p class="small muted">${bookShow === 'known' ? 'No spells found yet.' : 'You have found every spell there is.'}</p>`;
@@ -304,9 +310,15 @@ export function maybeReplay(){
 }
 // the Odd Things shop: decorations at home; pranks and gifts when visiting
 
+// the bars over a replay, moved along with it on every frame
+export function replayBars(t){
+  const r = replay.r; if (!r) return;
+  showHealth($('rp-hp'), replayHealth(r.health, (t - replay.start)/REPLAY_SECONDS), replay.kind === 'bigbad' ? {foe:'The Big Bad', us:'All the towers'}
+    : {foe:r.solo ? 'The beast' : 'The band', us:r.with && r.with.length ? 'Your towers' : 'Your tower'});
+}
 export function endReplay(){
   const r = replay.r, kind = replay.kind; if (!r) return;
-  replay.r = null; $('tw-skip').classList.add('hidden'); clearTimeout(hitT);
+  replay.r = null; $('rp-hp').classList.add('hidden'); $('tw-skip').classList.add('hidden'); clearTimeout(hitT);
   sfx({rout:'rout_fanfare', standoff:'standoff', shenanigans:'shenanigans'}[r.outcome]);
   $('rc-title').textContent = kind === 'bigbad' ? `The Big Bad: ${OUTCOME[r.outcome]}` : `${OUTCOME[r.outcome][0].toUpperCase()}${OUTCOME[r.outcome].slice(1)} against ${lower(r.name)}`;
   $('rc-story').textContent = r.story || '';
@@ -340,13 +352,19 @@ export function endReplay(){
   if (r.mess_hours) rounds.push(`Each level of mess fades in ${Math.round(r.mess_hours)} hours, or sooner with a mop.`);
   $('rc-rounds').innerHTML = ''; for (const l of rounds.filter(Boolean)){ const li = document.createElement('li'); li.textContent = l; $('rc-rounds').appendChild(li); }
   $('rc-rounds').classList.toggle('hidden', !rounds.some(Boolean));
-  $('rc-tower').innerHTML = ''; for (const l of lines.filter(Boolean)){ const li = document.createElement('li'); li.textContent = l; $('rc-tower').appendChild(li); }
+  $('rc-tower').innerHTML = ''; for (const l of lines.filter(Boolean)){ const li = document.createElement('li'); li.innerHTML = haulIcon(l) + esc(l); $('rc-tower').appendChild(li); }
   $('rc-world').textContent = kind === 'bigbad'
     ? `Every tower stood ${r.power} against ${r.size}.${r.hero ? ` ${r.hero} did the most.` : ''} ${r.outcome === 'shenanigans' ? 'Everyone who was around got a little Mana.' : 'Everyone who was around got Mana and Odd Things.'}`
     : [r.with && r.with.length && `${names(r.with)} stood with you.`, r.helpers && r.helpers.length ? `${names(r.helpers)} sent help from afar, and the chronicle remembers it.` : 'Nobody else sent help this time.',
        r.outcome === 'rout' ? 'Word gets around: the next bands will be a little bigger.' : r.outcome === 'shenanigans' ? 'The next bands will be a little smaller.' : ''].filter(Boolean).join(' ');
+  // a slice of the battlefield along the top; a beast's own sheet may still be on its way
+  let tries = 0; clearTimeout(picT); (function paint(){ if (!drawResult($('rc-pic'), kind, r) && tries++ < 20) picT = setTimeout(paint, 250); })();
   $('replay-card').classList.remove('hidden');
 }
+let picT = null;
+// what you got comes with its picture
+const HAUL = [[/ Mana\b/, 'mana'], [/ Lore$/, 'lore'], [/ Odd Things$/, 'odd'], [/dented$/, 'gear'], [/feast/, 'tea'], [/mess/, null]];
+function haulIcon(l){ const h = HAUL.find(([re]) => re.test(l)); return h && h[1] ? `<img src="${new URL(`../../art/ui/${h[1]}.png`, import.meta.url).href}" alt="">` : ''; }
 $('tw-skip').onclick = endReplay;
 $('bb-join').onclick = () => join();
 $('bb-plan').onclick = () => { setDrawer(true); reveal('lane-def'); reveal('spellbook'); };

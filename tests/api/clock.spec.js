@@ -60,7 +60,9 @@ test('the tower and the card tell the time by the game clock', async ({request})
   // a game hour is 7.5 real minutes, so nothing on the card is more than 3 hours old
   const card = await call(request, 'wb_apprentice', {spell: w.spell, id: a.id});
   for (const b of card.today.blocks) expect(Date.parse(b.start)).toBeGreaterThanOrEqual(start - 1000);
-  expect(card.today.now).toMatchObject({what: a.what, doing: a.doing});
+  // opening the card settles today's events (a cold can put someone to bed), so ask the tower again after it
+  const now = (await call(request, 'wb_tower', {spell: w.spell})).apprentices.find(x => x.id === a.id);
+  expect(card.today.now).toMatchObject({what: now.what, doing: now.doing});
 });
 
 test('floor levels, the daily prank and kettle duty stay on real days', async () => {

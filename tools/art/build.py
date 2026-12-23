@@ -17,11 +17,18 @@ from PIL import Image
 import scenery as S
 from icons import icon, KINDS as ICONS
 import figures as F
-import giants as G
+import bosses as G
+import foes_band as FB
+import foes_solo as FS
 import card as C
+import decor as D
+import pranks as P
+import rooms as RS, rooms2 as RS2, rooms3 as RS3, rooms4 as RS4
+import messes as ME
 
 OUT = os.path.join(os.path.dirname(__file__), '..', '..', 'art')
-WIDTH = {'giants': 512}   # sheets with sprites too wide for 256
+WIDTH = {}    # sheets with sprites too wide for 256
+LAZY = set()  # sheets the browser fetches only when something on them is drawn
 ALIAS = {}    # sprite -> the sprite it is another name for (same pixels, no second copy)
 SHEETS = {}   # sheet -> [(name, image, (ax, ay))]
 
@@ -78,7 +85,7 @@ def wizards():
         for i, h in enumerate(F.HAIRS): add('wizards', f'wiz_beard_{b}_{i}', F.wiz_beard(b, h), A)
     add('wizards', 'wiz_shade', F.wiz_faceshade(), A)
     add('wizards', 'wiz_eyes', F.wiz_eyes(), A)
-    add('wizards', 'wiz_face', F.wiz_face(), A)
+    for mood in F.MOODS: add('wizards', 'wiz_face' + (mood and '_' + mood), F.wiz_face(mood), A)
     for hat in F.HATS:
         for sc in F.SCHOOLS: add('wizards', f'wiz_hat_{hat}_{sc}', F.wiz_hat(hat, sc), A)
 
@@ -88,12 +95,16 @@ def folk():
     A = F.APP_ANCHOR
     for i, tu in enumerate(F.TUNICS):
         for fr in range(4): add('folk', f'app_body_{i}_{fr}', F.app_body(tu, fr), A)
-    for i, sk in enumerate(F.SKINS): add('folk', f'app_skin_{i}', F.app_skin(sk), A)
+    for i, sk in enumerate(F.SKINS): add('folk', f'app_skin_{i}', F.app_skin(sk), A); add('folk', f'app_shut_{i}', F.app_skin(sk, True), A); add('folk', f'app_skinup_{i}', F.app_skin(sk, up=True), A)
+    for i, tu in enumerate(F.TUNICS):
+        for po in ('sit', 'lean', 'up'): add('folk', f'app_{po}_{i}', F.app_pose(tu, po), A)
+    for i, tu in enumerate(F.TUNICS): add('folk', f'app_nap_{i}', F.app_nap(tu), A)
+    add('folk', 'app_pillow', F.app_pillow(), A)
     for style in F.HAIR_STYLES:
         for i, h in enumerate(F.HAIRS): add('folk', f'app_hair_{style}_{i}', F.app_hair(style, h), A)
     for item in F.APP_PROPS: add('folk', f'app_prop_{item}', F.app_prop(item), A)
     for t in range(len(F.MINION_TINTS)):
-        for fr in range(3): add('folk', f'minion_{t}_{fr}', F.minion(F.MINION_TINTS[t], fr))
+        for fr in range(3): add('folk', f'minion_{t}_{fr}', F.minion(F.MINION_TINTS[t], fr), A)
     geese = [F.goose(fr) for fr in range(2)]
     box = geese[0].getbbox()
     for fr, im in enumerate(geese): add('folk', f'goose_{fr}', im, ((box[0] + box[2])//2, box[3]))
@@ -102,33 +113,45 @@ def folk():
 def rooms():
     for k in F.STATIONS: add('rooms', f'st_{k}', F.station(k))
     for k in F.CARRIED: add('rooms', f'carry_{k}', F.carry(k))
+    for name, im in ME.sprites(): add('rooms', name, im)
+
+
+def sets():     # the rooms built round one big thing (js/roomset.js places them), on a sheet of their own
+    WIDTH['sets'] = 512
+    for name, im, anc in [*RS.sprites(), *RS2.sprites(), *RS3.sprites(), *RS4.sprites()]: add('sets', name, im, anc)
 
 
 def foes():
-    # both frames share frame 0's feet, so a flapping wing never shifts where the creature stands
-    def pair(name, draw):
+    # every attacker: a band has three looks (foe_geese_0, foe_geese_b_0, foe_geese_c_0), a lone beast one. All frames share frame 0's feet, so a
+    # flapping wing never shifts where the creature stands
+    def pair(sheet, name, draw):
         ims = [draw(fr) for fr in range(2)]
         box = ims[0].getbbox()
-        for fr, im in enumerate(ims): add('foes', f'{name}_{fr}', im, ((box[0] + box[2])//2, box[3]))
-    for key in F.FOES: pair(f'foe_{key}', lambda fr, key=key: F.foe(key, fr))
+        for fr, im in enumerate(ims): add(sheet, f'{name}_{fr}', im, ((box[0] + box[2])//2, box[3]))
+        LAZY.add(sheet); WIDTH[sheet] = 1024
+    for key, fn in FB.DRAW.items():
+        for v, tag in enumerate(('', '_b', '_c')): pair('foes', f'foe_{key}{tag}', lambda fr, fn=fn, v=v: fn(fr, v))
+    for key, fn in FS.DRAW.items(): pair('beasts', f'foe_{key}', fn)
 
 
 def giants():
-    # each skin of each giant (giants.py); the first skin also goes out under the plain name
-    for key, skins in G.SKINS.items():
-        for i, skin in enumerate(skins):
-            ims = [G.DRAW[key](fr, skin) for fr in range(2)]
-            box = ims[0].getbbox()
-            for fr, im in enumerate(ims):
-                anc = ((box[0] + box[2])//2, box[3])
-                add('giants', f'giant_{key}_{skin}_{fr}', im, anc)
-                if i == 0: ALIAS[f'giant_{key}_{fr}'] = f'giant_{key}_{skin}_{fr}'
+    # every Big Bad (bosses.py), a sheet for each kind; the first skin also goes out under the plain name
+    for sheet, name, plain, im, anc in G.sprites():
+        add(sheet, name, im, anc); LAZY.add(sheet); WIDTH[sheet] = 1024
+        if plain: ALIAS[plain] = name
 
 
 def card():
     # the card gate's pieces: every frame shares the middle of the box as its anchor
     for k, (fn, frames) in C.PIECES.items():
         for fr in range(frames): add('card', f'card_{k}_{fr}', fn(fr), C.ANCHOR)
+
+
+def decor():
+    # the Odd Things shop's decorations (js/decor.js places them)
+    for name, im, anc in D.sprites(): add('decor', name, im, anc)
+    # and its pranks (js/pranks.js)
+    for name, im, anc in P.sprites(): add('pranks', name, im, anc)
 
 
 def ui():
@@ -162,7 +185,9 @@ def build():
     foes()
     giants()
     rooms()
+    sets()
     card()
+    decor()
     ui()
     os.makedirs(OUT, exist_ok=True)
     C.slab().save(os.path.join(OUT, 'ui', 'slab.png'))   # a CSS background, so a file of its own
@@ -170,8 +195,9 @@ def build():
     for name in sorted(SHEETS):
         img, rects = pack(SHEETS[name], WIDTH.get(name, 256))
         file = f'{name}.png'
-        img.save(os.path.join(OUT, file))
-        atlas['sheets'][name] = {'file': file, 'w': img.width, 'h': img.height}
+        if name in LAZY: img = img.quantize(256, dither=0)     # a palette PNG is a third of the size
+        img.save(os.path.join(OUT, file), optimize=True) if name in LAZY else img.save(os.path.join(OUT, file))
+        atlas['sheets'][name] = {'file': file, 'w': img.width, 'h': img.height, **({'lazy': 1} if name in LAZY else {})}
         for sname, r in rects.items():
             if sname in atlas['sprites']:
                 raise ValueError(f'sprite {sname} is in two sheets')

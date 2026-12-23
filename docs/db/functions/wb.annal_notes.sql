@@ -24,7 +24,16 @@ AS $function$
     -- colds, crazes, squabbles, rivalries, love, letters, hard times and pets: the first and last day of each
     'marks', (select coalesce(jsonb_agg(jsonb_build_object('who', a.name, 'day', m.day, 'kind', m.kind, 'key', m.key,
                      'what', coalesce(e.extra->>'name', e.memo), 'step', m.step, 'of', m.len, 'other', o.name,
-                     'other_tower', case when o.wizard_id <> wid then ow.name end, 'role', m.role, 'place', m.place) order by m.day, a.id), '[]')
+                     'other_tower', case when o.wizard_id <> wid then ow.name end, 'role', m.role, 'place', m.place,
+                     -- what it is, in the game's own words, so a reader who has never played can follow
+                     'about', regexp_replace(case e.grp
+                       when 'ailment' then 'a mild ailment that goes round the tower; an apprentice who catches it writes: ' || (e.say->'start'->>0)
+                       when 'fad' then 'a craze that spreads through the tower; an apprentice who takes it up writes: ' || (e.say->'start'->>0)
+                       when 'feud' then 'a squabble over ' || (e.extra->>'cause') || '; squabbles always end in making up'
+                       when 'hard' then 'a hard time: ' || (e.extra->>'cause')
+                       when 'rival' then 'a friendly rivalry'
+                       when 'letter' then 'letters between apprentices of two towers'
+                       when 'pet' then 'a small pet an apprentice found and looks after' end, '\{[a-z_]+\}', 'someone', 'g')) order by m.day, a.id), '[]')
               from wb.life_marks m join folk a on a.id = m.apprentice_id join wb.life_events e on e.key = m.key
               left join wb.apprentices o on o.id = m.other left join wb.wizards ow on ow.id = o.wizard_id
               where m.day between d0 and d1 and (m.step = 1 or m.step = m.len) and m.kind <> all (array['meet', 'visit'])),

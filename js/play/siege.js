@@ -8,9 +8,11 @@ import { store, rpc } from '../api.js';
 import { replay } from '../towerart.js';
 import { S, $, esc, names, sNow } from './state.js';
 import { sfx } from '../sound.js';
+import { spellIcon } from './spellart.js';
 import { show } from '../play.js';
 import { took, flush, renderTower, loadTower, setDrawer, closeCard, closeWiz } from './tower.js';
 import { closeBook } from './battle.js';
+import { showHealth, hitsBetween } from './health.js';
 
 const MOODW = {charge:'charging (Might)', sneak:'sneaky (Mischief)', scheme:'scheming (Wisdom)', muddle:'muddled (Luck and Any)'};
 const MOOD_STAT = {charge:['might'], sneak:['mischief'], scheme:['wisdom'], muddle:['luck', 'any']};
@@ -47,7 +49,7 @@ export function openSiege(){
   if (!S.siege){
     closeCard(); closeWiz(false); closeBook();
     S.siege = {id:L.id, mode:L.mode, kind:L.mode === 'attack' ? 'attack' : 'bigbad', start:S.nowT, drawer:!$('s-tower').classList.contains('closed'),
-      fx:[], r:null, at:0, ready:{}, recharge:{}, busy:null};
+      fx:[], hits:[], hp:null, r:null, at:0, ready:{}, recharge:{}, busy:null};
     setDrawer(false, false);
     S.floorIdx = null;
     document.body.classList.add('sieging');
@@ -102,6 +104,14 @@ function renderSiege(L){
   // a new wave (or the end) comes on the clock: look again a moment after, and every 5 s while here
   if ((ends - now < 1000 || now - S.siege.at > 5000) && now - S.siege.at > 1500){ S.siege.at = now; loadTower().catch(() => {}); }
 }
+// both sides' health, and what landed since the last look floating up over the fighters
+function health(h, foe, us){
+  showHealth($('sg-hp'), h, {foe, us});
+  const G = S.siege, was = G.hp;
+  if (!h || (was && JSON.stringify(was) === JSON.stringify(h))) return;
+  if (was) G.hits = [...G.hits.filter(x => S.nowT - x.t0 < 3), ...hitsBetween(was, h).map(x => ({...x, t0:S.nowT}))];
+  G.hp = h;
+}
 // the Big Bad: five waves, each with a mood; the plan fires on its own, you tap on top
 function renderWaves(bb){
   const n = bb.wave, ends = new Date(bb.wave_ends).getTime();
@@ -110,8 +120,10 @@ function renderWaves(bb){
   $('sg-name').textContent = bb.name;
   $('sg-wave').textContent = `Wave ${n} of ${bb.waves_total}`;
   $('sg-left').textContent = `${clock(ends - sNow())} left`;
+  health(bb.health, 'The Big Bad', 'All the towers');
   const cur = (bb.moods || [])[n - 1], next = (bb.moods || [])[n];
   $('sg-mood').textContent = cur ? cur.says : '';
+  pips(bb);
   $('sg-next').textContent = next ? `Next wave: ${MOODW[next.key]}.` : n < bb.waves_total ? 'Nobody can tell what the next wave will be like.' : 'This is the last wave.';
   $('sg-online').textContent = others.length ? `Here with you: ${names(others)}. Rally: your spells count ${S.tw.rules.rally_pct + S.tw.rules.rally_each_pct*others.length}% more.`
     : `Nobody else is here this wave. Being here still gives your spells a ${S.tw.rules.rally_pct}% Rally.`;
@@ -133,14 +145,21 @@ function renderWaves(bb){
   }
   return ends;
 }
+// five small shields: gold for a wave held, cracked for one that pushed you back, and the lit one is now
+function pips(bb){
+  const el = $('sg-pips'), was = Object.fromEntries((bb.waves || []).map(w => [w.wave, w.power >= w.size ? 'held' : 'lost'])), look = Array.from({length:bb.waves_total}, (_, i) => i + 1 === bb.wave ? 'now' : was[i + 1] || (i + 1 < bb.wave ? 'past' : 'next')), sig = look.join();
+  if (el.dataset.sig === sig && el.childElementCount) return;
+  el.dataset.sig = sig; el.innerHTML = look.map(k => `<i class="${k}"></i>`).join('');
+}
 // a band at the gate: a couple of minutes to throw everything at it before the fight is settled
 function renderFight(a){
   const hud = a.hud || {}, ends = new Date(a.arrives_at).getTime(), they = a.solo ? 'it' : 'them';
   S.siege.r = {id:a.id, name:a.name, foe:a.foe, solo:a.solo, size:a.size, scared:a.scared, outcome:null, with:[]};
   $('sg-name').textContent = a.name;
-  $('sg-wave').textContent = 'At the gate';
+  $('sg-wave').textContent = 'At the gate'; $('sg-pips').innerHTML = '';
   $('sg-left').textContent = `${clock(ends - sNow())} left`;
   $('sg-mood').textContent = `${a.solo ? 'It is' : 'They are'} at your gate. Everything you throw at ${they} now counts when the fight is settled.`;
+  health(a.health, a.solo ? 'The beast' : 'The band', a.targets.length > 1 ? 'Your towers' : 'Your tower');
   const st = a.struck || {n:0};
   $('sg-next').textContent = st.n ? `You've struck ${st.n} time${st.n > 1 ? 's' : ''} so far.` : 'Nobody has struck yet.';
   $('sg-online').textContent = (hud.others || []).length ? `Striking with you: ${names(hud.others)}.` : '';
@@ -160,10 +179,10 @@ function bars(found, moves, fav, from){
   $('sg-speed').textContent = sp >= 1.05 ? `Wisdom and a happy tower bring your spells back ${pct}% faster.`
     : sp <= .95 ? `Your apprentices' Mood is low, so spells come back ${pct}% slower. A pot of tea would help.` : 'Your spells come back at an ordinary pace.';
   const button = (x, small, move) => {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'cmd' + (move ? ' move' : '') + (fav && fav.includes(x.stat) ? ' fav' : ''); b.dataset.key = x.key;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'cmd' + (move ? ' move' : '') + (fav && fav.includes(x.stat) ? ' fav' : ''); b.dataset.key = x.key; b.dataset.stat = x.stat || '';
     if (move){ b.dataset.gear = x.gear; b.title = x.does; }
-    b.innerHTML = `<b>${esc(x.name)}</b><small>${small}</small><i class="cd" aria-hidden="true"></i><em class="wait"></em>`;
-    b.onclick = () => castSpell(x.key, x.name);
+    b.innerHTML = `<img src="${move ? new URL(`../../art/ui/g_${x.gear}.png`, import.meta.url).href : spellIcon(x.key)}" alt=""><b>${esc(x.name)}</b><small>${small}</small><i class="cd" aria-hidden="true"></i><em class="wait"></em>`;
+    b.onclick = () => castSpell(x.key, x.name, {stat:x.stat, gear:move ? x.gear : null});
     return b;
   };
   const sig = S.siege.mode + '|' + found.map(x => x.key + x.level).join() + '|' + fav;
@@ -196,7 +215,7 @@ function cooldowns(){
   }
 }
 setInterval(() => { if (S.siege && !document.hidden) cooldowns(); }, 200);
-async function castSpell(key, name){
+async function castSpell(key, name, how = {}){
   if (!S.siege || S.siege.busy) return;
   $('sg-err').textContent = '';
   S.siege.busy = key; cooldowns();
@@ -205,7 +224,7 @@ async function castSpell(key, name){
     await flush();
     const r = band ? await rpc('wb_strike', {spell:store.spell, key, band}) : await rpc('wb_cast', {spell:store.spell, key});
     if (S.siege){
-      S.siege.fx.push({t0:S.nowT, text:`${name}!`, n:S.siege.fx.length});
+      S.siege.fx.push({t0:S.nowT, text:`${name}!`, n:S.siege.fx.length, key, ...how});
       S.siege.ready[key] = sNow() + (S.siege.recharge[key] || 30)*1000;
     }
     took(r); sfx('spell_cast'); renderTower();

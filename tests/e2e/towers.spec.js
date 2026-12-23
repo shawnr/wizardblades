@@ -132,6 +132,39 @@ test('with a Foreman you queue a floor, take it off, get a second place, and the
   await expect(page.locator('#queue li')).toHaveText([/Garden/]);
 });
 
+test('the floors menu counts what you have built and marks the kinds you never have', async ({page, request}, info) => {
+  const w = await wizardWithTower(request, 'Tally Tamsin');
+  for (const [i, k] of ['kitchen', 'kitchen', 'library'].entries()) await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, $2, $3)`, [w.id, i + 1, k]);
+  await sql(`update wb.towers set foreman = true, clipboard = 1, mana = 0 where wizard_id = $1`, [w.id]);
+  await asWizard(page, w.spell);
+  await page.goto('/play/?db=local');
+  await visible(page, 'tower');
+  const have = k => page.locator(`#build-pick button[data-kind=${k}] .have`);
+  await expect(have('kitchen')).toHaveText('2 built');
+  await expect(have('library')).toHaveText('1 built');
+  await expect(have('forge')).toHaveText('Not built yet');
+  await expect(page.locator('#build-pick button.locked .have')).toHaveCount(0);   // those say when they unlock instead
+  await expect(page.locator('#build-pick .have.none')).toHaveCount(await page.locator('#build-pick button:not(.locked)').count() - 2);
+  // the marks stay one line tall, though cards in a row share the height of the wordiest one
+  const tall = await page.locator('#build-pick .have').evaluateAll(els => els.map(e => e.getBoundingClientRect().height).filter(h => h > 0));
+  expect(Math.max(...tall)).toBeLessThan(24);
+  // under the picture, lined up with the name
+  const sit = await page.locator('#build-pick button[data-kind=kitchen]').evaluate(b => { const r = q => b.querySelector(q).getBoundingClientRect(), text = e => { const g = document.createRange(); g.selectNodeContents(b.querySelector(e)); return g.getBoundingClientRect(); };
+    return {below: r('.have').top - r('.pic').bottom, left: Math.abs(text('.have').left - text('b').left)}; });
+  expect(sit.below).toBeGreaterThan(0); expect(sit.left).toBeLessThan(2);
+  await have('kitchen').scrollIntoViewIfNeeded();
+  await page.screenshot({path: info.outputPath('floors-menu.png')});
+  // a floor on the Foreman's list counts as on the way, and stops counting when it comes off
+  await pick(page.locator('#build-pick button[data-kind=forge]'));
+  await expect(have('forge')).toHaveText('1 on the way');
+  await expect(have('forge')).not.toHaveClass(/none/);
+  await pick(page.locator('#build-pick button[data-kind=kitchen]'));
+  await expect(page.locator('#queue li')).toHaveCount(2);
+  await page.locator('#queue li', {hasText: 'Forge'}).getByRole('button').click();
+  await expect(have('kitchen')).toHaveText('2 built, 1 on the way');
+  await expect(have('forge')).toHaveText('Not built yet');
+});
+
 test('locked floors show when they unlock, and open up as the tower grows', async ({page, request}) => {
   const w = await wizardWithTower(request, 'Ursula Unlock');
   await sql(`update wb.towers set mana = 5000 where wizard_id = $1`, [w.id]);
@@ -164,10 +197,10 @@ test('research: pick a study, turn its pages, and the upgrade goes up a level', 
   await expect(page.locator('#rs-note')).toContainText('Studying Sharper Quills (level 1).');
   await expect(page.locator('#rs-count')).toHaveText('0 / 20');
   // most of the pages are read already (the click limit is tested in the API suite)
-  await sql(`update wb.towers set click_at = now() - interval '1 minute', research = jsonb_set(research, '{done}', '15') where wizard_id = $1`, [w.id]);
+  await sql(`update wb.towers set click_at = now() - interval '1 minute', research = jsonb_set(research, '{done}', '19') where wizard_id = $1`, [w.id]);
   for (let i = 0; i < 6; i++) await page.locator('#page').click({delay: 5});
   await expect(page.locator('#rs-pick button[data-up=quills]')).toContainText('●○○○○', {timeout: 10_000});
-  await expect(page.locator('#rs-pick button[data-up=quills]')).toContainText('26 Lore');
+  await expect(page.locator('#rs-pick button[data-up=quills]')).toContainText('120 Lore');
   await expect(page.locator('#ln-rs')).toContainText('1 of 33 studied');
   // the Archivist keeps a reading list; nothing starts until you list a study
   await page.locator('#archivist').click();
@@ -186,6 +219,13 @@ test('research: pick a study, turn its pages, and the upgrade goes up a level', 
   await expect(page.locator('#longer-list')).toContainText("one more place on the Archivist's list");
   await page.locator('#rs-queue li').getByRole('button').click();
   await expect(page.locator('#rs-queue li')).toHaveCount(0);
+  // a late study is long and dear, a tap reads a quarter of a page, and the counter keeps up with it
+  await sql(`update wb.towers set levels = '{"quills": 4, "cauldrons": 4}', research = '{"key": "cauldrons", "need": 3001, "done": 1000, "by": "you"}', click_at = now() - interval '1 minute' where wizard_id = $1`, [w.id]);
+  await page.reload();
+  await expect(page.locator('#rs-pick button[data-up=quills]')).toContainText('61,440 Lore');
+  await expect(page.locator('#rs-count')).toHaveText(/^1,00\d \/ 3,001$/);
+  for (let i = 0; i < 8; i++) await page.locator('#page').click({delay: 5});
+  await expect(page.locator('#rs-count')).toHaveText(/^1,00[2-5] \/ 3,001$/);
 });
 
 test('a kind you already have costs more', async ({page, request}) => {

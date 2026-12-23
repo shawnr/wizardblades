@@ -56,6 +56,13 @@ export const WORDS = {
     carnival:['OOM-PAH!', 'TA-DAA!', 'HONK HONK', 'TOOT!', 'ENCORE!'],
     slumber: ['zzz...', 'YAAAWN', 'snore...', 'mumble', 'ZZZ'],
   },
+  // and the ones whose kind covers too much ground (a heatwave does not go BRRR)
+  own: {
+    endless_summer:['PHEW!', 'SIZZLE', 'DRIP...', 'MELT!', 'BASK!'],
+    july_snow:   ['BRRR!', 'FLUMP!', 'CRUNCH', 'FWUMP', 'JINGLE'],
+    lost_glacier:['DRIP...', 'CREEEAK', 'PLINK', 'SNIFF', 'CRACK!'],
+    bee_strike:  ['BZZZ', 'BZZT!', 'HMPH!', 'BZZ BZZ', 'STRIKE!'],
+  },
   eek:     ['Eep!', 'Gulp!', 'Nope!', 'Yikes!', 'Mummy!', 'Scared off!', 'Run away!', 'Not paid enough!'],
   rattled: ['Rattled!', 'Spooked!', 'Gulp!', 'Wobbly!', 'Oh dear.', 'Uh oh.'],
   cry: {
@@ -112,7 +119,7 @@ export function hits(t, targets){
 
 // who is running: those who lost their nerve, a routed band, a routed beast
 const fleeing = (f, p, r) => f.flip && ((f.nervous && p > .22 && p < .44) || (p > .72 && r.outcome === 'rout'));
-const head = f => f.y - (f.big ? 70 : 24);
+const head = f => f.y - (f.top || (f.big ? 70 : 24));
 
 // behind the figures, on the pixel layer: speed lines
 export function comicUnder(L, st, p, t, r){
@@ -206,14 +213,36 @@ export function bubble(c, x, y, text, ink, tx, ty, o = {}){
     c.closePath();
   } else c.roundRect(l, t, w, h, h/2);
   // the tail
-  const bx = Math.max(l + 10, Math.min(l + w - 10, tx)), by = ty > y ? t + h - 2 : t + 2;
-  c.moveTo(bx - 6, by); c.lineTo(tx, ty); c.lineTo(bx + 6, by);
+  // (none when the speaker is behind the bubble: it would fold up inside and strike out the word)
+  const bx = Math.max(l + 10, Math.min(l + w - 10, tx)), by = ty > y ? t + h - 2 : t + 2, clear = Math.abs(ty - y) > h*(o.jag ? .9 : .6);
+  if (clear){ c.moveTo(bx - 6, by); c.lineTo(tx, ty); c.lineTo(bx + 6, by); }
   c.fillStyle = I.bubble; c.strokeStyle = I.edge; c.lineWidth = 2; c.lineJoin = 'round'; c.fill(); c.stroke();
   // paint over the outline where the tail joins, so the tail opens into the bubble
-  c.beginPath(); c.moveTo(bx - 5, by); c.lineTo(bx + (tx - bx)*.35, by + (ty - by)*.35); c.lineTo(bx + 5, by); c.fill();
+  if (clear){ c.beginPath(); c.moveTo(bx - 5, by); c.lineTo(bx + (tx - bx)*.35, by + (ty - by)*.35); c.lineTo(bx + 5, by); c.fill(); }
   c.fillStyle = I.text; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, x, y + 1);
   c.restore();
   return w;
+}
+// how far a bubble reaches from its middle, its points included
+function bubbleReach(c, text, o = {}){
+  const size = o.size || 14; c.save(); c.font = `${o.jag ? 'italic 800' : '700'} ${size}px "Alegreya Sans", sans-serif`;
+  const w = c.measureText(text).width + 18, h = size + 14; c.restore();
+  return o.jag ? {rx:w*.69, ry:h*.86} : {rx:w/2, ry:h/2};
+}
+// where a bubble goes so that it hides nobody's face. who and crowd are drawn figures {x, top, half, tall}
+// in CSS px. Over the speaker's head is best, then over the heads of everyone near, then beside the
+// speaker's face; with no clear spot left, the one that hides the least. tx, ty: where its tail points.
+export function bubbleSpot(who, crowd, reach, area){
+  const {rx, ry} = reach, gap = 9, keep = x => Math.max(rx + 6, Math.min(area.w - rx - 6, x));
+  const face = f => ({x0:f.x - f.half, x1:f.x + f.half, y0:f.top, y1:f.top + f.tall*.55}), all = [who, ...crowd.filter(f => f !== who)].map(face);
+  const hides = s => all.reduce((n, f) => n + Math.max(0, Math.min(s.x + rx, f.x1) - Math.max(s.x - rx, f.x0))*Math.max(0, Math.min(s.y + ry, f.y1) - Math.max(s.y - ry, f.y0)), 0);
+  const x = keep(who.x), near = all.filter(f => f.x1 > x - rx && f.x0 < x + rx), high = Math.min(...near.map(f => f.y0)), over = {tx:who.x, ty:who.top + Math.min(8, who.tall*.12)};
+  const level = who.top + who.tall*.3, side = d => ({x:who.x + d*(who.half + rx + gap), y:Math.max(area.top + ry, level), tx:who.x + d*who.half*.7, ty:level + 4});
+  const spots = [{x, y:who.top - ry - gap, ...over}, {x, y:high - ry - gap, ...over}, side(1), side(-1)]
+    .filter(s => s.y - ry >= area.top && s.x - rx >= 0 && s.x + rx <= area.w);
+  spots.push({x, y:Math.max(area.top + ry, who.top - ry - gap), ...over});
+  let best = null; for (const s of spots){ s.hides = hides(s); if (!best || s.hides < best.hides - 1) best = s; }
+  return best;
 }
 // the narrator's box, top left
 export function caption(c, x, y, text, ink, maxW){
@@ -241,7 +270,7 @@ export function focusLines(c, cx, cy, w, h, seed, alpha){
 // everything drawn smooth on top, in CSS px. g holds the scene: toArt (CSS px per art px), cw (free
 // width in CSS px), horizon, gy, st, p, t, r, kind, wx (your x, art px), targets, word (the result)
 export function comicPost(c, g, plan){
-  const {toArt, cw, st, p, t, r, kind} = g, ink = plan.ink, out = {bursts:0, storm:0, focus:0, caption:false, cry:false, shout:false};
+  const {toArt, cw, st, p, t, r, kind} = g, ink = plan.ink, out = {bursts:0, storm:0, words:[], focus:0, caption:false, cry:false, shout:false};
   const A = v => v*toArt;
   // the opening caption
   if (p < .16){
@@ -250,20 +279,21 @@ export function comicPost(c, g, plan){
   }
   // sound words drifting through a Big Bad's sky
   if (kind === 'bigbad' && p > .22 && p < .8){
-    const list = WORDS.storm[r.kind] || WORDS.storm.horde;
+    const list = WORDS.own[r.giant] || WORDS.storm[r.kind] || WORDS.storm.horde;
     for (let j = 0; j < 2; j++){
       const cyc = t/1.8 + j*.5, n = Math.floor(cyc), age = cyc - n, v = hash(`${plan.seed}:s${n}:${j}`);
-      const x = cw*(.15 + (v % 70)/100), y = A(g.horizon)*(.35 + ((v >>> 8) % 30)/100) - (reduce ? 0 : age*14);
+      // one word keeps to the upper left, the other to the lower right, so they never land on each other
+      const x = cw*((j ? .6 : .17) + (v % 18)/100), top = Math.max(A(g.horizon)*.38, (g.top || 0) + 44), y = top + (A(g.horizon)*.8 - top)*(j ? .62 : 0) + ((v >>> 8) % 12) - (reduce ? 0 : age*14);
       c.save(); c.globalAlpha = Math.sin(age*Math.PI)*.9; c.translate(x, y); c.rotate(((v >>> 16) % 30 - 15)/100);
       c.font = 'italic 800 22px "Alegreya Sans", sans-serif'; c.textAlign = 'center'; c.lineWidth = 5; c.strokeStyle = INKS[ink].edge;
       const sw = word(list, plan.seed, `s${n}:${j}`); c.strokeText(sw, 0, 0); c.fillStyle = INKS[ink].burst; c.fillText(sw, 0, 0);
-      c.restore(); out.storm++;
+      c.restore(); out.storm++; out.words.push({x, y, text:sw});
     }
   }
   // your battle cry as the fight begins
   if (p > .5 && p < .61){
-    const hx = A(g.wx - 6), hy = A(g.gy - 46), bw = Math.min(cw*.6, 190), bx = Math.max(bw/2 + 8, Math.min(cw - bw/2 - 8, hx - 30)), by = Math.max(70, hy - 34);
-    c.save(); c.globalAlpha = ease((p - .5)/.02)*(1 - ease((p - .58)/.03)); bubble(c, bx, by, plan.cry, ink, hx, hy); c.restore(); out.cry = true;
+    const s = bubbleSpot({x:A(g.wx), top:A(g.gy - 60), half:A(16), tall:A(60)}, [], bubbleReach(c, plan.cry), {w:cw, top:Math.max(56, g.top || 0)});
+    c.save(); c.globalAlpha = ease((p - .5)/.02)*(1 - ease((p - .58)/.03)); bubble(c, s.x, s.y, plan.cry, ink, s.tx, s.ty); c.restore(); out.cry = true;
   }
   // POW! where the spells land
   if (st.fight) for (const h of hits(t, g.targets)){
@@ -275,12 +305,15 @@ export function comicPost(c, g, plan){
   // the nervous ones shout as they bolt (one shout says it for the lot)
   const shy = p > .22 && p < .5 ? (st.rattled ? st.foes : st.foes.filter(f => f.nervous)).slice(0, 1) : [];
   for (const f of shy){
-    const x = Math.max(60, Math.min(cw - 60, A(f.x))), y = A(f.y - (f.big ? 92 : 40)) - (reduce ? 0 : Math.abs(Math.sin(t*6 + f.i))*5);
-    bubble(c, x, y, plan.shout, ink, A(f.x), A(head(f)), {jag:true, size:15}); out.shout = true;
+    const box = q => ({x:A(q.x), top:A(q.y - (q.tall || (q.big ? 80 : 34))), half:A((q.wide || (q.big ? 60 : 24))*.5), tall:A(q.tall || (q.big ? 80 : 34))});
+    const who = box(f), reach = bubbleReach(c, plan.shout, {jag:true, size:15}), s = bubbleSpot(who, st.foes.filter(q => q !== f && q.alpha > .2).map(box), reach, {w:cw, top:Math.max(56, g.top || 0)});
+    const hop = reduce ? 0 : Math.abs(Math.sin(t*6 + f.i))*4;   // it bounces, always away from the face
+    if (who.x > -who.half){ bubble(c, s.x, s.y - hop, plan.shout, ink, s.tx, s.ty, {jag:true, size:15}); out.shoutAt = {x:s.x, y:s.y, rx:reach.rx, ry:reach.ry, face:{x0:who.x - who.half, x1:who.x + who.half, y0:who.top, y1:who.top + who.tall*.55}}; }
+    out.shout = true;
   }
   // the result, in a burst for a Rout or Shenanigans, with lines rushing in behind it
   if (g.word){
-    const fade = ease((p - .75)/.1), y = A(g.gy - 62);
+    const fade = ease((p - .75)/.1), y = Math.min(A(g.gy - 62), A(g.horizon - 6));   // over the hills, clear of everyone's faces
     // the lines flash in with the word, then settle back so the field shows through
     out.focus = focusLines(c, cw/2, y, cw, A(g.gy)*2, plan.seed, fade*(1 - .65*ease((p - .84)/.08))*(r.outcome === 'standoff' ? .6 : 1));
     c.save(); c.globalAlpha = fade;

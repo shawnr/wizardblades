@@ -12,7 +12,7 @@ export const KINDS = {
   observatory: {name:'Observatory',     wall:'#141c46', warm:'#9cc6ff', does:'Makes Lore, and spots invaders early.'},
   forge:       {name:'Forge',           wall:'#3a1a1a', warm:'#ff8a40', does:'Hammers out sword-staffs for the Arsenal, which fights in every battle.'},
   mirrors:     {name:'Hall of Mirrors', wall:'#34183e', warm:'#ff9ee8', does:'Turns up Odd Things.'},
-  rooftop:     {name:'Rooftop',         wall:'#173c48', warm:'#8ff6ee', does:'Every floor works a little better for having one. Battle brooms take off from here.'},
+  rooftop:     {name:'Broom Loft',      wall:'#173c48', warm:'#8ff6ee', does:'Brooms zip supplies between floors, so every floor works a little better for having one. Battle brooms take off from the balcony.'},
   hall:        {name:'Conjuring Hall', wall:'#2e2a18', warm:'#ffe08a', does:'Conjures minions on its own.'},
   workshop:    {name:'Tinker\'s Workshop', wall:'#2e2a22', warm:'#ffc070', does:'Gadgets for the builders, so floors go up faster. Wand-swords for the Arsenal, in between.'},
   bathhouse:   {name:'Bathhouse',       wall:'#1c3040', warm:'#a8e0ff', does:'A long soak keeps everyone in a good Mood, and colds clear up quicker. Tall towers need a cosy floor or two.'},
@@ -45,7 +45,7 @@ export const KINDS = {
 // The scene is drawn zoomed so it reads on a phone: about 700 units across on a narrow screen.
 // inset: how much of the canvas (in CSS pixels) a control panel covers at the bottom (b) or right (r),
 // so the tower and the room stay in the part you can see. B and R are the same in scene units.
-export const inset = {b:0, r:0};
+export const inset = {b:0, r:0, t:0};
 export function view(floor = false){
   const box = cv.getBoundingClientRect(), cssW = box.width || 1, cssH = box.height || 1, u = VW / cssW;
   let z = cssW < 500 ? 2.3 : cssW < 700 ? 2 : cssW < 1000 ? 1.4 : 1;
@@ -155,7 +155,7 @@ export const JOBS = {
   observatory: [{work:'crank', at:.66}, {carry:'chart', from:.3, to:.75}, {work:'read', at:.3}, {work:'polish', at:.82}, {carry:'chart', from:.75, to:.3}],
   forge:       [{work:'pump', at:.1}, {work:'hammer', at:.45}, {carry:'ingot', from:.25, to:.45}, {work:'hammer', at:.5}, {carry:'blade', from:.45, to:.85}, {work:'pump', at:.15}, {work:'quench', at:.68}],
   mirrors:     [{work:'polish', at:.1}, {work:'polish', at:.3}, {work:'polish', at:.5}, {work:'polish', at:.7}, {work:'polish', at:.9}, {carry:'bucket', from:.05, to:.6}],
-  rooftop:     [{work:'kite', at:.25}, {work:'kite', at:.7}, {work:'vane', at:.5}, {carry:'jar', from:.15, to:.85}],
+  rooftop:     [{work:'polish', at:.2}, {carry:'jar', from:.12, to:.8}, {work:'sweep', at:.45, span:.4}, {work:'polish', at:.3}, {carry:'plate', from:.85, to:.5}, {work:'polish', at:.78}],
   hall:        [{work:'channel', at:.38}, {work:'channel', at:.62}, {work:'crank', at:.8}, {carry:'candle', from:.12, to:.44}, {work:'channel', at:.5}, {carry:'chalk', from:.12, to:.56}],
   workshop:    [{work:'hammer', at:.42}, {work:'crank', at:.72}, {carry:'gear', from:.9, to:.45}, {work:'chop', at:.55}, {carry:'log', from:.08, to:.4}, {work:'sweep', at:.6, span:.3}],
   bathhouse:   [{work:'scrub', at:.38}, {carry:'towel', from:.1, to:.86}, {carry:'bucket', from:.92, to:.5}, {work:'scrub', at:.54}, {work:'fan', at:.24}],
@@ -200,13 +200,14 @@ function setupAgents(tw, f, W){
   const jobs = JOBS[f.kind] || JOBS.hearth;
   const R = rng((tw.id || 'x').split('').reduce((h, ch) => h*31 + ch.charCodeAt(0) | 0, 7) + f.idx*97);
   agents = [];
-  for (const nm of named){
+  for (const [i, nm] of named.entries()){
     // sleepers lie still in a row at the back; everyone else strolls about
+    // on a stretch of floor of their own, so nobody stands on anybody and the names stay readable
     const asleep = nm.what === 'sleep' || nm.what === 'rest';
-    agents.push({x:80 + R()*(W - 160), tx:0, wait:asleep ? Infinity : R()*3, sp:40 + R()*50, named:nm.name, id:nm.id, quirk:nm.quirk, dir:1,
+    agents.push({x:80 + (i + .5 + (R() - .5)*.3)/named.length*(W - 160), tx:0, lane:[80 + i/named.length*(W - 160), 80 + (i + 1)/named.length*(W - 160)], wait:asleep ? Infinity : R()*3, sp:40 + R()*50, named:nm.name, id:nm.id, quirk:nm.quirk, dir:1,
       bob:R()*6, back:true, what:nm.what || 'work', asleep, z:R()*6});
   }
-  const n = Math.min(SHOWN, mins);
+  const n = Math.min(cv.getBoundingClientRect().width < 500 ? 8 : SHOWN, mins);   // a phone's room holds fewer before they hide the work
   for (let i = 0; i < n; i++){
     const job = jobs[i % jobs.length], lap = Math.floor(i / jobs.length);
     // a second minion on the same job stands a little to one side, never on top
@@ -247,7 +248,7 @@ export function floorScene(tw, idx, W, dt){
     if (a.minion){ a.atWork = reduce ? false : stepMinion(a, dt, W); a.moving = a.wait <= 0 && !a.atWork && !reduce; continue; }
     a.moving = a.wait <= 0 && !reduce;
     if (a.wait > 0){ a.wait -= dt; continue; }
-    if (!a.tx) a.tx = 60 + Math.random()*(W - 120);
+    if (!a.tx) a.tx = a.lane[0] + 20 + Math.random()*Math.max(1, a.lane[1] - a.lane[0] - 40);
     const d = a.tx - a.x, step = a.sp*dt;
     if (Math.abs(d) <= step){ a.x = a.tx; a.tx = 0; a.wait = 1.5 + Math.random()*4; } else { a.x += Math.sign(d)*step; a.dir = Math.sign(d); }
   }

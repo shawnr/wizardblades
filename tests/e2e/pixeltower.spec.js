@@ -35,7 +35,7 @@ async function tapFloor(page, idx){
   await page.mouse.click(spot[0], spot[1]);
 }
 
-test('a 12-floor pixel tower stacks up, scrolls, and opens a floor on tap', async ({page, request}) => {
+test('a 12-floor pixel tower stacks up, scrolls, and opens a floor on tap', async ({page, request}, info) => {
   const errors = []; page.on('pageerror', e => errors.push(e.message));
   await tallTower(page, request, 'Stacky Sam');
   const hits = await page.evaluate(() => window.wbTowerHits());
@@ -58,7 +58,8 @@ test('a 12-floor pixel tower stacks up, scrolls, and opens a floor on tap', asyn
   await expect.poll(async () => (await page.evaluate(() => window.wbTowerHits()))[0].y).toBeGreaterThan(before + 20/k0);
   // the ground, the hills and the wizard climb down the screen with the tower, so the same spot is sky now
   await expect.poll(async () => { const h = (await page.evaluate(() => window.wbTowerHits()))[0], s = await page.evaluate(() => window.wbTowerScene); return Math.round(s.ground - (h.y + h.h)); }).toBe(Math.round(scene0.ground - before - hits[0].h));
-  expect((await page.evaluate(() => window.wbTowerScene)).wizard).toBe(true);
+  // the desktop stands closer, so there the wizard has gone off the bottom with the ground
+  expect((await page.evaluate(() => window.wbTowerScene)).wizard).toBe(info.project.name === 'phone');
   // the frame after the scroll may not be drawn yet, so wait for it. Near the horizon the sky is
   // sometimes only a little bluer than the grass (it failed 1 run in 6 on main), so ask only that it is no longer green
   await expect.poll(tint).toBeLessThan(Math.min(0, grass - 12));
@@ -147,7 +148,7 @@ test('two fingers pinch the whole tower closer without opening a floor', async (
     ev('pointerup', 1, cx - 126); ev('pointerup', 2, cx + 126);
   }, {cx: fr.x + fr.width/2, cy: fr.y + fr.height*.3});
   await expect.poll(() => zoom(page)).toBeGreaterThanOrEqual(2);
-  await expect(page.locator('#tw-where')).toHaveText(/^([A-Z][a-z]{2} \d+, Year \d+ · .*)?$/);   // still the whole tower (the game clock, not a floor's name)
+  await expect(page.locator('#tw-where')).toHaveText('');   // still the whole tower (the game clock, not a floor's name)
   // ctrl+scroll (a trackpad pinch) zooms too; the Tower tab zooms all the way back out
   const fr2 = await page.locator('#frame').boundingBox();
   await page.mouse.move(fr2.x + fr2.width/2, fr2.y + fr2.height*.3);

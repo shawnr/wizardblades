@@ -33,6 +33,11 @@ test('an apprentice\'s life, diary, and following them on screen', async ({page,
   const card = page.locator('#app-card');
   await expect(card).toBeVisible();
   await expect(page.locator('#ap-name')).toHaveText(t.apprentices[0].name);
+  // their picture is on the card, beside the name and inside the card
+  const pic = page.locator('#ap-pic'); await expect(pic).toBeVisible();
+  expect(await pic.evaluate(async i => { await i.decode(); return i.naturalWidth; })).toBeGreaterThan(40);
+  const pb = await pic.boundingBox(), nb = await page.locator('#ap-name').boundingBox();
+  expect(pb.x >= nb.x + nb.width || pb.x + pb.width <= nb.x).toBe(true);
   await expect(page.locator('#ap-traits')).toContainText('Likes');
   await expect(page.locator('#ap-traits')).toContainText('Afraid of');
   await expect(page.locator('#ap-bio')).toContainText('Grew up');
@@ -65,7 +70,7 @@ test('an apprentice\'s life, diary, and following them on screen', async ({page,
   expect(await page.evaluate(() => window.wbFollowing())).toBeNull();
   // the whole tower shows the game clock
   const [{d: now}] = await sql(`select to_char(wb.game_date($1), 'FMMon FMDD') || ', Year ' || extract(year from wb.game_date($1))::int d`, [today]);
-  await expect(page.locator('#tw-where')).toHaveText(new RegExp(`^${now} · \\d{1,2}:\\d\\d (am|pm)$`));
+  await expect(page.locator('#tw-clock')).toHaveText(new RegExp(`^\\d{1,2}:\\d\\d (am|pm) ${now.replace(/, Year.*/, '')}$`));
   await sql(`update wb.config set value = $1 where key = 'clock'`, [clock]);
   expect(errors).toEqual([]);
 });

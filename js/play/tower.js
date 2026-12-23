@@ -3,22 +3,25 @@ import { c, VW, VH } from '../art.js';
 import { store, rpc } from '../api.js';
 import { STATS, describe } from '../traits.js';
 import { rankOf, tierOf, powerOf, drawPower } from '../power.js';
-import { Layer, present, lights } from '../pixel.js';
+import { Layer, present, lights, ready as atlasReady } from '../pixel.js';
+import { drawApprentice, apprenticeLook } from '../figures.js';
 import { SCH } from '../art.js';
 import { KINDS, hits, cam, inset, view as towerView, replay, REPLAY_SECONDS, follow } from '../towerart.js';
-import { S, $, frame, esc, fmt, names, MESS, wait, toPacificMidnight, gameNow, hm, dayName, dateName, dayAt, dayOf, byDay, stamp, spend } from './state.js';
+import { S, $, frame, esc, fmt, names, MESS, wait, toPacificMidnight, gameNow, hm, dayName, dateName, dayAt, dayOf, byDay, stamp, spend, sky as daylight } from './state.js';
 import { show, chips } from '../play.js';
-import { defenses, maybeReplay, endReplay, closeBook } from './battle.js';
+import { defenses, maybeReplay, endReplay, closeBook, replayBars } from './battle.js';
 import { syncJump, reveal, later, subFold } from './folds.js';
 import { twoTap, say } from './confirm.js';
 import { suggestFloors, suggestStudy } from './suggest.js';
 import { drawPixelTower, zoomAt, panTower, zoomShown, MAX_ZOOM, gooseState, danceGoose, DANCE_SECONDS } from './pixeltower.js';
-import { drawPixelFloor, floorZoom, personAt } from './pixelfloor.js';
+import { drawPixelFloor, floorZoom, personAt, signAt } from './pixelfloor.js';
 import { drawPixelBattle } from './pixelbattle.js';
 import { sfx, burst } from '../sound.js';
+import { portrait } from './bookart.js';
 import { liveBattle, join } from './siege.js';
 import { heard, scene } from './sounds.js';
 import { syncTomes } from './tomes.js';
+import { cardPic } from './cardart.js';
 
 // ---------------------------------------------------------------- the tower (Drop 1)
 // The server keeps the real numbers. Between polls the page counts them up from
@@ -72,7 +75,7 @@ function applyPending(){
   if (!S.tw) return;
   if (pend.conjure) S.tw.minions = Math.min(S.tw.beds, S.tw.minions + pend.conjure*knack()*S.tw.click_minions*k8(S.tw.stats.wisdom));
   if (pend.stone && S.tw.building) S.tw.building.done = Math.min(S.tw.building.need, S.tw.building.done + pend.stone*knack()*k8(S.tw.stats.might));
-  if (pend.page && S.tw.research) S.tw.research.done = Math.min(S.tw.research.need, S.tw.research.done + pend.page*knack()*k8(S.tw.stats.wisdom));
+  if (pend.page && S.tw.research) S.tw.research.done = Math.min(S.tw.research.need, S.tw.research.done + pend.page*knack()*S.tw.click_pages*k8(S.tw.stats.wisdom));
 }
 const CLICK = {conjure:'conjure_minion', stone:'tap_stone', page:'tap_page'};
 function click(act){
@@ -82,7 +85,7 @@ function click(act){
   if (act === 'page' && !S.tw.research) return;
   pend[act]++; sfx(CLICK[act]);
   if (act === 'conjure') S.tw.minions = Math.min(S.tw.beds, S.tw.minions + knack()*S.tw.click_minions*k8(S.tw.stats.wisdom));
-  else if (act === 'page') S.tw.research.done = Math.min(S.tw.research.need, S.tw.research.done + knack()*k8(S.tw.stats.wisdom));
+  else if (act === 'page') S.tw.research.done = Math.min(S.tw.research.need, S.tw.research.done + knack()*S.tw.click_pages*k8(S.tw.stats.wisdom));
   else S.tw.building.done = Math.min(S.tw.building.need, S.tw.building.done + knack()*k8(S.tw.stats.might));
   renderTower();
   clearTimeout(S.flushT); S.flushT = setTimeout(flush, pend[act] >= 20 ? 0 : 1200);
@@ -159,6 +162,13 @@ function visitLook(mine, mood, md){
     if (chip) lane.dataset.chip = chip; else delete lane.dataset.chip;
   }
 }
+// a small picture of an apprentice for the list, drawn once the list is open (a big tower has a lot of them)
+function faceOf(name){ const c = document.createElement('canvas'); c.width = c.height = 24; c.className = 'face px'; c.setAttribute('aria-hidden', 'true'); c.dataset.name = name; return c; }
+function drawFaces(){
+  if (!$('named-wrap').open || !atlasReady()) return;
+  for (const c of $('named').querySelectorAll('canvas.face:not([data-on])')){ const L = new Layer(24, 24); drawApprentice(L, apprenticeLook(c.dataset.name), 12, 41); c.getContext('2d').drawImage(L.cv, 0, 0); c.dataset.on = ''; }
+}
+$('named-wrap').addEventListener('toggle', drawFaces);
 export function renderTower(){
   if (!S.tw) return;
   scene();
@@ -181,7 +191,10 @@ export function renderTower(){
   const f = S.floorIdx === null ? null : S.tw.floors.find(q => q.idx === S.floorIdx);
   // on the whole tower, the game clock: a game day every three hours, so a visitor sees day and night
   const g = gameNow();
-  $('tw-where').textContent = f ? `${kname(f.kind)}${f.level ? ` · level ${f.level}` : ''} · floor ${f.idx + 1} of ${S.tw.floors.length}` : g ? `${dateName(g.n, 'short')} · ${hm(g.m)}` : '';
+  $('tw-where').textContent = f ? `${kname(f.kind)}${f.level ? ` · level ${f.level}` : ''} · floor ${f.idx + 1} of ${S.tw.floors.length}` : '';
+  $('tw-ctl').classList.toggle('inroom', !!f);
+  const ck = $('tw-clock'); ck.classList.toggle('hidden', !!f || !g);
+  if (g && !f){ const D = daylight(), up = D.sun != null; ck.innerHTML = `<img class="ico" src="../art/ui/${up ? 'sun' : 'moon'}.png" alt="" width="18" height="18"><b>${hm(g.m)}</b> <span>${dateName(g.n, 'short').replace(/, Year.*/, '')}</span>`; ck.title = dateName(g.n, 'short'); }
   // the four stats, as they stand now (floors grow them; how much each floor adds is for players to work out)
   $('tw-stats').textContent = `${mine ? 'Your' : 'Their'} stats: ` + STATS.map(([k, label]) => `${label} ${Math.floor(S.tw.stats[k] ?? 0)}`).join(' · ') + ' ›';
   $('tw-stats').title = STATS.map(([, label, what]) => `${label}: ${what}`).join('\n');
@@ -234,7 +247,10 @@ export function renderTower(){
   const height = S.tw.floors.length + (S.tw.foreman ? Q.length + (S.tw.building ? 1 : 0) : 0), U = S.tw.unlocks || {};
   const kinds = Object.keys(KINDS).filter(k => k !== 'hearth').sort((a, b) => (height >= (U[a] || 0)) === (height >= (U[b] || 0)) ? 0 : height >= (U[a] || 0) ? -1 : 1);
   const sug = S.tw.you ? suggestFloors(S.tw) : [];
-  const bsig = picking ? JSON.stringify([sug, kinds, height, S.tw.foreman, S.tw.affinity, S.tw.floor_cost, S.tw.floors.map(f => f.kind), kinds.map(k => L.mana >= Math.round(S.tw.floor_cost * (S.tw.kind_growth || 1) ** S.tw.floors.filter(f => f.kind === k).length))]) : '';
+  // how many of each kind stand already, and how many are being raised or wait on the Foreman's list
+  const count = (list, k) => list.filter(q => q === k).length, standing = S.tw.floors.map(f => f.kind);
+  const coming = [...(S.tw.building ? [S.tw.building.kind] : []), ...(S.tw.foreman ? Q : [])];
+  const bsig = picking ? JSON.stringify([sug, kinds, coming, height, S.tw.foreman, S.tw.affinity, S.tw.floor_cost, standing, kinds.map(k => L.mana >= Math.round(S.tw.floor_cost * (S.tw.kind_growth || 1) ** count(standing, k)))]) : '';
   if (pick.dataset.sig !== bsig){ pick.dataset.sig = bsig; pick.innerHTML = ''; }
   // the floors still locked wait in a fold at the end, with the next one to open named on it
   const shut = kinds.filter(k => height < (U[k] || 0)), soon = Math.min(...shut.map(k => U[k]));
@@ -244,9 +260,12 @@ export function renderTower(){
     const b = document.createElement('button'); b.type = 'button'; b.dataset.kind = k;
     const locked = height < (U[k] || 0);
     // every floor of a kind already standing makes the next one of it dearer
-    const cost = Math.round(S.tw.floor_cost * (S.tw.kind_growth || 1) ** S.tw.floors.filter(f => f.kind === k).length);
+    const have = count(standing, k), due = count(coming, k);
+    const cost = Math.round(S.tw.floor_cost * (S.tw.kind_growth || 1) ** have);
+    const tally = [have ? `${have} built` : '', due ? `${due} on the way` : ''].filter(Boolean).join(', ') || 'Not built yet';
     const tip = sug.find(x => x.kind === k);   // a gentle star for a good next floor
-    b.innerHTML = `<b>${tip ? '<span class="star" aria-hidden="true">★</span> ' : ''}${KINDS[k].name}${k === S.tw.affinity ? ' ✦' : ''}</b><span>${locked ? `Unlocks at ${U[k]} floors.` : `${KINDS[k].does}${S.tw.foreman ? '' : ` <i class="cost">${cost} Mana</i>`}`}</span>${tip ? `<em class="why">Suggested: ${tip.why}</em>` : ''}`;
+    b.innerHTML = `<b>${tip ? '<span class="star" aria-hidden="true">★</span> ' : ''}${KINDS[k].name}${k === S.tw.affinity ? ' ✦' : ''}</b>${locked ? '' : `<em class="have${have || due ? '' : ' none'}">${tally}</em>`}<span>${locked ? `Unlocks at ${U[k]} floors.` : `${KINDS[k].does}${S.tw.foreman ? '' : ` <i class="cost">${cost} Mana</i>`}`}</span>${tip ? `<em class="why">Suggested: ${tip.why}</em>` : ''}`;
+    b.classList.add('pictured'); b.prepend(cardPic('floor', k));
     if (tip) b.classList.add('suggest');
     b.dataset.cost = cost;
     if (locked){ b.disabled = true; b.classList.add('locked'); }
@@ -278,12 +297,13 @@ export function renderTower(){
     b.dataset.app = a.id; b.onclick = () => openApprentice(a.id);
     const gone = a.away && away.find(x => x.id === a.id);
     const work = a.work != null ? S.tw.floors.find(q => q.idx === a.work) : S.tw.floors[here++ % S.tw.floors.length];
-    li.append(b, ` ${a.quirk}. ${gone ? `Away for tea at ${gone.at}.` : `${worksIn(work.kind)}.${a.doing ? ` Now ${a.doing}.` : ''}`}`); ul.appendChild(li); });
+    const say = document.createElement('span'); say.className = 'say'; say.append(b, ` ${a.quirk}. ${gone ? `Away for tea at ${gone.at}.` : `${worksIn(work.kind)}.${a.doing ? ` Now ${a.doing}.` : ''}`}`); li.append(faceOf(a.name), say); ul.appendChild(li); });
   // apprentices from other towers spending the evening here: tap to read their card
   guests.forEach(g => { const li = document.createElement('li'); li.className = 'guest'; const b = document.createElement('button'); b.type = 'button'; b.className = 'who'; b.textContent = g.name;
     b.dataset.app = g.id; b.onclick = () => openApprentice(g.id);
     const fl = S.tw.floors.find(q => q.idx === g.at);
-    li.append(b, ` Visiting from ${g.from}'s tower${fl ? `, in the ${(KINDS[fl.kind] || {}).name || fl.kind}` : ''}.`); ul.appendChild(li); }); }
+    const say = document.createElement('span'); say.className = 'say'; say.append(b, ` Visiting from ${g.from}'s tower${fl ? `, in the ${(KINDS[fl.kind] || {}).name || fl.kind}` : ''}.`); li.append(faceOf(g.name), say); ul.appendChild(li); }); }
+  drawFaces();
   // the tower's own small news; the chronicle keeps to world history
   const log = S.tw.log || [], lsig = log.length + (log[0] ? log[0].at + log[0].text : '');
   $('log-wrap').classList.toggle('hidden', !log.length);
@@ -298,6 +318,7 @@ export function renderTower(){
   chips();
 }
 // ---------------------------------------------------------------- research
+const big = n => Math.floor(n).toLocaleString('en-US');   // late studies run to thousands of pages and tens of thousands of Lore
 function research(L){
   const ups = S.tw.upgrades || [], lv = k => (S.tw.levels || {})[k] || 0;
   const done = ups.reduce((n, u) => n + lv(u.key), 0);
@@ -307,7 +328,7 @@ function research(L){
   if (!S.tw.can_research) $('rs-note').textContent = 'Build a Library or a Scriptorium to start research. Studies cost Lore and make the whole tower better.';
   else if (cur){
     $('rs-prog').value = L.read / cur.need;
-    $('rs-count').textContent = `${Math.floor(L.read)} / ${cur.need}`;
+    $('rs-count').textContent = `${big(L.read)} / ${big(cur.need)}`;
     $('rs-note').textContent = `Studying ${U ? U.name : cur.key} (level ${lv(cur.key) + 1}).`
       + (S.tw.rates.pages > 0 ? ` Scribes are turning ${fmt(S.tw.rates.pages)} a minute.` : ' Minions in a Library or Scriptorium turn pages on their own.');
   } else $('rs-note').textContent = S.tw.archivist ? 'Pick a study for the Archivist\'s list. Lore is paid when it starts.' : 'Pick a study. It costs Lore up front, then pages to read.';
@@ -317,7 +338,7 @@ function research(L){
   if (A){
     const top = RQ[0] && ups.find(u => u.key === RQ[0]);
     $('rs-queue-note').textContent = RQ.length
-      ? `The Archivist's reading list (${RQ.length} of ${S.tw.study_slots}). The next study starts when the scribes are free${top && L.lore < top.cost ? ` and you have ${top.cost} Lore` : ''}.`
+      ? `The Archivist's reading list (${RQ.length} of ${S.tw.study_slots}). The next study starts when the scribes are free${top && L.lore < top.cost ? ` and you have ${big(top.cost)} Lore` : ''}.`
       : `The Archivist's reading list is empty${cur ? '' : ', so the scribes are waiting'}. Tap a study below to list it.`;
     const ol = $('rs-queue'), qsig = RQ.join();
     if (ol.dataset.sig !== qsig){ ol.dataset.sig = qsig; ol.innerHTML = '';
@@ -343,7 +364,8 @@ function research(L){
     const b = document.createElement('button'); b.type = 'button'; b.dataset.up = u.key;
     const maxed = u.level >= u.max;
     const tip = st && st.key === u.key;
-    b.innerHTML = `<b>${tip ? '<span class="star" aria-hidden="true">★</span> ' : ''}${esc(u.name)} <span class="lv">${'●'.repeat(u.level)}${'○'.repeat(u.max - u.level)}</span></b><span>${esc(u.does)}${maxed ? ' Fully studied.' : ` ${u.cost} Lore.`}</span>${tip ? `<em class="why">Suggested: ${st.why}</em>` : ''}`;
+    b.innerHTML = `<b>${tip ? '<span class="star" aria-hidden="true">★</span> ' : ''}${esc(u.name)} <span class="lv">${'●'.repeat(u.level)}${'○'.repeat(u.max - u.level)}</span></b><span>${esc(u.does)}${maxed ? ' Fully studied.' : ` ${big(u.cost)} Lore.`}</span>${tip ? `<em class="why">Suggested: ${st.why}</em>` : ''}`;
+    b.classList.add('iconed'); b.prepend(cardPic('study', u.key));
     if (tip) b.classList.add('suggest');
     if (A){ b.disabled = taken(u.key) >= u.max; twoTap(b, 'study:' + u.key, 'List?', async () => {
       const err = await act({act:'list_study', kind:u.key}), q = S.tw.study_queue || [];
@@ -352,7 +374,7 @@ function research(L){
     b.disabled = maxed || L.lore < u.cost;
     twoTap(b, 'study:' + u.key, 'Study?', async () => {
       const err = await act({act:'research', kind:u.key});
-      say($('rs-pick'), err || `Studying ${u.name}. Turn pages to finish it.`, !err);
+      say($('rs-pick'), err || `Studying ${u.name}. Your scribes will read it, and you can help.`, !err);
     });
     (rest && maxed ? rest.box : pick).appendChild(b);
   }
@@ -395,7 +417,8 @@ export function renderShop(){
         const b = document.createElement('button'); b.type = 'button'; b.dataset.item = i.key;
         // the Joke Shop's pranks need one in your own tower
         const why = i.owned ? 'On your tower.' : i.active ? 'They already have one.' : i.locked ? `Needs a ${kname(i.needs)} in your tower.` : '';
-        b.innerHTML = `<b>${esc(i.name)}</b><span>${esc(i.does)} ${why ? `<i>${why}</i>` : `<i class="cost">${i.price} Odd Things</i>`}</span>`;
+        b.innerHTML = `<b>${esc(i.name)}</b><span>${esc(i.does)} ${why ? `<i>${why}</i>` : `<i class="cost"><img class="ico" src="../art/ui/odd.png" alt="" width="14" height="14">${i.price} Odd Things</i>`}</span>`;
+        b.classList.add('pictured'); b.prepend(cardPic('shop', i.key));
         b.disabled = i.owned || i.active || i.locked || s.odd < i.price || (k === 'prank' && (!s.prank_ready || S.tw.no_pranks));
         if (i.owned) b.setAttribute('aria-pressed', 'true');
         const ask = k === 'prank' ? 'Prank?' : k === 'gift' ? 'Send?' : 'Buy?';
@@ -430,7 +453,7 @@ async function openApprentice(id){
   try { app = await rpc('wb_apprentice', {spell:store.spell, id}); sfx('apprentice_chatter'); }
   catch (err){ $('e-tower').textContent = err.message; return; }
   closeBook();   // the two cards sit in the same spot
-  $('ap-name').textContent = app.name;
+  $('ap-name').textContent = app.name; $('ap-pic').src = portrait(app.name, app.floor.kind).toDataURL();
   const now = app.today && app.today.now;
   $('ap-about').textContent = `${app.name} ${app.quirk}. ${app.away ? `Away for tea at ${app.away.at}, until the kettle is on again at home.` : `${worksIn(app.floor.kind)}.`}`
     + (now && !app.away ? ` Now ${now.doing}.` : '');
@@ -504,11 +527,11 @@ function fillWiz(force = false){
   const t = S.tw, mine = t.you, sch = SCH[t.look.school] || {name: t.look.school}, d = describe(t.look, t.name, sch.name, t.title || '');
   $('wz-school').textContent = `${sch.name} wizard`;
   $('wz-name').textContent = d.title;
-  const R = t.rules, st = t.stats || {}, sd = t.standing, tier = tierOf(st, R), ul = $('wz-stats'); ul.innerHTML = '';
+  const R = t.rules, st = t.stats || {}, sd = t.standing, tier = tierOf(st, R), ranks = ((R && R.power && R.power.ranks) || []).length, ul = $('wz-stats'); ul.innerHTML = '';
   for (const [k, label, what] of STATS){
     const v = Math.floor(st[k] ?? 0), r = rankOf(v, R), li = document.createElement('li'); li.dataset.stat = k; li.className = `r${r.i}`;
     const lead = sd && (sd.best || []).includes(k) ? `<span class="rk best">Best in the world</span>` : '';
-    li.innerHTML = `<b>${label}</b><span class="val"><span class="n">${v}</span><span class="rk">${esc(r.word)}${'★'.repeat(r.stars)}</span>${lead}</span><small>${esc(what)}</small>`;
+    li.innerHTML = `<b>${label}</b><span class="val"><span class="n">${v}</span><span class="rk">${esc(r.word)}${'★'.repeat(r.stars)}</span>${lead}</span><small>${esc(what)}</small>${ranks > 1 ? `<span class="pips" aria-hidden="true">${Array.from({length:ranks}, (_, i) => `<i${i <= r.i ? ' class="on"' : ''}></i>`).join('')}</span>` : ''}`;
     ul.appendChild(li);
   }
   $('wz-tier').innerHTML = [tier.word && `<b>${esc(tier.word)}</b>`, sd && sd.of > 1 && `${ordinal(sd.place)} of ${sd.of} wizards`].filter(Boolean).join(' · ');
@@ -682,15 +705,16 @@ function messes(L, f){
   if (S.tw.teacup && n) $('ln-tea').textContent += ` · ${rooms}`;   // seen on the lane's heading even while it is folded
   // in a messy room the button floats in the middle of it; elsewhere it points the way to the worst mess
   pill.classList.toggle('room', !!here); pill.classList.toggle('busy', !!S.tidying);
-  if (S.tidying){ pill.textContent = '⏩ The minions are on it…'; pill.disabled = true; pill.dataset.idx = ''; }
+  const broom = '<img class="ico" src="../art/ui/broom.png" alt="" width="20" height="20">'; pill.removeAttribute('aria-label');
+  if (S.tidying){ pill.innerHTML = broom + 'The minions are on it…'; pill.disabled = true; pill.dataset.idx = ''; }
   else if (here){
     const all = cost * here.mess_level;
-    pill.textContent = far ? '🧹 Too far to tidy (Mending reaches farther)' : `🧹 Tidy this room · ${all} Mana`;
+    const short = !far && purse < all ? ` (you have ${Math.floor(purse)})` : '';
+    pill.innerHTML = broom + (far ? 'Too far to tidy (Mending reaches farther)' : `Tidy this room · ${all} Mana${short}`);
     pill.disabled = far || purse < all;
-    if (!far && purse < all) pill.textContent += ` (you have ${Math.floor(purse)})`;
     pill.dataset.idx = here.idx; pill.dataset.levels = here.mess_level;
   } else {
-    pill.textContent = `🧹 ${rooms}: go tidy ›`; pill.disabled = false; pill.dataset.idx = '';
+    pill.innerHTML = `${broom}${rooms} ›`; pill.setAttribute('aria-label', `${rooms}: go tidy`); pill.disabled = false; pill.dataset.idx = '';
   }
   const sig = JSON.stringify([messy.map(q => q.idx + ':' + q.mess_level), far, lost, cost, mine]);
   if (box.dataset.sig === sig) return; box.dataset.sig = sig;
@@ -753,16 +777,21 @@ $('res').onclick = $('visit-peek').onclick = e => {
 };
 // keep the tower and the room clear of whatever part of the scene the panel covers
 function measureInset(){
-  const d = $('s-tower'); inset.b = 0; inset.r = 0;
+  const d = $('s-tower'); inset.b = 0; inset.r = 0; inset.t = 0;
   const fr = frame.getBoundingClientRect();
   // the siege hides the panel; its button bar takes the bottom, so the battle stands above it
-  if (S.siege){ const bar = document.querySelector('#siege-hud .sg-bottom'); if (bar && bar.offsetParent) inset.b = Math.max(0, Math.min(fr.height*.5, fr.bottom - bar.getBoundingClientRect().top + 4)); return; }
+  if (S.siege){
+    const top = document.querySelector('#siege-hud .sg-top'), bar = document.querySelector('#siege-hud .sg-bottom');
+    if (top && top.offsetParent) inset.t = Math.max(0, Math.min(fr.height*.3, top.getBoundingClientRect().bottom - fr.top));
+    if (bar && bar.offsetParent) inset.b = Math.max(0, Math.min(fr.height*.5, fr.bottom - bar.getBoundingClientRect().top + 4));
+    return;
+  }
   if (d.classList.contains('hidden')) return;
   const r = d.getBoundingClientRect();
   if (wideUI.matches) inset.r = Math.max(0, Math.min(fr.width*.6, fr.right - r.left));
   else inset.b = Math.max(0, Math.min(fr.height*.7, fr.bottom - r.top));
   // the on-scene buttons stay in the visible part too
-  const ctl = $('tw-ctl'); ctl.style.setProperty('--ib', inset.b + 'px'); ctl.style.setProperty('--ir', inset.r + 'px');
+  const ctl = $('tw-ctl'); ctl.classList.toggle('short', fr.height - inset.b < 380); ctl.style.setProperty('--ib', inset.b + 'px'); ctl.style.setProperty('--ir', inset.r + 'px');
 }
 const replayDone = t => { if (replay.r && (t - replay.start >= REPLAY_SECONDS || S.floorIdx !== null || !S.tw.you)) endReplay(); };
 export function drawTowerScreen(t, dt){
@@ -774,9 +803,13 @@ export function drawTowerScreen(t, dt){
 const pixelTowerDraw = (P, t, dt) => { measureInset(); drawPixelTower(P, t, dt, {...S.tw, building:S.tw.building ? {...S.tw.building, done:live().done} : null}); };
 const pixelFloorDraw = (P, t, dt) => { measureInset(); drawPixelFloor(P, t, dt, S.tw, S.floorIdx); };
 pixelFloorDraw.zoom = floorZoom;
-const pixelBattleDraw = (P, t, dt) => { measureInset(); replayDone(t); if (replay.r) drawPixelBattle(P, t, dt, S.tw); };
+// a wide window has room to stand closer to the tower, so its fronts and decorations read
+pixelTowerDraw.zoom = () => frame.clientWidth >= 1000 ? 1.6 : 1;
+const pixelBattleDraw = (P, t, dt) => { measureInset(); replayDone(t); replayBars(t); if (replay.r) drawPixelBattle(P, t, dt, S.tw); };
 // the siege, live: the battle over your tower until the last wave (js/play/siege.js)
 const pixelSiegeDraw = (P, t, dt) => { measureInset(); if (S.siege && S.siege.r) drawPixelBattle(P, t, dt, S.tw, S.siege); else drawPixelTower(P, t, dt, S.tw); };
+// on a computer the fight is drawn twice as big: there is room, and the band is lost on the lawn otherwise
+pixelBattleDraw.zoom = pixelSiegeDraw.zoom = () => { const b = frame.getBoundingClientRect(); return b.width >= 900 && b.height >= 560 ? 2 : 1; };
 export const pixelTower = () => !S.tw ? null : replay.r ? pixelBattleDraw : S.siege ? pixelSiegeDraw : S.floorIdx === null ? pixelTowerDraw : pixelFloorDraw;
 // taps, drags and swipes on the tower
 let drag = null;
@@ -795,7 +828,7 @@ frame.addEventListener('pointerdown', e => {
 frame.addEventListener('pointermove', e => {
   // a mouse over an apprentice in a room shows they can be clicked
   if (e.pointerType === 'mouse' && !e.buttons){ const r = frame.getBoundingClientRect();
-    frame.style.cursor = S.view === 'tower' && S.floorIdx !== null && !onTop(e) && personAt(e.clientX - r.left, e.clientY - r.top) ? 'pointer' : ''; }
+    frame.style.cursor = S.view === 'tower' && S.floorIdx !== null && !onTop(e) && (personAt(e.clientX - r.left, e.clientY - r.top) || signAt(e.clientX - r.left, e.clientY - r.top)) ? 'pointer' : ''; }
   if (S.view !== 'tower' || !drag || !(e.buttons & 1) && e.pointerType === 'mouse') return;
   if (fingers.has(e.pointerId)) fingers.set(e.pointerId, {x:e.clientX, y:e.clientY});
   if (drag.pinch){
@@ -821,6 +854,7 @@ frame.addEventListener('pointerup', e => {
   if (drag.moved < 10 && S.floorIdx !== null){
     const r = frame.getBoundingClientRect(), who = personAt(e.clientX - r.left, e.clientY - r.top);
     if (who) openApprentice(who.id);
+    else if (signAt(e.clientX - r.left, e.clientY - r.top) && S.tw.you){ setDrawer(true); reveal('lane-min'); }   // "Nobody works here yet"
   }
   if (drag.moved < 10 && S.floorIdx === null){
     const r = frame.getBoundingClientRect(), p = {x:(e.clientX - r.left)/r.width*VW, y:(e.clientY - r.top)/r.width*VW}, h = hits.find(b => p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h);

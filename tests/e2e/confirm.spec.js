@@ -74,7 +74,7 @@ test('a study is picked, then started, and the panel says so', async ({page, req
   await expect(page.locator('#studying')).toBeHidden();
   await quills.click();
   await expect(page.locator('#studying')).toBeVisible();
-  await expect(page.locator('#lane-rs .said')).toHaveText('Studying Sharper Quills. Turn pages to finish it.');
+  await expect(page.locator('#lane-rs .said')).toHaveText('Studying Sharper Quills. Your scribes will read it, and you can help.');
 });
 
 test('the kettle and the tea party show how long until they are ready again', async ({page, request}) => {

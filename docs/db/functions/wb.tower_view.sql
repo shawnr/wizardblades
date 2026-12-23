@@ -88,6 +88,6 @@ begin
   ) || jsonb_build_object('rules', wb.rules(), 'visitors', wb.visitors_now(wid, today, mnow), 'standing', wb.standing(wid), 'tier', wb.power_tier(st),
     -- the Foreman's clipboard and the Archivist's reading list (jsonb_build_object takes 100 arguments at most, so they live here)
     'clipboard_more', (e->>'clipboard_slots')::int,
-    'study_queue', to_jsonb(t.study_queue), 'study_slots', wb.study_slots(t.reading_list), 'list_more', (e#>>'{research,list_extra}')::int,
+    'study_queue', to_jsonb(t.study_queue), 'study_slots', wb.study_slots(t.reading_list), 'list_more', (e#>>'{research,list_extra}')::int, 'click_pages', (e#>>'{research,click_pages}')::float,
     'list_lore', case when t.reading_list < jsonb_array_length(e#>'{research,list_lore}') then (e#>'{research,list_lore}'->>t.reading_list)::int end))::json;
 end $function$;

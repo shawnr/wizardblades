@@ -43,14 +43,15 @@ test('turning pages by hand finishes a study and raises the upgrade a level', as
   const start = await tower(request, w);
   const before = start.rates.mana;
   await rewind(w.id, 1);
-  let t = await act(request, w, {act: 'page', n: 10});
-  expect(t.research.done).toBeCloseTo(10 * (1 + 0.08 * start.stats.wisdom), 1);   // Wisdom: +8% a page per point
+  expect(start.click_pages).toBe(0.25);
+  let t = await act(request, w, {act: 'page', n: 40});
+  expect(t.research.done).toBeCloseTo(40 * 0.25 * (1 + 0.08 * start.stats.wisdom), 1);   // a quarter page a tap, and Wisdom: +8% per point
   await rewind(w.id, 1);
-  t = await act(request, w, {act: 'page', n: 10});
+  t = await act(request, w, {act: 'page', n: 40});
   expect(t.research).toBeNull();
   expect(t.levels).toEqual({cauldrons: 1});
   expect(t.rates.mana).toBeCloseTo(before * 1.1, 1);
-  expect(t.upgrades.find(u => u.key === 'cauldrons')).toMatchObject({level: 1, cost: 26});
+  expect(t.upgrades.find(u => u.key === 'cauldrons')).toMatchObject({level: 1, cost: 120});
   const c = await sql(`select text from wb.chronicle where text like '%great study of Bigger Cauldrons%'`);
   expect(c).toHaveLength(1);
   const r = await rpc(request, 'wb_act', {spell: w.spell, act: 'page', n: 1});
@@ -181,4 +182,31 @@ test('the Long Spyglass sees bands sooner', async ({request}) => {
   await sql(`update wb.towers set levels = '{"spyglass": 1}' where wizard_id = $1`, [w.id]);
   expect((await tower(request, w)).attacks).toHaveLength(1);
   await sql('delete from wb.invasions');
+});
+
+test('later levels cost far more Lore and take far longer, and finished ones are kept', async ({request}) => {
+  const rows = await sql(`select wb.research_cost(l) as cost, wb.research_pages(l) as pages from generate_series(0, 4) l`);
+  expect(rows.map(r => r.cost)).toEqual([15, 120, 960, 7680, 61440]);
+  expect(rows.map(r => r.pages)).toEqual([20, 70, 245, 858, 3001]);
+  const w = await towerFor(request);
+  await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, 1, 'library')`, [w.id]);
+  await sql(`update wb.towers set lore = 61000, levels = '{"quills": 4}' where wizard_id = $1`, [w.id]);
+  const r = await rpc(request, 'wb_act', {spell: w.spell, act: 'research', kind: 'quills'});
+  expect(r.error).toContain('costs 61440 Lore');
+  await sql(`update wb.towers set lore = 62000 where wizard_id = $1`, [w.id]);
+  let t = await act(request, w, {act: 'research', kind: 'quills'});
+  expect(t.levels.quills).toBe(4);
+  expect(t.research).toMatchObject({key: 'quills', need: 3001});
+  // a minute of solid tapping barely dents it
+  await rewind(w.id, 1);
+  for (let i = 0; i < 3; i++){
+    await sql(`update wb.towers set click_at = now() - interval '20 seconds' where wizard_id = $1`, [w.id]);
+    t = await act(request, w, {act: 'page', n: 120});
+  }
+  expect(t.research.done).toBeGreaterThan(360 * 0.25);
+  expect(t.research.done / t.research.need).toBeLessThan(0.1);
+  // a study begun before the change keeps the length it started with
+  await sql(`update wb.towers set research = '{"key": "quills", "need": 101, "done": 100.9, "by": "you"}', click_at = now() - interval '1 minute' where wizard_id = $1`, [w.id]);
+  t = await act(request, w, {act: 'page', n: 1});
+  expect(t.levels.quills).toBe(5);
 });

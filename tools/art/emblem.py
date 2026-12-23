@@ -174,9 +174,12 @@ if __name__ == '__main__':
     icon(kind, 192, 64, 0).save(os.path.join(out, 'icon-192.png'))
     icon(kind, 180, 60, 0).save(os.path.join(out, 'icon-180.png'))
     icon(kind, 512, 64, 9, mask=True).save(os.path.join(out, 'maskable-512.png'))
-    fav = icon(kind, 32, 32, 0); fav.save(os.path.join(out, 'favicon-32.png'))
+    # the browser tab: at this size only the hat reads, so it is lettered by hand (tools/art/icons.py)
+    from icons import letters
+    small = Image.new('RGBA', (16, 16), (18, 12, 44, 255)); small.alpha_composite(letters('favhat'))
+    fav = small.resize((32, 32), Image.NEAREST); fav.save(os.path.join(out, 'favicon-32.png'))
     if len(sys.argv) <= 2:  # browsers ask for /favicon.ico on their own
-        fav.save(os.path.join(root, 'favicon.ico'), sizes=[(16, 16), (32, 32)])
+        fav.save(os.path.join(root, 'favicon.ico'), sizes=[(16, 16), (32, 32)], append_images=[small])
     share(kind).save(os.path.join(out, 'share.png'))
     codex(kind).save(os.path.join(out, 'codex.png'))
     print('wrote icons for', kind, 'to', out)

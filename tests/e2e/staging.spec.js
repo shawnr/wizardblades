@@ -20,10 +20,13 @@ test('the staging copy uses staging, even when asked for prod, and links back to
   const tab = page.locator('#wb-staging');
   await expect(tab).toBeVisible();
   await expect(tab).toHaveAttribute('href', LIVE + '/codex/');
-  // the tab sits on the very top edge and stays small, so it covers next to nothing
+  // the tab sits halfway down the left edge and stays thin, clear of every button in the top bar
   const box = await tab.boundingBox();
-  expect(box.y).toBe(0);
-  expect(box.height).toBeLessThan(30);
+  expect(box.x).toBe(0);
+  expect(box.width).toBeLessThan(26);
+  const vh = page.viewportSize().height;
+  expect(box.y).toBeGreaterThan(vh*.25);
+  expect(box.y + box.height).toBeLessThan(vh*.75);
   await expect(page.locator('meta[name="apple-mobile-web-app-title"]')).toHaveCount(0);
   await page.goto(STAGE + '/');
   await expect(page.locator('meta[name="apple-mobile-web-app-title"]')).toHaveAttribute('content', 'WB Staging');

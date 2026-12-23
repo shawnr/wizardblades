@@ -52,7 +52,7 @@ test('every piece is a pixel sprite, in the tray and on the card', async ({page}
   expect(await page.locator('#bgc').evaluate(cv => cv.getContext('2d').getImageData(cv.width >> 1, cv.height >> 1, 1, 1).data[3])).toBe(255);
   // a cardholder's phone loads the card's own art, not the game's big sheets
   expect(art).toContain('card.png');
-  expect(art).not.toContain('giants.png');
+  expect(art.filter(f => /^(bb_|foes|beasts)/.test(f))).toEqual([]);
   expect(errors).toEqual([]);
 });
 

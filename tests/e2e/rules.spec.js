@@ -34,7 +34,7 @@ test('help buttons and the tidy cost follow econ', async ({page, request}) => {
   await expect(page.locator('#tidy')).toContainText('35 Mana a level');
   await page.locator('#tidy button', {hasText: 'Kitchen'}).click();
   const tidy = page.locator('#tw-tidy');
-  await expect(tidy).toHaveText('🧹 Tidy this room · 35 Mana (you have 30)');
+  await expect(tidy).toHaveText('Tidy this room · 35 Mana (you have 30)');
   await expect(tidy).toBeDisabled();          // 30 Mana is not enough for 35
 });
 

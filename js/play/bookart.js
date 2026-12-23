@@ -34,7 +34,7 @@ export function portrait(name, kind = 'hearth'){
   g.addColorStop(0, rgba(hexRgb(K.warm || '#ffb060'), .55)); g.addColorStop(1, 'rgba(0,0,0,0)');
   X.fillStyle = g; X.fillRect(0, 0, 36, 44);
   L.rect(0, 38, 36, 6, '#2a1c24');
-  drawApprentice(L, apprenticeLook(name), 18, 40, {prop:PROP[kind] || null, flip:h % 2 === 1});
+  drawApprentice(L, apprenticeLook(name), h % 2 === 1 ? 21 : 15, 40, {prop:PROP[kind] || null, flip:h % 2 === 1});
   // a plain wooden frame
   for (const [x, y, w, hh] of [[0, 0, 36, 2], [0, 42, 36, 2], [0, 0, 2, 44], [34, 0, 2, 44]]) L.rect(x, y, w, hh, '#7a5230');
   return up(L, 6);
@@ -71,12 +71,12 @@ export function cover(style, tw, wizard, year){
     x.drawImage(t, tx, 790 - t.height*k, t.width*k, t.height*k);
   }
   if (style !== 'tower'){
-    const L = new Layer(40, 56); drawWizard(L, look, 20, 54);
+    const L = new Layer(48, 62); drawWizard(L, look, 23, 60);
     const k = style === 'wizard' ? 9 : 6, wx = style === 'wizard' ? W/2 : 150, wy = style === 'wizard' ? 790 : 800;
     const g = x.createRadialGradient(wx, wy - 26*k, 10, wx, wy - 26*k, 30*k);
     g.addColorStop(0, rgba(glow, .45)); g.addColorStop(1, rgba(glow, 0));
     x.fillStyle = g; x.fillRect(0, 0, W, H);
-    x.drawImage(L.cv, wx - 20*k, wy - 54*k, 40*k, 56*k);
+    x.drawImage(L.cv, wx - 23*k, wy - 60*k, 48*k, 62*k);
   }
   // the words, on a dark band so they read over any sky
   x.fillStyle = 'rgba(12,8,24,.72)'; x.fillRect(0, 40, W, 120); x.fillRect(0, 812, W, 64);
@@ -88,11 +88,15 @@ export function cover(style, tw, wizard, year){
 
 // which room and which people a stretch of the story is about: the first room it names, else the
 // floor of the first person it names; people by full name, or by a first name nobody else has
-export function cast(text, folk, rooms){
-  const t = String(text || ''), firsts = {};
+const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+export function cast(text, folk, rooms, wizards = []){
+  // a wizard who shares an apprentice's name ("Odo Fennick" and Odo) is not that apprentice
+  let t = String(text || ''); for (const w of [...wizards].sort((a, b) => b.length - a.length)) t = t.split(w).join(' ');
+  const firsts = {};
   for (const f of folk){ const n = f.name.split(' ')[0]; firsts[n] = (firsts[n] || 0) + 1; }
-  const at = f => { const i = t.indexOf(f.name); if (i >= 0) return i; const n = f.name.split(' ')[0];
-    if (n.length < 3 || firsts[n] > 1) return -1; const m = t.match(new RegExp(`\\b${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`)); return m ? m.index : -1; };
+  const find = n => { const m = t.match(new RegExp(`(^|[^\\p{L}])${reEsc(n)}(?![\\p{L}])`, 'u')); return m ? m.index + m[1].length : -1; };
+  const at = f => { const i = find(f.name); if (i >= 0) return i; const n = f.name.split(' ')[0];
+    return n.length < 3 || n === f.name || firsts[n] > 1 ? -1 : find(n); };
   const who = folk.map(f => ({f, i:at(f)})).filter(w => w.i >= 0).sort((a, b) => a.i - b.i).map(w => w.f);
   const named = rooms.map(k => ({k, i:t.indexOf((KINDS[k] || {}).name || '\u0000')})).filter(r => r.i >= 0).sort((a, b) => a.i - b.i);
   const kind = named.length ? named[0].k : who.find(f => f.floor)?.floor || 'hearth';
