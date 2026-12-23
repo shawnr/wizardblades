@@ -109,7 +109,7 @@
         <div class="sg-head"><b id="sg-name"></b><span class="sg-when"><b id="sg-wave"></b> <span class="muted" id="sg-left"></span></span>
           <span class="sg-tools"><button type="button" id="sg-more" aria-expanded="false" aria-controls="sg-info" title="More about this fight">More</button><button type="button" id="sg-chat" aria-expanded="false">Chat</button><button type="button" id="sg-leave" title="Back to my tower">Leave</button></span></div>
         <div id="sg-hp" class="hidden"></div>
-        <p class="small" id="sg-mood"></p>
+        <div class="sg-moodline"><span id="sg-pips" class="sg-pips" aria-hidden="true"></span><p class="small" id="sg-mood"></p></div>
         <div class="sg-info" id="sg-info">
           <p class="small muted" id="sg-next"></p>
           <ul class="small sg-waves" id="sg-waves"></ul>
@@ -167,10 +167,11 @@
       <button type="button" id="bk-close">Close</button>
     </div>
     <div id="replay-card" class="replay-card hidden" role="dialog" aria-labelledby="rc-title">
+      <canvas id="rc-pic" class="rc-pic" aria-hidden="true"></canvas>
       <h3 id="rc-title"></h3>
       <p class="small" id="rc-story"></p>
       <ul class="small rounds" id="rc-rounds"></ul>
-      <ul class="small" id="rc-tower"></ul>
+      <ul class="small haul" id="rc-tower"></ul>
       <p class="muted small" id="rc-world"></p>
       <button type="button" id="rc-ok">Carry on</button>
     </div>

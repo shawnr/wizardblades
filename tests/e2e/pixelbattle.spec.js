@@ -188,7 +188,7 @@ test('a live Big Bad is there to be hit: its picture, its own weather, one battl
     const cries = [3.4, 7, 20, 90].map(a => at(a).cry);
     const words = []; let closest = 1e9;
     for (let a = 4; a < 40; a += .3){ const w = at(a).words; words.push(...w.map(x => x.text)); if (w.length === 2) closest = Math.min(closest, Math.max(Math.abs(w[0].x - w[1].x)/90, Math.abs(w[0].y - w[1].y)/24)); }
-    const calm = at(20).pic; live.fx.push({t0: 119.8, n: 1, text: 'Spark!'}); const cast = at(20).pic;
+    const calm = at(20).pic; live.fx.push({t0: 119.62, n: 1, text: 'Spark!'}); const cast = at(20).pic;
     return {cries, closest, own: words.every(w => C.WORDS.own.endless_summer.includes(w)), some: new Set(words).size, flies: calm !== cast, differs: at(20).pic !== at(20, 'july_snow').pic};
   });
   expect(r.cries).toEqual([true, false, false, false]);   // shouted once, then gone
@@ -201,6 +201,31 @@ test('a live Big Bad is there to be hit: its picture, its own weather, one battl
 
 // Shawn read a purple "Routed!" with a dark green outline on a lime burst as mush on his phone.
 // Every ink must keep its letters apart from their outline, and the lettering apart from the burst.
+// Shawn, Dec 23: the first bubble often sat on the attacker's face. Attackers run from a snail to a
+// minotaur, so the bubble is placed from each one's own drawn size.
+test('a frightened attacker\'s bubble never covers a face, whatever its size', async ({page, request}) => {
+  await attacked(page, request, 'Bubble Bea');
+  await page.evaluate(() => window.wbReplayEnd());
+  const solo = (await sql('select key, solo from wb.foes order by key'));
+  const bad = await page.evaluate(async foes => {
+    const B = await import('/js/play/pixelbattle.js'), T = await import('/js/towerart.js'), X = await import('/js/pixel.js'), out = [], c = document.createElement('canvas').getContext('2d');
+    await X.needSheet('beasts');
+    const tw = {id: 'x', look: {school: 'trickery'}, floors: [{idx: 0, kind: 'hearth'}]}; let seen = 0;
+    const w = 480, h = 420;
+    for (const f of foes) for (const p of [.24, .3, .4]){
+      const P = {layer: new X.Layer(w, h), static: new X.Layer(w, h), lights: [], post: [], scale: 4, k: 2, w, h, bloomK: .45};
+      T.replay.r = {id: f.key, name: f.key, foe: f.key, solo: f.solo, outcome: 'rout', size: 36, scared: 12, rounds: {}}; T.replay.kind = 'attack'; T.replay.start = 10 - p*T.REPLAY_SECONDS;
+      B.drawPixelBattle(P, 10, .016, tw); for (const q of P.post) q(c, 4);
+      const s = window.wbComic.shoutAt; if (!s) continue; seen++;
+      const ox = Math.min(s.x + s.rx, s.face.x1) - Math.max(s.x - s.rx, s.face.x0), oy = Math.min(s.y + s.ry, s.face.y1) - Math.max(s.y - s.ry, s.face.y0);
+      if (ox > 1 && oy > 1) out.push(`${f.key} at ${p}: ${Math.round(ox)}x${Math.round(oy)}`);
+    }
+    T.replay.r = null; if (seen < foes.length*2) out.push(`only ${seen} bubbles seen`);
+    return out;
+  }, solo);
+  expect(bad).toEqual([]);
+});
+
 test('every comic ink is readable: letters, outlines, bubbles, captions and sky words', async ({page}) => {
   await page.goto('/play/?db=local');
   const r = await page.evaluate(async () => {
