@@ -11,6 +11,7 @@ import { sfx } from '../sound.js';
 import { show } from '../play.js';
 import { took, flush, renderTower, loadTower, setDrawer, closeCard, closeWiz } from './tower.js';
 import { closeBook } from './battle.js';
+import { showHealth, hitsBetween } from './health.js';
 
 const MOODW = {charge:'charging (Might)', sneak:'sneaky (Mischief)', scheme:'scheming (Wisdom)', muddle:'muddled (Luck and Any)'};
 const MOOD_STAT = {charge:['might'], sneak:['mischief'], scheme:['wisdom'], muddle:['luck', 'any']};
@@ -47,7 +48,7 @@ export function openSiege(){
   if (!S.siege){
     closeCard(); closeWiz(false); closeBook();
     S.siege = {id:L.id, mode:L.mode, kind:L.mode === 'attack' ? 'attack' : 'bigbad', start:S.nowT, drawer:!$('s-tower').classList.contains('closed'),
-      fx:[], r:null, at:0, ready:{}, recharge:{}, busy:null};
+      fx:[], hits:[], hp:null, r:null, at:0, ready:{}, recharge:{}, busy:null};
     setDrawer(false, false);
     S.floorIdx = null;
     document.body.classList.add('sieging');
@@ -102,6 +103,14 @@ function renderSiege(L){
   // a new wave (or the end) comes on the clock: look again a moment after, and every 5 s while here
   if ((ends - now < 1000 || now - S.siege.at > 5000) && now - S.siege.at > 1500){ S.siege.at = now; loadTower().catch(() => {}); }
 }
+// both sides' health, and what landed since the last look floating up over the fighters
+function health(h, foe, us){
+  showHealth($('sg-hp'), h, {foe, us});
+  const G = S.siege, was = G.hp;
+  if (!h || (was && JSON.stringify(was) === JSON.stringify(h))) return;
+  if (was) G.hits = [...G.hits.filter(x => S.nowT - x.t0 < 3), ...hitsBetween(was, h).map(x => ({...x, t0:S.nowT}))];
+  G.hp = h;
+}
 // the Big Bad: five waves, each with a mood; the plan fires on its own, you tap on top
 function renderWaves(bb){
   const n = bb.wave, ends = new Date(bb.wave_ends).getTime();
@@ -110,6 +119,7 @@ function renderWaves(bb){
   $('sg-name').textContent = bb.name;
   $('sg-wave').textContent = `Wave ${n} of ${bb.waves_total}`;
   $('sg-left').textContent = `${clock(ends - sNow())} left`;
+  health(bb.health, 'The Big Bad', 'All the towers');
   const cur = (bb.moods || [])[n - 1], next = (bb.moods || [])[n];
   $('sg-mood').textContent = cur ? cur.says : '';
   $('sg-next').textContent = next ? `Next wave: ${MOODW[next.key]}.` : n < bb.waves_total ? 'Nobody can tell what the next wave will be like.' : 'This is the last wave.';
@@ -141,6 +151,7 @@ function renderFight(a){
   $('sg-wave').textContent = 'At the gate';
   $('sg-left').textContent = `${clock(ends - sNow())} left`;
   $('sg-mood').textContent = `${a.solo ? 'It is' : 'They are'} at your gate. Everything you throw at ${they} now counts when the fight is settled.`;
+  health(a.health, a.solo ? 'The beast' : 'The band', a.targets.length > 1 ? 'Your towers' : 'Your tower');
   const st = a.struck || {n:0};
   $('sg-next').textContent = st.n ? `You've struck ${st.n} time${st.n > 1 ? 's' : ''} so far.` : 'Nobody has struck yet.';
   $('sg-online').textContent = (hud.others || []).length ? `Striking with you: ${names(hud.others)}.` : '';

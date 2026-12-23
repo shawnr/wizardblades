@@ -30,6 +30,7 @@ begin
     -- a wave is over once its 3 minutes are up
     begin
       for i in b.done + 1 .. least(nwaves, wb.siege_wave(b) - 1) loop perform wb.resolve_wave(b.id, i); end loop;
+      if wb.siege_wave(b) <= nwaves then perform wb.open_wave(b.id, wb.siege_wave(b)); end if;
       if wb.siege_wave(b) > nwaves then perform wb.resolve_bigbad(b.id); end if;
     exception when others then raise warning 'Big Bad % not settled: %', b.id, sqlerrm; end;
   end loop;

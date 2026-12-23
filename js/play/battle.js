@@ -6,6 +6,7 @@ import { twoTap, say } from './confirm.js';
 import { sfx } from '../sound.js';
 import { siegeTick, liveBigBad, join } from './siege.js';
 import { reveal, later } from './folds.js';
+import { showHealth, replayHealth } from './health.js';
 import { took, flush, renderTower, renderShop, help, pour, setDrawer, closeCard, closeWiz } from './tower.js';
 
 // ---------------------------------------------------------------- attacks and the Big Bad
@@ -304,9 +305,15 @@ export function maybeReplay(){
 }
 // the Odd Things shop: decorations at home; pranks and gifts when visiting
 
+// the bars over a replay, moved along with it on every frame
+export function replayBars(t){
+  const r = replay.r; if (!r) return;
+  showHealth($('rp-hp'), replayHealth(r.health, (t - replay.start)/REPLAY_SECONDS), replay.kind === 'bigbad' ? {foe:'The Big Bad', us:'All the towers'}
+    : {foe:r.solo ? 'The beast' : 'The band', us:r.with && r.with.length ? 'Your towers' : 'Your tower'});
+}
 export function endReplay(){
   const r = replay.r, kind = replay.kind; if (!r) return;
-  replay.r = null; $('tw-skip').classList.add('hidden'); clearTimeout(hitT);
+  replay.r = null; $('rp-hp').classList.add('hidden'); $('tw-skip').classList.add('hidden'); clearTimeout(hitT);
   sfx({rout:'rout_fanfare', standoff:'standoff', shenanigans:'shenanigans'}[r.outcome]);
   $('rc-title').textContent = kind === 'bigbad' ? `The Big Bad: ${OUTCOME[r.outcome]}` : `${OUTCOME[r.outcome][0].toUpperCase()}${OUTCOME[r.outcome].slice(1)} against ${lower(r.name)}`;
   $('rc-story').textContent = r.story || '';
