@@ -118,7 +118,7 @@ writeFileSync(out, sql.join('\n\n') + '\n');
 
 // ---------------------------------------------------------------- the readable version
 const FLOORS = {hearth: 'Hearth', kitchen: 'Kitchen', library: 'Library', garden: 'Garden', observatory: 'Observatory', forge: 'Forge',
-  mirrors: 'Hall of Mirrors', rooftop: 'Rooftop', hall: 'Conjuring Hall', workshop: 'Workshop', bathhouse: 'Bathhouse', armory: 'Armory',
+  mirrors: 'Hall of Mirrors', rooftop: 'Broom Loft', hall: 'Conjuring Hall', workshop: 'Workshop', bathhouse: 'Bathhouse', armory: 'Armory',
   scriptorium: 'Scriptorium', belfry: 'Bell Tower', alchemy: 'Alchemy Lab', dormitory: 'Dormitory', menagerie: 'Menagerie', music: 'Music Room'};
 const md = [];
 const li = list => list.map(t => `- ${t}`).join('\n');

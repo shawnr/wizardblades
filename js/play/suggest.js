@@ -21,7 +21,7 @@ export function suggestFloors(tw){
     !has(have, 'observatory', 'belfry') && ['observatory', 'Spots invaders early, and makes Lore.'],
     !has(have, 'workshop') && ['workshop', 'Floors go up faster.'],
     !has(have, 'hall') && ['hall', 'Conjures minions on its own.'],
-    !has(have, 'rooftop') && ['rooftop', 'Every floor works a little better.'],
+    !has(have, 'rooftop') && ['rooftop', 'Its brooms carry supplies, so every floor works a little better.'],
     tw.affinity && ['' + tw.affinity, 'Your school runs it half again as well.'],
   ].filter(x => x && x[0] && open(x[0]));
   const out = [];

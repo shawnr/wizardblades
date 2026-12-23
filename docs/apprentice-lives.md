@@ -143,8 +143,8 @@ One a day at most (on about 60% of days), never the same one twice in 60 days fo
   - Grew a radish in the Garden the size of my head. Everyone came to look.
 - **obs_star** _(needs a Observatory)_
   - Saw a shooting star from the Observatory. Made a wish. Not telling.
-- **roof_kite** _(needs a Rooftop)_
-  - Flew a kite off the Rooftop. It went so high it scared a cloud.
+- **roof_kite** _(needs a Broom Loft)_
+  - Flew a kite off the Broom Loft balcony. It went so high it scared a cloud.
 - **workshop_gadget** _(needs a Workshop; adds "Built a gadget that works" to their life story)_
   - Built a gadget in the Workshop that butters toast! It also butters the wall.
 - **bath_soak** _(needs a Bathhouse)_
@@ -275,8 +275,8 @@ One a day at most (on about 60% of days), never the same one twice in 60 days fo
   - Saw the rings of a planet through the big telescope in the Observatory. Said "oh" out loud for a full minute.
 - **mirror_compliment** _(needs a Hall of Mirrors)_
   - A mirror in the Hall of Mirrors told me I looked nice today. Mirrors do not lie. (Do they?)
-- **roof_view** _(needs a Rooftop)_
-  - Watched the sunrise from the Rooftop. The whole island turned gold. Forgot to do my job for a bit.
+- **roof_view** _(needs a Broom Loft)_
+  - Watched the sunrise from the Broom Loft balcony. The whole island turned gold. Forgot to do my job for a bit.
 - **hall_big** _(needs a Conjuring Hall)_
   - Helped conjure a minion the size of a dog in the Conjuring Hall! It is very fluffy and very confused.
 - **bath_song** _(needs a Bathhouse)_
@@ -547,7 +547,7 @@ One a day at most (on about 60% of days), never the same one twice in 60 days fo
   - My wand went floppy, like a noodle. Had to cast spells by waving it very fast.
   - _then, 1-3 days later (wand_fixed):_ Wand fixed with string and hope. Works better than before, somehow.
 - **hat_blown**
-  - Wind took my hat right off the Rooftop. Watched it sail away over the marsh.
+  - Wind took my hat right off the Broom Loft balcony. Watched it sail away over the marsh.
   - _then, 2-4 days later (hat_returned):_ My hat came back! A farmer found it on a scarecrow and walked it over. / My hat came back on a goose. The goose kept the feather.
 - **robe_rip**
   - Tore my robe on a nail. Sewed it with the wrong colour thread. It is a feature now.
@@ -666,8 +666,8 @@ One a day at most (on about 60% of days), never the same one twice in 60 days fo
   - Fell in the mud on the way back from the village. All of me. Even the hat.
 - **kitchen_burn** _(needs a Kitchen)_
   - Burnt the pudding in the Kitchen. The smoke spelled out a rude word. Coincidence, probably.
-- **roof_wind** _(needs a Rooftop)_
-  - Wind on the Rooftop took my lunch. Watched my sandwich fly over three towers.
+- **roof_wind** _(needs a Broom Loft)_
+  - Wind in the Broom Loft took my lunch. Watched my sandwich fly over three towers.
 - **armory_clatter** _(needs a Armory)_
   - Knocked over a whole rack in the Armory. The clatter went on for a full minute. Everyone came to look.
 - **belfry_late** _(needs a Bell Tower)_
@@ -1639,7 +1639,7 @@ Doing something together ("{other} and I ..."):
 - played cards at the Hearth
 - sang a duet in the Music Room (badly)
 - built a pillow fort in the Dormitory
-- had a picnic on the Rooftop
+- had a picnic on the Broom Loft balcony
 - raced rubber ducks in the Bathhouse
 - did a jigsaw in the Library
 - baked something lopsided in the Kitchen
@@ -1969,7 +1969,7 @@ Rare, sincere, and never caused by a wizard or a player. Nobody is a villain and
 - The healer says the cough will come back every winter now. I will keep a scarf handy.
 - I tire much faster than before. I take the stairs slowly now, and I am learning that is all right.
 
-**An accident** (fell from the Rooftop ladder, slipped on the wet Bathhouse steps, had a bad burn at the Forge, fell down the tower stairs carrying too much, was caught when a shelf came down in the Library): 4 to 8 days. About 1 in 10 leaves a cane, a stiff hand or a weak eye, and they keep working their way.
+**An accident** (fell off a parked broom in the Broom Loft, slipped on the wet Bathhouse steps, had a bad burn at the Forge, fell down the tower stairs carrying too much, was caught when a shelf came down in the Library): 4 to 8 days. About 1 in 10 leaves a cane, a stiff hand or a weak eye, and they keep working their way.
 - I {cause}. Everything hurts. They carried me to bed.
 - Had an accident: I {cause}. The healer says I must not move for days.
 - Still in bed. My leg is in a splint and very itchy.
@@ -2043,7 +2043,7 @@ Work, by floor:
 - **Observatory**: polished the big telescope in the Observatory / wrote down star positions in the Observatory / oiled the Observatory dome so it turns quietly / counted comets in the Observatory (none)
 - **Forge**: worked the bellows in the Forge / carried coal to the Forge / quenched blades in the Forge (hiss!) / swept sparks in the Forge
 - **Hall of Mirrors**: dusted every mirror in the Hall of Mirrors / counted my reflections in the Hall of Mirrors (they counted back) / polished the Hall of Mirrors until it shone / sorted the Odd Things in the Hall of Mirrors
-- **Rooftop**: chased the weathervane on the Rooftop / swept leaves off the Rooftop / fixed loose tiles on the Rooftop / stood guard on the Rooftop and waved at birds
+- **Broom Loft**: combed the bristles of every broom in the Broom Loft / flew supplies up and down the tower from the Broom Loft / swept the Broom Loft, which the brooms found awkward / waved the brooms in to land on the Broom Loft balcony
 - **Conjuring Hall**: helped with the conjuring in the Conjuring Hall / chalked circles in the Conjuring Hall / herded new minions in the Conjuring Hall / swept up stray sparkles in the Conjuring Hall
 - **Workshop**: fixed a wobbly table in the Workshop / sorted screws in the Workshop / helped build a gadget in the Workshop / sanded a very long plank in the Workshop
 - **Bathhouse**: scrubbed the tubs in the Bathhouse / folded towels in the Bathhouse / stoked the Bathhouse boiler / fished lost things out of the Bathhouse pool
