@@ -155,7 +155,7 @@ export const JOBS = {
   observatory: [{work:'crank', at:.66}, {carry:'chart', from:.3, to:.75}, {work:'read', at:.3}, {work:'polish', at:.82}, {carry:'chart', from:.75, to:.3}],
   forge:       [{work:'pump', at:.1}, {work:'hammer', at:.45}, {carry:'ingot', from:.25, to:.45}, {work:'hammer', at:.5}, {carry:'blade', from:.45, to:.85}, {work:'pump', at:.15}, {work:'quench', at:.68}],
   mirrors:     [{work:'polish', at:.1}, {work:'polish', at:.3}, {work:'polish', at:.5}, {work:'polish', at:.7}, {work:'polish', at:.9}, {carry:'bucket', from:.05, to:.6}],
-  rooftop:     [{work:'kite', at:.25}, {work:'kite', at:.7}, {work:'vane', at:.5}, {carry:'jar', from:.15, to:.85}],
+  rooftop:     [{work:'polish', at:.2}, {carry:'jar', from:.12, to:.8}, {work:'sweep', at:.45, span:.4}, {work:'polish', at:.3}, {carry:'plate', from:.85, to:.5}, {work:'polish', at:.78}],
   hall:        [{work:'channel', at:.38}, {work:'channel', at:.62}, {work:'crank', at:.8}, {carry:'candle', from:.12, to:.44}, {work:'channel', at:.5}, {carry:'chalk', from:.12, to:.56}],
   workshop:    [{work:'hammer', at:.42}, {work:'crank', at:.72}, {carry:'gear', from:.9, to:.45}, {work:'chop', at:.55}, {carry:'log', from:.08, to:.4}, {work:'sweep', at:.6, span:.3}],
   bathhouse:   [{work:'scrub', at:.38}, {carry:'towel', from:.1, to:.86}, {carry:'bucket', from:.92, to:.5}, {work:'scrub', at:.54}, {work:'fan', at:.24}],
@@ -207,7 +207,7 @@ function setupAgents(tw, f, W){
     agents.push({x:80 + (i + .5 + (R() - .5)*.3)/named.length*(W - 160), tx:0, lane:[80 + i/named.length*(W - 160), 80 + (i + 1)/named.length*(W - 160)], wait:asleep ? Infinity : R()*3, sp:40 + R()*50, named:nm.name, id:nm.id, quirk:nm.quirk, dir:1,
       bob:R()*6, back:true, what:nm.what || 'work', asleep, z:R()*6});
   }
-  const n = Math.min(SHOWN, mins);
+  const n = Math.min(cv.getBoundingClientRect().width < 500 ? 8 : SHOWN, mins);   // a phone's room holds fewer before they hide the work
   for (let i = 0; i < n; i++){
     const job = jobs[i % jobs.length], lap = Math.floor(i / jobs.length);
     // a second minion on the same job stands a little to one side, never on top

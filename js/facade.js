@@ -238,22 +238,18 @@ export const FRONT = {
     stamp(p, cx - 3, y0 + 5, '..KKK../KKGGgKK/KGgRggK/KKKKKKK');
     return {windows:[{x:cx, y:cy, w:9, h:16}], noBoxes:true};
   },
-  rooftop({p, s, x0, x1, y0, y1, cx}){
-    // an open deck: no walls, just posts, so the sky shows through between the floors
-    p.fill(x0 - 1, y0 + 3, x1 + 1, y1 - 4, () => null);
-    for (let y = y0 + 3; y < y1 - 4; y++) for (let x = x0 - 1; x <= x1; x++) p.set(x, y, INK, 0);
-    const W = R7('#b8824a');
-    p.fill(x0 - 4, y1 - 4, x1 + 4, y1, (x, y) => at(W, y === y1 - 4 ? 5 : y === y1 - 1 ? 1 : (x + 90) % 7 === 0 ? 1.6 : 3.2)); p.line(x0 - 5, y1 - 4, x0 - 5, y1 - 1, INK); p.line(x1 + 4, y1 - 4, x1 + 4, y1 - 1, INK); p.line(x0 - 5, y1 - 5, x1 + 4, y1 - 5, INK);
-    p.fill(x0 - 1, y0, x1 + 1, y0 + 4, (x, y) => at(W, y === y0 ? 4 : y === y0 + 3 ? 0 : 2.4));
-    stamp(p, x0 + 6, y1 - 17, PALM);
-    stamp(p, cx + 9, y1 - 14, CHAIR);
-    // a big striped parasol, and bunting under the beam
-    const py = y0 + 8; p.rect(cx + 4, py, cx + 4, y1 - 6, PAL.n); p.rect(cx + 5, py, cx + 5, y1 - 6, PAL.N);
-    for (let k = 0; k < 7; k++){ const hh = Math.round(Math.sqrt((k + 1)/7)*13); for (let x = -hh; x <= hh; x++){ const st = Math.floor((x/hh + 1)*3.5) % 2; p.set(cx + 5 + x, py + k - 2, x === -hh || x === hh || k === 0 ? INK : st ? (x < 3 ? PAL.W : PAL.w) : (x < 3 ? PAL.T : PAL.t)); } }
-    for (let x = -13; x <= 13; x++) p.set(cx + 5 + x, py + 5, INK);
-    for (let i = 0; i < Math.floor((x1 - x0)/6); i++){ const x = x0 + 3 + i*6, c = [PAL.R, PAL.Y, PAL.B, PAL.L][i % 4]; p.rect(x, y0 + 4, x + 2, y0 + 4, c); p.rect(x, y0 + 5, x + 1, y0 + 5, c); p.set(x + 1, y0 + 6, c); }
-    for (const x of [x0, x1 - 3]){ p.rect(x - 1, y0 + 4, x + 3, y1 - 5, INK); p.rect(x, y0 + 4, x, y1 - 5, W[5]); p.rect(x + 1, y0 + 4, x + 2, y1 - 5, W[2]); }
-    return {windows:[{x:x0 + 20, y:y1 - 9, w:12, h:8}], noBoxes:true};
+  rooftop({p, x0, x1, y0, y1, cx, warm}){
+    // the Broom Loft: a roof over it, a hangar door slid open, brooms parked inside, and a launch balcony
+    eave(p, x0, x1, y0 - 1, '#4e8a94', 4, 5);
+    const a = cx - 8, b = cx + 15, t = y0 + 9, e = y1 - 6, W = R7('#b8824a'), S = R7('#e8c050');
+    opening(p, a, t, b, e, 'rect', (x, y) => { const k = (y - t)/(e - t); return k < .3 ? glass(warm, t, 22)(x, y) : warm.map((v, i) => Math.round(v*(.62 - k*.2) + [30, 12, 10][i])); }, '#5c8c94');
+    for (let i = 0; i < 4; i++){ const x = a + 3 + i*6; p.rect(x - 1, t + 2, x + 3, t + 7, INK); for (let y = t + 2; y < t + 7; y++) for (let k = 0; k < 3; k++) p.set(x + k, y, at(S, 5 - k - (y - t > 5 ? 1 : 0))); p.rect(x, t + 7, x + 2, t + 7, i % 2 ? PAL.T : PAL.R); p.rect(x + 1, t + 8, x + 1, e - 1, W[2]); }
+    // the balcony sticks out past the wall, with a broom about to go
+    p.rect(x0 - 5, y1 - 4, b + 6, y1 - 1, INK); p.fill(x0 - 4, y1 - 3, b + 6, y1 - 1, (x, y) => at(W, y === y1 - 3 ? 5 : (x + 90) % 6 === 0 ? 1.6 : 3)); for (let x = x0 - 4; x < a - 3; x += 4) p.rect(x, y1 - 9, x, y1 - 4, W[4]); p.rect(x0 - 5, y1 - 10, a - 4, y1 - 10, INK); p.rect(x0 - 5, y1 - 9, a - 4, y1 - 9, W[5]);
+    const bx = x0 - 7, by = y0 + 11; p.rect(bx, by - 1, bx + 12, by + 1, INK); p.rect(bx + 1, by, bx + 11, by, W[5]); p.rect(bx + 11, by - 3, bx + 20, by + 3, INK); p.fill(bx + 13, by - 2, bx + 20, by + 3, (x, y) => at(S, 5.4 - (y - by + 2)*.8)); p.rect(bx + 12, by - 1, bx + 12, by + 1, PAL.R);
+    // a windsock on the corner
+    const sx = x1 - 3; p.rect(sx, y0 + 8, sx, y1 - 5, INK); p.rect(sx + 1, y0 + 8, sx + 1, y1 - 5, W[3]); for (let k = 0; k < 9; k++){ const h = 2 - (k > 5 ? 1 : 0), yy = y0 + 11 + (k >> 2); p.rect(sx + 2 + k, yy - h, sx + 2 + k, yy + h, (k >> 1) % 2 ? PAL.W : PAL.R); p.set(sx + 2 + k, yy - h - 1, INK); p.set(sx + 2 + k, yy + h + 1, INK); }
+    return {windows:[{x:(a + b) >> 1, y:(t + e) >> 1, w:22, h:e - t}], noBoxes:true};
   },
   hall({p, s, x0, x1, y0, y1, cx}){
     eave(p, x0, x1, y0 - 1, '#54448c', 4, 4);
