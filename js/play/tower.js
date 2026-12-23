@@ -8,7 +8,7 @@ import { SCH } from '../art.js';
 import { KINDS, hits, cam, inset, view as towerView, replay, REPLAY_SECONDS, follow } from '../towerart.js';
 import { S, $, frame, esc, fmt, names, MESS, wait, toPacificMidnight, gameNow, hm, dayName, dateName, dayAt, dayOf, byDay, stamp, spend } from './state.js';
 import { show, chips } from '../play.js';
-import { defenses, maybeReplay, endReplay, closeBook } from './battle.js';
+import { defenses, maybeReplay, endReplay, closeBook, replayBars } from './battle.js';
 import { syncJump, reveal, later, subFold } from './folds.js';
 import { twoTap, say } from './confirm.js';
 import { suggestFloors, suggestStudy } from './suggest.js';
@@ -780,7 +780,7 @@ export function drawTowerScreen(t, dt){
 const pixelTowerDraw = (P, t, dt) => { measureInset(); drawPixelTower(P, t, dt, {...S.tw, building:S.tw.building ? {...S.tw.building, done:live().done} : null}); };
 const pixelFloorDraw = (P, t, dt) => { measureInset(); drawPixelFloor(P, t, dt, S.tw, S.floorIdx); };
 pixelFloorDraw.zoom = floorZoom;
-const pixelBattleDraw = (P, t, dt) => { measureInset(); replayDone(t); if (replay.r) drawPixelBattle(P, t, dt, S.tw); };
+const pixelBattleDraw = (P, t, dt) => { measureInset(); replayDone(t); replayBars(t); if (replay.r) drawPixelBattle(P, t, dt, S.tw); };
 // the siege, live: the battle over your tower until the last wave (js/play/siege.js)
 const pixelSiegeDraw = (P, t, dt) => { measureInset(); if (S.siege && S.siege.r) drawPixelBattle(P, t, dt, S.tw, S.siege); else drawPixelTower(P, t, dt, S.tw); };
 export const pixelTower = () => !S.tw ? null : replay.r ? pixelBattleDraw : S.siege ? pixelSiegeDraw : S.floorIdx === null ? pixelTowerDraw : pixelFloorDraw;

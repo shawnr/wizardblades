@@ -5,7 +5,7 @@ CREATE OR REPLACE FUNCTION public.wb_cast(spell text, key text)
  SECURITY DEFINER
  SET search_path TO ''
 AS $function$
-declare w wb.wizards := wb.who(spell); b wb.bigbads; sk wb.spell_kinds; n int; last timestamptz;
+declare w wb.wizards := wb.who(spell); b wb.bigbads; sk wb.spell_kinds; n int; n_slot int; last timestamptz;
 begin
   if w.id is null then return wb.denied(); end if;
   if not wb.allow(w.id::text, 'act', 600, interval '10 minutes') then perform wb.fail('Your apprentices need a breather. Try again in a minute.'); end if;
@@ -29,6 +29,7 @@ begin
   end if;
   perform wb.siege_mark(w.id);
   insert into wb.siege_casts (bigbad_id, wave, wizard_id, slot, spell, live)
-    values (b.id, n, w.id, coalesce((select max(x.slot) from wb.siege_casts x where x.bigbad_id = b.id and x.wave = n and x.wizard_id = w.id), 1) + 1, sk.key, true);
+    values (b.id, n, w.id, coalesce((select max(x.slot) from wb.siege_casts x where x.bigbad_id = b.id and x.wave = n and x.wizard_id = w.id), 1) + 1, sk.key, true) returning slot into n_slot;
+  perform wb.count_casts(b.id, n, w.id, n_slot);   -- it shows on the health bars at once
   return wb.tower_view(w.id, w.id);
 end $function$;

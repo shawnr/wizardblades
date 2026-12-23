@@ -547,6 +547,26 @@ button.cooling:disabled{opacity:.85;font-variant-numeric:tabular-nums;border-sty
 body.sieging #chipL,body.sieging #chipR,body.sieging #tw-ctl > :not(.siege-hud){display:none !important}
 /* hidden but still laid out: taking the panel out of the page would let it scroll a few px */
 body.sieging #s-tower{visibility:hidden !important;pointer-events:none !important}
+/* health bars: the attacker on the left, your side on the right (js/play/health.js) */
+.hp{display:flex;gap:14px;margin:3px 0 2px}
+.hp.hidden{display:none}
+.hp-side{flex:1;min-width:0}
+.hp p{margin:0;font-size:13px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hp .hp-name{display:flex;justify-content:space-between;gap:6px;font-variant-numeric:tabular-nums}
+.hp-side[data-who=us] .hp-says{text-align:right}
+.hp .hp-says{color:#cfc6ea;font-size:12px}
+.hp-bar{--hp:100%;--c:#ff9a4a;position:relative;height:10px;margin:2px 0;border-radius:5px;background:#0b0920;box-shadow:0 0 0 1px #c9a24a;overflow:hidden}
+.hp-side[data-who=us] .hp-bar{--c:#6fd66a}
+.hp-side.low[data-who=us] .hp-bar{--c:#ff5a5a}
+.hp-bar i{position:absolute;inset:0 auto 0 0;width:var(--hp);border-radius:5px}
+/* each bar drains toward its own edge of the screen */
+.hp-side[data-who=us] .hp-bar i{inset:0 0 0 auto}
+.hp-ghost{background:#fff3d0;transition:width .7s ease-out .45s}
+.hp-now{background:var(--c);transition:width .2s ease-out}
+.rp-hp{position:absolute;top:10px;left:12px;right:calc(98px + var(--ir,0px));max-width:560px;background:rgba(16,20,58,.88);border:1px solid #c9a24a;border-radius:10px;padding:5px 10px}
+/* the bars take the wizard's name chip's place while a replay plays */
+.frame:has(#rp-hp:not(.hidden)) #chipL{display:none}
+@media(prefers-reduced-motion:reduce){.hp-bar i{transition:none}}
 /* the siege HUD stays out of the battle's way: a slim bar on top, one row of buttons at the bottom */
 .siege-hud{position:absolute;inset:0;pointer-events:none !important;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:6px 8px;gap:6px}
 .siege-hud.hidden{display:none}

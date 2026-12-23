@@ -85,7 +85,7 @@ test('plans fire each wave; online wizards tap spells as they come back, and get
   t = await tower(request, here);
   expect(t.bigbad.wave).toBe(2);
   expect(t.bigbad.waves).toHaveLength(1);
-  const c = await casts(b.id);
+  const c = (await casts(b.id)).filter(x => x.wave === 1);   // wave 2's plans have gone off as well
   const mine = c.filter(x => x.wizard_id === here.id), theirs = c.filter(x => x.wizard_id === away.id);
   expect(mine.map(x => [x.slot, x.spell, x.live])).toEqual([[1, 'firebolt', true], [2, 'spark', true], [3, 'shimmer', true]]);
   expect(theirs.map(x => [x.slot, x.spell, x.live])).toEqual([[1, 'spark', false]]);

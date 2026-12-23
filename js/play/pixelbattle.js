@@ -9,6 +9,8 @@ import { sprite } from '../pixel.js';
 import { drawPower, powerOf } from '../power.js';
 import { inset, replay, REPLAY_SECONDS, replayBeats } from '../towerart.js';
 import { frame } from './state.js';
+import { replayHits, drawHits, HIT_S } from './health.js';
+import { reduce } from '../art.js';
 import { Pix, q, hsramp } from '../hodge.js';
 import { comicPlan, comicUnder, comicOver, comicPost, burst } from './comic.js';
 
@@ -304,6 +306,8 @@ export function drawPixelBattle(P, t, dt, tw, live = null){
       P.layer.x.drawImage(im, Math.round(x - 7), Math.round(y - 7));
     }
   });
+  // what each side took, as numbers over the fighters; a tap's number waits for its bolt to land
+  const hits = live ? (live.hits || []).map(h => ({...h, age:t - h.t0 - TAP_FLIES})).filter(h => h.age >= 0 && h.age < HIT_S) : replayHits(r.health, p);
   // the words: this round's beat at the top, who came and how it ended below
   const beats = live ? [] : replayBeats(kind, r).filter(([a, b]) => p >= a && p < b);
   const word = !live && p > .75 ? (kind === 'bigbad' ? {rout:'Held off!', standoff:'Weathered it', shenanigans:'What a mess!'} : {rout:'Routed!', standoff:'A Standoff', shenanigans:'Shenanigans!'})[r.outcome] || '' : '';
@@ -324,6 +328,8 @@ export function drawPixelBattle(P, t, dt, tw, live = null){
       const tg = targets[0], x = tg ? tg.x*toArt : cw*.35, y = tg ? (tg.y - (tg.big ? 60 : 24))*toArt : horizon*toArt*.7;
       burst(c, x + (f.n % 3 - 1)*30, y - (f.n % 2)*24, f.text, plan.ink, {size:22, pop:age/.25, alpha:1 - Math.max(0, age - 1.2)/.4, seed:f.n, rot:((f.n % 5) - 2)*.06});
     }
+    const mark = targets[0];   // low on the foe, clear of the bursts over its head
+    drawHits(c, hits, {foe:mark ? [Math.max(40, mark.x*toArt), (mark.y - (mark.big ? 4 : 0))*toArt] : [cw*.35, horizon*toArt], us:[Math.min(cw - 44, (wx + 18)*toArt), (gy - 50)*toArt]}, reduce);
     for (const [, , words] of beats){
       c.font = '600 15px "Alegreya Sans", sans-serif'; const bw = Math.min(cw - 24, c.measureText(words).width + 28);
       const by = horizon*toArt - 24; win((cw - bw)/2, by, bw, 30); c.fillStyle = '#e8f4ff'; c.textAlign = 'center'; c.fillText(words, cw/2, by + 20, bw - 20);
@@ -331,5 +337,5 @@ export function drawPixelBattle(P, t, dt, tw, live = null){
     c.restore();
     window.wbComic = {ink:plan.ink, words:plan, lines, ...marks, ...comic};
   });
-  window.wbBattle = {power, kind, live:!!live, casts:live ? live.fx.length : 0, p, gear, foes:st.foes.length, solo:!!st.solo, rattled:!!st.rattled, shy:st.shy, fight:st.fight, word, friends:friends.length, sky};
+  window.wbBattle = {power, kind, live:!!live, casts:live ? live.fx.length : 0, hits:hits.map(h => h.text), p, gear, foes:st.foes.length, solo:!!st.solo, rattled:!!st.rattled, shy:st.shy, fight:st.fight, word, friends:friends.length, sky};
 }
