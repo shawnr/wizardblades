@@ -32,7 +32,7 @@ function part(L, name, x, y, {h = 0, squash = 1, flip = false} = {}){
   X.drawImage(sheet(s.s), s.x, s.y + s.h - hh, s.w, hh, -ax, s.h - s.ay - hh, w, hh); X.restore();
 }
 // which side of a floor has nothing built on it (hodge.js add-ons); -1 left, 1 right
-const RIGHT = ['stairs', 'telescope', 'pipe', 'sign', 'bell'];
+const RIGHT = ['stairs'];
 const clear = (f, side) => !(f.ex || []).some(e => side < 0 ? e.endsWith('_l') : e.endsWith('_r') || RIGHT.includes(e));
 
 // where things that share the walls go, so they keep out of each other's way: {banner:{side, y}, chimes:{i, side}}
@@ -76,13 +76,14 @@ function bulbs(f, i, t){
   return out;
 }
 // the paper lanterns: one on each side of every floor, but not on top of the wizard, the banner,
-// the chimes or the topiary: [{x, y, col}]
+// the chimes, the topiary or anything a floor hangs out over its side: [{x, y, col}]
 function lamps(floors, plan, has){
   const out = [];
   floors.forEach((f, i) => { for (const side of [-1, 1]){
     if (i === 0 && (side < 0 || (has.has('topiary') && floors.length > 1))) continue;
     if (plan.banner && plan.banner.side === side && i >= floors.length - 3) continue;
     if (plan.chimes && plan.chimes.i === i && plan.chimes.side === side) continue;
+    if ((f.ex || []).includes(side < 0 ? 'feature_l' : 'feature_r')) continue;
     out.push({side, wall:side < 0 ? f.x0 : f.x1, x:side < 0 ? f.x0 - 8 : f.x1 + 7, y:f.y0 + 3, col:LANTERNS[(i + (side > 0 ? 1 : 0)) % 3], i});
   } });
   return out;
@@ -122,7 +123,9 @@ export function drawDecor(L, keys, t, g){
       part(L, `dec_ivy_${i % 3}`, f.x0, f.y1, {h}); if (i % 2 === 0) part(L, `dec_ivy_${(i + 1) % 3}`, f.x1, f.y1, {h:i ? Math.round(h*.7) : h, flip:true}); });
   }
   if (has.has('stained_glass')){ const s = stainedAt(base); L.spr('dec_stained', s.x, s.y); }
-  if (has.has('window_boxes')) floors.forEach((f, i) => { if (i || !has.has('stained_glass')) for (const w of f.windows) if (!w.small) L.spr('dec_window_box', w.x, w.y + Math.ceil(w.h/2) + 1); });
+  if (has.has('window_boxes')) floors.forEach((f, i) => { if (i || !has.has('stained_glass')) {
+    // a floor whose front has something to show off gets one box, low on the left, clear of it
+    if (f.noBoxes) L.spr('dec_window_box', f.x0 + 9, f.y1 - 3); else for (const w of f.windows) if (!w.small) L.spr('dec_window_box', w.x, w.y + Math.ceil(w.h/2) + 1); } });
   if (has.has('fern')){   // on a windowsill; a floor up when the ground floor's window is stained glass
     const f = has.has('stained_glass') && floors[1] ? floors[1] : base, w = f.windows[0]; if (w) L.spr('dec_fern', w.x, w.y + Math.ceil(w.h/2) + 2);
   }

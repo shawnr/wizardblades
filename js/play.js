@@ -8,7 +8,7 @@ import { cam } from './towerart.js';
 import { resetZoom } from './play/pixeltower.js';
 import { S, $, frame, esc, until, sky, dateName, dayAt } from './play/state.js';
 import { loadAtlas, ready as atlasReady, pixelScale } from './pixel.js';
-import { mapPicture, isLand, worldSprite, U as MAP_U } from './pixelmap.js';
+import { mapPicture, seaTile, isLand, worldSprite, U as MAP_U } from './pixelmap.js';
 import { LIGHT, foeSprite } from './figures.js';
 import { drawPixelMaker, partThumb, SKIN_SWATCH, HAIR_SWATCH, SKIN_NAMES, HAIR_NAMES } from './play/pixelmaker.js';
 import { loadTower, renderTower, closeCard, closeWiz, openWiz, drawTowerScreen, visit, pixelTower, unfollow } from './play/tower.js';
@@ -133,7 +133,7 @@ function plotFree(x, y){ const gap = S.world ? S.world.plot_gap : Infinity; retu
 function drawMap(){ c.fillStyle = '#0a1430'; c.fillRect(0, 0, VW, VH); }
 // what sits on top of the island, in world units: names, the
 // bands' dashed lines, and the placement rings. The pixel map paints towers and foes itself.
-function mapMarks(P, t){
+function mapMarks(P, t, foes = []){
   const T = towers();
   if (placing){
     for (const p of T){ c.strokeStyle = 'rgba(255,255,255,.12)'; c.lineWidth = 2; c.setLineDash([6, 8]); c.beginPath(); c.ellipse(p.x, p.y, 60, 20, 0, 0, 7); c.stroke(); c.setLineDash([]); }
@@ -143,7 +143,7 @@ function mapMarks(P, t){
     c.fillStyle = p.you ? '#ffd36e' : 'rgba(240,232,255,.92)'; c.fillText(p.name, p.x, p.y + 32, 220);
   });
   // bands on the move: a little knot of trouble beside the towers it is after
-  if (!placing && S.world && S.world.attacks) for (const a of S.world.attacks){
+  if (!placing && S.world && S.world.attacks) for (const a of foes){
     const hx = a.x - 80, hy = a.y + 30;
     c.save(); c.strokeStyle = 'rgba(255,140,110,.45)'; c.lineWidth = 2; c.setLineDash([5, 7]); c.lineDashOffset = -t*20;
     for (const g of a.targets){ c.beginPath(); c.moveTo(hx, hy - 10); c.lineTo(g.x, g.y - 10); c.stroke(); }
@@ -162,6 +162,8 @@ function pixelMapDraw(P, t){
   P.vignette = Math.min(.4, D.vignette); P.bloomK = 0;
   P.under.push(cv => {
     cv.setTransform(1, 0, 0, 1, 0, 0); cv.fillStyle = '#0a1430'; cv.fillRect(0, 0, cv.canvas.width, cv.canvas.height);
+    cv.imageSmoothingEnabled = false;
+    { const pat = cv.createPattern(seaTile(), 'repeat'); cv.setTransform(k.s*MAP_U, 0, 0, k.s*MAP_U, k.ox, k.oy); const u = k.s*MAP_U; cv.fillStyle = pat; cv.fillRect(-k.ox/u, -k.oy/u, cv.canvas.width/u, cv.canvas.height/u); }
     cv.imageSmoothingEnabled = false; cv.setTransform(k.s*MAP_U, 0, 0, k.s*MAP_U, k.ox, k.oy); cv.drawImage(pic.canvas, 0, 0);
     cv.setTransform(1, 0, 0, 1, 0, 0);
     // the time of day (js/daylight.js) lies over the whole island and the sea around it
@@ -176,13 +178,18 @@ function pixelMapDraw(P, t){
     light(m.x, m.y - 20, (m.you ? 70 : 40) + k2*12, m.you ? [255, 211, 110] : LIGHT[m.school] || [255, 200, 140], ((m.you ? .22 : .1) + k2*.03)*(.5 + .5*D.glow));
     if (k2 >= 2) light(m.x, m.y - 46, 18 + k2*4, LIGHT[m.school] || [255, 200, 140], (.06 + k2*.03)*(.6 + .4*Math.sin(t*1.5 + m.x)));
   }
-  const foes = !placing && S.world && S.world.attacks ? S.world.attacks : [];
+  // a band waits on open grass near its mark: the first place that hides no tower and no name
+  const boxes = pic.marks.map(m => [m.x - 34, m.top - 10, m.x + 34, m.y + 8]).concat(towers().map(p => [p.x - p.name.length*5 - 4, p.y + 12, p.x + p.name.length*5 + 4, p.y + 40]), (pic.sights || []).map(([x, y]) => [x - 34, y - 40, x + 34, y + 16]));
+  const taken = [], foes = !placing && S.world && S.world.attacks ? S.world.attacks.map(a => {
+    const w = a.solo ? 76 : 62, h = a.solo ? 122 : 62; let best = null, bs = 1e9;
+    for (const dx of [-80, 80, -120, 120, -160, 160, 0]) for (const dy of [30, 0, 70, -40, 110, 160]){ const X = a.x + dx, Y = a.y + dy, hit = [...boxes, ...taken].reduce((t, b) => t + Math.max(0, Math.min(X + w, b[2]) - Math.max(X - w, b[0]))*Math.max(0, Math.min(Y + 10, b[3]) - Math.max(Y - h, b[1])), 0), score = hit + Math.hypot(dx, dy)*2 + (isLand(X - 60, Y) && isLand(X + 60, Y) ? 0 : 9e4); if (score < bs){ bs = score; best = [X, Y]; } }
+    taken.push([best[0] - w, best[1] - h, best[0] + w, best[1] + 10]); return {...a, x:best[0] + 80, y:best[1] - 30}; }) : [];
   for (const a of foes) light(a.x - 80, a.y + 20, 60, a.you ? [255, 122, 106] : [255, 176, 112], .16 + .06*Math.sin(t*3));
   P.post.push(cv => {
     for (const a of foes) for (let i = 0; i < (a.solo ? 1 : 3); i++)
       worldSprite(cv, foeSprite(a.foe, i, Math.floor(t*3 + i)), a.x - 108 + i*28, a.y + 34 + (i % 2)*6, k, {scale:.5});
     cv.setTransform(k.s, 0, 0, k.s, k.ox, k.oy);
-    mapMarks(P, t);
+    mapMarks(P, t, foes);
     cv.setTransform(1, 0, 0, 1, 0, 0);
   });
   window.wbMap = {tiers:Object.fromEntries(tierOf), marks:pic.marks, land:isLand, bands:foes, sky:{phase:D.phase, m:D.m, tint:D.tint}};

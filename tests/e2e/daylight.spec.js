@@ -47,7 +47,7 @@ test('the tower sky is blue with the sun at noon, dark with the moon at midnight
   expect(noon.sun).toBe(true);
   expect(noon.moon).toBe(false);
   expect(noon.m).toBeGreaterThan(690); expect(noon.m).toBeLessThan(750);
-  const daySky = await patch(page, 6, 30);
+  const daySky = await patch(page, 6, 4);
   expect(daySky[2]).toBeGreaterThan(150);                       // blue
   expect(daySky[2]).toBeGreaterThan(daySky[0] + 60);
   const dayGrass = await patch(page, 4, (await page.evaluate(() => window.wbTowerScene.ground))*(await page.locator('#frame').boundingBox()).width/1600 + 6, 6);
@@ -60,7 +60,7 @@ test('the tower sky is blue with the sun at noon, dark with the moon at midnight
   const night = await page.evaluate(() => window.wbTowerScene.sky);
   expect(night.moon).toBe(true);
   expect(night.sun).toBe(false);
-  const nightSky = await patch(page, 6, 30);
+  const nightSky = await patch(page, 6, 4);
   expect(lum(nightSky)).toBeLessThan(40);
   expect(lum(nightSky)).toBeLessThan(lum(daySky) - 50);
   // the meadow and the tower take the night's colour too: the grass is darker than at noon

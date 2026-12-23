@@ -92,26 +92,49 @@ export function towerPicture(tw){
 // the sky at this time of day: its colour bands, stars fading out at dawn, the sun or the moon on
 // its arc across the part of the screen the tower stands in
 export function sky(L, W, H, ground, D, freeW = W){
-  const bands = D.sky.map(css), bh = Math.ceil(ground/bands.length);
-  bands.forEach((col, i) => {
-    L.rect(0, i*bh, W, bh, col);
-    if (i) for (let y = i*bh - 2; y < i*bh + 2; y++) for (let x = y & 1; x < W; x += 2) L.rect(x, y, 1, 1, bands[i - 1]);
-  });
-  L.rect(0, bands.length*bh, W, H, bands[bands.length - 1]);   // more of the horizon below, shown as the land slides down
+  // one long fade from the top to the horizon: 40 close shades, each pair mixed in a fine checker so
+  // no edge shows, then clouds lit by the sun or moon
+  const p = new Pix(W, H), S = D.sky, N = 40, B = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]], mix = (a, b, k) => a.map((v, i) => v + (b[i] - v)*k);
+  const shade = Array.from({length:N + 1}, (_, i) => { const u = Math.pow(i/N, 1.15)*(S.length - 1), j = Math.min(S.length - 2, Math.floor(u)); return mix(S[j], S[j + 1], u - j).map(Math.round); });
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) p.set(x, y, shade[Math.min(N, Math.floor(Math.min(1, y/ground)*N + B[y & 3][x & 3]/16))]);
   let s = 7; const R = () => (s = (s*1664525 + 1013904223) >>> 0)/4294967296;
-  if (D.stars > .02){
-    L.x.globalAlpha = Math.min(1, D.stars);
-    for (let i = 0; i < W*H*H/(187*ground); i++){ const x = R()*W, y = R()*H; L.rect(x, y, 1, 1, R() > .85 ? '#fff6c8' : '#8f86c8'); }
-    L.x.globalAlpha = 1;
+  // stars: mostly faint dust, a few bright ones with four points; they thin out toward the horizon
+  if (D.stars > .02) for (let i = 0; i < W*ground/330; i++){
+    const x = R()*W | 0, y = R()*R()*ground | 0, k = R(), a = D.stars*(1 - y/ground*.7)*(k > .97 ? 1 : k > .7 ? .75 : .4), c = k > .85 ? [255, 244, 206] : [176, 176, 236];
+    const dot = (x, y, a) => { if (x >= 0 && y >= 0 && x < W && y < H) p.set(x, y, mix(p.get(x, y).slice(0, 3), c, Math.min(1, a))); };
+    dot(x, y, a); if (k > .97) for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) dot(x + i, y + j, a*.55);
   }
   const orb = sunMoon(D, freeW, ground);
-  if (orb && orb.sun){
-    L.x.fillStyle = '#fff4c4'; L.x.beginPath(); L.x.arc(orb.x, orb.y, 6, 0, 7); L.x.fill();
-    L.x.fillStyle = '#ffffff'; L.x.beginPath(); L.x.arc(orb.x - 1, orb.y - 1, 4, 0, 7); L.x.fill();
-  } else if (orb){
-    L.x.fillStyle = '#f4ecd0'; L.x.beginPath(); L.x.arc(orb.x, orb.y, 5, 0, 7); L.x.fill();
-    L.x.fillStyle = bands[0]; L.x.beginPath(); L.x.arc(orb.x + 2, orb.y - 1, 4, 0, 7); L.x.fill();   // a crescent
+  if (orb){
+    const r = orb.sun ? 11 : 10, halo = orb.sun ? [255, 240, 190] : [150, 160, 235];
+    for (let y = -34; y <= 34; y++) for (let x = -34; x <= 34; x++){
+      const d = Math.hypot(x, y), X = orb.x + x, Y = orb.y + y; if (X < 0 || Y < 0 || X >= W || Y >= H) continue;
+      if (d > r + .4){ const ring = [[17, .26], [24, .14], [32, .07]].find(q => d + B[Y & 3][X & 3]/16*2 < q[0]); if (ring) p.set(X, Y, mix(p.get(X, Y).slice(0, 3), halo, ring[1])); continue; }
+      if (orb.sun) p.set(X, Y, d < r - 4 ? [255, 255, 244] : d < r - 1.4 ? [255, 248, 206] : [255, 228, 140]);
+      else { const dark = Math.hypot(x - 6, y + 3) < 9.4, crater = Math.hypot(x + 6, y - 2) < 1.7 || Math.hypot(x + 2, y - 7) < 1.4 || Math.hypot(x + 7, y + 3) < 1;
+        p.set(X, Y, dark ? mix(p.get(X, Y).slice(0, 3), [110, 110, 170], .22) : crater ? [206, 198, 190] : d > r - 1.2 ? [226, 216, 200] : [250, 244, 220]); }
+    }
   }
+  // clouds: heaps of round puffs on a flat foot, lit on top, taking the horizon's colour underneath
+  const day = 1 - D.stars, top = mix(S[4], [255, 255, 255], .25 + .6*day), low = mix(S[2], S[4], .55), tones = [low, mix(low, top, .35), mix(low, top, .7), top];
+  const cloud = (cx, cy, w, sd, a) => {
+    const puffs = []; let q = sd; const Q = () => (q = (q*1664525 + 1013904223) >>> 0)/4294967296;
+    const n = 4 + Math.round(w/9); for (let i = 0; i < n; i++){ const u = i/(n - 1)*2 - 1, r = (1 - u*u*.8)*w*.17 + 2 + Q()*w*.05; puffs.push([cx + u*w*.45, cy - r*.45 - Q()*w*.05*(1 - u*u), r]); }
+    for (let y = Math.floor(cy - w*.4); y <= cy; y++) for (let x = Math.floor(cx - w*.7); x <= cx + w*.7; x++){
+      if (x < 0 || y < 0 || x >= W || y >= H) continue; let lit = -9;
+      for (const [px, py, r] of puffs){ const dx = (x - px)/r, dy = (y - py)/r, d = dx*dx + dy*dy; if (d <= 1) lit = Math.max(lit, .62 - dy*.62 - dx*.18 - (d > .8 ? .05 : 0)); }
+      if (lit < -5) continue;
+      if (y > cy - 1.5 - 1.5*Math.sin(x*.31 + sd) - (Math.abs(x - cx)/w)*4) continue;   // a soft, uneven foot
+      lit -= Math.max(0, 1 - (cy - y)/(w*.1))*.45;
+      const c = tones[Math.max(0, Math.min(3, Math.floor(lit*3.4 + (B[y & 3][x & 3]/16 - .5)*.5)))];
+      p.set(x, y, mix(p.get(x, y).slice(0, 3), c, a));
+    }
+  };
+  const m = Math.max(1, Math.round(W/270)), strength = .3 + .62*day;
+  for (let i = 0; i < m; i++) for (const [u, v, w] of [[.1, .2, 62], [.93, .31, 50], [.2, .47, 38], [.84, .56, 66], [.08, .7, 54], [.98, .76, 40]]) { const k = hv(i*131 + 7, w*17, 5); if (m > 1 && k < .42) continue; const big = m > 1 ? .55 + hv(i*57, w*29, 8)*1.5 : 1; cloud(Math.round((i + u + (i ? hv(i*31, w*13, 1)*.4 : 0))*W/m), Math.round(ground*(v + (i ? (hv(i*41, w*7, 2) - .5)*.2 : 0))), Math.round(w*big), w*31 + i*77, strength*(1 - .25*v)); }
+  // thin streaks low over the hills
+  for (let i = 0; i < W/22; i++){ const x0 = hv(i, 1, 41)*W, y = Math.round(ground*(.6 + hv(i, 2, 41)*.2)), l = 14 + hv(i, 3, 41)*34; for (let x = 0; x < l; x++){ const X = Math.round(x0 + x); if (X < W && (x > 3 && x < l - 4 || (X & 1))) p.set(X, y, mix(p.get(X, y).slice(0, 3), top, .3*strength + .08)); } }
+  L.x.putImageData(new ImageData(p.d, W, H), 0, 0);
 }
 // where the sun (by day) or the moon (by night) is, in art pixels: low at the edges, high at noon or midnight
 export function sunMoon(D, freeW, ground){
@@ -120,36 +143,54 @@ export function sunMoon(D, freeW, ground){
 }
 // the hills, the grass and the trees, on their own layer: LAND_TOP art pixels of hill above the
 // ground line, then the ground down to the bottom of the screen. It slides down as you climb the tower.
-const LAND_TOP = 40;
-const FAR = hsramp('#2a2458', 4), NEAR = hsramp('#24403a', 5), GRASS = hsramp('#3a6a3a'), DIRT = hsramp('#7a5a3a', 4), ROCK = hsramp('#6a6478', 4);
+const LAND_TOP = 96;
+const DIRT = hsramp('#a07a4c', 5), ROCK = hsramp('#8a86a0', 5);
+const HAZE = [hsramp('#6a78b4', 6), hsramp('#4f7f8c', 6), hsramp('#3f7f58', 6)], GRASS = hsramp('#4f9a48', 7);
 const hv = (x, y, s) => { let h = (x*374761393 + y*668265263 + s*1442695041) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0)/4294967296; };
-function land(L, W, freeW){
+const pickTone = (r, v, x, y) => q(r, v, x, y, .35);
+function land(L, W, freeW, D){
   const g = LAND_TOP, H = L.h, p = new Pix(W, H), door = Math.floor(freeW/2) - 6;
-  const far = x => Math.round(g - 20 - 9*Math.sin(x/37) - 5*Math.sin(x/11)), near = x => Math.round(g - 7 - 5*Math.sin(x/23 + 1) - 3*Math.sin(x/7));
-  for (let x = 0; x < W; x++){
-    // a far, hazy range, then a nearer dark hill with its top edge catching the moon
-    for (let y = far(x); y < g; y++) p.set(x, y, q(FAR, .55 - (y - far(x))/30, x, y, .5));
-    for (let y = near(x); y < g; y++) p.set(x, y, y - near(x) < 1 ? NEAR[3] : q(NEAR, .45 - (y - near(x))/14, x, y, .5));
-    // the meadow: lit near the top, darker toward the front, a few tufts and flowers
-    for (let y = g; y < H; y++){
-      const d = (y - g)/Math.max(1, H - g), pathW = 5 + (y - g)*.45, onPath = Math.abs(x - door - (y - g)*.15) < pathW;
-      let c = onPath ? q(DIRT, .6 - d*.4 + (hv(x, y, 3) < .1 ? -.2 : 0), x, y, .4) : q(GRASS, .62 - d*.55 + (hv(x >> 2, y >> 1, 5) - .5)*.18, x, y, .5);
-      if (!onPath && y > g + 2 && hv(x, y, 9) < .006) c = hv(x, y, 8) < .5 ? [236, 222, 150] : [210, 160, 220];
-      p.set(x, y, c);
-    }
-    if (hv(x, 0, 4) < .5) p.set(x, g - 1, GRASS[3]);          // grass tufts on the ridge
-    if (hv(x, 1, 4) < .2) p.set(x, g - 2, GRASS[2]);
+  // distance: each range takes on some of the horizon's colour, the farthest the most (undoing the tint the layer gets later)
+  const air = D.sky[3].map((v, i) => Math.min(255, v*255/D.tint[i])), mix = (a, b, k) => a.map((v, i) => Math.round(v + (b[i] - v)*k)), haze = (r, k) => r.map(c => mix(c, air, k));
+  const FAR = haze(HAZE[0], .5), SNOW = haze([[176, 186, 226], [214, 222, 246], [250, 252, 255]], .22), MID = haze(HAZE[1], .3), NEAR = haze(HAZE[2], .1);
+  // 1. snowy peaks: each has a lit left face, a shaded right face and a ragged snowline
+  const peaks = []; for (let x = -20, i = 0; x < W + 50; x += 26 + hv(i, 1, 21)*30, i++) peaks.push([Math.round(x), 38 + Math.round(hv(i, 2, 21)*46), .75 + hv(i, 3, 21)*.35]);
+  peaks.sort((a, b) => b[1] - a[1]);
+  for (const [px, ph, sl] of peaks) for (let k = 0; k <= ph; k++){
+    const half = Math.round((ph - k)*sl), y = g - 8 - k, ridge = px + Math.round(Math.sin(k*.55 + px)*1.6 + (ph - k)*.12), snow = k > ph*(.64 + .1*Math.sin((px + k)*.9));
+    for (let x = px - half; x <= px + half; x++){ const jag = hv(x >> 1, k >> 1, 31), lit = x < ridge, sn = snow && k > ph*.6 + jag*7 - (lit ? 3 : 0);
+      const gully = Math.abs((x - ridge)/(half + 1) - (lit ? -.5 : .45)) < .09 && k < ph*.7;
+      p.set(x, y, sn ? SNOW[lit ? 2 : jag > .7 ? 1 : 0] : FAR[lit ? (gully ? 2 : jag > .75 ? 4 : 3) : (gully ? 2 : 1)]); }
   }
-  p.fill(0, g, W, g + 1, (x, y) => GRASS[4]);
-  for (let i = 0; i < W/30; i++){            // stones in the grass
-    const x = Math.floor(hv(i, 2, 6)*W), y = g + 4 + Math.floor(hv(i, 3, 6)*Math.min(30, H - g - 6)), r = 1 + Math.floor(hv(i, 4, 6)*2);
-    if (Math.abs(x - door) < 14) continue;
-    p.ellipse(x - r - 1, y - r, x + r + 1, y + 1, ROCK[1]); p.ellipse(x - r, y - r, x + r - 1, y, ROCK[2]); p.set(x - r + 1, y - r + 1, ROCK[3]);
+  // 2. wooded hills, with the tops of the trees along the skyline
+  const h2 = x => g - 20 - 9*Math.sin(x/41 + 2) - 5*Math.sin(x/17), h3 = x => g - 6 - 7*Math.sin(x/33 + 4.4) - 3*Math.sin(x/12 + 1);
+  for (let x = 0; x < W; x++){ const c = x % 5, bump = [0, 2, 3, 2, 0][c] + Math.round(hv(x/5 | 0, 1, 51)*3), y0 = Math.round(h2(x) - bump);
+    for (let y = y0; y < g; y++){ const l = (y - y0) % 6, row = (y - y0)/6 | 0, cc = (x + row*3) % 5; p.set(x, y, pickTone(MID, .62 - (y - y0)/60 + (l < 2 && cc > 0 && cc < 3 ? .22 : l > 4 || cc === 4 ? -.16 : 0), x, y)); } }
+  // 3. the near hills: open fields in strips, hedges, and a cottage or two
+  for (let x = 0; x < W; x++){ const y0 = Math.round(h3(x));
+    for (let y = y0; y < g; y++){ const f = Math.floor((x + (y - y0)*1.6)/27), k = hv(f, 1, 61), hedge = ((x + (y - y0)*1.6) % 27) < 2 && y > y0 + 1; p.set(x, y, y === y0 ? NEAR[5] : hedge ? NEAR[1] : pickTone(NEAR, .55 + (k - .5)*.35 - (y - y0)/70 + ((x + y*2) % 6 < 1 && k > .6 ? -.12 : 0), x, y)); } }
+  const cot = (x, roof) => { const y = Math.round(h3(x)) + 3, r = haze(hsramp(roof), .12), w = haze(hsramp('#e8d8b4'), .12); p.rect(x - 5, y - 5, x + 5, y, w[3]); p.rect(x + 1, y - 5, x + 5, y, w[2]); for (let k = 0; k < 5; k++) p.line(x - 6 + k, y - 6 - k, x + 6 - k, y - 6 - k, r[k > 2 ? 3 : 2]); p.rect(x + 3, y - 12, x + 4, y - 9, r[1]); p.rect(x - 3, y - 4, x - 2, y - 2, [255, 226, 140]); p.rect(x + 2, y - 3, x + 3, y, r[0]); };
+  for (let i = 0, x = Math.round(freeW*.27); x < W; i++, x += 150 + Math.round(hv(i, 5, 71)*90)) if (Math.abs(x - door) > 34) cot(x, ['#c8583c', '#4a78b8', '#c89038'][i % 3]);
+  // the meadow: soft swathes of light and dark, a sunlit rim, tufts, flowers in drifts, and the path to the door
+  for (let x = 0; x < W; x++) for (let y = g; y < H; y++){
+    const d = (y - g)/Math.max(1, H - g), pathW = 6 + (y - g)*.5, off = x - door - (y - g)*.15 - Math.sin(y*.3)*.8;
+    if (Math.abs(off) < pathW){ const st = hv(x >> 2, y >> 1, 3); p.set(x, y, pickTone(DIRT, .72 - d*.25 + (Math.abs(off) > pathW - 1.5 ? -.3 : 0) + (st < .18 ? -.16 : st > .85 ? .16 : 0), x, y)); continue; }
+    const sw = Math.sin(x*.05 + y*.21) + Math.sin(x*.021 - y*.13); p.set(x, y, pickTone(GRASS, .66 - d*.34 + sw*.07, x, y));
+  }
+  for (let i = 0; i < W*(H - g)/26; i++){ const x = hv(i, 1, 81)*W | 0, y = g + 2 + (hv(i, 2, 81)*(H - g - 3) | 0); if (Math.abs(x - door - (y - g)*.15) < 8 + (y - g)*.5) continue; p.set(x, y, GRASS[5]); p.set(x, y - 1, GRASS[5]); p.set(x + 1, y, GRASS[2]); if (i % 3 === 0){ p.set(x + 2, y - 1, GRASS[4]); } }
+  const FL = [[255, 236, 130], [255, 160, 190], [240, 244, 255], [190, 150, 250]];
+  for (let i = 0; i < W/7; i++){ const c = i/4 | 0, x = (hv(c, 3, 91)*W + (hv(i, 4, 91) - .5)*22) | 0, y = g + 3 + (hv(i, 5, 91)*Math.min(26, H - g - 5) | 0); if (Math.abs(x - door) < 14) continue; p.set(x, y, FL[c % 4]); p.set(x + 1, y, FL[c % 4]); p.set(x, y - 1, FL[c % 4]); p.set(x, y + 1, GRASS[1]); }
+  for (let x = 0; x < W; x++){ if (Math.abs(x - door) < 7) continue; p.set(x, g, GRASS[6]); p.set(x, g + 1, GRASS[5]); const t = hv(x, 0, 4); if (t < .55) p.set(x, g - 1, GRASS[5]); if (t < .22) p.set(x, g - 2, GRASS[4]); }
+  for (let i = 0; i < W/34; i++){
+    const x = Math.floor(hv(i*37 + 5, 211, 6)*W), y = g + 6 + Math.floor(hv(i*53 + 3, 307, 6)*Math.min(24, H - g - 9)), r = 1 + Math.floor(hv(i*71, 401, 6)*2.4); if (Math.abs(x - door) < 20) continue;
+    p.ellipse(x - r - 2, y - r - 1, x + r + 2, y + 1, GRASS[1]); p.ellipse(x - r - 1, y - r - 1, x + r + 1, y, ROCK[1]); p.ellipse(x - r - 1, y - r - 1, x + r - 1, y - 1, ROCK[2]); p.ellipse(x - r, y - r - 1, x, y - r, ROCK[4]);
   }
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   c.getContext('2d').putImageData(new ImageData(p.d, W, H), 0, 0);
   L.x.drawImage(c, 0, 0);
   for (const [x, n] of [[.08, 1], [.2, 3], [.86, 2], [.95, 1]]) L.spr(`tree${n}`, x*freeW, g + 2);
+  // wide screens get more trees, in twos and threes, so the meadow is not empty
+  for (let i = 0, x = freeW + 20; x < W; i++, x += 26 + hv(i, 1, 95)*70) L.spr(`tree${1 + i % 3}`, x, g + 2 + (i % 2)*3);
 }
 const landLayer = new Layer();
 
@@ -178,7 +219,7 @@ export function drawPixelTower(P, t, dt, tw){
   P.bloomK = D.bloom; P.vignette = D.vignette;
   // the hills, grass and trees move with the tower when you climb it
   landLayer.size(W, H - ground + LAND_TOP);
-  landLayer.cached(`${W}x${H}:${ground}:${freeW}`, L => land(L, W, freeW));
+  landLayer.cached(`${W}x${H}:${ground}:${freeW}:${step(D.m)}`, L => land(L, W, freeW, D));
   if (ground + scroll - LAND_TOP < H) P.layer.blit(landLayer, 0, ground + scroll - LAND_TOP);
   const cx = Math.floor(freeW/2), ox = cx - T.cx, oy = ground - T.ground + scroll;
   P.layer.x.drawImage(arts.has('pink') ? pinkTower(canvas, T) : canvas, ox, oy);
@@ -200,7 +241,7 @@ export function drawPixelTower(P, t, dt, tw){
     big.forEach((w, j) => {
       P.lights.push({x:w.x + ox, y:w.y + oy, r:12 + 6*busy, col:warm, a:(.18 + .3*busy + .04*Math.sin(t*3 + i + j))*D.glow});
       // figures pass behind the glass, each on its own errand
-      const crew = mill(f.idx*4 + j, Math.min(3, Math.ceil((data.staff || 0)/3)));
+      const crew = mill(f.idx*4 + j, Math.min(big.length > 1 ? 3 : 4, Math.ceil((data.staff || 0)/3)));
       for (const m of crew){ stepMill(m, dt); const fx = Math.round(w.x + ox - w.w/2 + 1 + m.x*(w.w - 2)), fy = Math.round(w.y + oy + w.h/2 - 1);
         P.layer.rect(fx, fy - 4, 2, 4, '#1a1020'); P.layer.rect(fx, fy - 6, 2, 2, m.app ? '#2a1a26' : '#1a1020'); }
       if (data.mess_level >= 3) P.layer.rect(w.x + ox - w.w/2, w.y + oy - w.h/2, w.w, w.h, 'rgba(20,10,30,.55)');
