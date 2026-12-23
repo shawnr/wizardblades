@@ -87,7 +87,7 @@ function eave(p, x0, x1, y, col, over = 5, h = 6){
   for (let x = x0 - over; x < x1 + over; x++) p.set(x, y + h + 1, INK);
   p.darken(x0, y + h + 2, x1, y + h + 4, .66);
 }
-const PAL = {K:INK, W:[255, 255, 255], w:[196, 206, 226], S:[134, 146, 176], s:[74, 82, 112], G:[255, 238, 150], g:[232, 178, 58], d:[150, 96, 30], R:[226, 66, 60], r:[140, 28, 44], O:[255, 150, 60], Y:[255, 220, 90],
+export const PAL = {K:INK, W:[255, 255, 255], w:[196, 206, 226], S:[134, 146, 176], s:[74, 82, 112], G:[255, 238, 150], g:[232, 178, 58], d:[150, 96, 30], R:[226, 66, 60], r:[140, 28, 44], O:[255, 150, 60], Y:[255, 220, 90],
   B:[84, 140, 232], b:[40, 66, 150], N:[154, 98, 52], n:[92, 52, 34], L:[142, 214, 100], l:[70, 156, 72], D:[30, 86, 56], P:[164, 96, 220], p:[90, 44, 142], C:[250, 236, 200], c:[214, 178, 122], T:[90, 208, 200], t:[30, 116, 128], F:[255, 160, 200], f:[204, 84, 140]};
 export function stamp(p, x, y, art, flip = false){ art.split('/').forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] !== '.') p.set(x + (flip ? row.length - 1 - i : i), y + j, PAL[row[i]]); }); }
 const ANVIL = 'KKKKKKKKKKK/KSwwwwwwwSK/.KKSSSSSKK./...KSSK..../..KKSsKK.../.KSSsssK.../.KKKKKKK...';
@@ -96,7 +96,7 @@ const SWORD = 'KKK............/KWwK.........../KwWwK........../.KwWwK........./.
 const PIE = '..W...W.../.W...W..../..KKKKKK../.KOccOcOK./KcOccccOcK/KNNNNNNNNK/.KSSSSSSK./..KKKKKK..';
 const PAN = '.KK./.KsK/.KsK/.KsK/KOOK/OcOd/OOdd/KddK'.replace(/^/, '');
 const QUILL = '.......KKK/.....KKWWK/....KWWCWK/...KWCWCK./..KWWCWWK./..KWCWCK../.KWWCWWK../.KWCWCK.../.KWCWWK.../KWCWCK..../KWCWK...../KCWCK...../.KCK....../.KcK....../.KcK....../.KcK......';
-const INKPOT = '..KKKK../..KSSK../.KKKKKK./KPPWpppK/KPWPpppK/KPPPpppK/KKKKKKKK';
+export const INKPOT = '..KKKK../..KSSK../.KKKKKK./KPPWpppK/KPWPpppK/KPPPpppK/KKKKKKKK';
 const BELL = '......KKK....../.....KgggK...../.....KgKgK...../....KKgggKK..../...KGGgggddK.../..KGWGggggddK../..KGWGggggddK../..KGWGggggddK../..KGWGggggddK../.KGGWGgggggddK./.KGWGGgggggddK./KKdddddddddddKK/KGGGGggggggdddK/KKKKKKgggKKKKKK/.....KdddK...../......KKK......';
 const TEAPOT = '......KK....../.....KGgK...../...KKKKKKKK.../..KFFWFFffK.KK/KKKFWWFFffKKfK/KFKFWFFFffK.KK/KFFFFFFFffK.KK/.KFFGFGFGfKKfK/..KFFFFFffKKK./...KfffffK..../....KKKKK.....';
 const CRATE = 'KKKKKKKKKK/KNNcNNcNNK/KnKKKKKKnK/KNNcNNnNNK/KNNNcnNNNK/KNNncNNNNK/KNnNNcNNNK/KnKKKKKKnK/KNNcNNcNNK/KKKKKKKKKK';
@@ -110,7 +110,7 @@ const MOON = 'KKKKKKKKK../....KKKK.../..KKGGK..../.KGGYK...../KGGYK....../KGGYK.
 const NOTE = '..KKK/..KTK/..KKK/..K../KKK../KTK../KKK..';
 const NOTE2 = '.KKKKKK/.KFFFFK/.KKKKKK/.K...K./KKKKKK./KFKKFK./KKKKKK.';
 const MOTE = '..k.k../.KKKKK./KPPPppK/KWKPWKK/KWWPWWK/KPPPppK/.KKKKK.'.replace(/k/g, 'K');
-const BUCKET = '.KKKKKK./K......K/KKKKKKKK/KNcNNcnK/KSSSSSsK/KNcNNcnK/.KNcNnK./.KKKKKK.';
+export const BUCKET = '.KKKKKK./K......K/KKKKKKKK/KNcNNcnK/KSSSSSsK/KNcNNcnK/.KNcNnK./.KKKKKK.';
 const ROBE = '..KKKKK../.KPPPPpK./KPKPPpKpK/KPKPPpKpK/.KKPPpKK./..KPPpK../..KPPpK../..KGGgK../..KKKKK..';
 const SOCK = 'KKKKK/KRWWK/KRRRK/KWWWK/KRRRK/KWWKKK/KRRRRRK/.KWWWWK/..KKKK.'.replace('KKKKK/', 'KKKKK../');
 const SOCKS = 'KKKKKKKK/KTtKKTtK/KWWKKWWK/KTtKKTtK/KTTKKTTK/.KTtKKTtK/..KK..KK.';
@@ -118,15 +118,15 @@ const SHEET = 'KKKKKKKKKK/KWWWWWWWwK/KWWWWWWWwK/KWWWWWWWwK/KWWWWWWwwK/KWWWWWWwwK
 const PANTS = 'KKKKKKK/KYYRYYK/KYRYYRK/KYYKYYK/KRYKRYK/KKK.KKK';
 const CHEESE = '....KKKK../..KKGGGGK./KKGGGGGGgK/KGGGGGGGgK/KKKKKKKKKK/KGgGGGgGgK/KGGGgGGGgK/KgGGGGGggK/KKKKKKKKKK';
 const BOING = '...KKK../..KRRRK./..KRWRK./..KRRRK./...KKK../..KSSSK./.KKKKKK./.KwwwwK./..KKKKKK/..KwwwwK/.KKKKKK./.KwwwwK./KKKKKKK./.........'.replace('/.........', '');
-const BOOT = 'KKKKKK.../KNNNnK.../KNcNnK.../KNNNnK.../KNcNnK.../KNNNNKKK./KNNNNNNNK/KKKKKKKKK/KnnKnnnnK';
-const HATS = '..KKKKK./..KbBBK./..KbBBK./..KRRRK./..KbBBK./KKKKKKKKK/KbbBBBBBK/KKKKKKKKK';
+export const BOOT = 'KKKKKK.../KNNNnK.../KNcNnK.../KNNNnK.../KNcNnK.../KNNNNKKK./KNNNNNNNK/KKKKKKKKK/KnnKnnnnK';
+export const HATS = '..KKKKK./..KbBBK./..KbBBK./..KRRRK./..KbBBK./KKKKKKKKK/KbbBBBBBK/KKKKKKKKK';
 const TEDDY = 'KK...KK/KcKKKcK/KccccccK/KcKccKcK/KccKKccK/.KccccK./KcCCCCcK/KcCCCCcK/KcCCCCcK/.KccccK./.KKKKKK.';
-const UMBRELLA = '......K....../....KKKKK..../..KKRRWRRKK../.KRRRWWWRRrK./KRRRWWWWWRrrK/KRRRWWWWWRrrK/KKKKKKKKKKKKK/......n....../......n....../......n....../......n....../......n....../......n....../......n.nK.../......KnnK.../.......KK....';
-const GOOSE = '...KKKK....../..KWWWWK...../..KWKWWK...../KKKWWWWK...../KOOOWWwK...../.KKKWWwK...../...KWWwK...../...KRRRK...../..KWWWWWKK.../..KWWWWWWWKK./..KWWWwwwWWwK/..KWWWwwwwwwK/...KWWWWWwwK./....KKKKKKK..';
+export const UMBRELLA = '......K....../....KKKKK..../..KKRRWRRKK../.KRRRWWWRRrK./KRRRWWWWWRrrK/KRRRWWWWWRrrK/KKKKKKKKKKKKK/......n....../......n....../......n....../......n....../......n....../......n....../......n.nK.../......KnnK.../.......KK....';
+export const GOOSE = '...KKKK....../..KWWWWK...../..KWKWWK...../KKKWWWWK...../KOOOWWwK...../.KKKWWwK...../...KWWwK...../...KRRRK...../..KWWWWWKK.../..KWWWWWWWKK./..KWWWwwwWWwK/..KWWWwwwwwwK/...KWWWWWwwK./....KKKKKKK..';
 const CHANDELIER = '....g..../....g..../Y...g...Y/g.g.g.g.g/ggggggggg/..ggggg..';
 const DANCERS = '..KK..KK.../..KK..KK.../.KKKKKKKK../KKKKKKKKKK./..KKKKKK.../..KKKKKKK../..KKKKKKKK./.KKK.KKKKKK/.K.KKKKKKKK/.K..KKKKKKK';
 const CROW = '....KKKK..../...KssKKK.../.KKKWKKKK.../KgKKKKKKKK../.KKKKKssKKK./...KKKKssKKK/...KKKKKKKKK/....KKKKKK.K/.....KKK..../.....g.g....';
-const LETTER = '....K..../KKKKKKKKK/KWwWWWwWK/KWWwRwWWK/KWWWRWWWK/KKKKKKKKK';
+export const LETTER = '....K..../KKKKKKKKK/KWwWWWwWK/KWWwRwWWK/KWWWRWWWK/KKKKKKKKK';
 
 const glass = (warm, y0, h) => (x, y) => { const k = (y - y0)/h; return k < .22 ? [255, 248, 224] : k < .7 ? warm : warm.map((v, i) => Math.round(v*.72 + [120, 50, 60][i]*.18)); };
 // a framed opening. inside(x, y) says what is glass; the frame is a lit stone or wood ring round it, then an ink line

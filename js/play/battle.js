@@ -4,6 +4,7 @@ import { KINDS, replay, battleLines, REPLAY_SECONDS } from '../towerart.js';
 import { S, $, esc, fmt, until, dateName, dayAt, names, gearMix, gearLost, armsPhrase, readyWord } from './state.js';
 import { twoTap, say } from './confirm.js';
 import { sfx } from '../sound.js';
+import { drawResult } from './pixelbattle.js';
 import { siegeTick, liveBigBad, join } from './siege.js';
 import { reveal, later } from './folds.js';
 import { showHealth, replayHealth } from './health.js';
@@ -347,13 +348,19 @@ export function endReplay(){
   if (r.mess_hours) rounds.push(`Each level of mess fades in ${Math.round(r.mess_hours)} hours, or sooner with a mop.`);
   $('rc-rounds').innerHTML = ''; for (const l of rounds.filter(Boolean)){ const li = document.createElement('li'); li.textContent = l; $('rc-rounds').appendChild(li); }
   $('rc-rounds').classList.toggle('hidden', !rounds.some(Boolean));
-  $('rc-tower').innerHTML = ''; for (const l of lines.filter(Boolean)){ const li = document.createElement('li'); li.textContent = l; $('rc-tower').appendChild(li); }
+  $('rc-tower').innerHTML = ''; for (const l of lines.filter(Boolean)){ const li = document.createElement('li'); li.innerHTML = haulIcon(l) + esc(l); $('rc-tower').appendChild(li); }
   $('rc-world').textContent = kind === 'bigbad'
     ? `Every tower stood ${r.power} against ${r.size}.${r.hero ? ` ${r.hero} did the most.` : ''} ${r.outcome === 'shenanigans' ? 'Everyone who was around got a little Mana.' : 'Everyone who was around got Mana and Odd Things.'}`
     : [r.with && r.with.length && `${names(r.with)} stood with you.`, r.helpers && r.helpers.length ? `${names(r.helpers)} sent help from afar, and the chronicle remembers it.` : 'Nobody else sent help this time.',
        r.outcome === 'rout' ? 'Word gets around: the next bands will be a little bigger.' : r.outcome === 'shenanigans' ? 'The next bands will be a little smaller.' : ''].filter(Boolean).join(' ');
+  // a slice of the battlefield along the top; a beast's own sheet may still be on its way
+  let tries = 0; clearTimeout(picT); (function paint(){ if (!drawResult($('rc-pic'), kind, r) && tries++ < 20) picT = setTimeout(paint, 250); })();
   $('replay-card').classList.remove('hidden');
 }
+let picT = null;
+// what you got comes with its picture
+const HAUL = [[/ Mana\b/, 'mana'], [/ Lore$/, 'lore'], [/ Odd Things$/, 'odd'], [/dented$/, 'gear'], [/feast/, 'tea'], [/mess/, null]];
+function haulIcon(l){ const h = HAUL.find(([re]) => re.test(l)); return h && h[1] ? `<img src="${new URL(`../../art/ui/${h[1]}.png`, import.meta.url).href}" alt="">` : ''; }
 $('tw-skip').onclick = endReplay;
 $('bb-join').onclick = () => join();
 $('bb-plan').onclick = () => { setDrawer(true); reveal('lane-def'); reveal('spellbook'); };
