@@ -69,7 +69,7 @@ test('a plural band "are" after you, a lone beast "is", and the lookouts add a l
   await visible(page, 'tower');
   await page.locator('#tw-alert').click();
   const card = page.locator('#attacks .attack');
-  await expect(card).toContainText('The Unicorns With Notes on the Puppet Show are after you');
+  await expect(card).toContainText('The Unicorns Who Are Not Sparkly are after you');
   await expect(card.locator('[data-hint]')).toContainText('easily upset');
   await band([w.id], 'yeti', 20);
   await page.reload();

@@ -258,8 +258,8 @@ export function drawPixelTower(P, t, dt, tw){
   if (inv && ground + scroll < H + 40){
     const left = (new Date(inv.arrives_at).getTime() - Date.now())/6e4, p = Math.max(0, Math.min(1, 1 - left/45));
     const n = inv.solo ? 1 : Math.max(3, Math.min(10, Math.round((inv.size || 20)/6)));
-    for (let i = 0; i < n; i++){ const side = i % 2 ? 1 : -1, rank = Math.floor(i/2), far = side < 0 ? -20 : freeW + 20, near = cx + side*(inv.solo ? 72 : 40 + rank*12);
-      drawFoe(P.layer, inv.foe, far + (near - far)*p*.9, ground + scroll + 4 + (rank % 2)*3, {frame:Math.floor(t*3 + i) % 2, flip:side > 0}); }
+    for (let i = 0; i < n; i++){ const side = i % 2 ? 1 : -1, rank = Math.floor(i/2), far = side < 0 ? -20 : freeW + 20, near = cx + side*(inv.solo ? 72 : 46 + rank*22);
+      drawFoe(P.layer, inv.foe, far + (near - far)*p*.9, ground + scroll + 4 + (rank % 2)*3, {frame:Math.floor(t*3 + i) % 2, flip:side > 0, who:i}); }
   }
   // the time of day: the land, the tower and everyone on it take the light's colour, then the sky
   // goes in behind them, and the sun or moon glows

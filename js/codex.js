@@ -321,7 +321,7 @@ const PICTURES = {
   },
   foes(L){
     ground(L, 102);
-    ['geese', 'knights', 'auditors', 'dragon', 'damp', 'choir'].forEach((f, i) => drawFoe(L, f, [20, 62, 108, 178, 244, 292][i], 106, {frame: (tick + i) & 1}));
+    ['geese', 'knights', 'witches', 'mimics', 'werewolves'].forEach((f, i) => drawFoe(L, f, 32 + i*64, 106, {frame: (tick + i) & 1, who: i}));
     return [];
   },
   kitchen(L){ return room(L, 'kitchen', 11); },

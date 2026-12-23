@@ -4,7 +4,7 @@
 // fight was settled by the server; this only replays it. The words (each round, the result, who
 // was there) sit in RPG windows drawn smooth on top, with comic book touches under them (js/play/comic.js).
 import { towerPicture, towerKey } from './pixeltower.js';
-import { drawWizard, drawMinion, drawFoe, drawGiant, giantLook, giantSprite, GIANT_HOVER, GIANT_MOUTH, hash, SCHOOLS, LOOK } from '../figures.js';
+import { drawWizard, drawMinion, drawFoe, drawGiant, foeSprite, giantLook, giantSprite, GIANT_HOVER, GIANT_MOUTH, hash, SCHOOLS, LOOK } from '../figures.js';
 import { sprite } from '../pixel.js';
 import { drawPower, powerOf } from '../power.js';
 import { inset, replay, REPLAY_SECONDS, replayBeats } from '../towerart.js';
@@ -147,13 +147,13 @@ export function backdrop(L, W, H, horizon, field, sky){
 
 const TAP_FLIES = .35;   // seconds from your staff to the foe
 // where everyone is, at p (0 to 1) through the show
-// (reach: how far a Big Bad's picture goes to the left of its feet, so all of it fits on a phone)
+// (reach: how far a big one's picture goes to the left of its feet, so all of it fits on a phone)
 export function battleState(r, kind, p, W, gy, reach = 0){
   const march = ease(p/.2), end = ease((p - .72)/.28), foes = [];
   // one big beast, or a Big Bad with nobody behind it: it lumbers in alone, gets rattled but never runs early
   const boss = kind === 'bigbad' && !!r.giant;
   if (r.solo || boss){
-    const near = Math.round(kind === 'bigbad' ? Math.max(W*.3, Math.min(W*.38, reach + 2)) : W*.38), far = -Math.max(90, reach + 24);
+    const near = Math.round(Math.max(W*.3, Math.min(W*.38, reach + 2))), far = -Math.max(90, reach + 24);
     let x = far + (near - far)*march, flip = false, alpha = 1;
     if (p > .72){
       if (r.outcome === 'rout'){ x += (far - near)*end; flip = true; }
@@ -171,10 +171,12 @@ export function battleState(r, kind, p, W, gy, reach = 0){
   }
   const n = kind === 'bigbad' ? (r.band || r.kind === 'horde' ? 8 : 0) : Math.max(4, Math.min(12, Math.round((r.size || 20)/6)));
   const shy = kind === 'bigbad' ? 0 : Math.min(n - 1, Math.round(n*(r.scared || 0)/Math.max(1, r.size || 1)));
+  // a small band spreads out in twos, a big one packs in threes
+  const files = n <= 6 ? 2 : 3, gap = n <= 6 ? 38 : 26, deep = n <= 6 ? 20 : 13;
   for (let i = 0; i < n; i++){
-    const rank = Math.floor(i/3), file = i % 3, nervous = i >= n - shy;
-    const near = Math.round(W*.42 - rank*20 - file*6), far = -30 - rank*14;
-    let x = far + (near - far)*march, y = gy - 10 + file*12, flip = false, alpha = 1;
+    const rank = Math.floor(i/files), file = i % files, nervous = i >= n - shy;
+    const near = Math.round(W*.42 - rank*gap - file*14), far = -40 - rank*18;
+    let x = far + (near - far)*march, y = gy - 8 + file*deep, flip = false, alpha = 1;
     if (nervous && p > .22){ x += (far - near)*ease((p - .22)/.2); flip = true; }
     if (p > .72 && !nervous){
       if (r.outcome === 'rout'){ x += (far - near)*end; flip = true; }
@@ -209,7 +211,9 @@ export function drawPixelBattle(P, t, dt, tw, live = null){
   // the lit tower windows still glow
   for (const f of T.floors) for (const w of f.windows) if (!w.small && f.y0 + gy - 14 - T.ground > -10) P.lights.push({x:w.x + tx, y:w.y + gy - 14 - T.ground, r:12, col:[255, 190, 110], a:.22});
   const bossArt = kind === 'bigbad' && r.giant ? sprite(giantSprite(r.giant, giantLook(r.traits))) : null;
-  const st = battleState(r, kind, p, freeW, gy, bossArt ? bossArt.ax : 0), boss = kind === 'bigbad' && r.giant ? st.foes[0] : null;
+  const crowd = kind === 'bigbad' ? r.band || 'knights' : r.foe, crowdArt = sprite(foeSprite(crowd)), bigArt = bossArt || (r.solo ? crowdArt : null);
+  const st = battleState(r, kind, p, freeW, gy, bigArt ? bigArt.ax : 0), boss = kind === 'bigbad' && r.giant ? st.foes[0] : null;
+  if (crowdArt) for (const f of st.foes) f.top = Math.round(crowdArt.h*.72);
   if (bossArt) boss.top = Math.round(bossArt.h*.8) + (GIANT_HOVER[r.giant] || 0);
   // a Big Bad darkens the sky and fills it with its weather, then lifts
   if (kind === 'bigbad'){
@@ -240,7 +244,7 @@ export function drawPixelBattle(P, t, dt, tw, live = null){
   // a spell you tapped takes a moment to fly there
   const taps = live ? live.fx.filter(f => t >= f.t0 && t - f.t0 < TAP_FLIES + .25) : [], tapHit = taps.some(f => t - f.t0 >= TAP_FLIES);
   // the band
-  for (const f of st.foes){
+  for (const f of [...st.foes].sort((a, b) => a.y - b.y)){
     P.layer.x.save(); P.layer.x.globalAlpha = f.alpha;
     let x = f.x; if (st.fight) x += Math.round(Math.sin(t*14 + f.i*1.7)*2);
     const fr = Math.floor(t*(p < .2 || f.flip ? 8 : 3) + f.i) % 2;
@@ -261,7 +265,7 @@ export function drawPixelBattle(P, t, dt, tw, live = null){
         }
       }
     }
-    else drawFoe(P.layer, kind === 'bigbad' ? r.band || 'knights' : r.foe, x, f.y, {frame:fr, flip:f.flip});
+    else drawFoe(P.layer, crowd, x, f.y, {frame:fr, flip:f.flip, who:f.i});
     P.layer.x.restore();
   }
   const marks = comicOver(P, st, p, t, r);

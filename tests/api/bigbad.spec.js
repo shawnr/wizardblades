@@ -80,6 +80,10 @@ test('nineteen kinds, three or more variants each (one for the tea blight), and 
   // a crowd is a foe the replay can draw
   const foes = (await sql('select key from wb.foes')).map(f => f.key);
   for (const v of vs.filter(v => v.band)){ expect(foes, v.key).toContain(v.band); }
+  // Shawn, Dec 22: names with "opinion" in them were the weakest, so no name or story leans on the word
+  expect((await sql(`select key from wb.bigbad_variants v where v::text ilike '%opinion%' and v::text not ilike '%opinion_mushrooms%'`)).map(x => x.key)).toEqual([]);
+  for (const v of vs) expect([v.name, v.rout, v.standoff, v.mess].join(' '), v.key).not.toMatch(/opinion/i);
+  expect(await sql(`select key from wb.foes f where f::text ilike '%opinion%'`)).toEqual([]);
   // every mess is one the floors know how to draw
   for (const v of vs) expect(['puddle', 'stamp', 'cones', 'scrolls', 'weeds', 'notes', 'graffiti', 'goose', 'teacups'], v.key).toContain(v.mark);
   // every word in every story is filled in, whatever the traits roll

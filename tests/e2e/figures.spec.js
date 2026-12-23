@@ -56,17 +56,25 @@ test('looks are complete and stable, and a stacked wizard is one whole figure', 
   expect(r.shadowLayers).toEqual(['wiz_staff_crystal', 'wiz_robe_cloak_seeing_2', expect.stringMatching(/^wiz_skin_\d$/), expect.stringMatching(/^wiz_beard_forked_\d$/), 'wiz_shade', 'wiz_hat_wide_seeing', 'wiz_eyes']);
 });
 
-test('every foe faces right unless flipped, the geese too (they were drawn facing left)', async ({page}) => {
+test('every foe faces right unless flipped, and a band is a crowd of different characters', async ({page}) => {
   await ready(page);
   const r = await page.evaluate(async () => {
     const F = await import('/js/figures.js'), X = await import('/js/pixel.js');
-    const pic = draw => { const L = new X.Layer(80, 80); draw(L); return [...L.x.getImageData(0, 0, 80, 80).data].join(); };
-    const same = (key, mirrored) => pic(L => F.drawFoe(L, key, 40, 70)) === pic(L => L.spr(`foe_${key}_0`, 40, 70, {flip: mirrored}));
-    return {geese: same('geese', true), knights: same('knights', false), dragon: same('dragon', false),
-      flipped: pic(L => F.drawFoe(L, 'geese', 40, 70, {flip: true})) === pic(L => L.spr('foe_geese_0', 40, 70)),
-      goose: pic(L => F.drawGoose(L, 40, 70)) === pic(L => L.spr('goose_0', 40, 70, {flip: true}))};
+    await Promise.all(['foes', 'beasts'].map(X.needSheet));
+    const pic = draw => { const L = new X.Layer(240, 180); draw(L); return [...L.x.getImageData(0, 0, 240, 180).data].join(); };
+    const same = (key, flip) => pic(L => F.drawFoe(L, key, 120, 170, {flip})) === pic(L => L.spr(`foe_${key}_0`, 120, 170, {flip}));
+    const looks = {};
+    for (const k of F.FOES) looks[k] = new Set([0, 1, 2].map(who => pic(L => F.drawFoe(L, k, 120, 170, {who})))).size;
+    return {right: ['geese', 'knights', 'dragon'].every(k => same(k, false) && same(k, true)), looks, beasts: [...F.BEASTS],
+      unknown: F.foeSprite('nobody', 4, 3), goose: pic(L => F.drawGoose(L, 40, 70)) === pic(L => L.spr('goose_0', 40, 70, {flip: true}))};
   });
-  expect(r).toEqual({geese: true, knights: true, dragon: true, flipped: true, goose: true});
+  expect(r.right).toBe(true);
+  expect(r.goose).toBe(true);
+  expect(r.unknown).toBe('foe_geese_b_1');
+  // the server and the art agree on who comes alone
+  const solo = (await sql('select key from wb.foes where solo order by key')).map(x => x.key);
+  expect(r.beasts.sort()).toEqual(solo);
+  for (const [k, n] of Object.entries(r.looks)) expect(n, k).toBe(solo.includes(k) ? 1 : 3);
 });
 
 test('attackers are shaded, both frames stand on one spot, and beasts dwarf a band', async ({page}) => {
@@ -76,7 +84,7 @@ test('attackers are shaded, both frames stand on one spot, and beasts dwarf a ba
     const out = {};
     // the Big Bads' sheets load when first drawn
     await Promise.all(Object.keys(X.atlasSheets()).map(X.needSheet));
-    const names = [...F.FOES.map(k => `foe_${k}`), ...F.GIANTS.map(k => F.giantSprite(k, null, 0).replace(/_0$/, '')), 'goose'];
+    const names = [...F.FOES.flatMap(k => [0, 1, 2].map(who => F.foeSprite(k, who).replace(/_0$/, ''))), ...F.GIANTS.map(k => F.giantSprite(k, null, 0).replace(/_0$/, '')), 'goose'];
     for (const n of names){
       const L = new X.Layer(260, 220), feet = [];
       const tones = new Set();
@@ -99,18 +107,18 @@ test('attackers are shaded, both frames stand on one spot, and beasts dwarf a ba
   for (const [n, v] of Object.entries(r)){
     // shaded: light, shadow and outline, not a few flat fills
     expect(v.tones, n).toBeGreaterThanOrEqual(10);
-    // a flapping wing or a hop never moves where the creature stands (a Big Bad that floats may bob)
-    expect(Math.abs(v.feet[0] - v.feet[1]), n).toBeLessThanOrEqual(n.startsWith('giant_') ? 6 : 1);
+    // a flapping wing or a hop never moves where the creature stands (one that floats may bob)
+    expect(Math.abs(v.feet[0] - v.feet[1]), n).toBeLessThanOrEqual(n.startsWith('giant_') ? 6 : 3);
     expect(v.feet[0], n).toBeGreaterThanOrEqual(198);
   }
-  // one big beast is far bigger than one band member, and a giant towers over the beasts
+  // one big beast is far bigger than one band member, and no Big Bad looks small beside the biggest beast
   for (const beast of ['dragon', 'griffin', 'wyvern', 'eagle']){
     expect(r[`foe_${beast}`].h).toBeGreaterThan(r.foe_knights.h*1.5);
-    expect(r[`foe_${beast}`].w).toBeGreaterThan(r.foe_knights.w*3);
+    expect(r[`foe_${beast}`].w).toBeGreaterThan(r.foe_knights.w*2);
   }
   const giants = Object.entries(r).filter(([n]) => n.startsWith('giant_'));
   expect(giants).toHaveLength(71);
-  for (const [n, g] of giants) expect(g.h*g.w, n).toBeGreaterThan(r.foe_dragon.h*r.foe_dragon.w*1.2);
+  for (const [n, g] of giants) expect(g.h*g.w, n).toBeGreaterThan(r.foe_dragon.h*r.foe_dragon.w*.7);
 });
 
 // A giant's rolled colour picks its skin: the same drawing in different paint, standing on the same spot

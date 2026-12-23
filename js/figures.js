@@ -25,7 +25,7 @@ const DRAGON = ['crimson', 'azure', 'golden', 'emerald', 'violet'], TURTLE = ['m
 export const GIANT_SKINS = {bay_dragon:DRAGON, critic_dragon:DRAGON, hoard_dragon:DRAGON, nap_dragon:DRAGON, island_turtle:TURTLE, late_tortoise:TURTLE,
   star_saucer:SAUCER, hat_collectors:SAUCER, enormous_newt:['pink', 'golden', 'midnight', 'olive'], mountain_moth:['pale', 'luna', 'rosy'],
   bottomless_pie:['gooseberry', 'treacle', 'cheese_and_onion', 'mushroom', 'rhubarb'],
-  crowded_rift:['polite_squids', 'lobsters_in_hats', 'very_small_knights', 'singing_teapots', 'opinionated_clouds']};
+  crowded_rift:['polite_squids', 'lobsters_in_hats', 'very_small_knights', 'singing_teapots', 'sulking_clouds']};
 // where a dragon breathes from (sprite pixels from its feet, facing right)
 export const GIANT_MOUTH = {bay_dragon:[62, -112], critic_dragon:[62, -112], hoard_dragon:[62, -112], nap_dragon:[84, -34]};
 // how high the ones that fly hang in the air; they bob there
@@ -89,12 +89,13 @@ export function drawMinion(layer, tint, x, y, o = {}){
   layer.spr(`minion_${tint % MINION_TINTS}_${(o.frame || 0) % 3}`, x, y, {flip:!!o.flip});
   return [];
 }
-// Every character faces right unless flipped. Most sprites are drawn facing right; these were
-// drawn facing left, so they are mirrored the other way round.
-const DRAWN_LEFT = new Set(['geese']);
-export const foeFlip = (key, flip = false) => !!flip !== DRAWN_LEFT.has(FOES.includes(key) ? key : 'geese');
+// The attackers that come alone; the rest come as a band, and each band has three looks to share out.
+export const BEASTS = new Set(['dragon', 'eagle', 'giant', 'golem', 'griffin', 'hydra', 'kraken', 'minotaur', 'pegasus', 'phoenix', 'sphinx', 'wyvern', 'yeti']);
+// the sprite for one attacker; who = which one of the band it is
+export const foeSprite = (key, who = 0, frame = 0) => { const k = FOES.includes(key) ? key : 'geese'; return `foe_${k}${BEASTS.has(k) ? '' : ['', '_b', '_c'][who % 3]}_${frame & 1}`; };
+// every attacker is drawn facing right
 export function drawFoe(layer, key, x, y, o = {}){
-  layer.spr(`foe_${FOES.includes(key) ? key : 'geese'}_${(o.frame || 0) & 1}`, x, y, {flip:foeFlip(key, o.flip)});
+  layer.spr(foeSprite(key, o.who, o.frame || 0), x, y, {flip:!!o.flip});
   return [];
 }
 export const giantSprite = (key, look, frame = 0) => { const k = GIANTS.includes(key) ? key : 'enormous_newt', sk = giantSkin(k, look); return `giant_${k}_${sk ? sk + '_' : ''}${frame & 1}`; };
@@ -122,7 +123,7 @@ export function allCharacterSprites(){
   out.add('wiz_face'); out.add('wiz_shade'); out.add('wiz_eyes');
   for (const p of PROPS) out.add(`app_prop_${p}`);
   for (let t = 0; t < MINION_TINTS; t++) for (let f = 0; f < 3; f++) out.add(`minion_${t}_${f}`);
-  for (const k of FOES) for (let f = 0; f < 2; f++) out.add(`foe_${k}_${f}`);
+  for (const k of FOES) for (let who = 0; who < 3; who++) for (let f = 0; f < 2; f++) out.add(foeSprite(k, who, f));
   for (const k of GIANTS) for (let f = 0; f < 2; f++){ out.add(`giant_${k}_${f}`); for (const sk of GIANT_SKINS[k] || []) out.add(`giant_${k}_${sk}_${f}`); }
   out.add('goose_0'); out.add('goose_1');
   return [...out];
