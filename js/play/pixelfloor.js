@@ -180,8 +180,8 @@ export function drawPixelFloor(P, t, dt, tw, idx){
     }
     c.restore();
   });
-  // the time of day reaches inside more softly than out on the meadow (the roof garden is outdoors)
-  const inside = f.kind === 'rooftop' ? D.tint : D.tint.map(v => Math.round(255 - (255 - v)*.5));
+  // the time of day reaches inside more softly than out on the meadow
+  const inside = D.tint.map(v => Math.round(255 - (255 - v)*.5));
   tint(P.layer, inside);
   P.vignette = Math.max(.4, D.vignette);
   // for tests: where the followed apprentice is, in CSS pixels from the frame's left

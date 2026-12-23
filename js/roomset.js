@@ -10,6 +10,7 @@
 import { q, RAMPS } from './hodge.js';
 import { INK, ramp, hv, vn, CLEAR, paving, contact } from './roomkit.js';
 import { SET2 } from './rooms/set2.js';
+import { SET3 } from './rooms/set3.js';
 
 const kitchen = {
   floor:'tile',
@@ -133,4 +134,4 @@ const observatory = {
     return out;
   },
 };
-export const SETS = {kitchen, observatory, ...SET2};
+export const SETS = {kitchen, observatory, ...SET2, ...SET3};

@@ -79,7 +79,7 @@ export const STYLE = {
   observatory: {mat:'round',   w:[28, 32], h:28, ex:['balcony', 'turret']},
   forge:       {mat:'brick',   w:[40, 46], h:28, ex:[['chimney_l', 'chimney_r']]},
   mirrors:     {mat:'octagon', w:[34, 40], h:30, ex:[]},
-  rooftop:     {mat:'planks',  w:[48, 54], h:26, ex:['balcony', 'plants']},
+  rooftop:     {mat:'planks',  w:[48, 54], h:26, ex:[]},
   hall:        {mat:'octagon', w:[40, 44], h:32, ex:[]},
   workshop:    {mat:'planks',  w:[42, 48], h:28, ex:[]},
   bathhouse:   {mat:'timber',  w:[44, 48], h:28, ex:[]},
@@ -107,7 +107,7 @@ export const STYLE = {
   maze:        {mat:'planks',  w:[54, 60], h:30, ex:['plants', 'balcony']},
 };
 export const WARM = {hearth:'#ffb060', kitchen:'#ffbf70', library:'#ffd88a', garden:'#c8ff9a', observatory:'#9cc6ff', forge:'#ff8a40', mirrors:'#ff9ee8',
-  rooftop:'#8ff6ee', hall:'#ffe08a', workshop:'#ffc070', bathhouse:'#a8e0ff', armory:'#c8d0f0', scriptorium:'#ffe0a8', belfry:'#ffd36e', alchemy:'#9effa8',
+  rooftop:'#ffcf7a', hall:'#ffe08a', workshop:'#ffc070', bathhouse:'#a8e0ff', armory:'#c8d0f0', scriptorium:'#ffe0a8', belfry:'#ffd36e', alchemy:'#9effa8',
   dormitory:'#e0c8ff', menagerie:'#ffe08a', music:'#ffa8d8', tearoom:'#ffc8a0',
   nooks:'#c8b0ff', gameroom:'#b8ff9a', sauna:'#ffb080', gym:'#ffd0a0', laundry:'#bfe6ff', pantry:'#ffd890', jokeshop:'#ff9ee8', lostfound:'#e8d8a0',
   gallery:'#ffd8a8', ballroom:'#ffe0f0', hatroom:'#d8b8ff', trophy:'#ffe070', rookery:'#c8d0e0', maze:'#9cff9a'};

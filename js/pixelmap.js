@@ -242,7 +242,7 @@ export function miniTower(p, t){
     if (i === 0){ p.rect(cx - 3, y - 6, cx + 2, y - 1, INK); p.rect(cx - 2, y - 5, cx + 1, y - 1, R7('#b0683a')[4]); p.set(cx - 2, y - 5, INK); p.set(cx + 1, y - 5, INK); }
     else if (f.kind === 'forge'){ p.rect(cx - 3, y - 4, cx + 2, y - 1, [255, 150, 60]); p.rect(cx - 2, y - 3, cx + 1, y - 1, [255, 232, 120]); }
     else if (f.kind === 'garden') for (let xx = x0 + 1; xx < x1 - 1; xx++) p.rect(xx, y - h + 1, xx, y - 2, (xx - x0) % 3 === 0 ? [232, 246, 226] : (xx + 1) % 4 ? [132, 206, 160] : [70, 156, 72]);
-    else if (f.kind === 'rooftop') { p.rect(x0 + 1, y - h, x1 - 2, y - 3, SKY); p.rect(x0 + 4, y - 4, x1 - 4, y - 4, [90, 208, 200]); p.rect(cx, y - 3, cx, y - 1, INK); }
+    else if (f.kind === 'rooftop') { p.rect(cx - 4, y - h + 1, cx + 3, y - 2, INK); p.rect(cx - 3, y - h + 1, cx + 2, y - 2, [255, 206, 120]); for (const xx of [cx - 3, cx, cx + 2]) p.rect(xx, y - h + 1, xx, y - 3, [224, 176, 64]); p.rect(x0 - 5, y - 2, cx - 4, y - 1, R7('#a86c38')[4]); p.rect(x0 - 5, y, cx - 4, y, INK); }
     else for (const wx of w >= 14 ? [cx - 4, cx + 2] : [cx - 1]){ p.rect(wx - 1, y - h + 1, wx + 2, y - 2, INK); p.rect(wx, y - h + 1, wx + 1, y - 2, WINS[i % 3]); }
     if (f.ex.some(e => e.startsWith('balcony'))){ const left = f.ex.includes('balcony_l'), bx = left ? x0 - 4 : x1 + 1; p.rect(bx, y - 2, bx + 3, y - 1, R7('#a86c38')[4]); p.rect(bx, y, bx + 3, y, INK); }
     if (f.ex.some(e => e.startsWith('chimney'))){ const tx = f.ex.includes('chimney_l') ? x0 - 3 : x1 + 1; p.rect(tx - 1, y - h - 4, tx + 2, y - 2, INK); p.rect(tx, y - h - 3, tx + 1, y - 2, R7('#b8543c')[4]); p.rect(tx + 1, y - h - 3, tx + 1, y - 2, R7('#b8543c')[2]); }

@@ -199,8 +199,15 @@ function frameRoom(p, w, h, floorY){
 }
 export function drawRoom(kind, w, h, floorY, seed = 1, tod = NIGHT){
   const S = STYLE[kind] || STYLE.hearth, D = DRESS[kind] || DRESS.hearth, mat = S.mat, W0 = WALLS[mat] || WALLS.square;
-  const set = SETS[kind], g = {w, h, floorY, tod, sky:k => skyAt(tod, k)};
-  if (set && h > 150){ const p = new Pix(w, h); p.rect(0, floorY - 4, w - 1, floorY, [26, 14, 32]); const lights = set.build(p, g); frameRoom(p, w, h, floorY); return {pix:p, lights, props:set.props(g), window:{x:w >> 1, y:floorY >> 1}}; }
+  const set = SETS[kind];
+  if (set){
+    // a set needs some height to stand up in; in a short room (the panel is up on a phone) you see its lower part
+    const tall = Math.max(h, 200), cut = tall - h, g = {w, h:tall, floorY:floorY + cut, tod, sky:k => skyAt(tod, k)}, P = new Pix(w, tall);
+    P.rect(0, g.floorY - 4, w - 1, g.floorY, [26, 14, 32]);
+    const lights = set.build(P, g).map(l => ({...l, y:l.y - cut})), props = set.props(g).map(s => ({...s, y:s.y - cut, ...(s.hang == null ? {} : {hang:s.hang - cut})})), p = new Pix(w, h);
+    p.d.set(P.d.subarray(cut*w*4)); frameRoom(p, w, h, floorY);
+    return {pix:p, lights, props, window:{x:w >> 1, y:floorY >> 1}};
+  }
   const p = new Pix(w, h), r = rand(seed), wr = ramp(W0.hex), mortar = hsramp(W0.hex, 4, .95, .05).slice(0, 2);
   const light = (x, y) => .55 + .25*vn(x, y, 18, seed & 255) - .35*Math.abs(x - w/2)/(w/2)*Math.abs(x - w/2)/(w/2) - .15*(1 - y/floorY);
   // the back wall

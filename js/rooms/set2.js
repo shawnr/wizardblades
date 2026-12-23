@@ -137,7 +137,7 @@ const garden = {
       return (x + y*1.4 + Math.round(f)*9) % 90 < 5 ? p.get(x, y).map(v => v + (day ? 26 : 12)) : null; });
     p.fill(6, low, w - 6, floorY + 1, (x, y) => { const Y = y - low, X = (x + (Math.floor(Y/6) % 2)*7) % 14; return Y < 3 ? q(iron, .95 - Y*.2, x, y, .3) : q(ramp('#b4684a'), wallLight(g, x, y, .62) - (X === 0 || Y % 6 === 3 ? .3 : 0) + (hv(Math.floor((x + (Math.floor(Y/6) % 2)*7)/14), Math.floor(Y/6), 3) - .5)*.2, x, y, .3); });
     grass(p, g, '#58a84c', '#d0ae74'); contact(p, 0, w, floorY + 1, .6, 5);
-    return [dayLight(g, c, CLEAR + 40, w*.5)];
+    return [dayLight(g, c, CLEAR + 40, w*.5), lampLight(at(g, .2), CLEAR + 26, 24, .2), lampLight(at(g, .83), CLEAR + 30, 24, .2)];
   },
   props(g){ const {w, h, floorY} = g, W = wide(g), out = [];
     if (W) out.push({s:'gar_bed_a', x:38, y:floorY + 5}, {s:'gar_bed_c', x:92, y:floorY + 4}, {s:'gar_bed_b', x:146, y:floorY + 5}, {s:'gar_snapper', x:at(g, .56), y:floorY + 7}, {s:'gar_bed_c', x:w - 94, y:floorY + 4}, {s:'gar_bed_a', x:w - 38, y:floorY + 5}, {s:'gar_basket', x:at(g, .2), y:22, hang:6}, {s:'gar_basket', x:at(g, .4), y:14, hang:6}, {s:'gar_basket', x:at(g, .72), y:18, hang:6}, {s:'gar_basket', x:at(g, .9), y:26, hang:6});

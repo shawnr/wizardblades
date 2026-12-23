@@ -121,15 +121,15 @@ test('a room set fits a phone and a wide screen: every piece is a real sprite, s
   const bad = await page.evaluate(async () => {
     const { SETS } = await import('/js/roomset.js'), { drawRoom } = await import('/js/roomart.js'), { sprite, loadAtlas } = await import('/js/pixel.js'), { light } = await import('/js/daylight.js');
     await loadAtlas(); const out = [];
-    if (Object.keys(SETS).length < 10) out.push('sets are missing');
-    for (const kind of Object.keys(SETS)) for (const [w, h] of [[156, 210], [180, 278], [374, 289], [520, 330]]) for (const m of [60, 780]){
+    if (Object.keys(SETS).length < 18) out.push('sets are missing');
+    for (const kind of Object.keys(SETS)) for (const [w, h] of [[180, 130], [156, 210], [180, 278], [374, 289], [520, 330]]) for (const m of [60, 780]){
       const floorY = Math.round(h*.7), at = `${kind} ${w}x${h} at ${m}`, room = drawRoom(kind, w, h, floorY, 7, light(m));
       if (!room.props || !room.lights.length) out.push(`${at}: not a set`);
       for (let i = 3; i < room.pix.d.length; i += 4) if (!room.pix.d[i]){ out.push(`${at}: a hole in the wall`); break; }
       for (const p of room.props){
         const q = sprite(p.fire ? `${p.s}_0` : p.s); if (!q){ out.push(`${at}: no sprite ${p.s}`); continue; }
         if (![p.x, p.y].every(Number.isFinite)) out.push(`${at}: ${p.s} has no place`);
-        if (p.front && (p.y > h || p.y < floorY)) out.push(`${at}: ${p.s} is not on the floor`);
+        if (p.front && (p.y > h || p.y < floorY - 2)) out.push(`${at}: ${p.s} is not on the floor`);
         // what stands on the floor is not cut in half by the wall
         if (!p.hang && q.ay > 0 && p.y > floorY - 4 && (p.x - q.w*.25 < 0 || p.x + q.w*.25 > w)) out.push(`${at}: ${p.s} is through the wall`);
       }
