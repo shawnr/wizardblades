@@ -74,7 +74,9 @@ test('attackers are shaded, both frames stand on one spot, and beasts dwarf a ba
   const r = await page.evaluate(async () => {
     const F = await import('/js/figures.js'), X = await import('/js/pixel.js');
     const out = {};
-    const names = [...F.FOES.map(k => `foe_${k}`), ...F.GIANTS.map(k => `giant_${k}`), 'goose'];
+    // the Big Bads' sheets load when first drawn
+    await Promise.all(Object.keys(X.atlasSheets()).map(X.needSheet));
+    const names = [...F.FOES.map(k => `foe_${k}`), ...F.GIANTS.map(k => F.giantSprite(k, null, 0).replace(/_0$/, '')), 'goose'];
     for (const n of names){
       const L = new X.Layer(260, 220), feet = [];
       const tones = new Set();
@@ -97,8 +99,8 @@ test('attackers are shaded, both frames stand on one spot, and beasts dwarf a ba
   for (const [n, v] of Object.entries(r)){
     // shaded: light, shadow and outline, not a few flat fills
     expect(v.tones, n).toBeGreaterThanOrEqual(10);
-    // a flapping wing or a hop never moves where the creature stands
-    expect(Math.abs(v.feet[0] - v.feet[1]), n).toBeLessThanOrEqual(1);
+    // a flapping wing or a hop never moves where the creature stands (a Big Bad that floats may bob)
+    expect(Math.abs(v.feet[0] - v.feet[1]), n).toBeLessThanOrEqual(n.startsWith('giant_') ? 6 : 1);
     expect(v.feet[0], n).toBeGreaterThanOrEqual(198);
   }
   // one big beast is far bigger than one band member, and a giant towers over the beasts
@@ -106,7 +108,9 @@ test('attackers are shaded, both frames stand on one spot, and beasts dwarf a ba
     expect(r[`foe_${beast}`].h).toBeGreaterThan(r.foe_knights.h*1.5);
     expect(r[`foe_${beast}`].w).toBeGreaterThan(r.foe_knights.w*3);
   }
-  for (const giant of ['newt', 'moth', 'dragon', 'turtle']) expect(r[`giant_${giant}`].h).toBeGreaterThan(r.foe_dragon.h*1.2);
+  const giants = Object.entries(r).filter(([n]) => n.startsWith('giant_'));
+  expect(giants).toHaveLength(71);
+  for (const [n, g] of giants) expect(g.h*g.w, n).toBeGreaterThan(r.foe_dragon.h*r.foe_dragon.w*1.2);
 });
 
 // A giant's rolled colour picks its skin: the same drawing in different paint, standing on the same spot
@@ -115,9 +119,10 @@ test('giants come in skins picked by the colour a Big Bad rolled', async ({page}
   const r = await page.evaluate(async () => {
     const F = await import('/js/figures.js'), X = await import('/js/pixel.js');
     const out = {};
+    await Promise.all(Object.keys(X.atlasSheets()).map(X.needSheet));
     for (const g of F.GIANTS){
       out[g] = {};
-      for (const skin of F.GIANT_SKINS[g]){
+      for (const skin of F.GIANT_SKINS[g] || ['plain']){
         const L = new X.Layer(300, 260);
         F.drawGiant(L, g, 150, 240, {skin: skin[0].toUpperCase() + skin.slice(1)});
         const d = L.x.getImageData(0, 0, 300, 260).data;
@@ -125,7 +130,7 @@ test('giants come in skins picked by the colour a Big Bad rolled', async ({page}
         out[g][skin] = {h, n};
       }
     }
-    return {out, plain: F.giantSkin('dragon', 'Plaid'), green: F.giantSkin('saucer', 'Silver'), missing: F.missing()};
+    return {out, plain: F.giantSkin('hoard_dragon', 'Plaid'), squids: F.giantSkin('crowded_rift', 'Polite Squids'), single: F.giantSkin('gale', 'Plaid'), missing: F.missing()};
   });
   expect(r.missing).toEqual([]);
   for (const [g, skins] of Object.entries(r.out)){
@@ -134,7 +139,8 @@ test('giants come in skins picked by the colour a Big Bad rolled', async ({page}
     for (const x of list) expect(x.n, g).toBeGreaterThan(2000);
   }
   expect(r.plain).toBe('crimson');      // a colour with no skin gets the plain one
-  expect(r.green).toBe('silver');
+  expect(r.squids).toBe('polite_squids');
+  expect(r.single).toBe(null);          // most Big Bads have just the one look
 });
 
 // Each layer is outlined on its own, so a hat brim's or a beard's outline could land on the eyes.

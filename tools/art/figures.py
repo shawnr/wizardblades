@@ -327,17 +327,6 @@ def foe(key, frame):
 FOES = sorted([*BAND, *SOLO, 'rivals', 'geese'])
 
 
-# Big Bads that come as one enormous creature, drawn big so they tower over the towers.
-def giant(key, frame):
-    """Big Bads that come as one enormous creature, drawn big so they tower over the towers."""
-    if key == 'newt': return B.newt(frame)
-    if key == 'moth': return B.moth(frame)
-    raise ValueError(key)
-
-
-GIANTS = ['moth', 'newt']
-
-
 # ---------------------------------------------------------------- room furniture (floor view)
 # One piece per kind of work, so minions have a station to work at, plus what they carry.
 def station(kind):

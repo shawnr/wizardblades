@@ -753,10 +753,15 @@ $('res').onclick = $('visit-peek').onclick = e => {
 };
 // keep the tower and the room clear of whatever part of the scene the panel covers
 function measureInset(){
-  const d = $('s-tower'); inset.b = 0; inset.r = 0;
+  const d = $('s-tower'); inset.b = 0; inset.r = 0; inset.t = 0;
   const fr = frame.getBoundingClientRect();
   // the siege hides the panel; its button bar takes the bottom, so the battle stands above it
-  if (S.siege){ const bar = document.querySelector('#siege-hud .sg-bottom'); if (bar && bar.offsetParent) inset.b = Math.max(0, Math.min(fr.height*.5, fr.bottom - bar.getBoundingClientRect().top + 4)); return; }
+  if (S.siege){
+    const top = document.querySelector('#siege-hud .sg-top'), bar = document.querySelector('#siege-hud .sg-bottom');
+    if (top && top.offsetParent) inset.t = Math.max(0, Math.min(fr.height*.3, top.getBoundingClientRect().bottom - fr.top));
+    if (bar && bar.offsetParent) inset.b = Math.max(0, Math.min(fr.height*.5, fr.bottom - bar.getBoundingClientRect().top + 4));
+    return;
+  }
   if (d.classList.contains('hidden')) return;
   const r = d.getBoundingClientRect();
   if (wideUI.matches) inset.r = Math.max(0, Math.min(fr.width*.6, fr.right - r.left));

@@ -56,6 +56,13 @@ export const WORDS = {
     carnival:['OOM-PAH!', 'TA-DAA!', 'HONK HONK', 'TOOT!', 'ENCORE!'],
     slumber: ['zzz...', 'YAAAWN', 'snore...', 'mumble', 'ZZZ'],
   },
+  // and the ones whose kind covers too much ground (a heatwave does not go BRRR)
+  own: {
+    endless_summer:['PHEW!', 'SIZZLE', 'DRIP...', 'MELT!', 'BASK!'],
+    july_snow:   ['BRRR!', 'FLUMP!', 'CRUNCH', 'FWUMP', 'JINGLE'],
+    lost_glacier:['DRIP...', 'CREEEAK', 'PLINK', 'SNIFF', 'CRACK!'],
+    bee_strike:  ['BZZZ', 'BZZT!', 'HMPH!', 'BZZ BZZ', 'STRIKE!'],
+  },
   eek:     ['Eep!', 'Gulp!', 'Nope!', 'Yikes!', 'Mummy!', 'Scared off!', 'Run away!', 'Not paid enough!'],
   rattled: ['Rattled!', 'Spooked!', 'Gulp!', 'Wobbly!', 'Oh dear.', 'Uh oh.'],
   cry: {
@@ -112,7 +119,7 @@ export function hits(t, targets){
 
 // who is running: those who lost their nerve, a routed band, a routed beast
 const fleeing = (f, p, r) => f.flip && ((f.nervous && p > .22 && p < .44) || (p > .72 && r.outcome === 'rout'));
-const head = f => f.y - (f.big ? 70 : 24);
+const head = f => f.y - (f.top || (f.big ? 70 : 24));
 
 // behind the figures, on the pixel layer: speed lines
 export function comicUnder(L, st, p, t, r){
@@ -241,7 +248,7 @@ export function focusLines(c, cx, cy, w, h, seed, alpha){
 // everything drawn smooth on top, in CSS px. g holds the scene: toArt (CSS px per art px), cw (free
 // width in CSS px), horizon, gy, st, p, t, r, kind, wx (your x, art px), targets, word (the result)
 export function comicPost(c, g, plan){
-  const {toArt, cw, st, p, t, r, kind} = g, ink = plan.ink, out = {bursts:0, storm:0, focus:0, caption:false, cry:false, shout:false};
+  const {toArt, cw, st, p, t, r, kind} = g, ink = plan.ink, out = {bursts:0, storm:0, words:[], focus:0, caption:false, cry:false, shout:false};
   const A = v => v*toArt;
   // the opening caption
   if (p < .16){
@@ -250,14 +257,15 @@ export function comicPost(c, g, plan){
   }
   // sound words drifting through a Big Bad's sky
   if (kind === 'bigbad' && p > .22 && p < .8){
-    const list = WORDS.storm[r.kind] || WORDS.storm.horde;
+    const list = WORDS.own[r.giant] || WORDS.storm[r.kind] || WORDS.storm.horde;
     for (let j = 0; j < 2; j++){
       const cyc = t/1.8 + j*.5, n = Math.floor(cyc), age = cyc - n, v = hash(`${plan.seed}:s${n}:${j}`);
-      const x = cw*(.15 + (v % 70)/100), y = A(g.horizon)*(.35 + ((v >>> 8) % 30)/100) - (reduce ? 0 : age*14);
+      // one word keeps to the upper left, the other to the lower right, so they never land on each other
+      const x = cw*((j ? .6 : .17) + (v % 18)/100), top = Math.max(A(g.horizon)*.38, (g.top || 0) + 44), y = top + (A(g.horizon)*.8 - top)*(j ? .62 : 0) + ((v >>> 8) % 12) - (reduce ? 0 : age*14);
       c.save(); c.globalAlpha = Math.sin(age*Math.PI)*.9; c.translate(x, y); c.rotate(((v >>> 16) % 30 - 15)/100);
       c.font = 'italic 800 22px "Alegreya Sans", sans-serif'; c.textAlign = 'center'; c.lineWidth = 5; c.strokeStyle = INKS[ink].edge;
       const sw = word(list, plan.seed, `s${n}:${j}`); c.strokeText(sw, 0, 0); c.fillStyle = INKS[ink].burst; c.fillText(sw, 0, 0);
-      c.restore(); out.storm++;
+      c.restore(); out.storm++; out.words.push({x, y, text:sw});
     }
   }
   // your battle cry as the fight begins

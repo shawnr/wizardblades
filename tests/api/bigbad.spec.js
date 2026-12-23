@@ -68,14 +68,18 @@ test('nineteen kinds, three or more variants each (one for the tea blight), and 
   const vs = await sql('select key, kind, name, rout, standoff, mess, mark, giant, band, traits from wb.bigbad_variants');
   expect(vs).toHaveLength(71);
   for (const k of kinds) expect(vs.filter(v => v.kind === k.key).length, k.key).toBeGreaterThanOrEqual(k.key === 'blight' ? 1 : 3);
-  // the giants, and the replay has a picture for each
-  const giants = await sql('select key, giant from wb.bigbad_variants where giant is not null order by key');
-  expect([...new Set(giants.map(g => g.giant))].sort()).toEqual(['dragon', 'moth', 'newt', 'saucer', 'turtle']);
-  const figures = readFileSync(new URL('../../js/figures.js', import.meta.url), 'utf8');
-  for (const g of giants) expect(figures).toContain(`'${g.giant}'`);
-  // a crowd is a foe the replay can draw; a giant has no crowd
+  // every Big Bad has a picture of its own, in every look it can roll
+  const atlas = JSON.parse(readFileSync(new URL('../../art/atlas.json', import.meta.url), 'utf8')).sprites;
+  const slug = s => s.toLowerCase().replace(/\W+/g, '_');
+  for (const v of vs){
+    expect(v.giant, v.key).toBe(v.key);
+    const looks = v.traits.colour || v.traits.pie || v.traits.crew;
+    for (const name of looks ? looks.map(l => `giant_${v.key}_${slug(l)}`) : [`giant_${v.key}`])
+      for (const f of [0, 1]) expect(atlas[`${name}_${f}`], `${name}_${f}`).toBeTruthy();
+  }
+  // a crowd is a foe the replay can draw
   const foes = (await sql('select key from wb.foes')).map(f => f.key);
-  for (const v of vs.filter(v => v.band)){ expect(foes, v.key).toContain(v.band); expect(v.giant, v.key).toBeNull(); }
+  for (const v of vs.filter(v => v.band)){ expect(foes, v.key).toContain(v.band); }
   // every mess is one the floors know how to draw
   for (const v of vs) expect(['puddle', 'stamp', 'cones', 'scrolls', 'weeds', 'notes', 'graffiti', 'goose', 'teacups'], v.key).toContain(v.mark);
   // every word in every story is filled in, whatever the traits roll
@@ -101,7 +105,7 @@ test('a Big Bad rolls its traits when forecast, and its name and stories use the
   const w = await towerFor(request);
   const t = await tower(request, w);
   expect(t.bigbad.name).toBe(`the ${b.traits.colour} Dragon of the Hoard`);
-  expect(t.bigbad.giant).toBe('dragon');
+  expect(t.bigbad.giant).toBe('hoard_dragon');
   expect(t.bigbad.traits).toEqual(b.traits);
   // a new variant rolls new traits; one without pools has none
   await setVariant('cheese_wheel');
