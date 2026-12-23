@@ -4,6 +4,7 @@
 // Ported from the mock-up generator (tools/art and art/rpg-test hodge.py). Pixels are written
 // straight into a buffer once per change of the tower, then cached as a canvas.
 import { hash } from './figures.js';
+import { wall, front, R7 } from './facade.js';
 
 const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 const ramp = (...h) => h.map(hex);
@@ -37,6 +38,7 @@ export const RAMPS = {
 };
 const ROOF = {fire:'red', hedge:'green', seeing:'blue', trickery:'purple', weather:'teal'};
 const INK = [14, 8, 22];
+const ROOF_COL = {red:'#cc4438', green:'#3f9448', blue:'#3f66c8', purple:'#8444b8', teal:'#2c98a0'};
 const B4 = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]].map(r => r.map(v => v/16 - .5));
 // a colour from a ramp at brightness v (0-1), ordered-dithered by position
 export const q = (r, v, x, y, dith = .6) => r[Math.max(0, Math.min(r.length - 1, Math.floor(v*(r.length - 1) + .5 + B4[y & 3][x & 3]*dith)))];
@@ -70,41 +72,40 @@ function rand(seed){ let s = seed >>> 0 || 1; return () => (s = (s*1664525 + 101
 // each floor kind: its usual material, the widths it comes in, its height, and its add-ons.
 // An add-on given as a list means "one of these".
 export const STYLE = {
-  hearth:      {mat:'square',  w:[50],     h:34, ex:['door', 'stairs']},
-  kitchen:     {mat:'round',   w:[40, 44], h:30, ex:[['chimney_l', 'chimney_r'], 'awning']},
-  library:     {mat:'timber',  w:[58, 64], h:34, ex:['boxes']},
-  garden:      {mat:'planks',  w:[48, 54], h:30, ex:['balcony', 'plants', 'awning']},
-  observatory: {mat:'round',   w:[28, 32], h:28, ex:['telescope', 'balcony', 'turret']},
+  hearth:      {mat:'square',  w:[50],     h:34, ex:['stairs']},
+  kitchen:     {mat:'round',   w:[40, 44], h:30, ex:[['chimney_l', 'chimney_r']]},
+  library:     {mat:'timber',  w:[58, 64], h:34, ex:[]},
+  garden:      {mat:'planks',  w:[48, 54], h:30, ex:['balcony', 'plants']},
+  observatory: {mat:'round',   w:[28, 32], h:28, ex:['balcony', 'turret']},
   forge:       {mat:'brick',   w:[40, 46], h:28, ex:[['chimney_l', 'chimney_r']]},
-  mirrors:     {mat:'octagon', w:[34, 40], h:30, ex:['banner']},
+  mirrors:     {mat:'octagon', w:[34, 40], h:30, ex:[]},
   rooftop:     {mat:'planks',  w:[48, 54], h:26, ex:['balcony', 'plants']},
-  hall:        {mat:'octagon', w:[40, 44], h:32, ex:['banner']},
-  workshop:    {mat:'planks',  w:[42, 48], h:28, ex:['pipe', 'sign']},
-  bathhouse:   {mat:'timber',  w:[44, 48], h:28, ex:['pipe', 'steam']},
-  armory:      {mat:'brick',   w:[38, 42], h:28, ex:['banner', 'sign']},
-  scriptorium: {mat:'square',  w:[32, 36], h:30, ex:['sign']},
-  belfry:      {mat:'square',  w:[28, 30], h:34, ex:['bell']},
-  alchemy:     {mat:'round',   w:[32, 36], h:28, ex:['bubbles']},
-  dormitory:   {mat:'timber',  w:[44, 50], h:30, ex:['boxes', 'awning']},
+  hall:        {mat:'octagon', w:[40, 44], h:32, ex:[]},
+  workshop:    {mat:'planks',  w:[42, 48], h:28, ex:[]},
+  bathhouse:   {mat:'timber',  w:[44, 48], h:28, ex:[]},
+  armory:      {mat:'brick',   w:[38, 42], h:28, ex:[]},
+  scriptorium: {mat:'square',  w:[32, 36], h:30, ex:[]},
+  belfry:      {mat:'square',  w:[28, 30], h:34, ex:[]},
+  alchemy:     {mat:'round',   w:[32, 36], h:28, ex:[]},
+  dormitory:   {mat:'timber',  w:[44, 50], h:30, ex:[]},
   menagerie:   {mat:'planks',  w:[46, 52], h:30, ex:['balcony', 'plants']},
-  music:       {mat:'planks',  w:[38, 42], h:28, ex:['balcony', 'notes']},
-  tearoom:     {mat:'timber',  w:[46, 50], h:30, ex:['awning', 'steam']},
-  nooks:       {mat:'round',   w:[40, 46], h:28, ex:['boxes']},
-  gameroom:    {mat:'planks',  w:[42, 48], h:28, ex:['sign', 'awning']},
-  sauna:       {mat:'timber',  w:[34, 38], h:26, ex:['pipe', 'steam']},
-  gym:         {mat:'brick',   w:[42, 46], h:28, ex:['sign']},
-  laundry:     {mat:'planks',  w:[44, 50], h:28, ex:['balcony', 'steam']},
-  pantry:      {mat:'square',  w:[34, 38], h:26, ex:['boxes']},
-  jokeshop:    {mat:'octagon', w:[36, 40], h:30, ex:['sign', 'awning']},
-  lostfound:   {mat:'timber',  w:[38, 44], h:28, ex:['boxes', 'sign']},
-  gallery:     {mat:'square',  w:[50, 56], h:32, ex:['banner']},
-  ballroom:    {mat:'octagon', w:[52, 58], h:34, ex:['balcony', 'notes']},
+  music:       {mat:'planks',  w:[38, 42], h:28, ex:['balcony']},
+  tearoom:     {mat:'timber',  w:[46, 50], h:30, ex:[]},
+  nooks:       {mat:'round',   w:[40, 46], h:28, ex:[]},
+  gameroom:    {mat:'planks',  w:[42, 48], h:28, ex:[]},
+  sauna:       {mat:'timber',  w:[34, 38], h:26, ex:[]},
+  gym:         {mat:'brick',   w:[42, 46], h:28, ex:[]},
+  laundry:     {mat:'planks',  w:[44, 50], h:28, ex:['balcony']},
+  pantry:      {mat:'square',  w:[34, 38], h:26, ex:[]},
+  jokeshop:    {mat:'octagon', w:[36, 40], h:30, ex:[]},
+  lostfound:   {mat:'timber',  w:[38, 44], h:28, ex:[]},
+  gallery:     {mat:'square',  w:[50, 56], h:32, ex:[]},
+  ballroom:    {mat:'octagon', w:[52, 58], h:34, ex:['balcony']},
   hatroom:     {mat:'round',   w:[34, 38], h:30, ex:['turret']},
-  trophy:      {mat:'brick',   w:[38, 42], h:30, ex:['banner']},
+  trophy:      {mat:'brick',   w:[38, 42], h:30, ex:[]},
   rookery:     {mat:'round',   w:[30, 34], h:30, ex:['turret', 'balcony']},
   maze:        {mat:'planks',  w:[54, 60], h:30, ex:['plants', 'balcony']},
 };
-const AWNINGS = ['red', 'green', 'teal', 'purple'];
 export const WARM = {hearth:'#ffb060', kitchen:'#ffbf70', library:'#ffd88a', garden:'#c8ff9a', observatory:'#9cc6ff', forge:'#ff8a40', mirrors:'#ff9ee8',
   rooftop:'#8ff6ee', hall:'#ffe08a', workshop:'#ffc070', bathhouse:'#a8e0ff', armory:'#c8d0f0', scriptorium:'#ffe0a8', belfry:'#ffd36e', alchemy:'#9effa8',
   dormitory:'#e0c8ff', menagerie:'#ffe08a', music:'#ffa8d8', tearoom:'#ffc8a0',
@@ -123,56 +124,9 @@ export function layout(id, floors){
     const ex = S.ex.map(e => Array.isArray(e) ? e[Math.floor(R()*e.length)] : e);
     if (ex.includes('balcony')) ex[ex.indexOf('balcony')] = R() < .5 ? 'balcony_l' : 'balcony_r';
     if (ex.includes('turret')) ex[ex.indexOf('turret')] = R() < .5 ? 'turret_l' : 'turret_r';
-    if (i > 0 && R() < .25) ex.push('patch');   // somebody mended it with whatever was lying about
     prevW = w;
-    return {kind:f.kind, idx:f.idx, mat:S.mat, w, h:S.h, dx:cx, ex, awning:AWNINGS[Math.floor(R()*AWNINGS.length)], seed:hash(`${id}:${f.idx}`)};
+    return {kind:f.kind, idx:f.idx, mat:S.mat, w, h:S.h, dx:cx, ex, seed:hash(`${id}:${f.idx}`)};
   });
-}
-
-export function wallFn(mat, x0, x1, y0, y1, seed){
-  const st = RAMPS.stone, w = x1 - x0, R = rand(seed), jit = Array.from({length:400}, () => (R() - .5)*.12);
-  const rel = x => (x - x0)/Math.max(1, w - 1);
-  if (mat === 'round') return (x, y) => {
-    const n = rel(x)*2 - 1, row = Math.floor((y - y0)/5), off = 3*(row % 2);
-    const mortar = (y - y0) % 5 === 4 || (x - x0 + off) % 9 === 8;
-    return q(st, .66 - n*.4 - Math.abs(n)**3*.3 + (mortar ? -.18 : jit[(row*7 + Math.floor((x - x0 + off)/9)) % 400]), x, y);
-  };
-  if (mat === 'square') return (x, y) => {
-    const side = x >= x1 - 5, row = Math.floor((y - y0)/5), off = 4*(row % 2);
-    const mortar = (y - y0) % 5 === 4 || (x - x0 + off) % 10 === 9;
-    const quoin = (x - x0 < 4 || (x1 - 5 - x >= 0 && x1 - 5 - x < 3)) && row % 2 === 0;
-    let v = (side ? .28 : .62) - rel(x)*.12 + (mortar ? -.18 : jit[(row*5 + Math.floor((x - x0 + off)/10)) % 400]);
-    if (quoin && !mortar) v += .16;
-    return q(st, v, x, y);
-  };
-  if (mat === 'octagon') return (x, y) => {
-    const t = rel(x), face = t < .22 ? 0 : t < .78 ? 1 : 2, row = Math.floor((y - y0)/5), off = 3*(row % 2);
-    const mortar = (y - y0) % 5 === 4 || (x - x0 + off) % 8 === 7;
-    let v = [.74, .5, .26][face] + (mortar ? -.18 : jit[(row*3 + Math.floor((x - x0)/8)) % 400]);
-    if (Math.abs(t - .22) < .02 || Math.abs(t - .78) < .02) v -= .25;
-    return q(RAMPS.mossy, v, x, y);
-  };
-  if (mat === 'brick') return (x, y) => {
-    const row = Math.floor((y - y0)/3), off = 3*(row % 2);
-    const mortar = (y - y0) % 3 === 2 || (x - x0 + off) % 6 === 5;
-    return q(RAMPS.brick, .62 - rel(x)*.35 + (mortar ? -.3 : jit[(row*11 + Math.floor((x - x0 + off)/6)) % 400]*2), x, y);
-  };
-  if (mat === 'timber') return (x, y) => {
-    const lx = x - x0, ly = y - y0, h = y1 - y0;
-    let beam = ly < 2 || ly >= h - 2 || lx < 2 || lx >= w - 2 || lx % 12 < 2;
-    const bay = Math.floor(lx/12);
-    let d = (lx % 12) - Math.floor(ly*12/Math.max(1, h));
-    if (bay % 2 === 0) d = (lx % 12) - (11 - Math.floor(ly*12/Math.max(1, h)));
-    if (Math.abs(d) < 1 && lx % 12 > 2 && lx % 12 < 11) beam = true;
-    if (beam) return q(RAMPS.timber, .6 - rel(x)*.35, x, y);
-    return q(RAMPS.plaster, .66 - rel(x)*.3 + ((x*3 + y*7) % 13 === 0 ? -.12 : 0), x, y);
-  };
-  return (x, y) => {   // planks
-    const lx = x - x0, seam = lx % 5 === 4;
-    let v = .6 - rel(x)*.35 + (seam ? -.3 : 0) + ((Math.floor(lx/5)*7) % 5)*.03;
-    if ((y - y0) % 9 === 3 && lx % 5 === 1) v += .3;
-    return q(RAMPS.wood, v, x, y);
-  };
 }
 
 export function archWindow(p, cx, top, w, h, inner, frame = RAMPS.stone){
@@ -194,7 +148,7 @@ export function drawTower(id, floors, school = 'fire', building = null){
   shapes.forEach((s, i) => {
     const R = rand(s.seed + 1), cx = cx0 + s.dx, half = Math.floor(s.w/2);
     const x0 = cx - half, x1 = cx + half, y0 = y - s.h, y1 = y, ex = s.ex;
-    p.fill(x0, y0, x1, y1, wallFn(s.mat, x0, x1, y0, y1, s.seed));
+    p.fill(x0, y0, x1, y1, wall(s.kind, s.mat, x0, x1, y0, y1, s.seed));
     // a soft shadow under the ledge, a little grime low down, and the sky's rim light on the left edge
     p.darken(x0, y0 + 1, x1, y0 + 3, .72); p.darken(x0, y0 + 3, x1, y0 + 4, .86);
     for (let yy = y0 + 1; yy < y1; yy++){ const i = (yy*p.w + x0)*4; for (let c = 0; c < 3; c++) p.d[i + c] = Math.min(255, p.d[i + c]*1.18 + 14); }
@@ -214,38 +168,9 @@ export function drawTower(id, floors, school = 'fire', building = null){
       p.darken(prev[0], y1 + 1, prev[1], y1 + 4, .6);
     }
     // windows, lit in the floor's own colour
-    const warm = hex(WARM[s.kind] || '#ffb060'), rr = [hex('#2a1a10'), hex('#7a4a20'), warm, hex('#fff8e0')];
-    const windows = [];
-    if (ex.includes('door')){
-      // the front door, and one window beside it
-      const dx0 = cx - 14, dtop = y1 - 22;
-      p.fill(dx0, dtop, dx0 + 16, y1, (x, yy) => { const r = 8; const inArch = yy < dtop + r ? (x - (dx0 + 8))**2 + (yy - (dtop + r))**2 <= r*r : true; if (!inArch) return null;
-        const edge = yy < dtop + r ? (x - (dx0 + 8))**2 + (yy - (dtop + r))**2 > (r - 2)**2 : x < dx0 + 2 || x > dx0 + 13;
-        return edge ? q(RAMPS.stone, x < dx0 + 8 ? .7 : .35, x, yy) : q(RAMPS.wood, .55 - ((x - dx0) % 4 === 0 ? .25 : 0), x, yy); });
-      p.set(dx0 + 11, y1 - 10, RAMPS.gold[4]);
-      const wx = cx + 13;
-      archWindow(p, wx, y1 - 26, 12, 14, (X, Y) => q(rr, .95 - (Y - (y1 - 26))/16, X, Y));
-      windows.push({x:wx, y:y1 - 19, w:8, h:12});
-    } else {
-      const nwin = s.w >= 46 ? 2 : 1;
-      for (let k = 0; k < nwin; k++){
-        const wx = cx + (nwin === 1 ? 0 : -Math.floor(s.w/4) + k*Math.floor(s.w/2)) + (nwin === 2 ? Math.floor(R()*5) - 2 : 0);
-        const wy = y0 + 6 + Math.floor(R()*4), wh = s.h - 14;
-        if (s.mat === 'square' || s.mat === 'brick' || s.mat === 'planks'){
-          p.rect(wx - 4, wy, wx + 4, wy + wh, INK);
-          p.fill(wx - 3, wy + 1, wx + 4, wy + wh, (X, Y) => X === wx || Y === wy + (wh >> 1) ? hex('#3a2418') : q(rr, .92 - (Y - wy)/(wh*2.6), X, Y));
-          p.line(wx - 5, wy + wh + 1, wx + 5, wy + wh + 1, RAMPS.slate[3]);
-        } else if (s.mat === 'timber'){
-          p.rect(wx - 5, wy, wx + 5, wy + wh - 2, RAMPS.timber[1]);
-          p.fill(wx - 4, wy + 1, wx + 5, wy + wh - 2, (X, Y) => (X - wx) % 3 === 0 || (Y - wy) % 4 === 0 ? RAMPS.timber[2] : q(rr, .95 - (Y - wy)/18, X, Y));
-        } else {
-          archWindow(p, wx, wy, 12, wh, (X, Y) => X === wx ? hex('#3a2418') : q(rr, .92 - (Y - wy)/(wh*2.6), X, Y));
-        }
-        windows.push({x:wx, y:wy + (wh >> 1), w:8, h:wh - 2});
-        if (ex.includes('boxes')){ p.rect(wx - 6, wy + wh - 1, wx + 6, wy + wh + 1, RAMPS.wood[2]); for (let j = 0; j < 6; j++) p.set(wx - 5 + j*2, wy + wh - 2, [RAMPS.red[4], RAMPS.gold[4], RAMPS.green[3]][j % 3]); }
-      }
-    }
-    const win = windows[0];
+    const warm = hex(WARM[s.kind] || '#ffb060');
+    const face = front(p, s, x0, x1, y0, y1, cx, warm), windows = [...face.windows];
+    const has = e => ex.includes(e) && !(face.skip || []).includes(e);
     // add-ons
     if (ex.includes('stairs')) for (let k = 0; k < 6; k++) p.rect(x1 + k*3, y1 - 3, x1 + 3 + k*3, y1 - 1, RAMPS.stone[3 - (k % 2)]);
     const chim = ex.find(e => e.startsWith('chimney'));
@@ -254,15 +179,7 @@ export function drawTower(id, floors, school = 'fire', building = null){
       p.fill(chx, y0 - 10, chx + 6, y1 - 6, (X, Y) => q(RAMPS.brick, .7 - (X - chx)*.08 - (Y % 3 === 2 ? .25 : 0), X, Y));
       p.rect(chx - 1, y0 - 12, chx + 6, y0 - 10, RAMPS.slate[3]);
     }
-    if (ex.includes('awning') && win){
-      const col = RAMPS[s.awning], ax0 = win.x - 8, ay = y0 + 3;
-      for (let xx = ax0; xx < ax0 + 17; xx++){
-        const stripe = Math.floor((xx - ax0)/3) % 2;
-        for (let k = 0; k < 5; k++) p.set(xx, ay + k, stripe ? col[3 - Math.floor(k/3)] : RAMPS.plaster[4 - Math.floor(k/3)]);
-        if ((xx - ax0) % 3 === 1) p.set(xx, ay + 5, stripe ? col[2] : RAMPS.plaster[3]);
-      }
-    }
-    const bal = ex.find(e => e.startsWith('balcony'));
+    const bal = ex.find(e => e.startsWith('balcony') && has(e));
     if (bal){
       const right = bal === 'balcony_r', bx0 = right ? x1 : x0 - 14, bx1 = right ? x1 + 14 : x0, by = y1 - 4;
       p.rect(bx0, by, bx1, by + 1, RAMPS.wood[3]); p.line(bx0, by + 2, bx1, by + 2, RAMPS.wood[0]); p.line(bx0, by - 7, bx1, by - 7, RAMPS.wood[3]);
@@ -270,7 +187,7 @@ export function drawTower(id, floors, school = 'fire', building = null){
       for (let k = 0; k < 5; k++) p.set(right ? bx0 + 2 : bx1 - 2, by + 3 + k, RAMPS.wood[1]);
       if (ex.includes('plants')) for (let j = 0; j < 8; j++){ const px = bx0 + 1 + j*2 - (right ? 0 : 1); p.line(px, by - 1, px + (j % 3) - 1, by - 5 - (j % 4), RAMPS.green[2 + j % 3]); if (j % 3 === 0) p.set(px, by - 6 - (j % 4), RAMPS.red[4]); }
     }
-    const tur = ex.find(e => e.startsWith('turret'));
+    const tur = ex.find(e => e.startsWith('turret') && has(e));
     if (tur){
       const tx0 = tur === 'turret_l' ? x0 - 9 : x1, tx1 = tx0 + 9;
       p.fill(tx0, y0 + 6, tx1, y1 - 2, (X, Y) => q(RAMPS.stone, .7 - (X - tx0)*.05 - (Y % 5 === 4 ? .2 : 0), X, Y));
@@ -279,13 +196,8 @@ export function drawTower(id, floors, school = 'fire', building = null){
       p.set(tx0 + 4, y0 - 7, RAMPS.gold[4]);
       windows.push({x:tx0 + 4, y:y0 + 14, w:3, h:4, small:true});
     }
-    if (ex.includes('telescope')){ p.line(x1 - 4, y0 + 8, x1 + 12, y0 - 6, RAMPS.gold[3]); p.line(x1 - 4, y0 + 9, x1 + 12, y0 - 5, RAMPS.gold[2]); p.line(x1 + 10, y0 - 6, x1 + 14, y0 - 9, RAMPS.gold[4]); }
-    if (ex.includes('pipe')){ p.line(x1 + 1, y0 + 4, x1 + 3, y0 + 4, RAMPS.metal[2]); p.line(x1 + 3, y0 + 4, x1 + 3, y1 + 10, RAMPS.metal[2]); p.line(x1 + 4, y0 + 4, x1 + 4, y1 + 10, RAMPS.metal[1]); }
-    if (ex.includes('patch')){ const px = x0 + 3 + Math.floor(R()*7), py = y0 + 8; p.fill(px, py, px + 8, py + 7, (X, Y) => q(RAMPS.brick, .55 - ((Y - py) % 3 === 2 ? .3 : 0) - ((X + Math.floor((Y - py)/3)*3) % 6 === 5 ? .25 : 0), X, Y)); }
-    if (ex.includes('sign')){ p.line(x1, y0 + 6, x1 + 8, y0 + 6, RAMPS.wood[1]); p.rect(x1 + 3, y0 + 7, x1 + 11, y0 + 13, RAMPS.wood[3]); p.line(x1 + 5, y0 + 10, x1 + 9, y0 + 10, RAMPS.wood[0]); }
-    if (ex.includes('banner')){ const bx = x0 + 3; p.rect(bx, y0 + 3, bx + 5, y1 - 8, RAMPS.purple[3]); p.set(bx + 1, y1 - 7, RAMPS.purple[3]); p.rect(bx + 1, y1 - 7, bx + 4, y1 - 7, RAMPS.purple[3]); p.set(bx + 2, y1 - 6, RAMPS.purple[3]); p.line(bx + 5, y0 + 3, bx + 5, y1 - 8, RAMPS.purple[1]); }
-    if (ex.includes('bell')){ const bx = x1 + 2; p.line(x1, y0 + 4, bx + 5, y0 + 4, RAMPS.wood[1]); p.ellipse(bx, y0 + 5, bx + 6, y0 + 12, RAMPS.gold[3]); p.rect(bx, y0 + 10, bx + 6, y0 + 11, RAMPS.gold[2]); p.set(bx + 3, y0 + 13, RAMPS.gold[1]); }
-    out.push({idx:s.idx, kind:s.kind, x0, y0, x1, y1, windows, ex, cx});
+    if (face.after){ face.after(); ex.push('feature_r'); if (face.both) ex.push('feature_l'); }   // something hangs out over the side: lanterns keep off it
+    out.push({idx:s.idx, kind:s.kind, x0, y0, x1, y1, windows, ex:ex.filter(e => !(face.skip || []).includes(e)), noBoxes:!!face.noBoxes, cx});
     prev = [x0, x1];
     y = y0 - 2;
   });
@@ -294,20 +206,44 @@ export function drawTower(id, floors, school = 'fire', building = null){
   let scaffold = null, roofTip;
   if (building){
     const k = Math.max(0, Math.min(1, building.done/Math.max(1, building.need))), x0 = last.x0, x1 = last.x1, cx = last.cx;
-    const built = Math.round(26*k);
-    if (built > 0) p.fill(x0 + 2, top - built, x1 - 2, top, (X, Y) => q(RAMPS.stone, .6 - (Y % 5 === 4 ? .2 : 0) - (X - x0)/80, X, Y));
-    for (const xx of [x0 - 2, cx, x1 + 1]) p.line(xx, top, xx, top - 26, RAMPS.wood[3]);
-    for (const yy of [top - 9, top - 18, top - 26]) p.line(x0 - 4, yy, x1 + 3, yy, RAMPS.wood[2]);
-    p.line(x1 + 1, top - 26, x1 + 1, top - 44, RAMPS.wood[3]); p.line(x1 + 2, top - 26, x1 + 2, top - 44, RAMPS.wood[2]);
-    p.line(x1 + 1, top - 44, x1 + 26, top - 40, RAMPS.wood[3]); p.line(x1 + 24, top - 40, x1 + 24, top - 20, hex('#b4aa96'));
-    p.rect(x1 + 20, top - 20, x1 + 28, top - 13, RAMPS.wood[2]); p.line(x1 + 20, top - 20, x1 + 28, top - 13, RAMPS.wood[1]);
+    const built = Math.round(26*k), pole = R7('#b8803e'), plank = R7('#caa05e'), rope = R7('#d8c49a'), l = x0 - 7, r = x1 + 3, deck = top - 30;
+    // the coming floor's own wall, laid from the bottom, with loose stones along its ragged top
+    if (built > 0){
+      const kind = building.kind, face = wall(kind, (STYLE[kind] || STYLE.hearth).mat, x0 + 2, x1 - 2, top - 26, top, hash(kind || ''));
+      p.fill(x0 + 2, top - built, x1 - 2, top, (X, Y) => Y < top - built + 3 && built < 26 && Math.floor((X - x0)/6) % 3 === 1 ? null : face(X, Y));
+      p.line(x0 + 1, top - built + 2, x0 + 1, top - 1, INK); p.line(x1 - 2, top - built + 2, x1 - 2, top - 1, INK);
+    }
+    // three stout poles, lashed to two levels of planks
+    for (const xx of [l, cx - 1, r]){ p.rect(xx - 1, deck - 4, xx + 3, top, INK); p.rect(xx, deck - 3, xx, top - 1, pole[5]); p.rect(xx + 1, deck - 3, xx + 1, top - 1, pole[4]); p.rect(xx + 2, deck - 3, xx + 2, top - 1, pole[2]); }
+    for (const yy of [top - 15, deck]){
+      p.rect(l - 4, yy - 1, r + 6, yy + 3, INK); p.rect(l - 3, yy, r + 5, yy, plank[5]); p.rect(l - 3, yy + 1, r + 5, yy + 2, plank[3]);
+      for (let xx = l + 6; xx < r + 4; xx += 13) p.line(xx, yy, xx, yy + 2, plank[1]);
+      for (const xx of [l, cx - 1, r]){ p.rect(xx - 1, yy - 2, xx + 3, yy + 1, rope[2]); p.line(xx - 1, yy - 1, xx + 3, yy - 1, rope[5]); p.line(xx - 1, yy + 1, xx + 3, yy + 1, rope[5]); }
+    }
+    // a striped canvas sheet over the left end keeps the rain off the mortar
+    for (let i = 0; i < 19; i++){ const xx = l - 3 + i, y0 = deck - 14 + Math.round(((i - 9)/9)**2*4), y1 = y0 + 5 + (i % 5 === 2 ? 1 : 0), c = R7(Math.floor(i/4) % 2 ? '#f0e4c8' : '#d8604a'); p.rect(xx, y0 - 1, xx, y1 + 1, INK); p.rect(xx, y0, xx, y1, c[3]); p.rect(xx, y0, xx, y0 + 1, c[5]); }
+    for (const xx of [l - 2, l + 14]){ p.line(xx, deck - 5, xx, deck - 2, pole[4]); p.line(xx + 1, deck - 5, xx + 1, deck - 2, INK); }
+    // the crane: a post, an arm with a brace, a wheel, and a bucket of stones that rises with the work
+    const px = r, py = deck - 26, hx = r + 21, by = top - 6 - Math.round(20*k);
+    p.rect(px - 1, py - 1, px + 3, deck - 3, INK); p.rect(px, py, px, deck - 3, pole[5]); p.rect(px + 1, py, px + 2, deck - 3, pole[3]);
+    p.rect(px - 6, py - 1, hx + 3, py + 3, INK); p.rect(px - 5, py, hx + 2, py, pole[5]); p.rect(px - 5, py + 1, hx + 2, py + 2, pole[3]);
+    for (let i = 0; i < 10; i++){ p.rect(px + 3 + i, py + 12 - i, px + 4 + i, py + 13 - i, pole[3]); p.set(px + 5 + i, py + 13 - i, INK); }
+    p.ellipse(hx - 5, py + 1, hx + 4, py + 9, INK); p.ellipse(hx - 4, py + 2, hx + 3, py + 8, RAMPS.gold[3]); p.rect(hx - 1, py + 4, hx, py + 5, INK);
+    p.line(hx + 3, py + 6, hx + 3, by - 7, rope[4]); p.line(px + 3, py + 15, hx - 4, py + 6, rope[2]);
+    p.line(hx + 3, by - 7, hx - 1, by - 1, rope[3]); p.line(hx + 3, by - 7, hx + 7, by - 1, rope[3]);
+    for (const [sx, sy] of [[-2, -3], [2, -4], [5, -3]]){ p.ellipse(hx + sx - 1, by + sy - 1, hx + sx + 4, by + sy + 4, INK); p.ellipse(hx + sx, by + sy, hx + sx + 3, by + sy + 3, RAMPS.stone[4]); }
+    for (let j = 0; j < 9; j++){ const s = Math.floor(j/4); p.rect(hx - 3 + s, by + j, hx + 9 - s, by + j, INK); if (j < 8) p.rect(hx - 2 + s, by + j, hx + 8 - s, by + j, j === 2 || j === 6 ? RAMPS.metal[3] : pole[j < 2 ? 5 : 4]); if (j < 8) p.rect(hx + 5 - s, by + j, hx + 8 - s, by + j, j === 2 || j === 6 ? RAMPS.metal[1] : pole[2]); }
     scaffold = {x0, x1, top, built, k, cx};
-    roofTip = {x:cx, y:top - 26};
+    roofTip = {x:cx, y:deck - 3};
   } else {
-    const r = RAMPS[ROOF[school] || 'red'], cx = last.cx, half0 = Math.floor((last.x1 - last.x0)/2) + 6, rh = 40;
+    // the crooked hat of a roof: rows of rounded tiles that wander a little, bright on the left, deep on the right
+    const r = R7(ROOF_COL[ROOF[school] || 'red']), cx = last.cx, half0 = Math.floor((last.x1 - last.x0)/2) + 6, rh = 40;
     for (let k = 0; k < rh; k++){
       const t = k/rh, half = Math.floor(half0*(1 - t)), bend = Math.floor(6*t*t);
-      for (let xx = cx - half + bend; xx <= cx + half + bend; xx++){ const n = (xx - cx - bend)/Math.max(1, half); p.set(xx, top - k, q(r, .7 - n*.4 + ((top - k) % 4 === 0 ? -.2 : 0), xx, top - k)); }
+      for (let xx = cx - half + bend; xx <= cx + half + bend; xx++){ const n = (xx - cx - bend)/Math.max(1, half), row = Math.floor(k/5), l = k % 5, u = xx - cx + 200 + (row % 2)*3, s = u % 6, odd = ((Math.floor(u/6)*7 + row*13) % 11) < 2;
+        let v = 3.5 - n*1.9 + (odd ? 1 : 0); if (s === 5 || (l === 0 && (s === 0 || s === 4))) v -= 1.8; else if (l === 0) v -= .2; else if (l === 4) v -= 1.2; else if (l === 1 && s < 3) v += .9;
+        if (k < 2) v -= .8;
+        p.set(xx, top - k, r[Math.max(0, Math.min(6, Math.round(v)))]); }
       p.set(cx - half + bend - 1, top - k, INK); p.set(cx + half + bend + 1, top - k, INK);
     }
     p.line(cx - half0 - 1, top + 1, cx + half0 + 1, top + 1, INK);

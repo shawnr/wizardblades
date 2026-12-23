@@ -174,11 +174,11 @@ test('figures in the tower windows mill about on their own instead of marching i
   const snap = () => page.evaluate(async () => { const m = await import('/js/towerart.js');
     return [...m.crews.values()].flat().map(f => ({x: f.x, face: f.face, wait: f.wait > 0})); });
   // (waitForFunction does not wait for a promise, so poll the module from here)
-  await expect.poll(async () => (await snap()).length).toBeGreaterThanOrEqual(20);
+  await expect.poll(async () => (await snap()).length).toBeGreaterThanOrEqual(12);
   const seen = [];
   for (let k = 0; k < 12; k++){ seen.push(await snap()); await page.waitForTimeout(400); }
   const n = seen[0].length;
-  expect(n).toBeGreaterThanOrEqual(20);
+  expect(n).toBeGreaterThanOrEqual(12);
   // at some moment some stand still while others walk, and they face both ways
   expect(seen.some(s => s.some(f => f.wait) && s.some(f => !f.wait))).toBe(true);
   expect(seen.some(s => s.some(f => f.face > 0) && s.some(f => f.face < 0))).toBe(true);

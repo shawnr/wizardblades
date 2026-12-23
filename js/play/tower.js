@@ -780,6 +780,8 @@ export function drawTowerScreen(t, dt){
 const pixelTowerDraw = (P, t, dt) => { measureInset(); drawPixelTower(P, t, dt, {...S.tw, building:S.tw.building ? {...S.tw.building, done:live().done} : null}); };
 const pixelFloorDraw = (P, t, dt) => { measureInset(); drawPixelFloor(P, t, dt, S.tw, S.floorIdx); };
 pixelFloorDraw.zoom = floorZoom;
+// a wide window has room to stand closer to the tower, so its fronts and decorations read
+pixelTowerDraw.zoom = () => frame.clientWidth >= 1000 ? 1.6 : 1;
 const pixelBattleDraw = (P, t, dt) => { measureInset(); replayDone(t); replayBars(t); if (replay.r) drawPixelBattle(P, t, dt, S.tw); };
 // the siege, live: the battle over your tower until the last wave (js/play/siege.js)
 const pixelSiegeDraw = (P, t, dt) => { measureInset(); if (S.siege && S.siege.r) drawPixelBattle(P, t, dt, S.tw, S.siege); else drawPixelTower(P, t, dt, S.tw); };
