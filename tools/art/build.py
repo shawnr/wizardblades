@@ -20,6 +20,7 @@ import figures as F
 import giants as G
 import card as C
 import decor as D
+import pranks as P
 
 OUT = os.path.join(os.path.dirname(__file__), '..', '..', 'art')
 WIDTH = {'giants': 512}   # sheets with sprites too wide for 256
@@ -135,6 +136,8 @@ def card():
 def decor():
     # the Odd Things shop's decorations (js/decor.js places them)
     for name, im, anc in D.sprites(): add('decor', name, im, anc)
+    # and its pranks (js/pranks.js)
+    for name, im, anc in P.sprites(): add('pranks', name, im, anc)
 
 
 def ui():

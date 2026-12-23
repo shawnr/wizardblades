@@ -59,7 +59,7 @@ test('every decoration and every prank draws cleanly', async ({page, request}) =
   await page.goto('/play/?db=local');
   await visible(page, 'tower');
   const bad = await page.evaluate(async () => {
-    const d = await import('/js/decor.js'), out = [];
+    const d = {...await import('/js/decor.js'), ...await import('/js/pranks.js')}, out = [];
     const X = await import('/js/pixel.js'), PT = await import('/js/play/pixeltower.js'), PF = await import('/js/play/pixelfloor.js');
     const P = () => ({layer: new X.Layer(300, 500), static: new X.Layer(300, 500), lights: [], post: [], scale: 3, k: 2, w: 300, h: 500, bloomK: .45});
     const c2 = document.createElement('canvas').getContext('2d'), run = (f, ...a) => { const p = P(); f(p, ...a); for (const g of p.post) g(c2, 3); };
@@ -79,14 +79,14 @@ test('every decoration and every prank draws cleanly', async ({page, request}) =
   // the server's list and the art's list agree
   const keys = (await sql(`select key from wb.shop_items where kind = 'decoration' order by key`)).map(r => r.key);
   const arts = (await sql(`select distinct effect->>'art' as a from wb.shop_items where effect ? 'art' order by 1`)).map(r => r.a);
-  const lists = await page.evaluate(async () => { const d = await import('/js/decor.js'); return {decor: d.DECOR, art: d.PRANK_ART}; });
+  const lists = await page.evaluate(async () => { const d = await import('/js/decor.js'), p = await import('/js/pranks.js'); return {decor: d.DECOR, art: p.PRANK_ART}; });
   for (const k of keys) expect(lists.decor).toContain(k);
   expect(lists.decor).toContain('fern');
   for (const a of arts) expect(lists.art).toContain(a);
 });
 
 // a goose prank is a pixel sprite on the ground in front of the wizard: drawn after the wizard,
-// feet a step lower, never the old smooth goose from decor.js behind them
+// feet a step lower, never behind them
 test('the prank goose waddles in front of the wizard, not under them', async ({page, request}) => {
   const w = await placed(request, 'Goosed Gil', 800, 470);
   await asWizard(page, w.spell);
@@ -99,20 +99,16 @@ test('the prank goose waddles in front of the wizard, not under them', async ({p
     const p = {layer: new X.Layer(300, 500), static: new X.Layer(300, 500), lights: [], post: [], scale: 3, k: 2, w: 300, h: 500, bloomK: .45};
     const calls = [], spr = p.layer.spr.bind(p.layer);
     p.layer.spr = (n, x, y, o) => { calls.push({n, y}); return spr(n, x, y, o); };
-    // the old goose was a near-white ellipse filled with #f4f4f8; count those fills
-    let white = 0; const fill = p.layer.x.fill.bind(p.layer.x);
-    p.layer.x.fill = (...a) => { if (p.layer.x.fillStyle === '#f4f4f8') white++; return fill(...a); };
     // at t = 0 the goose is right by the door, where the wizard stands
     PT.drawPixelTower(p, 0, .016, {id: 'x', look, floors, decor: [], pranks: [{art: 'goose'}]});
     const wiz = calls.filter(c => c.n.startsWith('wiz_')), goose = calls.filter(c => c.n.startsWith('goose_'));
     return {wiz: wiz.length, goose: goose.length, after: calls.indexOf(goose[0]) > calls.indexOf(wiz[wiz.length - 1]),
-      lower: goose[0] && goose[0].y > wiz[0].y, white, scene: window.wbTowerScene.goose};
+      lower: goose[0] && goose[0].y > wiz[0].y, scene: window.wbTowerScene.goose};
   });
   expect(got.wiz).toBeGreaterThan(0);
   expect(got.goose).toBe(1);
   expect(got.after).toBe(true);
   expect(got.lower).toBe(true);
-  expect(got.white).toBe(0);
   expect(got.scene).toBeTruthy();
 });
 
@@ -261,4 +257,32 @@ test('the lights on a tower glow at night', async ({page, request}) => {
   });
   for (const k of ['lanterns', 'fairy_lights', 'stained_glass', 'clock']){ expect(got[k][0], k).toBe(0); expect(got[k][1], k).toBeGreaterThan(60); }
   expect(got.ivy).toEqual([0, 0]);
+});
+
+// a prank is a joke somebody paid for: each one has to show, by day, on a small tower and a tall one
+test('every prank is easy to see', async ({page, request}) => {
+  const w = await placed(request, 'Prankable Pru', 800, 470);
+  await asWizard(page, w.spell);
+  await page.goto('/play/?db=local&hour=12');
+  await visible(page, 'tower');
+  const got = await page.evaluate(async () => {
+    const P = await import('/js/pranks.js'), X = await import('/js/pixel.js'), H = await import('/js/hodge.js');
+    const look = {school: 'fire', hat: 'cone', beard: 'none', robe: 'slim', staff: 'orb'}, W = 400, HT = 460, out = {};
+    for (const kinds of [['hearth'], ['hearth', 'kitchen', 'library', 'garden', 'dormitory']]){
+      const T = H.drawTower('x', kinds.map((kind, idx) => ({idx, kind})), 'fire');
+      const pic = document.createElement('canvas'); pic.width = T.w; pic.height = T.h; pic.getContext('2d').putImageData(new ImageData(T.pix.d, T.w, T.h), 0, 0);
+      const ox = W/2 - T.cx, oy = HT - 20 - T.ground;
+      const g = {floors: T.floors.map(f => ({...f, x0: f.x0 + ox, x1: f.x1 + ox, y0: f.y0 + oy, y1: f.y1 + oy, windows: f.windows.map(w => ({...w, x: w.x + ox, y: w.y + oy}))})),
+        cx: W/2, ground: HT - 20, tip: {x: T.roofTip.x + ox, y: T.roofTip.y + oy}, look, m: 600, roof: true};
+      const draw = arts => { const L = new X.Layer(W, HT), s = new Set(arts); L.x.drawImage(s.has('pink') ? P.pinkTower(pic, T) : pic, ox, oy); P.drawPranks(L, s, 1.3, g); P.drawPranksFront(L, s, 1.3, g); return L.x.getImageData(0, 0, W, HT).data; };
+      const plain = draw([]);
+      // the goose is drawn with the wizard (its own tests are above)
+      for (const a of P.PRANK_ART.filter(a => a !== 'goose')){ const d = draw([a]); let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] !== plain[i] || d[i + 1] !== plain[i + 1] || d[i + 2] !== plain[i + 2] || d[i + 3] !== plain[i + 3]) n++; out[`${a} on ${kinds.length}`] = n; }
+    }
+    return {out, room: [P.prankHeadroom(new Set()), P.prankHeadroom(new Set(['hat']))]};
+  });
+  for (const [k, n] of Object.entries(got.out)) expect(n, k).toBeGreaterThan(150);
+  // the tower scrolls further up for the enormous hat
+  expect(got.room[0]).toBe(0);
+  expect(got.room[1]).toBeGreaterThan(50);
 });

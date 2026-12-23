@@ -1,7 +1,5 @@
-// Decorations bought in the Odd Things shop, and pranks other wizards played, drawn on the
-// whole-tower view. Decorations are pixel sprites (tools/art/decor.py) placed in whole art pixels;
-// pranks are still a few shapes each, squeezed onto the pixel layer.
-import { c, glow } from './art.js';
+// Decorations bought in the Odd Things shop, drawn on the whole-tower view: pixel sprites
+// (tools/art/decor.py) placed in whole art pixels. Pranks are in js/pranks.js.
 import { sprite, sheet } from './pixel.js';
 import { drawWizard, wizardLook } from './figures.js';
 
@@ -10,11 +8,6 @@ export const DECOR = ['bunting', 'teapot_flag', 'banner', 'lanterns', 'window_bo
   'pride_flag'];
 // the rainbow flag's six stripes, top to bottom
 export const RAINBOW = ['#e40303', '#ff8c00', '#ffed00', '#008026', '#004dff', '#750787'];
-export const PRANK_ART = ['goose', 'duck', 'pink', 'cloud', 'confetti', 'bubbles', 'hat', 'notes', 'snow', 'frogs', 'glitter', 'moustache', 'crows',
-  'googly', 'chickens', 'cushion', 'ghost'];
-
-const circle = (x, y, r, col) => { c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
-const tri = (a, b, d, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(...a); c.lineTo(...b); c.lineTo(...d); c.fill(); };
 
 // ---------------------------------------------------------------- decorations
 const INK = '#120a1a', POLE = '#e8dcc0', POLE_DARK = '#8a7a68';
@@ -176,7 +169,7 @@ export function drawDecor(L, keys, t, g){
   }
   if (has.has('gargoyle')){
     // on the eave, or out on a stone bracket of its own when the clock needs the room
-    const x = has.has('clock') ? Math.min(topF.x0 - 2, Math.round((topF.x0 + topF.x1)/2) - 34) : topF.x0 - 2, y = topF.y0 - 1;
+    const x = has.has('clock') ? Math.min(topF.x0 - 2, Math.round((topF.x0 + topF.x1)/2) - 40) : topF.x0 - 6, y = topF.y0 - 1;
     if (x < topF.x0 - 4){ L.rect(x - 15, y, topF.x0 - x + 15, 4, INK); L.rect(x - 14, y, topF.x0 - x + 14, 2, '#8480a0'); L.rect(x - 14, y + 2, topF.x0 - x + 14, 1, '#565270'); }
     L.spr(`dec_gargoyle_${(t % 7) > 6.8 ? 1 : 0}`, x, y);
   }
@@ -247,41 +240,4 @@ export function drawDecorLights(L, keys, t, g, k){
   }
   if (has.has('clock')){ const f = floors[floors.length - 1]; X.globalCompositeOperation = 'lighter'; X.globalAlpha = k; halo((f.x0 + f.x1)/2 + 1, f.y0 - 16, 17, '255,224,150', .42); }
   X.restore();
-}
-
-// pranks: tw.pranks[].art; some recolour the walls (pink), the rest are drawn over the tower
-export function drawPranks(arts, t, g){
-  const {geo, cx, ground, tip, W} = g;
-  if (!geo.length) return;
-  const base = geo[0], topF = geo[geo.length - 1], half = base.w/2, high = topF.top;
-  if (arts.has('cloud')){ const x = tip.x - 30 + Math.sin(t*.4)*20, y = tip.y - 80; for (const [dx, r] of [[-30, 22], [0, 30], [30, 22]]) circle(x + dx, y, r, 'rgba(200,205,225,.9)');
-    c.strokeStyle = 'rgba(140,190,255,.7)'; c.lineWidth = 2; for (let k = 0; k < 8; k++){ const p = (t*1.4 + k/8) % 1, rx = x - 40 + k*11; c.beginPath(); c.moveTo(rx, y + 20 + p*120); c.lineTo(rx - 3, y + 30 + p*120); c.stroke(); } }
-  if (arts.has('duck')){ const x = tip.x, y = tip.y - 30, bob = Math.sin(t*2)*3; c.fillStyle = '#ffe066'; c.beginPath(); c.ellipse(x, y + bob, 46, 30, 0, 0, 7); c.fill(); circle(x + 34, y - 30 + bob, 22, '#ffe066'); tri([x + 52, y - 34 + bob], [x + 74, y - 28 + bob], [x + 52, y - 22 + bob], '#ff9a2a'); circle(x + 40, y - 36 + bob, 4, '#1a1436'); }
-  if (arts.has('hat')){ const x = tip.x, y = tip.y + 10; tri([x - 70, y], [x + 70, y], [x + 20, y - 190], '#4a2a8a'); c.fillStyle = '#4a2a8a'; c.beginPath(); c.ellipse(x, y, 110, 16, 0, 0, 7); c.fill(); c.fillStyle = '#ffd36e'; c.fillRect(x - 60, y - 22, 120, 10); }
-  if (arts.has('goose')){ const x = cx + Math.sin(t*.35)*(half + 90), y = ground + 30, face = Math.cos(t*.35) > 0 ? 1 : -1; c.save(); c.translate(x, y); c.scale(face, 1);
-    c.fillStyle = '#f4f4f8'; c.beginPath(); c.ellipse(0, -14, 18, 11, 0, 0, 7); c.fill(); c.fillRect(10, -40, 6, 26); circle(14, -42, 7, '#f4f4f8'); tri([19, -44], [30, -41], [19, -38], '#ff9a2a'); c.restore(); }
-  if (arts.has('frogs')){ for (let k = 0; k < 5; k++){ const x = cx - 80 + k*40, hop = Math.max(0, Math.sin(t*3 + k*1.3))*8, y = ground + 26 - hop; c.fillStyle = '#5ac05a'; c.beginPath(); c.ellipse(x, y, 10, 7, 0, 0, 7); c.fill(); circle(x - 5, y - 6, 3, '#fff'); circle(x + 5, y - 6, 3, '#fff'); } }
-  if (arts.has('crows')){ for (let k = 0; k < 3; k++){ const x = topF.x0 + 20 + k*(topF.w - 40)/2, y = high - 12, face = k % 2 ? -1 : 1, hop = Math.max(0, Math.sin(t*2.1 + k*2.4))*4;
-    c.save(); c.translate(x, y - hop); c.scale(face, 1); c.fillStyle = '#16141c'; c.beginPath(); c.ellipse(0, 0, 11, 7, -.2, 0, 7); c.fill();
-    circle(9, -7, 5, '#16141c'); tri([13, -9], [21, -6], [13, -5], '#3a3640'); tri([-9, -2], [-18, 2], [-9, 4], '#16141c');
-    circle(10, -8, 1.4, Math.sin(t*1.3 + k*2) > .95 ? '#16141c' : '#c8d0e0'); c.restore(); } }
-  if (arts.has('moustache')){ const f = geo[0], x = cx, y = f.top + (f.bot - f.top)*.55; c.fillStyle = '#2a1a12'; for (const s of [-1, 1]){ c.beginPath(); c.ellipse(x + s*18, y, 18, 7, s*.3, 0, 7); c.fill(); circle(x + s*36, y - 6, 5, '#2a1a12'); } }
-  // the Joke Shop's pranks
-  if (arts.has('googly')) geo.forEach((f, i) => { for (const s of [-1, 1]){ const x = f.x0 + f.w/2 + s*12, y = f.top + (f.bot - f.top)*.45, a = t*2 + i + s;
-    circle(x, y, 9, '#ffffff'); circle(x + Math.cos(a)*4, y + Math.sin(a)*4, 4, '#111'); } });
-  if (arts.has('chickens')) geo.forEach((f, i) => { const x = (i % 2 ? f.x0 + f.w + 8 : f.x0 - 8), sw = Math.sin(t*2 + i)*.4, y = f.top + 6;
-    c.save(); c.translate(x, y); c.rotate(sw); c.strokeStyle = '#c8c0a0'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, 14); c.stroke();
-    c.fillStyle = '#ffe680'; c.beginPath(); c.ellipse(0, 26, 5, 12, 0, 0, 7); c.fill(); circle(0, 40, 4, '#ffe680'); tri([-3, 14], [3, 14], [0, 10], '#ff5a3a'); c.restore(); });
-  if (arts.has('cushion')){ const x = tip.x, y = tip.y - 18, puff = 1 + .06*Math.sin(t*1.5); c.fillStyle = '#ff6a9a'; c.beginPath(); c.ellipse(x, y, 60*puff, 26/puff, 0, 0, 7); c.fill();
-    c.fillStyle = '#ff9ac0'; c.beginPath(); c.ellipse(x - 14, y - 8, 22, 8, 0, 0, 7); c.fill(); c.fillStyle = '#e04a7a'; c.fillRect(x + 54*puff, y - 6, 18, 12); }
-  if (arts.has('ghost')){ const x = cx + Math.sin(t*.5)*(half + 50), y = high + 40 + Math.sin(t*1.3)*10; c.fillStyle = 'rgba(245,245,255,.85)';
-    c.beginPath(); c.arc(x, y, 18, Math.PI, 0); c.lineTo(x + 18, y + 26); for (let k = 0; k < 4; k++) c.lineTo(x + 18 - (k + .5)*9, y + 26 - (k % 2 ? 0 : 6)); c.lineTo(x - 18, y + 26); c.fill();
-    circle(x - 6, y - 2, 3, '#222'); circle(x + 6, y - 2, 3, '#222'); }
-  const fall = (n, col, r, speed, drift) => { for (let k = 0; k < n; k++){ const p = (t*speed + k*.618) % 1, x = cx + ((k*97) % 400 - 200) + Math.sin(t + k)*drift; circle(x, high - 120 + p*(ground - high + 140), r, typeof col === 'function' ? col(k) : col); } };
-  if (arts.has('snow')) fall(40, 'rgba(255,255,255,.85)', 2.5, .12, 12);
-  if (arts.has('confetti')) fall(36, k => ['#ff6a6a', '#ffd36e', '#7ad7ff', '#9cff9a', '#ff9ae8'][k % 5], 3, .18, 20);
-  if (arts.has('glitter')){ for (let k = 0; k < 30; k++){ const on = Math.sin(t*4 + k*2.1); if (on < .6) continue; const f = geo[k % geo.length]; circle(f.x0 + ((k*53) % 100)/100*f.w, f.top + ((k*31) % 100)/100*(f.bot - f.top), 2 + on*2, '#fff6c0'); } }
-  if (arts.has('bubbles')){ for (let k = 0; k < 10; k++){ const p = (t*.2 + k/10) % 1; c.strokeStyle = `rgba(200,230,255,${.8*(1 - p)})`; c.lineWidth = 1.5; c.beginPath(); c.arc(tip.x + Math.sin(t + k)*30*p, tip.y - 20 - p*200, 5 + 6*p, 0, 7); c.stroke(); } }
-  if (arts.has('notes')){ c.font = '700 22px serif'; c.textAlign = 'center'; geo.forEach((f, i) => { c.fillStyle = `rgba(255,168,216,${.5 + .4*Math.sin(t*2 + i)})`; c.fillText(i % 2 ? '♪' : '♫', f.x0 - 18, f.top + (f.bot - f.top)/2 + Math.sin(t*2 + i)*6); }); }
-  void W;
 }

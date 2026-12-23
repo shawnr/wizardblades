@@ -10,6 +10,7 @@ The game's pixel art is drawn by code, in Python with Pillow and numpy.
 - `figures.py` draws the characters as stackable layers (wizard: staff, robe, skin, beard, face shadow, hat, eyes; apprentice: body, skin, hair, prop), plus minions. `js/figures.js` stacks them.
 - `beasts.py` draws every attacker (band members, lone beasts, giant Big Bads, the goose) with `sculpt.py`: creatures built from named parts (`part`, `limb`, `wing`, `feathers`, `mark`) that are lit as rounded volumes, with dark seams and short shadows where a part in front overlaps one behind. Use it for anything with anatomy; `px.shade()` still suits robes, furniture and walls.
 - `decor.py` draws the Odd Things shop's tower decorations; `js/decor.js` places them. `python3 tools/art/decor.py out.png` writes a contact sheet to look at. Judge each one at normal size on a tower, not only zoomed in.
+- `pranks.py` draws the pranks other wizards play; `js/pranks.js` places them. It makes a contact sheet the same way.
 - `build.py` packs every sprite into `art/<sheet>.png` and writes `art/atlas.json` (position, size and anchor of each sprite). `js/pixel.js` reads it and draws sprites by name.
 
 The page `/play/art.html` shows every sprite and runs a test scene on the pixel stage.

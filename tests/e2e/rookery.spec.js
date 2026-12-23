@@ -20,8 +20,7 @@ test('Gossiping Crows sit on the roof as black crows', async ({page}) => {
     const floors = [0, 1].map(i => ({idx: i, kind: i ? 'rookery' : 'hearth', staff: 4}));
     const draw = pranks => {
       const p = {layer: new X.Layer(300, 500), static: new X.Layer(300, 500), lights: [], post: [], scale: 3, k: 2, w: 300, h: 500, bloomK: .45};
-      let crow = 0; const fills = [p.layer.x, p.static.x];
-      for (const x of fills){ const fill = x.fill.bind(x); x.fill = (...a) => { if (x.fillStyle === '#16141c') crow++; return fill(...a); }; }
+      let crow = 0; const spr = p.layer.spr.bind(p.layer); p.layer.spr = (n, ...a) => { if (n.startsWith('pr_crow_')) crow++; return spr(n, ...a); };
       PT.drawPixelTower(p, 0, .016, {id: 'x', look, floors, decor: [], pranks});
       return crow;
     };
