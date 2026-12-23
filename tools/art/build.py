@@ -23,6 +23,8 @@ import foes_solo as FS
 import card as C
 import decor as D
 import pranks as P
+import rooms as RS, rooms2 as RS2
+import messes as ME
 
 OUT = os.path.join(os.path.dirname(__file__), '..', '..', 'art')
 WIDTH = {}    # sheets with sprites too wide for 256
@@ -109,6 +111,12 @@ def folk():
 def rooms():
     for k in F.STATIONS: add('rooms', f'st_{k}', F.station(k))
     for k in F.CARRIED: add('rooms', f'carry_{k}', F.carry(k))
+    for name, im in ME.sprites(): add('rooms', name, im)
+
+
+def sets():     # the rooms built round one big thing (js/roomset.js places them), on a sheet of their own
+    WIDTH['sets'] = 512
+    for name, im, anc in [*RS.sprites(), *RS2.sprites()]: add('sets', name, im, anc)
 
 
 def foes():
@@ -175,6 +183,7 @@ def build():
     foes()
     giants()
     rooms()
+    sets()
     card()
     decor()
     ui()

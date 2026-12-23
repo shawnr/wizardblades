@@ -114,3 +114,50 @@ test('tapping an apprentice in a room opens their card and diary', async ({page,
   await expect.poll(() => page.evaluate(() => window.wbFollowing())).toBe(p.name);
   expect(errors).toEqual([]);
 });
+
+// Shawn (Dec 23) liked the visual review's rooms built round one big thing: js/roomset.js and js/rooms/
+test('a room set fits a phone and a wide screen: every piece is a real sprite, standing inside the room', async ({page}) => {
+  await page.goto('/play/art.html');
+  const bad = await page.evaluate(async () => {
+    const { SETS } = await import('/js/roomset.js'), { drawRoom } = await import('/js/roomart.js'), { sprite, loadAtlas } = await import('/js/pixel.js'), { light } = await import('/js/daylight.js');
+    await loadAtlas(); const out = [];
+    if (Object.keys(SETS).length < 10) out.push('sets are missing');
+    for (const kind of Object.keys(SETS)) for (const [w, h] of [[156, 210], [180, 278], [374, 289], [520, 330]]) for (const m of [60, 780]){
+      const floorY = Math.round(h*.7), at = `${kind} ${w}x${h} at ${m}`, room = drawRoom(kind, w, h, floorY, 7, light(m));
+      if (!room.props || !room.lights.length) out.push(`${at}: not a set`);
+      for (let i = 3; i < room.pix.d.length; i += 4) if (!room.pix.d[i]){ out.push(`${at}: a hole in the wall`); break; }
+      for (const p of room.props){
+        const q = sprite(p.fire ? `${p.s}_0` : p.s); if (!q){ out.push(`${at}: no sprite ${p.s}`); continue; }
+        if (![p.x, p.y].every(Number.isFinite)) out.push(`${at}: ${p.s} has no place`);
+        if (p.front && (p.y > h || p.y < floorY)) out.push(`${at}: ${p.s} is not on the floor`);
+        // what stands on the floor is not cut in half by the wall
+        if (!p.hang && q.ay > 0 && p.y > floorY - 4 && (p.x - q.w*.25 < 0 || p.x + q.w*.25 > w)) out.push(`${at}: ${p.s} is through the wall`);
+      }
+    }
+    return out;
+  });
+  expect(bad).toEqual([]);
+});
+
+test('every kind of mess has its own two pictures', async ({page}) => {
+  const marks = (await sql(`select distinct mark from wb.foes where mark is not null union select distinct mark from wb.bigbad_variants where mark is not null union select distinct mark from wb.tea_chaos where mark is not null`)).map(r => r.mark);
+  expect(marks.length).toBeGreaterThan(5);
+  await page.goto('/play/art.html');
+  const missing = await page.evaluate(async marks => { const { sprite, loadAtlas } = await import('/js/pixel.js'); await loadAtlas(); return marks.flatMap(m => [0, 1].filter(i => !sprite(`mess_${m}_${i}`)).map(i => `${m} ${i}`)); }, marks);
+  expect(missing).toEqual([]);
+});
+
+test('a room nobody works in says so, and a tap on the sign opens the Minions', async ({page, request}, info) => {
+  const errors = []; page.on('pageerror', e => errors.push(e.message));
+  const w = await tower(page, request, 'Empty Em', ['garden', 'laundry']);
+  await sql(`update wb.towers set minions = 0, settled_at = now() where wizard_id = $1`, [w.id]);
+  await sql(`delete from wb.apprentices where wizard_id = $1`, [w.id]);
+  await page.reload(); await visible(page, 'tower');
+  const there = (await call(request, 'wb_tower', {spell: w.spell})).apprentices.map(a => a.at), empty = [1, 2].find(i => !there.includes(i));
+  await page.evaluate(i => window.wbDebugFloor(i), empty);
+  await expect.poll(() => page.evaluate(() => !!(window.wbFloorView || {}).empty)).toBe(true);
+  const box = await page.locator('#frame').boundingBox(), sign = await page.evaluate(() => window.wbFloorView.empty), x = box.x + sign.x, y = box.y + sign.y - 4;
+  info.project.name === 'phone' ? await page.touchscreen.tap(x, y) : await page.mouse.click(x, y);
+  await expect(page.locator('#lane-min')).toBeInViewport();
+  expect(errors).toEqual([]);
+});

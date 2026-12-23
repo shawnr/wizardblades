@@ -207,7 +207,7 @@ function setupAgents(tw, f, W){
     agents.push({x:80 + (i + .5 + (R() - .5)*.3)/named.length*(W - 160), tx:0, lane:[80 + i/named.length*(W - 160), 80 + (i + 1)/named.length*(W - 160)], wait:asleep ? Infinity : R()*3, sp:40 + R()*50, named:nm.name, id:nm.id, quirk:nm.quirk, dir:1,
       bob:R()*6, back:true, what:nm.what || 'work', asleep, z:R()*6});
   }
-  const n = Math.min(SHOWN, mins);
+  const n = Math.min(cv.getBoundingClientRect().width < 500 ? 8 : SHOWN, mins);   // a phone's room holds fewer before they hide the work
   for (let i = 0; i < n; i++){
     const job = jobs[i % jobs.length], lap = Math.floor(i / jobs.length);
     // a second minion on the same job stands a little to one side, never on top

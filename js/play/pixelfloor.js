@@ -6,7 +6,7 @@ import { drawRoom } from '../roomart.js';
 import { drawMinion, drawApprentice, apprenticeLook, hash } from '../figures.js';
 import { floorScene, JOBS, KINDS, inset, view, follow } from '../towerart.js';
 import { S, frame, sky } from './state.js';
-import { tint } from '../pixel.js';
+import { tint, sprite } from '../pixel.js';
 import { step } from '../daylight.js';
 
 // the furniture each kind of work happens at; some floors use their own piece for a job
@@ -26,10 +26,6 @@ const KIND_STORE = {nooks:{pillow:'cubbies'}, pantry:{jar:'shelf', plate:'table'
 const PROP = {kitchen:'ladle', library:'book', garden:'watering', observatory:'telescope', forge:'hammer', scriptorium:'quill', workshop:'hammer',
   tearoom:'cup', alchemy:'pot', menagerie:'basket', bathhouse:'broom', dormitory:'broom', hearth:'broom',
   nooks:'broom', sauna:'broom', laundry:'broom', pantry:'ladle', gallery:'quill', rookery:'basket', maze:'watering', lostfound:'basket'};
-// a few messes have their own pixel pile; the rest share a heap
-const MESS = {puddle:'#78b4ff', stamp:'#c83a3a', cones:'#ff8a30', scrolls:'#efe4c8', weeds:'#4ab04a', notes:'#ffd36e', graffiti:'#ff9ee8', teacups:'#ffffff',
-  glitter:'#f0c8ff', feathers:'#f4f0e6', coffee:'#5a3418', crumbs:'#d8a860', sand:'#b8a070', soot:'#3a3440'};
-
 // the furniture of a floor kind: [{x (0-1 across the room), sprite}], one per station, no two on top of each other
 export function stations(kind){
   const out = [], put = (x, s) => { if (s && !out.some(o => Math.abs(o.x - x) < .1)) out.push({x, s}); };
@@ -38,6 +34,20 @@ export function stations(kind){
     if (j.carry){ const st = (KIND_STORE[kind] || {})[j.carry] || STORE[j.carry]; put(j.from, st); put(j.to, st); }
   }
   return out.sort((a, b) => a.x - b.x);
+}
+
+// a set's furniture (js/roomset.js): the still pieces go into the cached room, with a soft shadow on
+// the floor; the front ones are drawn over the people
+function setPieces(L, Rm, front){
+  L.x.save(); if (!front){ L.x.beginPath(); L.x.rect(5, 4, L.w - 10, L.h); L.x.clip(); }   // nothing hangs over the posts
+  for (const s of Rm.props || []){
+    if (s.fire || !!s.front !== front) continue;
+    const q = sprite(s.s); if (!q) continue;
+    if (s.hang != null) L.rect(s.x, s.hang, 1, s.y - s.hang + 1, '#8a7650');
+    if (q.ay > 0 && s.y > L.h*.62){ L.x.fillStyle = 'rgba(16,8,26,.34)'; L.x.beginPath(); L.x.ellipse(s.x + 3, s.y, q.w*.52, front ? 4 : 5, 0, 0, 7); L.x.fill(); }
+    L.spr(s.s, s.x, s.y);
+  }
+  L.x.restore();
 }
 
 let room = null, roomKey = '', roomCanvas = null;
@@ -60,6 +70,9 @@ export function floorZoom(){
 
 // where each named apprentice is drawn, in CSS px from the frame's top left, so a tap can open their card
 export let floorPeople = [];
+// the "nobody works here yet" sign, when it is up: a tap on it opens the Minions part of the panel
+let floorEmpty = null;
+export const signAt = (x, y) => !!floorEmpty && Math.abs(x - floorEmpty.x) < floorEmpty.w/2 && Math.abs(y - floorEmpty.y + 4) < floorEmpty.h/2;
 // the apprentice under a tap (x, y in CSS px from the frame's top left): the nearest one whose figure
 // or name is within reach of a finger
 export function personAt(x, y){
@@ -85,13 +98,14 @@ export function drawPixelFloor(P, t, dt, tw, idx){
   const floorY = Math.round(freeH*(freeH > 160 ? .7 : .66)), sx = freeW/W;
   const D = sky(), {room: Rm, canvas} = roomPicture(tw, f, freeW, freeH, floorY, D);
   // the room is the static layer, so bloom picks up its lit window and sconces
-  P.static.cached(roomKey, L => { L.rect(0, 0, L.w, L.h, '#0b0920'); L.x.drawImage(canvas, 0, 0); });
+  P.static.cached(roomKey, L => { L.rect(0, 0, L.w, L.h, '#0b0920'); L.x.drawImage(canvas, 0, 0); setPieces(L, Rm, false); });
   P.layer.blit(P.static);
   const K = KINDS[f.kind] || KINDS.hearth, warm = rgb(K.warm);
-  P.lights.push(...Rm.lights.map(l => ({...l, a:l.a + .05*Math.sin(t*5 + l.x)})));
-  P.lights.push({x:freeW/2, y:floorY - 10, r:freeW*.45, col:warm, a:.14 + .02*Math.sin(t*2)});
+  P.lights.push(...Rm.lights.map(l => ({...l, a:l.a*(l.fire ? 1 + .14*Math.sin(t*9 + l.x) + .08*Math.sin(t*23) : 1) + (Rm.props ? 0 : .05*Math.sin(t*5 + l.x))})));
+  if (!Rm.props) P.lights.push({x:freeW/2, y:floorY - 10, r:freeW*.45, col:warm, a:.14 + .02*Math.sin(t*2)});
   // furniture along the back wall
-  for (const s of stations(f.kind)){
+  for (const s of Rm.props || []) if (s.fire) P.layer.spr(`${s.s}_${Math.floor(t*7) % 3}`, s.x, s.y);
+  for (const s of Rm.props ? [] : stations(f.kind)){
     const x = Math.round(6 + s.x*(freeW - 12));
     P.layer.spr(`st_${s.s}`, x, floorY + 4);
     if (s.s === 'fireplace' || s.s === 'cauldron' || s.s === 'bellows') P.lights.push({x, y:floorY - 4, r:20, col:[255, 140, 60], a:.35 + .1*Math.sin(t*9 + x)});
@@ -100,22 +114,18 @@ export function drawPixelFloor(P, t, dt, tw, idx){
   // messes
   const spots = f.mess ? [.14, .9, .38, .64, .26, .78].slice(0, (f.mess_level || 1)*2) : [];
   if (f.mess){
-    const lv = f.mess_level || 1, col = MESS[f.mess] || '#8a7a6a';
-    for (const [k, x] of spots.entries()){
-      const mx = Math.round(x*freeW), my = floorY + 10 + (k % 2)*4;
-      P.layer.x.fillStyle = col; P.layer.x.globalAlpha = (f.mess === 'puddle' ? .6 : 1) * (1 - prog);
-      for (let i = 0; i < 7 + lv*2; i++){ const h = hash(`${k}:${i}`); P.layer.x.fillRect(mx - 6 + h % 12, my - (h >> 4) % 4, 2 + (h >> 8) % 3, 2); }
-      P.layer.x.globalAlpha = 1;
-    }
+    const lv = f.mess_level || 1;
+    for (const [k, x] of spots.entries()) P.layer.spr(`mess_${f.mess}_${k % 2}`, Math.round(x*freeW), floorY + 16 + (k % 3)*9, {alpha:1 - prog, flip:k % 4 > 1});
     if (lv >= 3) P.layer.rect(0, 0, P.w, P.h, `rgba(20,10,30,${.3*(1 - prog)})`);
     // sparkles where the mops have been
-    if (T) for (const [k, x] of spots.entries()) P.lights.push({x:Math.round(x*freeW), y:floorY + 10 + (k % 2)*4, r:10, col:[255, 240, 200], a:.5*prog*(.6 + .4*Math.sin(t*9 + k))});
+    if (T) for (const [k, x] of spots.entries()) P.lights.push({x:Math.round(x*freeW), y:floorY + 12 + (k % 3)*9, r:12, col:[255, 240, 200], a:.5*prog*(.6 + .4*Math.sin(t*9 + k))});
   }
   // the people: back row first
-  const sorted = [...agents].sort((a, b) => (a.back ? 0 : 1) - (b.back ? 0 : 1));
+  let nth = 0; for (const a of agents) if (a.minion) a.lane3 = [0, 1, 2, 1, 0, 2][nth++ % 6]*(freeH - floorY > 50 ? 1 : 0) + (freeH - floorY > 50 ? 0 : a.back ? 0 : 1);
+  const sorted = [...agents].sort((a, b) => (a.minion ? a.lane3 : .1) - (b.minion ? b.lane3 : .1));
   const labels = [], zs = [], people = [];
   for (const a of sorted){
-    let x = Math.round(a.x*sx); const y = floorY + (a.back ? 8 : 18);
+    let x = Math.round(a.x*sx); const y = floorY + (a.minion ? [10, 24, 38][a.lane3 || 0] : 12);   // three depths, so nobody hides the work or the furniture
     if (a.minion && T && spots.length){
       // every minion rushes to a pile and scrubs at it, a blur of little hops and dust
       const h = hash(`${a.t0}`), sp = spots[h % spots.length]*freeW;
@@ -148,20 +158,23 @@ export function drawPixelFloor(P, t, dt, tw, idx){
     const top = (y - 44)*toArt, bottom = Math.max((y + 2)*toArt, top + 48);
     people.push({id:a.id, name:a.named, x:x*toArt, w:Math.max(20*toArt, 44), top, bottom});
   }
+  setPieces(P.layer, Rm, true);
   floorPeople = people;
   if (extra > 0) labels.push({x:(freeW - 4)*toArt, y:(floorY + 30)*toArt, name:`+${extra} more at work`, more:true});
   for (const z of zs) for (let k = 0; k < 3; k++){
     const p = (z.ph + k/3) % 1;
     labels.push({x:(z.x + 4 + p*10)*toArt, y:(z.y - p*16)*toArt, name:'z', zz:true, a:1 - p});
   }
-  if (!agents.length) labels.push({x:freeW/2*toArt, y:(floorY + 28)*toArt, name:'Nobody works here yet. Conjure more minions.', empty:true});
+  if (!agents.length) labels.push({x:freeW/2*toArt, y:(floorY + 28)*toArt, name:'Nobody works here yet. Conjure more minions ›', empty:true});
+  floorEmpty = agents.length ? null : {x:freeW/2*toArt, y:(floorY + 28)*toArt, w:330, h:44};
   P.post.push((c, ps) => {
     const kk = ps/toArt; c.save(); c.setTransform(kk, 0, 0, kk, 0, 0); c.lineWidth = 3; c.strokeStyle = 'rgba(8,6,24,.85)';
     for (const L of labels){
       if (L.zz){ c.globalAlpha = L.a; c.font = '800 13px "Alegreya Sans", sans-serif'; c.fillStyle = '#c8d4ff'; c.textAlign = 'center'; c.strokeText('z', L.x, L.y); c.fillText('z', L.x, L.y); c.globalAlpha = 1; continue; }
       c.textAlign = L.more ? 'right' : 'center';
-      c.font = L.more ? '700 15px Almendra, serif' : L.empty ? 'italic 500 14px "Alegreya Sans", sans-serif' : L.followed ? '800 14px "Alegreya Sans", sans-serif' : '700 12px "Alegreya Sans", sans-serif';
-      c.fillStyle = L.followed || L.more ? '#ffd36e' : L.empty ? 'rgba(220,210,255,.8)' : '#ffe9a8';
+      c.font = L.more ? '700 15px Almendra, serif' : L.empty ? '700 15px "Alegreya Sans", sans-serif' : L.followed ? '800 14px "Alegreya Sans", sans-serif' : '700 12px "Alegreya Sans", sans-serif';
+      c.fillStyle = L.followed || L.more ? '#ffd36e' : L.empty ? '#ffd36e' : '#ffe9a8';
+      if (L.empty){ const w = c.measureText(L.name).width + 28; c.save(); c.fillStyle = 'rgba(20,22,66,.95)'; c.strokeStyle = '#c9a24a'; c.lineWidth = 2; c.beginPath(); c.roundRect(L.x - w/2, L.y - 21, w, 34, 17); c.fill(); c.stroke(); c.fillStyle = '#ffd36e'; c.fillText(L.name, L.x, L.y); c.restore(); continue; }
       const s = L.followed ? `▼ ${L.name}` : L.name;
       c.strokeText(s, L.x, L.y); c.fillText(s, L.x, L.y);
     }
@@ -172,6 +185,6 @@ export function drawPixelFloor(P, t, dt, tw, idx){
   tint(P.layer, inside);
   P.vignette = Math.max(.4, D.vignette);
   // for tests: where the followed apprentice is, in CSS pixels from the frame's left
-  window.wbFloorView = {kind:f.kind, sky:{phase:D.phase, m:D.m, tint:inside}, followed:labels.find(l => l.followed) || null, width:freeW*toArt, agents:agents.length, mess:f.mess || null, tidying:!!T,
+  window.wbFloorView = {kind:f.kind, sky:{phase:D.phase, m:D.m, tint:inside}, followed:labels.find(l => l.followed) || null, width:freeW*toArt, agents:agents.length, empty:floorEmpty, set:!!Rm.props, mess:f.mess || null, tidying:!!T,
     named:agents.filter(a => !a.minion).map(a => ({name:a.named, what:a.what, asleep:a.asleep})), people};
 }

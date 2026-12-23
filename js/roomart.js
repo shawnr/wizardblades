@@ -4,6 +4,7 @@
 // Colours slide toward violet in the shadows and warm cream in the lights, like the characters
 // (tools/art/hs.py). Drawn once per room into a Pix; js/play/pixelfloor.js caches it.
 import { Pix, q, RAMPS, STYLE, WARM, archWindow, hsramp } from './hodge.js';
+import { SETS } from './roomset.js';
 
 const INK = [22, 12, 30];
 const hexRGB = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
@@ -189,8 +190,17 @@ const PIECES = {
 const NIGHT = {sky:[[10, 8, 38], [17, 13, 54], [26, 20, 72], [37, 26, 88], [51, 32, 95]], stars:1, sun:null, moon:.5};
 const skyAt = (D, k) => { const b = D.sky, f = Math.max(0, Math.min(.999, k))*(b.length - 1), i = Math.floor(f), t = f - i;
   return b[i].map((v, j) => Math.round(v + (b[Math.min(b.length - 1, i + 1)][j] - v)*t)); };
+// the beam, the posts and the soft corners every room shares
+function frameRoom(p, w, h, floorY){
+  const tim = ramp('#6e4426');
+  p.rect(0, 0, w, 4, tim[1]); p.line(0, 1, w, 1, tim[3]); p.line(0, 4, w, 4, tim[0]); p.line(0, 5, w, 5, INK);
+  for (const bx of [0, w - 6]){ p.rect(bx, 0, bx + 5, floorY, tim[1]); p.line(bx + 1, 0, bx + 1, floorY, tim[3]); p.line(bx + 5, 0, bx + 5, floorY, tim[0]); }
+  p.fill(0, 0, w, h, (x, y) => { const i = (y*w + x)*4, k = 1 - .26*Math.min(1, ((x - w/2)/(w/2))**4*.7 + ((y - h*.5)/(h*.62))**4); p.d[i] *= k; p.d[i + 1] *= k; p.d[i + 2] *= k; return null; });
+}
 export function drawRoom(kind, w, h, floorY, seed = 1, tod = NIGHT){
   const S = STYLE[kind] || STYLE.hearth, D = DRESS[kind] || DRESS.hearth, mat = S.mat, W0 = WALLS[mat] || WALLS.square;
+  const set = SETS[kind], g = {w, h, floorY, tod, sky:k => skyAt(tod, k)};
+  if (set && h > 150){ const p = new Pix(w, h); p.rect(0, floorY - 4, w - 1, floorY, [26, 14, 32]); const lights = set.build(p, g); frameRoom(p, w, h, floorY); return {pix:p, lights, props:set.props(g), window:{x:w >> 1, y:floorY >> 1}}; }
   const p = new Pix(w, h), r = rand(seed), wr = ramp(W0.hex), mortar = hsramp(W0.hex, 4, .95, .05).slice(0, 2);
   const light = (x, y) => .55 + .25*vn(x, y, 18, seed & 255) - .35*Math.abs(x - w/2)/(w/2)*Math.abs(x - w/2)/(w/2) - .15*(1 - y/floorY);
   // the back wall

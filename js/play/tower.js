@@ -14,7 +14,7 @@ import { syncJump, reveal, later, subFold } from './folds.js';
 import { twoTap, say } from './confirm.js';
 import { suggestFloors, suggestStudy } from './suggest.js';
 import { drawPixelTower, zoomAt, panTower, zoomShown, MAX_ZOOM, gooseState, danceGoose, DANCE_SECONDS } from './pixeltower.js';
-import { drawPixelFloor, floorZoom, personAt } from './pixelfloor.js';
+import { drawPixelFloor, floorZoom, personAt, signAt } from './pixelfloor.js';
 import { drawPixelBattle } from './pixelbattle.js';
 import { sfx, burst } from '../sound.js';
 import { portrait } from './bookart.js';
@@ -828,7 +828,7 @@ frame.addEventListener('pointerdown', e => {
 frame.addEventListener('pointermove', e => {
   // a mouse over an apprentice in a room shows they can be clicked
   if (e.pointerType === 'mouse' && !e.buttons){ const r = frame.getBoundingClientRect();
-    frame.style.cursor = S.view === 'tower' && S.floorIdx !== null && !onTop(e) && personAt(e.clientX - r.left, e.clientY - r.top) ? 'pointer' : ''; }
+    frame.style.cursor = S.view === 'tower' && S.floorIdx !== null && !onTop(e) && (personAt(e.clientX - r.left, e.clientY - r.top) || signAt(e.clientX - r.left, e.clientY - r.top)) ? 'pointer' : ''; }
   if (S.view !== 'tower' || !drag || !(e.buttons & 1) && e.pointerType === 'mouse') return;
   if (fingers.has(e.pointerId)) fingers.set(e.pointerId, {x:e.clientX, y:e.clientY});
   if (drag.pinch){
@@ -854,6 +854,7 @@ frame.addEventListener('pointerup', e => {
   if (drag.moved < 10 && S.floorIdx !== null){
     const r = frame.getBoundingClientRect(), who = personAt(e.clientX - r.left, e.clientY - r.top);
     if (who) openApprentice(who.id);
+    else if (signAt(e.clientX - r.left, e.clientY - r.top) && S.tw.you){ setDrawer(true); reveal('lane-min'); }   // "Nobody works here yet"
   }
   if (drag.moved < 10 && S.floorIdx === null){
     const r = frame.getBoundingClientRect(), p = {x:(e.clientX - r.left)/r.width*VW, y:(e.clientY - r.top)/r.width*VW}, h = hits.find(b => p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h);
