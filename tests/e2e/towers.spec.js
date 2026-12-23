@@ -132,6 +132,35 @@ test('with a Foreman you queue a floor, take it off, get a second place, and the
   await expect(page.locator('#queue li')).toHaveText([/Garden/]);
 });
 
+test('the floors menu counts what you have built and marks the kinds you never have', async ({page, request}, info) => {
+  const w = await wizardWithTower(request, 'Tally Tamsin');
+  for (const [i, k] of ['kitchen', 'kitchen', 'library'].entries()) await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, $2, $3)`, [w.id, i + 1, k]);
+  await sql(`update wb.towers set foreman = true, clipboard = 1, mana = 0 where wizard_id = $1`, [w.id]);
+  await asWizard(page, w.spell);
+  await page.goto('/play/?db=local');
+  await visible(page, 'tower');
+  const have = k => page.locator(`#build-pick button[data-kind=${k}] .have`);
+  await expect(have('kitchen')).toHaveText('2 built');
+  await expect(have('library')).toHaveText('1 built');
+  await expect(have('forge')).toHaveText('Not built yet');
+  await expect(page.locator('#build-pick button.locked .have')).toHaveCount(0);   // those say when they unlock instead
+  await expect(page.locator('#build-pick .have.none')).toHaveCount(await page.locator('#build-pick button:not(.locked)').count() - 2);
+  // the marks stay one line tall, though cards in a row share the height of the wordiest one
+  const tall = await page.locator('#build-pick .have').evaluateAll(els => els.map(e => e.getBoundingClientRect().height).filter(h => h > 0));
+  expect(Math.max(...tall)).toBeLessThan(24);
+  await have('kitchen').scrollIntoViewIfNeeded();
+  await page.screenshot({path: info.outputPath('floors-menu.png')});
+  // a floor on the Foreman's list counts as on the way, and stops counting when it comes off
+  await pick(page.locator('#build-pick button[data-kind=forge]'));
+  await expect(have('forge')).toHaveText('1 on the way');
+  await expect(have('forge')).not.toHaveClass(/none/);
+  await pick(page.locator('#build-pick button[data-kind=kitchen]'));
+  await expect(page.locator('#queue li')).toHaveCount(2);
+  await page.locator('#queue li', {hasText: 'Forge'}).getByRole('button').click();
+  await expect(have('kitchen')).toHaveText('2 built, 1 on the way');
+  await expect(have('forge')).toHaveText('Not built yet');
+});
+
 test('locked floors show when they unlock, and open up as the tower grows', async ({page, request}) => {
   const w = await wizardWithTower(request, 'Ursula Unlock');
   await sql(`update wb.towers set mana = 5000 where wizard_id = $1`, [w.id]);

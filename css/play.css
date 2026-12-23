@@ -510,6 +510,10 @@ button .confirm{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%
 button.cooling:disabled{opacity:.85;font-variant-numeric:tabular-nums;border-style:dashed}
 
 /* suggested next floor or study (js/play/suggest.js): a gold star and a one-line reason */
+#build-pick button{align-content:start}
+/* how many of this floor you have; the kinds you have never built stand out */
+.picks button .have{justify-self:start;margin:3px 0 4px;font-style:normal;font-size:12px;font-weight:700;color:var(--gold)}
+.picks button .have.none{padding:1px 8px;border-radius:999px;background:#8fe3d0;color:#10231f}
 .picks button .star{color:var(--gold);text-shadow:0 0 8px rgba(255,211,110,.6)}
 .picks button .why{display:block;margin-top:4px;font-style:normal;font-size:13px;color:#ffe9a8}
 .picks button.suggest{border-color:rgba(255,211,110,.75)}
