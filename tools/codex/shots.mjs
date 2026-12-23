@@ -77,7 +77,7 @@ await wait(1200);
 const hits = await page.evaluate(() => window.wbTowerHits());
 const fr = await page.locator('#frame').boundingBox(), k = fr.width/1600;
 const kitchen = hits.find(h => h.idx === 1);
-await shot('tower', {name: '#chipL', clock: '#tw-where', codex: '#codex-link', zoom: '#tw-zoom', floor: [fr.x + kitchen.x*k, fr.y + kitchen.y*k, kitchen.w*k, kitchen.h*k], drawer: '#tw-peek', mop: '#tw-tidy', tabs: '#nav'});
+await shot('tower', {name: '#chipL', clock: '#tw-clock', codex: '#codex-link', zoom: '#tw-zoom', floor: [fr.x + kitchen.x*k, fr.y + kitchen.y*k, kitchen.w*k, kitchen.h*k], drawer: '#tw-peek', mop: '#tw-tidy', tabs: '#nav'});
 
 // 2. the drawer, open at the top
 await page.locator('#tw-handle').click(); await wait(800);
