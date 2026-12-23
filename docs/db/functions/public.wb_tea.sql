@@ -32,7 +32,7 @@ begin
     update wb.towers set tea = least(1, tea + (tc->>'pot')::float) where wizard_id = tower;
     insert into wb.tea_pots (from_id, to_id) values (w.id, tower);
     insert into wb.chronicle (text, kind, wizard_id) values
-      (format('In this year %s sent a pot of Tea over to the tower of %s, still warm.', w.name, (select name from wb.wizards where id = tower)), 'tower', tower);
+      (format('%s sent a pot of Tea over to the tower of %s, still warm.', w.name, (select name from wb.wizards where id = tower)), 'tower', tower);
     return wb.tower_view(tower, w.id);
   elsif act = 'party' then
     -- the Tea Room throws a party once a day: every tower in reach gets a top-up
@@ -52,10 +52,10 @@ begin
       if o.wizard_id <> w.id then
         n := n + 1;
         insert into wb.chronicle (text, kind, wizard_id) values
-          (format('In this year %s threw a tea party, and the apprentices of %s came home full of tiny sandwiches.', w.name, o.name), 'tower', o.wizard_id);
+          (format('%s threw a tea party, and the apprentices of %s came home full of tiny sandwiches.', w.name, o.name), 'tower', o.wizard_id);
       end if;
     end loop;
-    insert into wb.chronicle (text, kind, wizard_id) values (format('In this year %s threw a tea party in the Tea Room, %s', w.name,
+    insert into wb.chronicle (text, kind, wizard_id) values (format('%s threw a tea party in the Tea Room, %s', w.name,
       case n when 0 then 'and nobody else came, but the cakes were lovely.' when 1 then 'and a neighbouring tower came along.' else format('and %s neighbouring towers came along.', n) end), 'tower', w.id);
   else
     perform wb.fail('The apprentices do not understand that order.');

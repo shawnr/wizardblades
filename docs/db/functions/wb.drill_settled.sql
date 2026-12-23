@@ -12,7 +12,7 @@ begin
   if f > 0 then
     update wb.config set value = to_jsonb(least(10, greatest(0.3, (value #>> '{}')::float / f))) where key = k;
   end if;
-  update wb.chronicle set text = '(A drill) ' || text, kind = 'tower', wizard_id = who
+  update wb.chronicle set text = '(A drill) ' || wb.log_line(text), kind = 'tower', wizard_id = who
     where at = new.arrives_at and kind = case when big then 'bigbad' else 'help' end and text not like '(A drill)%';
   return new;
 end $function$;

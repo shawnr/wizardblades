@@ -16,6 +16,7 @@ test('the tower log lists this tower\'s news, and the Board chronicle does not',
   await expect(log).toBeVisible();
   await log.locator('summary').click();
   await expect(page.locator('#tlog')).toContainText('Logging Lou hired a Foreman');
+  await expect(page.locator('#tlog')).not.toContainText('In this year');
   await page.locator('#nav button[data-go="board"]').click();
   await expect(page.locator('#chron')).toContainText('Logging Lou');
   await expect(page.locator('#chron')).not.toContainText('hired a Foreman');

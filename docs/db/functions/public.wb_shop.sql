@@ -76,7 +76,7 @@ begin
     insert into wb.chronicle (text, kind, wizard_id) values ((select f.text from wb.fake_forecasts f order by random() limit 1), 'tower', tower);
   end if;
   if i.log is not null then
-    insert into wb.chronicle (text, kind, wizard_id) values ('In this year ' || format(i.log, w.name, extra), 'tower', tower);
+    insert into wb.chronicle (text, kind, wizard_id) values (format(i.log, w.name, extra), 'tower', tower);
   end if;
   return wb.tower_view(tower, w.id);
 end $function$;

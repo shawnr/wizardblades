@@ -54,14 +54,14 @@ begin
       if not t.conjuring and t.minions >= (e->>'conjure_at')::float then
         t.conjuring := true;
         insert into wb.chronicle (at, text, kind) values (t.settled_at + make_interval(secs => i * dt * 60),
-          format('In this year the apprentices of %s learned to conjure minions, and the tower grew noisy.', w.name), 'tower');
+          format('The apprentices of %s learned to conjure minions, and the tower grew noisy.', w.name), 'tower');
       end if;
       if t.building is not null then
         t.building := jsonb_set(t.building, '{done}', to_jsonb(least((t.building->>'need')::float, (t.building->>'done')::float + dt * (r->>'stones')::float)));
         if (t.building->>'done')::float >= (t.building->>'need')::float then
           kinds := kinds || (t.building->>'kind'); new_kinds := new_kinds || (t.building->>'kind');
           insert into wb.chronicle (at, text, kind) values (t.settled_at + make_interval(secs => i * dt * 60),
-            format('In this year a %s was raised upon the tower of %s.', wb.floor_name(t.building->>'kind'), w.name), 'tower');
+            format('%s %s was raised upon the tower of %s.', case when wb.floor_name(t.building->>'kind') ~ '^[AEIOU]' then 'An' else 'A' end, wb.floor_name(t.building->>'kind'), w.name), 'tower');
           if array_length(kinds, 1) % 10 = 0 then
             insert into wb.chronicle (text, kind) values (format('In this year the tower of %s rose to %s floors, and could be seen from three valleys away.', w.name, array_length(kinds, 1)), 'milestone');
           end if;
@@ -88,7 +88,7 @@ begin
   -- a floor whose last stone was laid by hand
   if t.building is not null and (t.building->>'done')::float >= (t.building->>'need')::float then
     kinds := kinds || (t.building->>'kind'); new_kinds := new_kinds || (t.building->>'kind');
-    insert into wb.chronicle (text, kind) values (format('In this year a %s was raised upon the tower of %s.', wb.floor_name(t.building->>'kind'), w.name), 'tower');
+    insert into wb.chronicle (text, kind) values (format('%s %s was raised upon the tower of %s.', case when wb.floor_name(t.building->>'kind') ~ '^[AEIOU]' then 'An' else 'A' end, wb.floor_name(t.building->>'kind'), w.name), 'tower');
           if array_length(kinds, 1) % 10 = 0 then
             insert into wb.chronicle (text, kind) values (format('In this year the tower of %s rose to %s floors, and could be seen from three valleys away.', w.name, array_length(kinds, 1)), 'milestone');
           end if;
@@ -117,7 +117,7 @@ begin
       where n.name not in (select a.name from wb.apprentices a where a.wizard_id = wid) order by random() limit 1;
     select quirk into q from wb.quirks order by random() limit 1;
     insert into wb.apprentices (wizard_id, name, quirk) values (wid, coalesce(nm, 'Apprentice ' || (named + 1)), q);
-    insert into wb.chronicle (text, kind) values (format('In this year the apprentice %s came to the tower of %s, and %s.', coalesce(nm, 'Nobody'), w.name, q), 'apprentice');
+    insert into wb.chronicle (text, kind) values (format('The apprentice %s came to the tower of %s, and %s.', coalesce(nm, 'Nobody'), w.name, q), 'apprentice');
     named := named + 1;
   end loop;
   -- apprentices off for tea, and home again
