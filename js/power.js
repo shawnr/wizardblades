@@ -8,7 +8,7 @@
 //   Might blades circle the waist, Wisdom glyphs circle the hat (then a floating book),
 //   Mending leaves drift down (then flowers, then rings of light), Mischief the shadow faces the
 //   wrong way (then fidgets and throws confetti, then a decoy wizard flickers beside).
-import { drawWizard, LIGHT, wizardLook } from './figures.js';
+import { blinks, drawWizard, LIGHT, wizardLook } from './figures.js';
 import { Layer } from './pixel.js';
 
 export const STAT_KEYS = ['might', 'wisdom', 'mending', 'mischief'];
@@ -59,7 +59,7 @@ export function drawPower(L, look, x, y, power, t, o = {}){
   x = Math.round(x); y = Math.round(y);
   const lift = T >= 3 ? Math.round(2 + Math.sin(t*1.6)*1.2 + (T >= 4 ? 2 : 0)) : 0, wy = y - lift;
   // Looming: a huge faint echo of the wizard behind everything
-  if (T >= 5){ onBox(lk, {frame, flip:o.flip}); fill(hex(col, .55)); stamp(L, x, y + 6, .26 + Math.sin(t*.8)*.06, 2); }
+  if (T >= 5){ onBox(lk, {frame, flip:o.flip}); fill(hex(col, .55)); stamp(L, x, y + 6, .15 + Math.sin(t*.8)*.03, 2); }
   if (T >= 1) out.push({x, y:y - 4, r:12 + T*4, col, a:.10 + T*.05});
   if (T >= 3) for (let i = -6; i <= 6; i++) L.rect(x + i, y - 1, 1, 1, Math.abs(i) < 4 ? 'rgba(8,6,28,.7)' : 'rgba(8,6,28,.4)');
   // Mending: flowers between the stones, and rings of light over the ground
@@ -84,14 +84,14 @@ export function drawPower(L, look, x, y, power, t, o = {}){
   const orbit = front => {
     for (let i = 0; i < (m.might || 0); i++){
       const a = t*1.4 + i*2.094, z = Math.sin(a); if ((z > 0) !== front) continue;
-      const bx = x + Math.cos(a)*17, by = wy - 14 + z*3;
+      const bx = x + Math.cos(a)*24, by = wy - 18 + z*3;
       blade(L, Math.round(bx), Math.round(by));
       if (front) out.push({x:bx, y:by - 6, r:4, col:[255, 240, 200], a:.35});
     }
     const ng = (m.wisdom || 0)*3;
     for (let i = 0; i < ng; i++){
       const a = -t*.9 + i*6.283/ng, z = Math.sin(a); if ((z > 0) !== front) continue;
-      const gx = x + Math.cos(a)*15, gy = wy - 50 + z*3;
+      const gx = x + Math.cos(a)*20, gy = wy - 58 + z*3;
       glyph(L, i % GLYPHS.length, Math.round(gx), Math.round(gy), front ? '#fff2b8' : '#9a8cd8');
       if (front) out.push({x:gx, y:gy, r:4, col:[255, 230, 150], a:.25});
     }
@@ -99,14 +99,14 @@ export function drawPower(L, look, x, y, power, t, o = {}){
   orbit(false);
   // a decoy flickers in and out on one side, then the other
   if ((m.mischief || 0) >= 3){
-    const ph = (t*.7) % 2, side = ph < 1 ? -1 : 1, a = Math.max(0, Math.sin((ph % 1)*Math.PI))*.5;
-    if (a > .02){ onBox(lk, {frame, flip:side > 0}); stamp(L, x + side*15, wy, a); }
+    const ph = (t*.7) % 2, side = ph < 1 ? -1 : 1, a = Math.max(0, Math.sin((ph % 1)*Math.PI))*.35;
+    if (a > .02){ onBox(lk, {frame, flip:side > 0}); stamp(L, x + side*27, wy, a); }
   }
-  out.push(...drawWizard(L, lk, x, wy, {frame, flip:o.flip}).map(g => ({...g, r:g.r + T*1.5, a:g.a + T*.06})));
+  out.push(...drawWizard(L, lk, x, wy, {frame, flip:o.flip, mood:o.mood == null ? blinks(t) : o.mood}).map(g => ({...g, r:g.r + T*1.5, a:g.a + T*.06})));
   // Wisdom: eyes light up under the hat; at its height a book floats beside, turning its pages
-  if ((m.wisdom || 0) >= 1) out.push({x:x - s, y:wy - 32, r:3 + m.wisdom, col:[255, 236, 150], a:.15 + m.wisdom*.12});
+  if ((m.wisdom || 0) >= 1) out.push({x:x + s, y:wy - 33, r:3 + m.wisdom, col:[255, 236, 150], a:.15 + m.wisdom*.12});
   if ((m.wisdom || 0) >= 3){
-    const bx = x - s*16, by = wy - 30 + Math.round(Math.sin(t*1.8)*1.5), flap = Math.floor(t*3) & 1;
+    const bx = x - s*24, by = wy - 34 + Math.round(Math.sin(t*1.8)*1.5), flap = Math.floor(t*3) & 1;
     L.rect(bx - 3, by, 3, 2, '#f4ecd4'); L.rect(bx + 1, by, 3, 2, '#f4ecd4'); L.rect(bx, by, 1, 3, '#8a5430');
     L.rect(flap ? bx - 3 : bx + 1, by - 1, 3, 1, '#ffffff');
     out.push({x:bx, y:by, r:6, col:[255, 230, 150], a:.35});
@@ -135,7 +135,7 @@ export function drawPower(L, look, x, y, power, t, o = {}){
       seed = 31 + Math.floor(t*.5);
       for (let i = 0; i < 10; i++){
         const a = R()*6.28, d = ph*2*(6 + R()*8);
-        L.rect(x + s*4 + Math.cos(a)*d, wy - 46 + Math.sin(a)*d + ph*8, 1, 1, ['#ff9ee8', '#fff6a0', '#8ff6ee', '#ffb15a'][i % 4]);
+        L.rect(x + s*4 + Math.cos(a)*d, wy - 54 + Math.sin(a)*d + ph*8, 1, 1, ['#ff9ee8', '#fff6a0', '#8ff6ee', '#ffb15a'][i % 4]);
       }
     }
   }

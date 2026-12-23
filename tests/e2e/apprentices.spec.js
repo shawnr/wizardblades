@@ -33,6 +33,11 @@ test('an apprentice\'s life, diary, and following them on screen', async ({page,
   const card = page.locator('#app-card');
   await expect(card).toBeVisible();
   await expect(page.locator('#ap-name')).toHaveText(t.apprentices[0].name);
+  // their picture is on the card, beside the name and inside the card
+  const pic = page.locator('#ap-pic'); await expect(pic).toBeVisible();
+  expect(await pic.evaluate(async i => { await i.decode(); return i.naturalWidth; })).toBeGreaterThan(40);
+  const pb = await pic.boundingBox(), nb = await page.locator('#ap-name').boundingBox();
+  expect(pb.x >= nb.x + nb.width || pb.x + pb.width <= nb.x).toBe(true);
   await expect(page.locator('#ap-traits')).toContainText('Likes');
   await expect(page.locator('#ap-traits')).toContainText('Afraid of');
   await expect(page.locator('#ap-bio')).toContainText('Grew up');

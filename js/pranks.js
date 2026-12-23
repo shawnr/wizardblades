@@ -117,7 +117,7 @@ function portrait(L, t, g){
   if (key !== sitterKey || !sitter){
     const cv = document.createElement('canvas'); cv.width = 26; cv.height = 26; const x = cv.getContext('2d');
     x.fillStyle = '#5a3a6a'; x.fillRect(0, 0, 26, 26); x.fillStyle = '#7a5088'; x.fillRect(3, 0, 20, 26); x.fillStyle = '#94669c'; x.fillRect(7, 2, 12, 24);
-    for (const n of wizardLayers(g.look)){ if (n.startsWith('wiz_staff')) continue; const s = sprite(n); if (s) x.drawImage(sheet(s.s), s.x, s.y, s.w, s.h, 14 - s.ax, 45 - s.ay, s.w, s.h); }
+    for (const n of wizardLayers(g.look)){ if (n.startsWith('wiz_staff')) continue; const s = sprite(n); if (s) x.drawImage(sheet(s.s), s.x, s.y, s.w, s.h, 14 - s.ax, 47 - s.ay, s.w, s.h); }
     sitter = cv; sitterKey = key;
   }
   const f = g.floors[Math.min(1, g.floors.length - 1)], x = Math.round((f.x0 + f.x1)/2), y = g.floors.length > 1 ? f.y1 + 2 : f.y1 - 14;

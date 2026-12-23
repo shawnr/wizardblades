@@ -16,6 +16,7 @@ import { drawPixelTower, zoomAt, panTower, zoomShown, MAX_ZOOM, gooseState, danc
 import { drawPixelFloor, floorZoom, personAt } from './pixelfloor.js';
 import { drawPixelBattle } from './pixelbattle.js';
 import { sfx, burst } from '../sound.js';
+import { portrait } from './bookart.js';
 import { liveBattle, join } from './siege.js';
 import { heard, scene } from './sounds.js';
 import { syncTomes } from './tomes.js';
@@ -436,7 +437,7 @@ async function openApprentice(id){
   try { app = await rpc('wb_apprentice', {spell:store.spell, id}); sfx('apprentice_chatter'); }
   catch (err){ $('e-tower').textContent = err.message; return; }
   closeBook();   // the two cards sit in the same spot
-  $('ap-name').textContent = app.name;
+  $('ap-name').textContent = app.name; $('ap-pic').src = portrait(app.name, app.floor.kind).toDataURL();
   const now = app.today && app.today.now;
   $('ap-about').textContent = `${app.name} ${app.quirk}. ${app.away ? `Away for tea at ${app.away.at}, until the kettle is on again at home.` : `${worksIn(app.floor.kind)}.`}`
     + (now && !app.away ? ` Now ${now.doing}.` : '');

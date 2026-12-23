@@ -268,7 +268,7 @@ export function drawPixelTower(P, t, dt, tw){
   const door = T.floors[0];
   const wizard = !!door && ground + scroll < H + 40;
   const power = powerOf(tw.stats, tw.rules);
-  if (wizard) P.lights.push(...drawPower(P.layer, tw.look, door.x0 + ox - 14, ground + 1 + scroll, power, t, {frame:Math.floor(t*1.5) % 2}));
+  if (wizard) P.lights.push(...drawPower(P.layer, tw.look, door.x0 + ox - 20, ground + 1 + scroll, power, t, {frame:Math.floor(t*1.5) % 2}));
   if (arts.size) drawPranksFront(P.layer, arts, t, trim);
   let goose = null;
   gooseState.box = null;

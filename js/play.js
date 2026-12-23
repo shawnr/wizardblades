@@ -95,16 +95,18 @@ function camera(cw, ch){
 // ?art=pixel turns on the new pixel art on this device while it is being built. Screens add their
 // pixel draw functions to PIXEL as they are ported (each returns a draw function, or null to use
 // the old art for now); until then each screen keeps its old art.
-const pixelMakerDraw = (P, t) => drawPixelMaker(P, t, look, heroHit, makerSpot);
+// (the first measurement can come before the canvas knows the screen's pixel ratio, so measure again when that changes)
+const pixelMakerDraw = (P, t) => { if (P.k !== spotK) placeWizard(); drawPixelMaker(P, t, look, heroHit, makerSpot); };
 pixelMakerDraw.zoom = () => makerSpot.zoom;
 // where the maker's wizard stands (feet, in css pixels inside the frame) and how big: the middle of the gap the
 // page leaves for it on wide screens (#mk-stage), or the whole strip on a phone. The biggest whole zoom that fits.
-let makerSpot = {x:0, y:0, zoom:1};
+let makerSpot = {x:0, y:0, zoom:1}, spotK = 0;
 function placeWizard(){
   if (S.view !== 'maker') return;
+  spotK = st.k;
   const f = frame.getBoundingClientRect(), g = $('mk-stage').getBoundingClientRect(), wideGap = g.height > 0;
   const [x, top, w, h] = wideGap ? [g.left - f.left + g.width/2, g.top + scrollY - f.top, g.width, g.height] : [f.width/2, 0, f.width, f.height];
-  const px = pixelScale(st.k)/st.k, zoom = Math.max(1, Math.min(5, Math.floor(Math.min((h - 4)/(57*px), w/(64*px)))));   // 57 x 64 art px: the wizard, staff, hop and dais
+  const px = pixelScale(st.k)/st.k, zoom = Math.max(1, Math.min(5, Math.floor(Math.min((h - 4)/(68*px), w/(64*px)))));   // 68 x 64 art px: the wizard, staff, hop and dais
   makerSpot = {x, y:top + Math.min(h - 9*zoom*px, h/2 + 28*zoom*px), zoom};
 }
 const spotWatch = new ResizeObserver(placeWizard); spotWatch.observe(frame); spotWatch.observe($('mk-stage'));

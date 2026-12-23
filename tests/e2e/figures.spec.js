@@ -174,15 +174,38 @@ test('no hat, beard or hair covers a lit face\'s eyes', async ({page}) => {
     const eyes = opaque('wiz_face');
     for (const n of Object.keys(atlas.sprites).filter(n => /^wiz_(hat|beard)_/.test(n)))
       if (eyes.some(([x, y]) => alpha(n, x, y))) bad.push(n);
-    // apprentice eyes: dark pixels inside the head (all four neighbours drawn), above the hands
+    // apprentice eyes: the whites, with a dark pupil in each (the only white on the skin sprite, above the hands)
     const p = atlas.sprites.app_skin_0, d = sheets.folk;
     const lum = ([x, y]) => { const i = ((p.y + y + p.ay)*d.width + p.x + x + p.ax)*4; return d.data[i] + d.data[i + 1] + d.data[i + 2]; };
-    const skin = opaque('app_skin_0'), has = (x, y) => alpha('app_skin_0', x, y) > 0;
-    const aeyes = skin.filter(([x, y]) => y < -18 && lum([x, y]) < 120 && has(x - 1, y) && has(x + 1, y) && has(x, y - 1) && has(x, y + 1));
-    if (aeyes.length !== 2) bad.push(`apprentice eyes found: ${aeyes.length}`);
+    const aeyes = opaque('app_skin_0').filter(([x, y]) => y < -18 && lum([x, y]) > 735);
+    if (aeyes.length < 16) bad.push(`apprentice eyes found: ${aeyes.length} light pixels`);
     for (const n of Object.keys(atlas.sprites).filter(n => /^app_hair_/.test(n)))
       if (aeyes.some(([x, y]) => alpha(n, x, y))) bad.push(n);
     return bad;
   });
   expect(covered).toEqual([]);
+});
+
+test('wizards blink and change expression, and a sleeper lies down under a quilt', async ({page}) => {
+  const errors = await ready(page);
+  const r = await page.evaluate(async () => {
+    const F = await import('/js/figures.js'), { Layer } = await import('/js/pixel.js');
+    const shot = draw => { const L = new Layer(96, 96); draw(L); return L.cv.toDataURL(); };
+    const box = draw => { const L = new Layer(96, 96); draw(L); const d = L.x.getImageData(0, 0, 96, 96).data; let x0 = 96, x1 = 0, y0 = 96, y1 = 0;
+      for (let y = 0; y < 96; y++) for (let x = 0; x < 96; x++) if (d[(y*96 + x)*4 + 3]){ x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } return [x1 - x0 + 1, y1 - y0 + 1]; };
+    const look = {school: 'fire', hat: 'cone', beard: 'long', robe: 'bell', staff: 'orb', skin: 1, hair: 0}, ap = F.apprenticeLook('Pim');
+    const times = Array.from({length: 390}, (_, i) => i/100);
+    return {faces: F.MOODS.map(mood => shot(L => F.drawWizard(L, look, 48, 90, {mood}))),
+      shadow: ['', 'blink'].map(mood => F.wizardLayers({...look, face: 'shadow'}, 0, mood).includes('wiz_eyes')),
+      shut: [0, 1].map(who => times.filter(t => F.blinks(t, who) === 'blink').length),
+      together: times.filter(t => F.blinks(t, 0) && F.blinks(t, 1)).length,
+      up: box(L => F.drawApprentice(L, ap, 48, 90)), down: box(L => F.drawApprentice(L, ap, 48, 90, {asleep: true}))};
+  });
+  expect(new Set(r.faces).size).toBe(5);
+  expect(r.shadow).toEqual([true, false]);          // a shadowed face blinks by putting its eyes out
+  for (const n of r.shut){ expect(n).toBeGreaterThan(5); expect(n).toBeLessThan(30); }   // a blink is short
+  expect(r.together).toBe(0);                       // and two wizards don't blink as one
+  expect(r.up[1]).toBeGreaterThan(r.up[0]*.9);
+  expect(r.down[0]).toBeGreaterThan(r.down[1]);     // lying down
+  expect(errors).toEqual([]);
 });

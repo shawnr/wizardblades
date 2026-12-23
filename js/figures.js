@@ -54,19 +54,24 @@ export function wizardLook(look = {}){
     skin:idx(look.skin, SKIN_TONES, seed >>> 15), hair:idx(look.hair, HAIR_COLOURS, seed >>> 18), face:look.face === 'shadow' ? 'shadow' : 'lit'};
 }
 // the layer names, bottom to top. frame 0-1 idle, 2-3 walking
-export function wizardLayers(look, frame = 0){
+// mood: '' (at ease), blink, joy, fierce or wow. A shadowed face only has glowing eyes, so it can blink and no more
+export const MOODS = ['', 'blink', 'joy', 'fierce', 'wow'];
+// a blink every few seconds, each wizard in their own time
+export const blinks = (t, who = 0) => (t + who*1.37) % 3.9 < .13 ? 'blink' : '';
+export function wizardLayers(look, frame = 0, mood = ''){
   const L = wizardLook(look);
   return [`wiz_staff_${L.staff}`, `wiz_robe_${L.robe}_${L.school}_${frame & 3}`, `wiz_skin_${L.skin}`,
-    `wiz_beard_${L.beard}_${L.hair}`, ...(L.face === 'shadow' ? ['wiz_shade', `wiz_hat_${L.hat}_${L.school}`, 'wiz_eyes'] : ['wiz_face', `wiz_hat_${L.hat}_${L.school}`])];
+    `wiz_beard_${L.beard}_${L.hair}`, ...(L.face === 'shadow' ? ['wiz_shade', `wiz_hat_${L.hat}_${L.school}`, ...(mood === 'blink' ? [] : ['wiz_eyes'])] : ['wiz_face' + (mood && '_' + mood), `wiz_hat_${L.hat}_${L.school}`])];
 }
 // draw a wizard; returns its lights (staff head and the glow of the eyes under the hat)
 export function drawWizard(layer, look, x, y, o = {}){
   const L = wizardLook(look), flip = !!o.flip;
-  for (const n of wizardLayers(L, o.frame || 0)) layer.spr(n, x, y, {flip});
+  // breathing and walking: everything above the robe dips a pixel on every other frame
+  for (const n of wizardLayers(L, o.frame || 0, o.mood || '')) layer.spr(n, x, y + ((o.frame & 1) && !/robe|staff/.test(n) ? 1 : 0), {flip});
   const s = flip ? -1 : 1, col = LIGHT[L.school];
   // the staff's glow, and with a shadowed face the eyes glowing under the hat
-  const out = [{x:x + s*9, y:y - 42, r:10, col, a:.5}];
-  if (L.face === 'shadow') out.push({x:x - s*2, y:y - 32, r:5, col:[255, 236, 150], a:.35});
+  const out = [{x:x + s*(L.staff === 'crook' ? 21 : 16), y:y - (L.staff === 'crook' ? 48 : 52), r:12, col, a:.5}];
+  if (L.face === 'shadow') out.push({x:x + s, y:y - 33, r:7, col:[255, 236, 150], a:.35});
   return out;
 }
 
@@ -81,7 +86,13 @@ export function apprenticeLayers(look, frame = 0, prop = null){
   return n;
 }
 export function drawApprentice(layer, look, x, y, o = {}){
-  for (const n of apprenticeLayers(look, o.frame || 0, o.prop)) layer.spr(n, x, y, {flip:!!o.flip});
+  const flip = !!o.flip;
+  if (o.asleep){      // tucked up on the floor: a pillow, the head laid down on it with the eyes shut, a quilt over the rest
+    layer.spr('app_pillow', x, y, {flip});
+    for (const n of [`app_shut_${look.skin}`, `app_hair_${look.style}_${look.hair}`]) layer.spr(n, x, y + 4, {flip});
+    layer.spr(`app_nap_${look.tunic}`, x, y + (o.breath ? 1 : 0), {flip}); return [];
+  }
+  for (const n of apprenticeLayers(look, o.frame || 0, o.prop)) layer.spr(n, x, y + ((o.frame & 1) && !n.startsWith('app_body') ? 1 : 0), {flip});
   return [];
 }
 
@@ -120,7 +131,8 @@ export function allCharacterSprites(){
       wizardLayers({school, hat, beard, robe, staff, skin, hair}, f).forEach(n => out.add(n));
   for (let tunic = 0; tunic < TUNICS; tunic++) for (let skin = 0; skin < SKIN_TONES; skin++) for (let hair = 0; hair < HAIR_COLOURS; hair++) for (const style of HAIR_STYLES) for (let f = 0; f < 4; f++)
     apprenticeLayers({tunic, skin, hair, style}, f).forEach(n => out.add(n));
-  out.add('wiz_face'); out.add('wiz_shade'); out.add('wiz_eyes');
+  MOODS.forEach(m => out.add('wiz_face' + (m && '_' + m))); out.add('wiz_shade'); out.add('wiz_eyes');
+  out.add('app_pillow'); for (let i = 0; i < SKIN_TONES; i++) out.add(`app_shut_${i}`); for (let i = 0; i < TUNICS; i++) out.add(`app_nap_${i}`);
   for (const p of PROPS) out.add(`app_prop_${p}`);
   for (let t = 0; t < MINION_TINTS; t++) for (let f = 0; f < 3; f++) out.add(`minion_${t}_${f}`);
   for (const k of FOES) for (let who = 0; who < 3; who++) for (let f = 0; f < 2; f++) out.add(foeSprite(k, who, f));

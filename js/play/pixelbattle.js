@@ -4,7 +4,7 @@
 // fight was settled by the server; this only replays it. The words (each round, the result, who
 // was there) sit in RPG windows drawn smooth on top, with comic book touches under them (js/play/comic.js).
 import { towerPicture, towerKey } from './pixeltower.js';
-import { drawWizard, drawMinion, drawFoe, drawGiant, foeSprite, giantLook, giantSprite, GIANT_HOVER, GIANT_MOUTH, hash, SCHOOLS, LOOK } from '../figures.js';
+import { drawWizard, blinks, drawMinion, drawFoe, drawGiant, foeSprite, giantLook, giantSprite, GIANT_HOVER, GIANT_MOUTH, hash, SCHOOLS, LOOK } from '../figures.js';
 import { sprite, Layer } from '../pixel.js';
 import { drawPower, powerOf } from '../power.js';
 import { inset, replay, REPLAY_SECONDS, replayBeats } from '../towerart.js';
@@ -253,17 +253,19 @@ export function drawPixelBattle(P, t, dt, tw, live = null){
   // your side: you, up to two friends who stood with you, and a couple of minions
   const look = tw.look, wx = Math.round(boss ? Math.max(freeW*.68, Math.min(freeW*.78, boss.x + (bossArt.w - bossArt.ax) + 14)) : freeW*.68), friends = (r.with || []).slice(0, 2);
   const power = powerOf(tw.stats, tw.rules);
-  shadow(P.layer, wx, gy, 11, 3); friends.forEach((_, i) => shadow(P.layer, wx + 21 + i*19, gy + (i ? 3 : 13), 10, 3));
+  shadow(P.layer, wx, gy, 15, 3); friends.forEach((_, i) => shadow(P.layer, wx + 27 + i*25, gy + (i ? 3 : 13), 10, 3));
   const over = live ? 0 : Math.max(0, (p - .75)/.25), glad = i => cheer(r.outcome, over, t, i);
+  // how your side looks about it: fierce in the fight, delighted by a rout, astonished by the rest
+  const feel = i => st.fight ? 'fierce' : over > .3 && r.outcome === 'rout' ? 'joy' : over > .3 && r.outcome === 'shenanigans' ? 'wow' : blinks(t, i);
   const last = live || p < .75 ? null : drawEnding(P, r.outcome, over, {W:freeW, gy, wx, near:Math.max(...st.foes.map(f => f.x)), door:T.floors[0] && {x:T.floors[0].cx + tx, y:gy - 14}, windows:T.floors.flatMap(f => f.windows.map(w => ({x:w.x + tx, y:w.y + gy - 14 - T.ground}))).filter(w => w.y > 0), seed:hash(r.name || '')}, t);
-  P.lights.push(...drawPower(P.layer, look, wx, gy - glad(0), power, t, {flip:true, frame:st.fight ? 2 + (Math.floor(t*6) & 1) : Math.floor(t*1.5) % 2}));
-  friends.forEach((name, i) => P.lights.push(...drawWizard(P.layer, friendLook(name), wx + 21 + i*19, gy + (i ? 3 : 13) - glad(i + 1), {flip:true, frame:Math.floor(t*1.5 + i) % 2})));
-  for (let m = 0; m < 2; m++) drawMinion(P.layer, m, wx - 13 + m*13, gy + 14 + m*6 - glad(m + 3), {frame:Math.floor(t*6 + m) % 3, flip:true});
+  P.lights.push(...drawPower(P.layer, look, wx, gy - glad(0), power, t, {flip:true, mood:feel(0), frame:st.fight ? 2 + (Math.floor(t*6) & 1) : Math.floor(t*1.5) % 2}));
+  friends.forEach((name, i) => P.lights.push(...drawWizard(P.layer, friendLook(name), wx + 27 + i*25, gy + (i ? 3 : 13) - glad(i + 1), {flip:true, mood:feel(i + 1), frame:Math.floor(t*1.5 + i) % 2})));
+  for (let m = 0; m < 2; m++) drawMinion(P.layer, m, wx - 22 + m*13, gy + 14 + m*6 - glad(m + 3), {frame:Math.floor(t*6 + m) % 3, flip:true});
   // spells arc from the staff to the band while they clash
   const spell = SPELL[school];
-  if (st.fight && targets.length) castFx(P, school, targets, wx - 9, gy - 42, t, gy);
+  if (st.fight && targets.length) castFx(P, school, targets, wx - 16, gy - 52, t, gy);
   // the spell you tapped: a big bright bolt, straight at it
-  if (targets.length) for (const f of taps) if (!helpsUs(f) && !f.gear) castTap(P, school, targets[0], wx - 9, gy - 42, (t - f.t0)/TAP_FLIES, t);
+  if (targets.length) for (const f of taps) if (!helpsUs(f) && !f.gear) castTap(P, school, targets[0], wx - 16, gy - 52, (t - f.t0)/TAP_FLIES, t);
   // and what that spell brings along: a goose, a kettle, a wall of light over your side
   const props = live ? live.fx.filter(f => t >= f.t0 && t - f.t0 < lasts(f)).map(f => castProp(P, f, {tg:targets[0] || null, wx, gy, W:freeW, icon:gearIcon, foe:i => foeSprite(crowd, i)}, t)) : [];
   // the gear flies in with the spells: brooms and carpets loop, the rest are flung
