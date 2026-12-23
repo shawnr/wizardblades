@@ -13,8 +13,8 @@ test('the threshold shows the name, the sigil and both ways in, with no errors o
   await expect(page.locator('#sigil')).toBeVisible();
   // the motto, with the tea on its own line beneath
   await expect(page.locator('.over')).toHaveText('Swords and Sorcery (and Tea)');
-  const motto = await page.locator('.over').boundingBox(), tea = await page.locator('.over .tea').boundingBox();
-  expect(tea.y).toBeGreaterThan(motto.y + 10);
+  // both measured at one moment: the page shifts when its fonts arrive
+  expect(await page.evaluate(() => { const y = q => document.querySelector(q).getBoundingClientRect().top; return y('.over .tea') - y('.over'); })).toBeGreaterThan(10);
   // the dark sun's rim stays below it
   await expect.poll(async () => { const b = await page.locator('.over .tea').boundingBox(); return await page.evaluate(() => window.wbThreshold.sunTop()) - b.y - b.height; }).toBeGreaterThanOrEqual(0);
   await expect(page.locator('#present')).toBeVisible();
