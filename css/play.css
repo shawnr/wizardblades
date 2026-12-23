@@ -349,6 +349,9 @@ button.big .small{display:block;font-weight:600;font-size:12px;opacity:.75;line-
 .replay-card button{min-height:44px;width:100%;margin-top:6px}
 .pledges.again{grid-template-columns:1fr 1fr}
 /* an apprentice's life */
+.ap-top{display:grid;grid-template-columns:90px minmax(0,1fr);gap:12px;align-items:start}
+.ap-pic{width:90px;height:110px;border-radius:6px;image-rendering:pixelated;background:#2a1c3a}
+.ap-top p{margin:4px 0 0}
 .app-card h4{margin:10px 0 4px;color:#ffd36e;font-family:var(--head);font-size:14px}
 .app-card .diary{list-style:none;padding:0;margin:0}
 .app-card .today{list-style:none;padding:0;margin:0 0 6px}

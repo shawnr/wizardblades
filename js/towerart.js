@@ -200,10 +200,11 @@ function setupAgents(tw, f, W){
   const jobs = JOBS[f.kind] || JOBS.hearth;
   const R = rng((tw.id || 'x').split('').reduce((h, ch) => h*31 + ch.charCodeAt(0) | 0, 7) + f.idx*97);
   agents = [];
-  for (const nm of named){
+  for (const [i, nm] of named.entries()){
     // sleepers lie still in a row at the back; everyone else strolls about
+    // on a stretch of floor of their own, so nobody stands on anybody and the names stay readable
     const asleep = nm.what === 'sleep' || nm.what === 'rest';
-    agents.push({x:80 + R()*(W - 160), tx:0, wait:asleep ? Infinity : R()*3, sp:40 + R()*50, named:nm.name, id:nm.id, quirk:nm.quirk, dir:1,
+    agents.push({x:80 + (i + .5 + (R() - .5)*.3)/named.length*(W - 160), tx:0, lane:[80 + i/named.length*(W - 160), 80 + (i + 1)/named.length*(W - 160)], wait:asleep ? Infinity : R()*3, sp:40 + R()*50, named:nm.name, id:nm.id, quirk:nm.quirk, dir:1,
       bob:R()*6, back:true, what:nm.what || 'work', asleep, z:R()*6});
   }
   const n = Math.min(SHOWN, mins);
@@ -247,7 +248,7 @@ export function floorScene(tw, idx, W, dt){
     if (a.minion){ a.atWork = reduce ? false : stepMinion(a, dt, W); a.moving = a.wait <= 0 && !a.atWork && !reduce; continue; }
     a.moving = a.wait <= 0 && !reduce;
     if (a.wait > 0){ a.wait -= dt; continue; }
-    if (!a.tx) a.tx = 60 + Math.random()*(W - 120);
+    if (!a.tx) a.tx = a.lane[0] + 20 + Math.random()*Math.max(1, a.lane[1] - a.lane[0] - 40);
     const d = a.tx - a.x, step = a.sp*dt;
     if (Math.abs(d) <= step){ a.x = a.tx; a.tx = 0; a.wait = 1.5 + Math.random()*4; } else { a.x += Math.sign(d)*step; a.dir = Math.sign(d); }
   }

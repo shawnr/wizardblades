@@ -136,14 +136,14 @@ export function drawPixelFloor(P, t, dt, tw, idx){
     const fr = a.moving ? Math.floor(t*8 + a.bob) % 4 : 0;
     // what they hold: their tools at work, a cup at meals and tea breaks, nothing in their free time
     const prop = a.what === 'work' ? PROP[f.kind] || null : a.what === 'meal' || a.what === 'break' ? 'cup' : null;
-    drawApprentice(P.layer, apprenticeLook(a.named), x, y, {frame:fr, prop, flip:a.dir < 0});
+    drawApprentice(P.layer, apprenticeLook(a.named), x, y, {frame:fr, prop, flip:a.dir < 0, asleep:a.asleep, breath:Math.sin(t*1.6 + a.z) > .3});
     if (a.asleep){
       // a dim blue night-light and a few drifting z's
       P.lights.push({x, y:y - 14, r:16, col:[140, 160, 255], a:.25});
-      zs.push({x, y:y - 30, ph:t*.6 + a.z});
+      zs.push({x, y:y - 32, ph:t*.6 + a.z});
     }
     if (followed) P.lights.push({x, y:y - 16, r:26, col:[255, 211, 110], a:.4 + .1*Math.sin(t*4)});
-    labels.push({x:x*toArt, y:(y - 36)*toArt, name:a.named, followed, asleep:a.asleep});
+    labels.push({x:x*toArt, y:(y - (a.asleep ? 38 : 42))*toArt, name:a.named, followed, asleep:a.asleep});
     // the figure and the name over it, at least a fingertip wide and tall
     const top = (y - 44)*toArt, bottom = Math.max((y + 2)*toArt, top + 48);
     people.push({id:a.id, name:a.named, x:x*toArt, w:Math.max(20*toArt, 44), top, bottom});

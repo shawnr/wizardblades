@@ -83,7 +83,7 @@ def wizards():
         for i, h in enumerate(F.HAIRS): add('wizards', f'wiz_beard_{b}_{i}', F.wiz_beard(b, h), A)
     add('wizards', 'wiz_shade', F.wiz_faceshade(), A)
     add('wizards', 'wiz_eyes', F.wiz_eyes(), A)
-    add('wizards', 'wiz_face', F.wiz_face(), A)
+    for mood in F.MOODS: add('wizards', 'wiz_face' + (mood and '_' + mood), F.wiz_face(mood), A)
     for hat in F.HATS:
         for sc in F.SCHOOLS: add('wizards', f'wiz_hat_{hat}_{sc}', F.wiz_hat(hat, sc), A)
 
@@ -93,12 +93,14 @@ def folk():
     A = F.APP_ANCHOR
     for i, tu in enumerate(F.TUNICS):
         for fr in range(4): add('folk', f'app_body_{i}_{fr}', F.app_body(tu, fr), A)
-    for i, sk in enumerate(F.SKINS): add('folk', f'app_skin_{i}', F.app_skin(sk), A)
+    for i, sk in enumerate(F.SKINS): add('folk', f'app_skin_{i}', F.app_skin(sk), A); add('folk', f'app_shut_{i}', F.app_skin(sk, True), A)
+    for i, tu in enumerate(F.TUNICS): add('folk', f'app_nap_{i}', F.app_nap(tu), A)
+    add('folk', 'app_pillow', F.app_pillow(), A)
     for style in F.HAIR_STYLES:
         for i, h in enumerate(F.HAIRS): add('folk', f'app_hair_{style}_{i}', F.app_hair(style, h), A)
     for item in F.APP_PROPS: add('folk', f'app_prop_{item}', F.app_prop(item), A)
     for t in range(len(F.MINION_TINTS)):
-        for fr in range(3): add('folk', f'minion_{t}_{fr}', F.minion(F.MINION_TINTS[t], fr))
+        for fr in range(3): add('folk', f'minion_{t}_{fr}', F.minion(F.MINION_TINTS[t], fr), A)
     geese = [F.goose(fr) for fr in range(2)]
     box = geese[0].getbbox()
     for fr, im in enumerate(geese): add('folk', f'goose_{fr}', im, ((box[0] + box[2])//2, box[3]))
