@@ -23,6 +23,12 @@ const STORE = {log:'logs', plate:'table', book:'bookshelf', pot:'planter', chart
 // some floors keep things in their own place
 const KIND_STORE = {nooks:{pillow:'cubbies'}, pantry:{jar:'shelf', plate:'table'}, jokeshop:{plate:'jokebox'}, rookery:{chart:'perch'}};
 // what each floor's apprentices tend to hold
+const LEANS = new Set(['library', 'scriptorium', 'alchemy', 'workshop', 'kitchen', 'pantry', 'hatroom', 'laundry']), LIFTS = new Set(['gym', 'ballroom', 'belfry', 'music']);
+export function poseFor(what, kind, t){
+  if (what === 'meal' || what === 'break') return 'sit';
+  if (LIFTS.has(kind)) return Math.sin(t*3) > 0 ? 'up' : null;
+  return what === 'work' && LEANS.has(kind) ? 'lean' : null;
+}
 const PROP = {kitchen:'ladle', library:'book', garden:'watering', observatory:'telescope', forge:'hammer', scriptorium:'quill', workshop:'hammer',
   tearoom:'cup', alchemy:'pot', menagerie:'basket', bathhouse:'broom', dormitory:'broom', hearth:'broom',
   nooks:'broom', sauna:'broom', laundry:'broom', pantry:'ladle', gallery:'quill', rookery:'basket', maze:'watering', lostfound:'basket'};
@@ -146,7 +152,10 @@ export function drawPixelFloor(P, t, dt, tw, idx){
     const fr = a.moving ? Math.floor(t*8 + a.bob) % 4 : 0;
     // what they hold: their tools at work, a cup at meals and tea breaks, nothing in their free time
     const prop = a.what === 'work' ? PROP[f.kind] || null : a.what === 'meal' || a.what === 'break' ? 'cup' : null;
-    drawApprentice(P.layer, apprenticeLook(a.named), x, y, {frame:fr, prop, flip:a.dir < 0, asleep:a.asleep, breath:Math.sin(t*1.6 + a.z) > .3});
+    // and how they hold themselves once they stop: seated for a meal or a cup of tea, bent over the finer work,
+    // arms up where there is dancing or lifting to do
+    const pose = a.moving || a.asleep ? null : poseFor(a.what, f.kind, t + a.bob), busy = a.what === 'work' && !a.moving;
+    drawApprentice(P.layer, apprenticeLook(a.named), x, y, {frame:fr, prop:pose === 'up' ? null : prop, pose, swing:busy && Math.sin(t*5 + a.bob) > .2, flip:a.dir < 0, asleep:a.asleep, breath:Math.sin(t*1.6 + a.z) > .3});
     if (a.asleep){
       // a dim blue night-light and a few drifting z's
       P.lights.push({x, y:y - 14, r:16, col:[140, 160, 255], a:.25});

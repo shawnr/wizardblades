@@ -260,10 +260,33 @@ def app_body(tunic, frame):
     return p.go()
 
 
-def app_skin(skin, shut=False):
-    """Head, ears, face and hands. shut: just the head, fast asleep."""
+def app_pose(tunic, pose):
+    """Bodies for standing still: sit (on a stool, cup in hand), lean (over the work), up (both arms in the air).
+    The head, hair and hands go where js/figures.js POSE says."""
+    p = new(); u = 'u_' + tunic; c = '#fff2d0' if tunic != 'cream' else '#c4584a'
+    if pose == 'sit':
+        for x in (22.6, 34): p.next(2); p.limb([(x, 126, 1), (x - (1 if x < 30 else -1), 130, 1)], 'wood')
+        p.next(2); p.ell([19, 123.6, 37, 127.4], 'wood')
+        for y, k in ((125, 0), (126.4, 1.4)): p.next(3); p.limb([(31, y, 2), (38.6, y + .4, 2), (40, 128, 1.7)], 'trews'); p.next(2); p.ell([38.6 + k, 127, 45 + k, 130.6], 'boot')
+        p.next(3); p.limb([(24, 119, 1.8), (21.4, 122, 1.9), (21, 124.4, 1.8)], u); p.next(5); p.poly([(25, 116), (35, 116), (36, 126), (23, 126)], u)
+        p.next(2); p.rect([24, 122, 35, 123], 'boot'); p.next(1); p.rect([29, 122, 31, 123], '#ffd36e'); p.next(2); p.poly([(25.6, 116), (34.6, 116), (31, 120.4), (29, 120.4)], c); p.next(3); p.limb([(35.4, 119, 1.8), (38, 122, 1.9), (39, 124, 1.7)], u)
+        return p.go()
+    d = 3 if pose == 'lean' else 0; e = 2 if d else 0
+    for x in (26 - d, 33): p.next(2); p.limb([(x, 122, 1.8), (x, 127, 1.7)], 'trews'); p.next(2); p.ell([x - 2.6, 126.6, x + 3.6, 130.4], 'boot')
+    if pose == 'up': p.next(3); p.limb([(25, 116, 1.8), (20, 114, 1.9), (17.4, 108, 1.8)], u); p.next(3); p.limb([(35, 116, 1.8), (40, 114, 1.9), (42.6, 108, 1.8)], u)
+    else: p.next(3); p.limb([(24 + d, 116 + e, 1.8), (24, 120, 1.9), (24, 123.4, 1.8)], u)
+    p.next(5); p.poly([(25 + d, 113 + e), (35 + d, 113 + e), (37, 124), (23 - d*.6, 124)], u); p.next(2); p.poly([(24, 119), (37, 119.6), (37, 121), (23.4, 120.4)], 'boot'); p.next(1); p.rect([29, 119, 31, 121], '#ffd36e')
+    p.next(2); p.poly([(25.6 + d, 113 + e), (34.6 + d, 113 + e), (31 + d, 117.4 + e), (29 + d, 117.4 + e)], c)
+    if pose == 'lean': p.next(3); p.limb([(38, 118, 1.8), (41, 121, 1.9), (42, 123, 1.7)], u)
+    return p.go()
+
+
+def app_skin(skin, shut=False, up=False):
+    """Head, ears, face and hands. shut: just the head, fast asleep. up: both hands in the air."""
     p = new(); k = f'k{SKINS.index(skin)}'
-    if not shut:
+    if up:
+        for x in (16.6, 43.4): p.next(2); p.ell([x - 2, 102.6, x + 2, 106.8], k)
+    elif not shut:
         p.next(2); p.ell([19, 121, 22.6, 124.4], k); p.next(2); p.ell([37.6, 120.6, 41.4, 124.2], k)
     for x in (21.4, 38.6): p.next(2); p.ell([x - 1.8, 106, x + 1.8, 110], k)
     ball(p, 30, AY, 8.6, 7.6, k, 7)
