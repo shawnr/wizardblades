@@ -121,7 +121,7 @@ test('a room set fits a phone and a wide screen: every piece is a real sprite, s
   const bad = await page.evaluate(async () => {
     const { SETS } = await import('/js/roomset.js'), { drawRoom } = await import('/js/roomart.js'), { sprite, loadAtlas } = await import('/js/pixel.js'), { light } = await import('/js/daylight.js');
     await loadAtlas(); const out = [];
-    if (Object.keys(SETS).length < 18) out.push('sets are missing');
+    if (Object.keys(SETS).length < 33) out.push('sets are missing');
     for (const kind of Object.keys(SETS)) for (const [w, h] of [[180, 130], [156, 210], [180, 278], [374, 289], [520, 330]]) for (const m of [60, 780]){
       const floorY = Math.round(h*.7), at = `${kind} ${w}x${h} at ${m}`, room = drawRoom(kind, w, h, floorY, 7, light(m));
       if (!room.props || !room.lights.length) out.push(`${at}: not a set`);
