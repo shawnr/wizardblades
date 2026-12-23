@@ -234,7 +234,10 @@ export function renderTower(){
   const height = S.tw.floors.length + (S.tw.foreman ? Q.length + (S.tw.building ? 1 : 0) : 0), U = S.tw.unlocks || {};
   const kinds = Object.keys(KINDS).filter(k => k !== 'hearth').sort((a, b) => (height >= (U[a] || 0)) === (height >= (U[b] || 0)) ? 0 : height >= (U[a] || 0) ? -1 : 1);
   const sug = S.tw.you ? suggestFloors(S.tw) : [];
-  const bsig = picking ? JSON.stringify([sug, kinds, height, S.tw.foreman, S.tw.affinity, S.tw.floor_cost, S.tw.floors.map(f => f.kind), kinds.map(k => L.mana >= Math.round(S.tw.floor_cost * (S.tw.kind_growth || 1) ** S.tw.floors.filter(f => f.kind === k).length))]) : '';
+  // how many of each kind stand already, and how many are being raised or wait on the Foreman's list
+  const count = (list, k) => list.filter(q => q === k).length, standing = S.tw.floors.map(f => f.kind);
+  const coming = [...(S.tw.building ? [S.tw.building.kind] : []), ...(S.tw.foreman ? Q : [])];
+  const bsig = picking ? JSON.stringify([sug, kinds, coming, height, S.tw.foreman, S.tw.affinity, S.tw.floor_cost, standing, kinds.map(k => L.mana >= Math.round(S.tw.floor_cost * (S.tw.kind_growth || 1) ** count(standing, k)))]) : '';
   if (pick.dataset.sig !== bsig){ pick.dataset.sig = bsig; pick.innerHTML = ''; }
   // the floors still locked wait in a fold at the end, with the next one to open named on it
   const shut = kinds.filter(k => height < (U[k] || 0)), soon = Math.min(...shut.map(k => U[k]));
@@ -244,9 +247,11 @@ export function renderTower(){
     const b = document.createElement('button'); b.type = 'button'; b.dataset.kind = k;
     const locked = height < (U[k] || 0);
     // every floor of a kind already standing makes the next one of it dearer
-    const cost = Math.round(S.tw.floor_cost * (S.tw.kind_growth || 1) ** S.tw.floors.filter(f => f.kind === k).length);
+    const have = count(standing, k), due = count(coming, k);
+    const cost = Math.round(S.tw.floor_cost * (S.tw.kind_growth || 1) ** have);
+    const tally = [have ? `${have} built` : '', due ? `${due} on the way` : ''].filter(Boolean).join(', ') || 'Not built yet';
     const tip = sug.find(x => x.kind === k);   // a gentle star for a good next floor
-    b.innerHTML = `<b>${tip ? '<span class="star" aria-hidden="true">★</span> ' : ''}${KINDS[k].name}${k === S.tw.affinity ? ' ✦' : ''}</b><span>${locked ? `Unlocks at ${U[k]} floors.` : `${KINDS[k].does}${S.tw.foreman ? '' : ` <i class="cost">${cost} Mana</i>`}`}</span>${tip ? `<em class="why">Suggested: ${tip.why}</em>` : ''}`;
+    b.innerHTML = `<b>${tip ? '<span class="star" aria-hidden="true">★</span> ' : ''}${KINDS[k].name}${k === S.tw.affinity ? ' ✦' : ''}</b>${locked ? '' : `<em class="have${have || due ? '' : ' none'}">${tally}</em>`}<span>${locked ? `Unlocks at ${U[k]} floors.` : `${KINDS[k].does}${S.tw.foreman ? '' : ` <i class="cost">${cost} Mana</i>`}`}</span>${tip ? `<em class="why">Suggested: ${tip.why}</em>` : ''}`;
     if (tip) b.classList.add('suggest');
     b.dataset.cost = cost;
     if (locked){ b.disabled = true; b.classList.add('locked'); }
