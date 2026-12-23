@@ -785,6 +785,8 @@ pixelTowerDraw.zoom = () => frame.clientWidth >= 1000 ? 1.6 : 1;
 const pixelBattleDraw = (P, t, dt) => { measureInset(); replayDone(t); replayBars(t); if (replay.r) drawPixelBattle(P, t, dt, S.tw); };
 // the siege, live: the battle over your tower until the last wave (js/play/siege.js)
 const pixelSiegeDraw = (P, t, dt) => { measureInset(); if (S.siege && S.siege.r) drawPixelBattle(P, t, dt, S.tw, S.siege); else drawPixelTower(P, t, dt, S.tw); };
+// on a computer the fight is drawn twice as big: there is room, and the band is lost on the lawn otherwise
+pixelBattleDraw.zoom = pixelSiegeDraw.zoom = () => { const b = frame.getBoundingClientRect(); return b.width >= 900 && b.height >= 560 ? 2 : 1; };
 export const pixelTower = () => !S.tw ? null : replay.r ? pixelBattleDraw : S.siege ? pixelSiegeDraw : S.floorIdx === null ? pixelTowerDraw : pixelFloorDraw;
 // taps, drags and swipes on the tower
 let drag = null;
