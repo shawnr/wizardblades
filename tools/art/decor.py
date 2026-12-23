@@ -337,24 +337,39 @@ def stained(lit=False):
 
 
 def gargoyle(blink=False):
-    """A horned stone gargoyle hunched on a ledge, chin on its fists, wings half up, facing left
-    to judge whoever comes up the path."""
-    p = Sculpt(38, 36)
-    p.part('far_wing', 2); p.wing((22, 20), [(18, 2), (27, 0), (33, 6)], 'w')
-    p.part('tail', 2); p.limb([(29, 28, 2.6), (35, 30, 2), (37, 25, 1.3), (35, 21, .8)], 'S')
-    p.part('body', 6); p.limb([(26, 26, 7.5), (20, 20, 6)], 'S')
-    p.part('wing', 2); p.wing((26, 20), [(24, 0), (33, -1), (39, 7), (37, 17)], 'w', scallop=3)
-    p.part('haunch', 5); p.ell([20, 21, 34, 34], 'S'); p.poly([(14, 31), (28, 31), (28, 35), (12, 35)], 'S')
-    for x in (15, 18, 21): p.mark([(x, 33), (x, 35)], -2)
-    p.part('head', 5); p.ell([4, 7, 19, 21], 'S'); p.poly([(3, 14), (10, 13), (11, 20), (4, 20)], 'S')
-    p.poly([(17, 10), (24, 5), (19, 15)], 'S')
-    p.mark([(3, 19), (9, 19)], -2); p.pt([(5, 18), (8, 18)], 'X')
-    p.part('horns', 1); p.limb([(8, 8, 2), (5, 3, 1.4), (7, -1, .8)], 'h'); p.limb([(14, 7, 2), (14, 2, 1.4), (18, -1, .8)], 'h')
-    p.part('brow', 1); p.line([(4, 11), (13, 11)], 'S', 2)
-    p.part('arm', 3); p.limb([(18, 22, 3), (13, 28, 2.4), (9, 22, 2.4)], 'S')
-    if blink: p.line([(6, 13), (11, 13)], 'K')
-    else: p.rect([6, 13, 7, 14], 'R'); p.rect([10, 13, 11, 14], 'R')
-    im = p.render({'S': ramp('#2c2a3c', '#565270', '#8480a0', '#b0acc8', '#dcd8ec'), 'w': ramp('#24223a', '#46425e', '#6a6688', '#928eb0', '#bcb8d4'), 'h': MARBLE, 'R': ORANGE}, ambient=.24)
+    """A gargoyle squatting on a ledge, facing out so its features read: bat wings spread wide behind it
+    in dark slate, a pale stone body, big ears and horns, glowing eyes under a scowl, a fanged jaw, and
+    clawed hands gripping the edge. Wings, body and face each have their own tone, so nothing blurs."""
+    p = Sculpt(56, 46)
+    for s in (-1, 1):
+        X = lambda x: 28 + s*x
+        p.part(f'wing{s}', 2)
+        p.poly([(X(6), 24), (X(10), 12), (X(20), 2), (X(28), 6), (X(27), 15), (X(24), 13), (X(22), 23), (X(18), 20), (X(14), 31), (X(6), 32)], 'w')
+        for a, b in (((8, 23), (20, 3)), ((8, 24), (27, 14)), ((8, 26), (21, 22))): p.mark([(X(a[0]), a[1]), (X(b[0]), b[1])], 2)
+    p.part('body', 7); p.ell([17, 21, 39, 44], 'S')
+    p.part('belly', 5); p.ell([22, 25, 34, 43], 'B')
+    for y in (32, 36, 40): p.mark([(24, y), (32, y)], -1)
+    for s in (-1, 1):
+        X = lambda x: 28 + s*x
+        p.part(f'knee{s}', 4); p.ell([min(X(6), X(15)), 29, max(X(6), X(15)), 42], 'S')
+        p.part(f'arm{s}', 2); p.limb([(X(9), 25, 2.8), (X(6), 33, 2.4), (X(5), 40, 2.4)], 'S')
+        p.part(f'claw{s}', 1); p.rect([min(X(2), X(8)), 41, max(X(2), X(8)), 43], 'S')
+        for k in (2, 5, 8): p.rect([X(k), 43, X(k), 45], 'h')
+        p.part(f'ear{s}', 1); p.poly([(X(9), 13), (X(17), 8), (X(10), 19)], 'S')
+        p.part(f'horn{s}', 1); p.limb([(X(6), 9, 2.4), (X(9), 4, 1.7), (X(7), -1, .9)], 'h')
+    p.part('head', 6); p.ell([17, 6, 39, 26], 'S')
+    p.part('brow', 2); p.poly([(18, 10), (27, 15), (29, 15), (38, 10), (37, 14), (28, 18), (19, 14)], 'S')
+    p.part('muzzle', 3); p.ell([21, 17, 35, 27], 'B')
+    im = p.render({'S': ramp('#4a4660', '#77738e', '#a5a2b8', '#cdcad8', '#f0eef6'), 'B': ramp('#6a6478', '#9c96a6', '#c8c2cc', '#e6e2e6', '#ffffff'),
+                   'w': ramp('#1c1a34', '#2f2d52', '#474676', '#6a6aa0', '#9a9cd0'), 'h': ramp('#5a4a34', '#94805c', '#ccb888', '#eedfb4', '#fffbe4')}, ambient=.3)
+    d = ImageDraw.Draw(im); o = 20; ink = (26, 18, 40, 255)
+    for x, y0 in ((21, 14), (31, 14)):
+        if blink: d.rectangle([x + o, y0 + o, x + o + 4, y0 + o + 2], fill='#8f8ba4'); d.line([(x + o, y0 + o + 3), (x + o + 4, y0 + o + 3)], fill=ink); continue
+        d.rectangle([x + o, y0 + o, x + o + 4, y0 + o + 3], fill=ink)
+        d.rectangle([x + o + 1, y0 + o + 1, x + o + 3, y0 + o + 2], fill='#ffb02c'); d.point([(x + o + 2, y0 + o + 1)], fill='#fff6c0')
+    d.point([(26 + o, 19 + o), (30 + o, 19 + o)], fill=ink)
+    d.rectangle([22 + o, 22 + o, 34 + o, 23 + o], fill=ink); d.point([(21 + o, 21 + o), (35 + o, 21 + o)], fill=ink)
+    for x in (24, 32): d.rectangle([x + o, 22 + o, x + o, 24 + o], fill='#ffffff')
     return im
 
 

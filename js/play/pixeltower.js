@@ -1,7 +1,7 @@
 // The whole tower in pixel art (?art=pixel): a sky that follows the game clock (js/daylight.js), the hodge-podge tower from js/hodge.js,
 // figures jostling behind lit windows, the wizard at the door, minions hauling stone up the
 // scaffold, and any band in sight gathering at the foot. Taps and scrolling work as before.
-import { VW, cv as mainCanvas, bind } from '../art.js';
+import { VW } from '../art.js';
 import { drawTower as hodgeTower, WARM, Pix, q, hsramp } from '../hodge.js';
 import { drawMinion, drawFoe, drawGoose } from '../figures.js';
 import { drawPower, powerOf } from '../power.js';
@@ -43,29 +43,8 @@ export function panTower(dx, dy){
   const rest = dy - (tz.y - y0);
   if (rest) cam.y = Math.max(0, cam.y + rest/Z*VW/free().cssW/view().z);
 }
-import { drawDecor, drawDecorLights, decorHeadroom, crowdsLabel, labelNudge, drawPranks } from '../decor.js';
-
-// decor.js draws pranks in the old art's units (a floor about 200 wide); here one art pixel is 1/DS of those
-const DS = 4;
-function pranks(L, T, ox, oy, ground, arts, t, scroll){
-  // pink walls: the floors take on a pink hue but keep their light and shade
-  if (arts.has('pink')){
-    L.x.save(); L.x.globalCompositeOperation = 'color'; L.x.fillStyle = '#ff6ab8';
-    for (const f of T.floors) L.x.fillRect(f.x0 + ox, f.y0 + oy, f.x1 - f.x0, f.y1 - f.y0);
-    L.x.restore();
-  }
-  const geo = T.floors.map(f => ({x0:(f.x0 + ox)*DS, w:(f.x1 - f.x0)*DS, top:(f.y0 + oy)*DS, bot:(f.y1 + oy)*DS}));
-  const g = {geo, cx:(T.cx + ox)*DS, ground:(scroll ? T.ground + oy : ground)*DS, W:L.w*DS, tip:{x:(T.roofTip.x + ox)*DS, y:(T.roofTip.y + oy)*DS}};
-  const back = mainCanvas;
-  bind(L.cv);   // decor.js draws on art.js's context: point it at the layer for a moment
-  try {
-    const x = L.x; x.save(); x.setTransform(1/DS, 0, 0, 1/DS, 0, 0);
-    // the goose is a sprite on the ground with the wizard (see goose() below), so it isn't drawn here
-    const flat = new Set([...arts].filter(a => a !== 'goose'));
-    if (flat.size) drawPranks(flat, t, g);
-    x.restore();
-  } finally { bind(back); }
-}
+import { drawDecor, drawDecorLights, decorHeadroom, crowdsLabel, labelNudge } from '../decor.js';
+import { drawPranks, drawPranksFront, drawPrankLights, pinkTower, prankHeadroom } from '../pranks.js';
 
 // a visiting goose waddles to and fro along the ground in front of the tower. It walks a step in
 // front of the wizard (its feet sit lower on the screen), so it passes over the wizard's robe and
@@ -188,7 +167,7 @@ export function drawPixelTower(P, t, dt, tw){
   const {built: T, canvas} = towerPicture(tw);
   const decor = tw.decor || [];
   // high enough to see whatever flies from the roof, clear of the date and the threat signs at the top of the screen
-  const above = decorHeadroom(decor);
+  const arts = new Set((tw.pranks || []).map(p => p.art).filter(Boolean)), above = Math.max(decorHeadroom(decor), prankHeadroom(arts));
   const maxUp = Math.max(0, T.h - ground - 10 + (above && above + 72));
   cam.y = Math.min(maxUp*perArt, Math.max(0, cam.y + cam.vy*dt)); cam.vy *= .9;
   const scroll = Math.round(cam.y/perArt);
@@ -202,13 +181,12 @@ export function drawPixelTower(P, t, dt, tw){
   landLayer.cached(`${W}x${H}:${ground}:${freeW}`, L => land(L, W, freeW));
   if (ground + scroll - LAND_TOP < H) P.layer.blit(landLayer, 0, ground + scroll - LAND_TOP);
   const cx = Math.floor(freeW/2), ox = cx - T.cx, oy = ground - T.ground + scroll;
-  P.layer.x.drawImage(canvas, ox, oy);
-  // decorations bought in the shop and pranks played by visitors (js/decor.js)
-  const trim = {floors:decor.length ? T.floors.map(f => ({...f, x0:f.x0 + ox, x1:f.x1 + ox, y0:f.y0 + oy, y1:f.y1 + oy, windows:f.windows.map(w => ({...w, x:w.x + ox, y:w.y + oy}))})) : [],
-    cx, ground:ground + scroll, tip:{x:T.roofTip.x + ox, y:T.roofTip.y + oy}, look:tw.look, m:D.m};
+  P.layer.x.drawImage(arts.has('pink') ? pinkTower(canvas, T) : canvas, ox, oy);
+  // decorations bought in the shop and pranks played by visitors (js/pranks.js)
+  const trim = {floors:decor.length || arts.size ? T.floors.map(f => ({...f, x0:f.x0 + ox, x1:f.x1 + ox, y0:f.y0 + oy, y1:f.y1 + oy, windows:f.windows.map(w => ({...w, x:w.x + ox, y:w.y + oy}))})) : [],
+    cx, ground:ground + scroll, tip:{x:T.roofTip.x + ox, y:T.roofTip.y + oy}, look:tw.look, m:D.m, roof:!T.scaffold};
   if (decor.length) drawDecor(P.layer, decor, t, trim);
-  const arts = new Set((tw.pranks || []).map(p => p.art).filter(Boolean));
-  if (arts.size) pranks(P.layer, T, ox, oy, ground + 1, arts, t, scroll);
+  if (arts.size) drawPranks(P.layer, arts, t, trim);
   // hit boxes in screen (1600-wide) units, zoom included, so a tap needs no unzooming
   const hits = [], unit = toArt*VW/cssW*Z, hx = zx/k*VW/cssW, hy = zy/k*VW/cssW;
   // floors: hit boxes, lit windows, figures inside, labels
@@ -250,6 +228,7 @@ export function drawPixelTower(P, t, dt, tw){
   const wizard = !!door && ground + scroll < H + 40;
   const power = powerOf(tw.stats, tw.rules);
   if (wizard) P.lights.push(...drawPower(P.layer, tw.look, door.x0 + ox - 14, ground + 1 + scroll, power, t, {frame:Math.floor(t*1.5) % 2}));
+  if (arts.size) drawPranksFront(P.layer, arts, t, trim);
   let goose = null;
   gooseState.box = null;
   if (arts.has('goose') && ground + scroll < H + 40){
@@ -286,6 +265,7 @@ export function drawPixelTower(P, t, dt, tw){
   // goes in behind them, and the sun or moon glows
   tint(P.layer, D.tint);
   if (decor.length) drawDecorLights(P.layer, decor, t, trim, Math.min(1, D.glow));
+  if (arts.size) drawPrankLights(P.layer, arts, t, trim, Math.min(1, D.glow));
   P.layer.x.save(); P.layer.x.globalCompositeOperation = 'destination-over'; P.layer.blit(P.static); P.layer.x.restore();
   const orb = sunMoon(D, freeW, ground);
   if (orb) P.lights.push(orb.sun ? {x:orb.x, y:orb.y, r:40, col:[255, 236, 180], a:.35} : {x:orb.x, y:orb.y, r:24, col:[200, 210, 255], a:.18});
