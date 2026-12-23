@@ -88,11 +88,15 @@ export function cover(style, tw, wizard, year){
 
 // which room and which people a stretch of the story is about: the first room it names, else the
 // floor of the first person it names; people by full name, or by a first name nobody else has
-export function cast(text, folk, rooms){
-  const t = String(text || ''), firsts = {};
+const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+export function cast(text, folk, rooms, wizards = []){
+  // a wizard who shares an apprentice's name ("Odo Fennick" and Odo) is not that apprentice
+  let t = String(text || ''); for (const w of [...wizards].sort((a, b) => b.length - a.length)) t = t.split(w).join(' ');
+  const firsts = {};
   for (const f of folk){ const n = f.name.split(' ')[0]; firsts[n] = (firsts[n] || 0) + 1; }
-  const at = f => { const i = t.indexOf(f.name); if (i >= 0) return i; const n = f.name.split(' ')[0];
-    if (n.length < 3 || firsts[n] > 1) return -1; const m = t.match(new RegExp(`\\b${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`)); return m ? m.index : -1; };
+  const find = n => { const m = t.match(new RegExp(`(^|[^\\p{L}])${reEsc(n)}(?![\\p{L}])`, 'u')); return m ? m.index + m[1].length : -1; };
+  const at = f => { const i = find(f.name); if (i >= 0) return i; const n = f.name.split(' ')[0];
+    return n.length < 3 || n === f.name || firsts[n] > 1 ? -1 : find(n); };
   const who = folk.map(f => ({f, i:at(f)})).filter(w => w.i >= 0).sort((a, b) => a.i - b.i).map(w => w.f);
   const named = rooms.map(k => ({k, i:t.indexOf((KINDS[k] || {}).name || '\u0000')})).filter(r => r.i >= 0).sort((a, b) => a.i - b.i);
   const kind = named.length ? named[0].k : who.find(f => f.floor)?.floor || 'hearth';

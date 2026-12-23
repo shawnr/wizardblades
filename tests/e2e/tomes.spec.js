@@ -80,3 +80,20 @@ test('when the Archivist is away, the month is the plain record, and the page sa
   expect(ch1).toContain('here is the record as the tower kept it');
   await expect(page.locator('#tome-note')).toContainText('could not reach one month');
 });
+
+test('a picture shows the people a passage names, never an apprentice who only shares a wizard\'s name', async ({page, request}) => {
+  const w = await makeWizard(request, 'Casting Cy'); await call(request, 'wb_place', {spell: w.spell, x: 800, y: 470});
+  await asWizard(page, w.spell);
+  await page.goto('/play/?db=local');
+  await visible(page, 'tower');
+  const got = await page.evaluate(async () => {
+    const { cast } = await import('/js/play/bookart.js');
+    const folk = [{name: 'Odo', floor: 'kitchen'}, {name: 'Hollis', floor: 'scriptorium'}, {name: 'Mungo Pike', floor: 'garden'}];
+    return [cast('Gertie from Odo Fennick\'s tower came for tea with Hollis.', folk, ['kitchen', 'garden'], ['Odo Fennick']),
+            cast('In the Garden, Mungo and Odo argued about beans.', folk, ['kitchen', 'garden'], ['Odo Fennick']),
+            cast('Hollisford was nobody.', folk, ['kitchen'], [])];
+  });
+  expect(got[0]).toEqual({kind: 'scriptorium', names: ['Hollis']});
+  expect(got[1]).toEqual({kind: 'garden', names: ['Mungo Pike', 'Odo']});
+  expect(got[2]).toEqual({kind: 'hearth', names: []});
+});

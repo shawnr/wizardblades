@@ -110,3 +110,14 @@ test('the pages the Archivist quotes lose the stock line that closes a diary pag
   // only a closing line at the very end goes
   expect(texts).toContain(`Swept the stairs. ${close.text} Then more stairs.`);
 });
+
+test('each cold, craze and squabble in the notes says what it is, in the game\'s own words', async ({request}) => {
+  const w = await tower(request, 2), [a, b] = w.ids;
+  await sql(`insert into wb.life_marks (apprentice_id, day, kind, key, step, len, other) values
+             ($1, ${jan(5)}, 'sick', 'echoes', 1, 3, null), ($1, ${jan(6)}, 'feud', 'feud_cloak', 1, 4, $2)`, [a, b]);
+  const [{notes}] = await sql(`select wb.annal_notes($1, ${jan(1)}, ${jan(31)}) notes`, [w.id]);
+  const about = Object.fromEntries(notes.marks.map(m => [m.key, m.about]));
+  expect(about.echoes).toMatch(/^a mild ailment that goes round the tower; an apprentice who catches it writes: Caught the echoes\./);
+  expect(about.feud_cloak).toMatch(/^a squabble over .*; squabbles always end in making up$/);
+  for (const t of Object.values(about)) expect(t).not.toMatch(/\{/);
+});

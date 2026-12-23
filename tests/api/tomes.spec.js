@@ -3,7 +3,7 @@
 // served from wb_tome. The Archivist's instructions and checks are plain JS, tested here too.
 import { test, expect } from '@playwright/test';
 import { call, rpc, makeWizard, sql, resetLimits, clearTowers, freeSpot } from '../helpers.js';
-import { calDay, datedNotes, prompt, check, SYSTEM } from '../../supabase/functions/tome-write/chapter.js';
+import { calDay, datedNotes, prompt, check, clashes, SYSTEM } from '../../supabase/functions/tome-write/chapter.js';
 
 test.beforeEach(async () => { await resetLimits(); await clearTowers(); await sql(`delete from wb.annals`); });
 const start = `wb.game_start((wb.cfg('clock')->>'base')::date)`;
@@ -76,4 +76,15 @@ test('a chapter that breaks a house rule is sent back', () => {
   // a found pet may die of old age, gently
   expect(check(`# T\n\n${body} The goldfish died of old age.`, {marks: [{kind: 'pet'}]}).ok).toBe(true);
   expect(check('# T\n\nToo short.', {marks: []})).toMatchObject({ok: false, why: 'too short'});
+});
+
+test('the Archivist is told to be clear: introduce people and colds, name every writer, keep look-alike names apart', () => {
+  for (const rule of [/never played the game/, /"about" line/, /writer's name right beside every quotation/, /shares a name with a wizard/, /Connect two moments only when the records connect them/])
+    expect(SYSTEM).toMatch(rule);
+  const notes = {tower: {wizard: 'Mirabel Quince'}, folk: [{name: 'Odo'}, {name: 'Hollis'}], marks: [{kind: 'letter', who: 'Odo', other: 'Gertie', other_tower: 'Odo Fennick'}], pages: []};
+  expect(clashes(notes)).toBe('Take care with names: Odo (an apprentice of this tower) and Odo Fennick (a wizard) are different people.');
+  expect(clashes({...notes, marks: []})).toBe('');
+  const p = prompt({notes, previous: null, clock: {base: '2026-12-20', year: 1}, year: 1, month: 1});
+  expect(p).toContain('Odo Fennick (a wizard) are different people');
+  expect(p).toContain('h_anniv an anniversary');
 });

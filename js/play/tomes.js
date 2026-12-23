@@ -80,15 +80,15 @@ async function download(tower, year, btn){
 
 // the year as an EPUB: t is wb_tome's answer for one year, tw the tower (for its pictures; null for none)
 export async function bind(t, year, tw, style = 'tower'){
-  const pics = await pictures(tw), folk = household(t.months), rooms = roomsOf(t.months), chapters = [];
+  const pics = await pictures(tw), folk = household(t.months), rooms = roomsOf(t.months), chapters = [], wiz = wizardsOf(t);
   for (const m of t.months){
     const name = `${MONTHS[m.month - 1]}, Year ${year}${m.so_far ? ' (so far)' : ''}`;
     const here = folkOf(m.notes, folk);
     if (m.chapter){
       const title = m.chapter.title || name, md = m.chapter.prose.replace(/^#\s.*\n?/, '');
-      chapters.push({title, html:`<h1>${esc(title)}</h1><p class="small">${esc(name)}</p>\n${await illustrated(md, here, rooms, pics, m.month)}`});
+      chapters.push({title, html:`<h1>${esc(title)}</h1><p class="small">${esc(name)}</p>\n${await illustrated(md, here, rooms, pics, m.month, wiz)}`});
     } else {
-      const quoted = [...new Set((m.notes.pages || []).map(p => p.who))], c = cast(quoted.join(' '), here, rooms);
+      const quoted = [...new Set((m.notes.pages || []).map(p => p.who))], c = cast(quoted.join(' '), here, rooms, wiz);
       chapters.push({title:name, html:await record(m.notes, name, t.wizard, m.so_far, {open:await pics.scene(c.kind, quoted, m.month), pics, folk:here})});
     }
   }
@@ -147,6 +147,15 @@ function household(months){
   for (const m of months) for (const p of (m.notes && m.notes.pages) || []) said[p.who] = (said[p.who] || 0) + 1;
   return [...by.values()].sort((a, b) => (said[b.name] || 0) - (said[a.name] || 0) || a.name.localeCompare(b.name));
 }
+// every wizard the records name: this tower's, and the towers its visitors, letters and bonds come from
+function wizardsOf(t){
+  const w = new Set([t.wizard]);
+  for (const m of t.months){ const n = m.notes || {};
+    for (const x of n.marks || []) if (x.other_tower) w.add(x.other_tower);
+    for (const x of n.visitors || []) if (x.from) w.add(x.from);
+    for (const x of n.bonds || []) if (x.b_tower) w.add(x.b_tower); }
+  return [...w].filter(Boolean);
+}
 const folkOf = (notes, all) => { const here = new Set(((notes && notes.folk) || []).map(f => f.name)); return all.filter(f => here.has(f.name)); };
 function roomsOf(months){
   const k = new Set();
@@ -154,9 +163,9 @@ function roomsOf(months){
   return [...k];
 }
 // a chapter with a room scene at its head, and one under up to two of its sections that name people
-async function illustrated(md, folk, rooms, pics, seed){
+async function illustrated(md, folk, rooms, pics, seed, wiz = []){
   const parts = md.split(/\n(?=## )/), out = [];
-  const whole = cast(md, folk, rooms), open = await pics.scene(whole.kind, whole.names, seed);
+  const whole = cast(md, folk, rooms, wiz), open = await pics.scene(whole.kind, whole.names, seed);
   let more = 2;
   const shown = new Set([whole.kind]);   // never the same room twice in a chapter
   for (const [i, part] of parts.entries()){
@@ -164,7 +173,7 @@ async function illustrated(md, folk, rooms, pics, seed){
     if (i === 0 && open) out.push(picture(open.src, open.cap));
     out.push(html(isHead ? head : part));
     if (isHead){
-      const c = cast(rest.join('\n'), folk, rooms);
+      const c = cast(rest.join('\n'), folk, rooms, wiz);
       if (i > 0 && more > 0 && c.names.length && !shown.has(c.kind)){ const p = await pics.scene(c.kind, c.names, seed*31 + i); if (p){ out.push(picture(p.src, p.cap)); shown.add(c.kind); more--; } }
       out.push(html(rest.join('\n')));
     }
