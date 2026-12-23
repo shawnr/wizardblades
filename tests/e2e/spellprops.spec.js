@@ -17,7 +17,7 @@ test('every spell in the book has its own picture, and its own thing to do on th
     const icon = await new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.src = '/art/ui/g_broom.png'; });
     const pic = (f, age) => { const P = {layer:new X.Layer(240, 200), lights:[]}; S.castProp(P, {...f, t0:10}, {tg:{x:80, y:140, big:false}, wx:170, gy:140, W:240, icon:() => icon}, 10 + age); return P.layer.x.getImageData(0, 0, 240, 200).data.reduce((n, v, i) => n + (i % 4 === 3 && v ? 1 : 0), 0); };
     return {missing:own.filter(s => !A.SPELL_KEYS.includes(s.key)).map(s => s.key), distinct:new Set(urls).size, n:own.length,
-      blank:spells.filter(s => pic(s, .5) < 20).map(s => s.key), after:spells.filter(s => pic(s, 3) > 0).map(s => s.key),
+      blank:spells.filter(s => pic(s, .5) < 20).map(s => s.key), after:spells.filter(s => pic(s, 4.5) > 0).map(s => s.key),
       ours:['shimmer', 'kettle_whistle'].map(k => S.helpsUs(spells.find(s => s.key === k))), theirs:['spark', 'decoy_goose', 'move_hat'].map(k => S.helpsUs(spells.find(s => s.key === k)))};
   }, spells);
   expect(r.missing).toEqual([]);
@@ -26,6 +26,25 @@ test('every spell in the book has its own picture, and its own thing to do on th
   expect(r.after).toEqual([]);              // and it clears off again
   expect(r.ours).toEqual([true, true]);     // Wards and tea are for your own side
   expect(r.theirs).toEqual([false, false, false]);
+});
+
+// Shawn (Dec 23): "i cast for brooms to fly and didn't see any brooms"
+test('an Arsenal move is a long, plain show, in front of a big Big Bad too', async ({page}) => {
+  const gear = await sql('select key, stat, gear from wb.spell_kinds where gear is not null');
+  await page.goto('/play/art.html');
+  const r = await page.evaluate(async gear => {
+    const S = await import('/js/play/spellprops.js'), X = await import('/js/pixel.js'); await X.loadAtlas();
+    const out = [];
+    for (const g of gear){ const icon = await new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.src = `/art/ui/g_${g.gear}.png`; });
+      for (const big of [false, true]) for (const at of [.6, 1.3]){ const P = {layer:new X.Layer(260, 240), lights:[]};
+        S.castProp(P, {...g, t0:10}, {tg:{x:80, y:190, big, tall:big ? 100 : 30, wide:big ? 110 : 26}, wx:185, gy:190, W:260, icon:() => icon, foe:() => 'foe_geese_0'}, 10 + at);
+        const n = P.layer.x.getImageData(0, 0, 260, 240).data.filter((v, i) => i % 4 === 3 && v > 100).length; if (n < 350) out.push(`${g.gear} ${big ? 'big' : 'band'} at ${at}: ${n}`); } }
+    return {out, long:gear.every(g => S.lasts(g) > 3), spell:S.lasts({key:'spark'})};
+  }, gear);
+  expect(gear.length).toBeGreaterThanOrEqual(6);
+  expect(r.out).toEqual([]);
+  expect(r.long).toBe(true);
+  expect(r.spell).toBeLessThan(3);
 });
 
 test('a replay ends the way it went, with the real head count, and the card has a picture', async ({page, request}) => {

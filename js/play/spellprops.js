@@ -4,11 +4,14 @@
 // Also the props that make an ending: what a rout leaves on the road, the tea of a standoff, and the
 // legs in the door after shenanigans. Nothing here decides anything.
 import { reduce } from '../art.js';
+import { drawMinion } from '../figures.js';
 import { Pix } from '../hodge.js';
 import { stamp, BOOT, HATS, LETTER, UMBRELLA } from '../facade.js';
 import { spellCanvas } from './spellart.js';
 
 export const PROP_S = 1.9;      // how long a spell's own picture stays, in seconds from the tap
+export const GEAR_S = 3.4;      // an Arsenal move is a whole outing, there and back
+export const lasts = f => f.gear ? GEAR_S : PROP_S;
 const LAND = .35;               // when it gets there
 const clamp = x => Math.max(0, Math.min(1, x)), ease = x => { x = clamp(x); return x*x*(3 - 2*x); };
 // how a spell moves; anything not named here goes by its stat
@@ -26,18 +29,77 @@ function pic(L, im, x, y, k, o = {}){   // centred on x, standing on y
 }
 const plus = (L, x, y, c) => { L.rect(x - 1, y - 3, 3, 7, '#12301e'); L.rect(x - 3, y - 1, 7, 3, '#12301e'); L.rect(x, y - 2, 1, 5, c); L.rect(x - 2, y, 5, 1, c); };
 
+// gear in flight, pointing left at the foe, with a gold edge so it reads against a dark sky and a loud
+// Big Bad alike. The long ones are drawn here; hats, carpets and tea are the icon at a whole-number size.
+const LONG = {
+  broom:p => { p.rect(1, 6, 23, 7, [168, 104, 52]); p.rect(1, 6, 23, 6, [214, 150, 84]); p.set(1, 7, [236, 190, 120]);
+    for (let x = 27; x < 41; x++){ const h = Math.min(6, 2 + (x - 27)*.5) - (x > 38 ? (x - 38) : 0); for (let y = Math.round(6.5 - h); y <= 6.5 + h; y++) p.set(x, y, [[255, 226, 120], [240, 184, 64], [196, 130, 34]][(y*2 + (x >> 2)) % 3]); }
+    p.rect(24, 5, 26, 8, [214, 54, 60]); p.rect(24, 5, 26, 5, [255, 120, 110]); },
+  swordstaff:p => { p.rect(20, 6, 44, 7, [168, 104, 52]); p.rect(20, 6, 44, 6, [214, 150, 84]); p.rect(18, 2, 19, 11, [240, 184, 64]); p.rect(18, 2, 18, 11, [255, 232, 140]);
+    for (let x = 1; x < 18; x++){ const h = Math.min(2, x*.6); for (let y = Math.round(6 - h); y <= 7 + h - .5; y++) p.set(x, y, y < 6 ? [250, 252, 255] : y < 7 ? [206, 216, 236] : [136, 148, 180]); } },
+  wandsword:p => { for (let x = 6; x < 24; x++) for (let y = 5; y <= 8; y++) p.set(x, y, y < 6 ? [250, 252, 255] : y < 8 ? [206, 216, 236] : [136, 148, 180]); p.ellipse(0, 2, 9, 11, [40, 150, 160]); p.ellipse(1, 3, 7, 9, [96, 226, 226]); p.rect(3, 4, 4, 5, [255, 255, 255]);
+    p.rect(24, 2, 25, 11, [240, 184, 64]); p.rect(26, 6, 33, 7, [150, 60, 90]); p.rect(33, 5, 35, 8, [255, 232, 140]); },
+};
+const flown = new Map();
+function inFlight(key, icon, k){
+  const id = `${key}${k}`; if (flown.has(id)) return flown.get(id);
+  const n = icon.width || icon.naturalWidth, long = LONG[key], w = long ? 46 : n*k, h = long ? 14 : n*k, a = document.createElement('canvas'), A = a.getContext('2d'), rim = (from, col, r) => {
+    const c = document.createElement('canvas'), m = document.createElement('canvas'); c.width = m.width = from.width + r*2; c.height = m.height = from.height + r*2; const C = c.getContext('2d'), M = m.getContext('2d');
+    M.drawImage(from, r, r); M.globalCompositeOperation = 'source-in'; M.fillStyle = col; M.fillRect(0, 0, m.width, m.height); for (const [x, y] of [[-r, 0], [r, 0], [0, -r], [0, r]]) C.drawImage(m, x, y); C.drawImage(from, r, r); return c; };
+  a.width = w; a.height = h; A.imageSmoothingEnabled = false;
+  if (long){ const p = new Pix(w, h); long(p); A.putImageData(new ImageData(p.d, w, h), 0, 0); } else A.drawImage(icon, 0, 0, w, h);
+  const c = rim(long ? rim(a, '#160c1e', 1) : a, '#ffe58a', 1); flown.set(id, c); return c;
+}
+const fly = (L, c, x, y, flip = false, a = 1) => { L.x.save(); L.x.globalAlpha *= a; L.x.translate(Math.round(x), Math.round(y)); if (flip) L.x.scale(-1, 1); L.x.drawImage(c, -(c.width >> 1), -(c.height >> 1)); L.x.restore(); };
+// the Arsenal moves, each doing what it says: the gear goes out big, with minions along for the ride
+function gearShow(P, f, g, im, age, t){
+  const L = P.layer, {tx, ty, tg, wx, gy, W} = g, big = !!(tg && tg.big), tall = tg && tg.tall || g.tall, c = inFlight(f.gear, im, big && f.gear !== 'hat' ? 3 : 2), front = Math.min(wx - 34, tx + (big ? (tg.wide || 60)*.42 : 14)), still = reduce, frame = i => still ? 0 : Math.floor(t*8 + i) % 3, puff = (x, y, k, c = '#e8dcc0') => L.rect(x, y - k*6, 3 - Math.round(k*2), 2, c);
+  const glow = (x, y, r = 16) => P.lights.push({x, y, r, col:[255, 230, 170], a:.3}), head = ty - tall;
+  if (f.gear === 'broom') for (let i = 0; i < 5; i++){            // out low over their heads, round, and home again up high
+    const u = (age - i*.16)/2.6; if (u <= 0 || u >= 1) continue;
+    const far = wx - W*.08, x = wx - far*Math.sin(u*Math.PI), out = u < .5, near = Math.max(0, 1 - Math.abs(x - tx)/70), top = Math.min(gy - 50, head - 2);
+    const y = (out ? top - 8 + near*(big ? 14 : 18) : top - 34) + (still ? 0 : Math.sin(t*7 + i*2)*3) + (i % 3)*7;
+    for (let k = 0; k < 6; k++) puff(x + (out ? 14 + k*6 : -14 - k*6), y - 1 + (k*5 + i*3) % 7 - 3, k/6, k & 1 ? '#fff2b0' : '#f0b840');
+    fly(L, c, x, y, !out); drawMinion(L, i, Math.round(x), Math.round(y), {frame:frame(i), flip:out}); glow(x, y);
+  }
+  else if (f.gear === 'carpet') for (let i = 0; i < 3; i++){      // down to pick a few of them up, then away over the hills
+    const u = (age - i*.3)/2.7; if (u <= 0 || u >= 1) continue;
+    const got = u > .42, x = got ? front - i*18 - (front + 60)*((u - .42)/.58)**1.4 : wx - (wx - front + i*18)*ease(u/.42), y = got ? gy - 4 - ease((u - .42)/.4)*(tall + 30) : gy - 66 + ease((u - .1)/.32)*62, w = still ? 0 : Math.sin(t*6 + i)*2;
+    if (got && g.foe) L.spr(g.foe(i), Math.round(x), Math.round(y - 9 + w)); else if (!got) drawMinion(L, i + 1, Math.round(x + 6), Math.round(y - 8 + w), {frame:frame(i), flip:true});
+    fly(L, c, x, y - 4 + w); glow(x, y, 20);
+  }
+  else if (f.gear === 'hat'){                                     // a wall of them, dropped into place one by one, points out
+    const x0 = wx - 38, gone = ease((age - GEAR_S + .5)/.5); let n = 0;
+    for (const [row, cols] of [[0, 3], [1, 2], [2, 1]]) for (let col = 0; col < cols; col++, n++){ const q = ease((age - n*.1)/.22); if (q <= 0) continue; const x = x0 - col*24 - row*12, y = gy + 14 - row*19 - (1 - q)*70; fly(L, c, x, y - 13, false, 1 - gone); if (q > .9 && age - n*.1 < .5) puff(x - 6, y, .4), puff(x + 6, y, .4); }
+    if (age > 1.2) for (let k = 0; k < 4; k++){ const s = (age*1.6 + k/4) % 1; L.x.save(); L.x.globalAlpha = (1 - s)*(1 - gone); L.rect(x0 - 48 - s*8, gy - 6 - k*11, 2, 5, '#fff2b0'); L.x.restore(); }   // things bouncing off
+    glow(x0 - 14, gy - 16, 34);
+  }
+  else if (f.gear === 'swordstaff') for (let i = 0; i < 5; i++){  // everyone runs at it at once, shouting, and runs home
+    const u = (age - (i % 3)*.12)/2.9; if (u <= 0 || u >= 1) continue;
+    const out = u < .5, x = wx - 18 + i*11 - (wx - front - 10)*Math.min(1, Math.sin(u*Math.PI)*1.25), y = gy + 4 + (i*2 % 5)*5 - 6, hop = still ? 0 : Math.abs(Math.sin(t*13 + i))*4;
+    puff(x + (out ? 9 : -9), y, (t*3 + i*.3) % 1, '#c8b494'); drawMinion(L, i, Math.round(x), Math.round(y - hop), {frame:frame(i), flip:out});
+    fly(L, c, x + (out ? -14 : 14), y - 7 - hop, !out); if (i < 3) glow(x, y - 8);
+  }
+  else if (f.gear === 'tea') for (let i = 0; i < 4; i++){         // over the battlements they go, pouring all the way
+    const u = (age - i*.32)/1.5; if (u <= 0) continue; const e = Math.min(1, u), x = wx - 4 - (wx - tx - 14 + i*12)*e, y0 = Math.min(gy - 92, head - 20), y = y0 + (head + 6 - y0)*e - Math.sin(e*Math.PI)*16;
+    if (u < 1){ for (let k = 0; k < 7; k++) L.rect(x - 9 - k + (k % 3), y - 4 + k*k*.7, 3, 4, k % 2 ? '#7ccf5a' : '#3f8a3a'); L.x.save(); L.x.translate(Math.round(x), Math.round(y)); L.x.rotate(still ? -.4 : -.3 - e*.6); fly(L, c, 0, 0, true); L.x.restore(); glow(x, y); }
+    else if (u < 1.7) for (let k = 0; k < 9; k++){ const s = (u - 1)/.7; L.x.save(); L.x.globalAlpha = 1 - s; L.rect(x + (k - 4)*7*(.4 + s), y + 4 - Math.sin(s*Math.PI)*(16 - Math.abs(k - 4)*3) + s*tall*.7, 4, 4, k % 2 ? '#7ccf5a' : '#3f8a3a'); L.x.restore(); }
+  }
+  else {                                                          // a row of wand-swords, all pointing the same way: hold, hold, and off
+    for (let i = 0; i < 6; i++){ const up = ease((age - i*.1)/.25), go = Math.max(0, age - 1.15 - i*.05)/.45, x = wx - 30 - (wx - 30 - front)*go*go, y = gy - 72 + i*13 + (tall > 40 ? 0 : i*2); if (up <= 0 || go > 1.05) continue;
+      for (let k = 0; k < (go > 0 ? 9 : 0); k++) L.rect(x + 14 + k*5, y + (k & 1), 5, 1, k < 3 ? '#ffffff' : '#9fe8ff');
+      fly(L, c, x, y + (still || go > 0 ? 0 : Math.round(Math.sin(t*20 + i)*.6)), false, up); P.lights.push({x:x - 10, y, r:12, col:[120, 230, 255], a:.5*up}); }
+    if (age > 1.5 && age < 2.2) for (let k = 0; k < 10; k++){ const s = (age - 1.5)/.7, b = k*.63; L.x.save(); L.x.globalAlpha = 1 - s; L.rect(front - 8 + Math.cos(b)*38*s, gy - 40 + Math.sin(b)*26*s, 3, 3, k & 1 ? '#ffffff' : '#7fe6ff'); L.x.restore(); }
+  }
+}
+
 // f: {key, stat, gear, t0}; g: {tg (who it is for), wx, gy (your feet), W, icon(gear)}
 export function castProp(P, f, g, t){
-  const age = t - f.t0; if (age < 0 || age > PROP_S) return null;
+  const age = t - f.t0; if (age < 0 || age > lasts(f)) return null;
   const L = P.layer, {tg, wx, gy, W} = g, move = propMove(f), q = age/LAND, after = clamp((age - LAND)/(PROP_S - LAND)), fade = 1 - ease((age - PROP_S + .35)/.35), im = f.gear ? g.icon(f.gear) : spellCanvas(f.key);
   if (!im || (im.complete === false) || !(im.width || im.naturalWidth)) return move;
   const still = reduce, hop = still ? 0 : Math.abs(Math.sin(t*9))*3, tall = tg ? (tg.big ? 66 : 26) : 40, tx = tg ? tg.x + (tg.big ? 10 : 0) : W*.35, ty = tg ? tg.y : gy;
-  if (move === 'gear') for (let i = 0; i < 5; i++){       // five of them in a wedge, twice their size
-    const u = clamp((age - i*.09)/.75), x = wx - 10 + (tx - 26 - wx)*u, y = gy - 30 - Math.sin(u*Math.PI)*34 + (i % 2 ? 9 : -6)*(i > 0) - (tg && tg.big ? 20*u : 0); if (u <= 0 || u >= 1) continue;
-    if (!still) for (let k = 1; k < 5; k++) L.rect(x + 8 + k*5, y - 8 + (k & 1)*4, 4, 1, '#dff0ff');
-    pic(L, im, x, y, 2, {turn:f.gear === 'broom' || f.gear === 'carpet' || f.gear === 'hat' ? 0 : -t*14 - i});
-    P.lights.push({x, y:y - 8, r:14, col:[255, 230, 170], a:.35});
-  }
+  if (move === 'gear') gearShow(P, f, {...g, tx, ty, tall}, im, age, t);
   else if (move === 'walk' || move === 'herd'){          // straight along the road, through the lot of them
     const n = move === 'herd' ? 5 : 1, u = age/PROP_S;
     for (let i = 0; i < n; i++){ const x = wx - 16 + i*20 - (wx + 10 + i*20)*u, y = gy + 12 + (i % 2)*8; if (x > wx + 4) continue; pic(L, im, x, y - hop*(i % 2 ? .6 : 1), n > 1 ? 1.5 : 2, {turn:still ? 0 : Math.sin(t*9 + i)*.12});

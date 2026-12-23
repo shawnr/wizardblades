@@ -14,7 +14,7 @@ import { reduce } from '../art.js';
 import { Pix, q, hsramp } from '../hodge.js';
 import { scenery, front } from './battlefield.js';
 import { shadow, castFx, castTap, landed, flingGear } from './battlefx.js';
-import { castProp, helpsUs, drawEnding, cheer, PROP_S } from './spellprops.js';
+import { castProp, helpsUs, drawEnding, cheer, lasts } from './spellprops.js';
 import { comicPlan, comicUnder, comicOver, comicPost, burst } from './comic.js';
 
 const ease = x => x < 0 ? 0 : x > 1 ? 1 : x*x*(3 - 2*x);
@@ -265,7 +265,7 @@ export function drawPixelBattle(P, t, dt, tw, live = null){
   // the spell you tapped: a big bright bolt, straight at it
   if (targets.length) for (const f of taps) if (!helpsUs(f) && !f.gear) castTap(P, school, targets[0], wx - 9, gy - 42, (t - f.t0)/TAP_FLIES, t);
   // and what that spell brings along: a goose, a kettle, a wall of light over your side
-  const props = live ? live.fx.filter(f => t >= f.t0 && t - f.t0 < PROP_S).map(f => castProp(P, f, {tg:targets[0] || null, wx, gy, W:freeW, icon:gearIcon}, t)) : [];
+  const props = live ? live.fx.filter(f => t >= f.t0 && t - f.t0 < lasts(f)).map(f => castProp(P, f, {tg:targets[0] || null, wx, gy, W:freeW, icon:gearIcon, foe:i => foeSprite(crowd, i)}, t)) : [];
   // the gear flies in with the spells: brooms and carpets loop, the rest are flung
   const gear = kind === 'bigbad' ? [] : battleGear(tw);
   if (st.fight && targets.length) flingGear(P, gear, gearIcon, targets, wx - 4, gy - 30, t);
