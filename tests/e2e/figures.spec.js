@@ -209,3 +209,23 @@ test('wizards blink and change expression, and a sleeper lies down under a quilt
   expect(r.down[0]).toBeGreaterThan(r.down[1]);     // lying down
   expect(errors).toEqual([]);
 });
+
+test('apprentices sit for meals, lean over fine work and throw their arms up to dance', async ({page}) => {
+  const errors = await ready(page);
+  const r = await page.evaluate(async () => {
+    const F = await import('/js/figures.js'), { poseFor } = await import('/js/play/pixelfloor.js'), { Layer } = await import('/js/pixel.js');
+    const ap = F.apprenticeLook('Pim'), shot = o => { const L = new Layer(96, 96); F.drawApprentice(L, ap, 48, 90, o); return L; };
+    const top = L => { const d = L.x.getImageData(0, 0, 96, 96).data; for (let i = 3; i < d.length; i += 4) if (d[i]) return Math.floor(i/4/96); };
+    const poses = [null, 'sit', 'lean', 'up'], url = o => shot(o).cv.toDataURL();
+    return {looks: new Set(poses.map(pose => url({pose, prop: 'cup'}))).size, stand: top(shot({})), sit: top(shot({pose: 'sit'})),
+      swing: url({pose: 'lean', prop: 'quill'}) !== url({pose: 'lean', prop: 'quill', swing: true}),
+      why: [poseFor('meal', 'kitchen', 0), poseFor('break', 'gym', 0), poseFor('work', 'library', 0), poseFor('free', 'library', 0), poseFor('work', 'forge', 0)],
+      dance: [...new Set(Array.from({length: 30}, (_, i) => poseFor('free', 'ballroom', i/5)))].map(String).sort()};
+  });
+  expect(r.looks).toBe(4);
+  expect(r.sit).toBeGreaterThan(r.stand);            // sitting is lower than standing
+  expect(r.swing).toBe(true);
+  expect(r.why).toEqual(['sit', 'sit', 'lean', null, null]);
+  expect(r.dance).toEqual(['null', 'up']);           // up and down again
+  expect(errors).toEqual([]);
+});

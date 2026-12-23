@@ -95,7 +95,9 @@ def folk():
     A = F.APP_ANCHOR
     for i, tu in enumerate(F.TUNICS):
         for fr in range(4): add('folk', f'app_body_{i}_{fr}', F.app_body(tu, fr), A)
-    for i, sk in enumerate(F.SKINS): add('folk', f'app_skin_{i}', F.app_skin(sk), A); add('folk', f'app_shut_{i}', F.app_skin(sk, True), A)
+    for i, sk in enumerate(F.SKINS): add('folk', f'app_skin_{i}', F.app_skin(sk), A); add('folk', f'app_shut_{i}', F.app_skin(sk, True), A); add('folk', f'app_skinup_{i}', F.app_skin(sk, up=True), A)
+    for i, tu in enumerate(F.TUNICS):
+        for po in ('sit', 'lean', 'up'): add('folk', f'app_{po}_{i}', F.app_pose(tu, po), A)
     for i, tu in enumerate(F.TUNICS): add('folk', f'app_nap_{i}', F.app_nap(tu), A)
     add('folk', 'app_pillow', F.app_pillow(), A)
     for style in F.HAIR_STYLES:
