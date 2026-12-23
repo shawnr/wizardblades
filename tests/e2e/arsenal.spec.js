@@ -80,7 +80,7 @@ test('part 2: each gear says what it does in a fight, the result card says what 
   await page.locator('#res .stat.arsenal').click();
   await expect(page.locator('#arsenal li[data-gear=carpet] .perk')).toContainText('Carries a few attackers off');
   await expect(page.locator('#rs-pick')).toContainText('Sword-Staff Drills');
-  await expect(page.locator('#rs-pick')).not.toContainText('Broom Bristle Drills');   // no Rooftop yet
+  await expect(page.locator('#rs-pick')).not.toContainText('Broom Bristle Drills');   // no Broom Loft yet
 });
 
 test('part 2: pour the bitter tea out for a band coming for you', async ({page, request}) => {

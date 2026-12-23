@@ -12,7 +12,7 @@ export const KINDS = {
   observatory: {name:'Observatory',     wall:'#141c46', warm:'#9cc6ff', does:'Makes Lore, and spots invaders early.'},
   forge:       {name:'Forge',           wall:'#3a1a1a', warm:'#ff8a40', does:'Hammers out sword-staffs for the Arsenal, which fights in every battle.'},
   mirrors:     {name:'Hall of Mirrors', wall:'#34183e', warm:'#ff9ee8', does:'Turns up Odd Things.'},
-  rooftop:     {name:'Rooftop',         wall:'#173c48', warm:'#8ff6ee', does:'Every floor works a little better for having one. Battle brooms take off from here.'},
+  rooftop:     {name:'Broom Loft',      wall:'#173c48', warm:'#8ff6ee', does:'Brooms zip supplies between floors, so every floor works a little better for having one. Battle brooms take off from the balcony.'},
   hall:        {name:'Conjuring Hall', wall:'#2e2a18', warm:'#ffe08a', does:'Conjures minions on its own.'},
   workshop:    {name:'Tinker\'s Workshop', wall:'#2e2a22', warm:'#ffc070', does:'Gadgets for the builders, so floors go up faster. Wand-swords for the Arsenal, in between.'},
   bathhouse:   {name:'Bathhouse',       wall:'#1c3040', warm:'#a8e0ff', does:'A long soak keeps everyone in a good Mood, and colds clear up quicker. Tall towers need a cosy floor or two.'},

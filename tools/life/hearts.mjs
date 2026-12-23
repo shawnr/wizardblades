@@ -30,7 +30,7 @@ export const meet = {
   shared: ['{other} and I like the same things. It is almost suspicious.', 'Turns out {other} stays up late too. We had cocoa at midnight.',
     '{other} is good at exactly the thing I am bad at, and does not make a fuss about it.', 'Swapped tips with {other}. Theirs were better.'],
   // meet-up pastimes for two or more
-  together: ['played cards at the Hearth', 'sang a duet in the Music Room (badly)', 'built a pillow fort in the Dormitory', 'had a picnic on the Rooftop',
+  together: ['played cards at the Hearth', 'sang a duet in the Music Room (badly)', 'built a pillow fort in the Dormitory', 'had a picnic on the Broom Loft balcony',
     'raced rubber ducks in the Bathhouse', 'did a jigsaw in the Library', 'baked something lopsided in the Kitchen', 'counted stars in the Observatory',
     'sat in the Sauna until we were pink', 'played skittles in the Game Room', 'danced a few steps in the Ballroom with nobody watching',
     'got lost in the Hedge Maze on purpose', 'tried on every hat in the Hat Room', 'fed the crows in the Rookery'],
@@ -176,7 +176,7 @@ export const hard = {
     lasting: ['The healer says the cough will come back every winter now. I will keep a scarf handy.', 'I tire much faster than before. I take the stairs slowly now, and I am learning that is all right.'],
   },
   // a fall or an accident; never in an attack
-  injury: {cause: ['fell from the Rooftop ladder', 'slipped on the wet Bathhouse steps', 'had a bad burn at the Forge', 'fell down the tower stairs carrying too much', 'was caught when a shelf came down in the Library'],
+  injury: {cause: ['fell off a parked broom in the Broom Loft', 'slipped on the wet Bathhouse steps', 'had a bad burn at the Forge', 'fell down the tower stairs carrying too much', 'was caught when a shelf came down in the Library'],
     start: ['I {cause}. Everything hurts. They carried me to bed.', 'Had an accident: I {cause}. The healer says I must not move for days.'],
     mid: ['Still in bed. My leg is in a splint and very itchy.', 'Bored and sore. Sore and bored.', 'Tried to get up. Should not have tried to get up.'],
     visited: ['{friend} brought me my work so I would not feel left out. I fell asleep on it.', '{sweetheart} drew funny pictures on my splint.'],

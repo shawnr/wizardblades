@@ -73,7 +73,7 @@ test('a gear study shows once a floor makes that gear, and fills its racks faste
   expect(keys).toContain('gear_swordstaff');
   expect(keys).not.toContain('gear_broom');
   const r = await rpc(request, 'wb_act', {spell: w.spell, act: 'research', kind: 'gear_broom'});
-  expect(r.error).toContain('Rooftop');
+  expect(r.error).toContain('Broom Loft');
   const before = t.rates.blades;
   await sql(`update wb.towers set levels = '{"gear_swordstaff": 2}' where wizard_id = $1`, [w.id]);
   t = await tower(request, w);
