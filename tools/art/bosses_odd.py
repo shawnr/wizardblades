@@ -246,7 +246,7 @@ def small_cloud(p, x, y, s, f, m='cloud'):
     p.next(3); p.ell([x + 12*s, y - 20*s - 2*f, x + 28*s, y - 8*s - 2*f], 'white'); p.text(x + 20*s, y - 14*s - 2*f, '!!', '#c02030')
 
 
-CREW = {'polite_squids': squid, 'lobsters_in_hats': lobster, 'very_small_knights': tiny_knight, 'singing_teapots': teapot, 'opinionated_clouds': small_cloud}
+CREW = {'polite_squids': squid, 'lobsters_in_hats': lobster, 'very_small_knights': tiny_knight, 'singing_teapots': teapot, 'sulking_clouds': small_cloud}
 def crowded_rift(f, skin='polite_squids'):
     """A rift, and everyone trying to come through it at once."""
     p = Boss(156, 138, f); tear(p, f, 72); C = CREW[skin]

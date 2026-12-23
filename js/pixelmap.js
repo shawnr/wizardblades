@@ -5,7 +5,7 @@
 import { plotOk, VW, VH } from './art.js';
 import { RAMPS, q, Pix, layout } from './hodge.js';
 import { hash } from './figures.js';
-import { sprite, sheet } from './pixel.js';
+import { sprite, sheet, needSheet } from './pixel.js';
 
 export const U = 2;                 // world units per art pixel
 const AW = VW/U, AH = VH/U;
@@ -214,9 +214,10 @@ export function miniTower(p, t){
 // draw one atlas sprite straight onto the screen canvas at a world point, scaled with the map
 export function worldSprite(c, name, x, y, cam, o = {}){
   const s = sprite(name); if (!s) return;
+  const im = sheet(s.s); if (!im){ needSheet(s.s); return; }    // a lazy sheet: there in a moment
   const k = cam.s*U*(o.scale || 1);
   c.save(); c.imageSmoothingEnabled = false;
   c.setTransform(o.flip ? -k : k, 0, 0, k, cam.ox + x*cam.s, cam.oy + y*cam.s);
-  c.drawImage(sheet(s.s), s.x, s.y, s.w, s.h, -s.ax, -s.ay, s.w, s.h);
+  c.drawImage(im, s.x, s.y, s.w, s.h, -s.ax, -s.ay, s.w, s.h);
   c.restore();
 }

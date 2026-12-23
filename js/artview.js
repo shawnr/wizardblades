@@ -64,7 +64,7 @@ function scene(P, t){
     drawApprentice(P.layer, apprenticeLook(`a${i}`), x, g + 26, {frame:Math.floor(t*6 + i) % 4, prop, flip:i % 2 === 1});
   });
   for (let i = 0; i < 5; i++) drawMinion(P.layer, i, W*.62 + i*14, g + 12 + Math.round(Math.sin(t*3 + i)*2), {frame:Math.floor(t*4 + i) % 3});
-  FOES.forEach((key, i) => drawFoe(P.layer, key, W*.72 + i*24, g + 30, {frame:Math.floor(t*3 + i) % 2, flip:true}));
+  FOES.forEach((key, i) => drawFoe(P.layer, key, W*.72 + i*24, g + 30, {frame:Math.floor(t*3 + i) % 2, flip:true, who:i}));
   drawGoose(P.layer, W*.55, g + 30, {frame:Math.floor(t) % 2});
   for (const l of lamps){ const x = l.x*W, y = g - 4 + (l.y - .7)*20; P.layer.spr('candle', x, y); P.lights.push({x, y:y - 6, r:14, col:[255, 190, 110], a:.35 + .1*Math.sin(t*7 + l.p)}); }
 }

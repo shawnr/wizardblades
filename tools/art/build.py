@@ -18,6 +18,8 @@ import scenery as S
 from icons import icon, KINDS as ICONS
 import figures as F
 import bosses as G
+import foes_band as FB
+import foes_solo as FS
 import card as C
 import decor as D
 import pranks as P
@@ -108,12 +110,16 @@ def rooms():
 
 
 def foes():
-    # both frames share frame 0's feet, so a flapping wing never shifts where the creature stands
-    def pair(name, draw):
+    # every attacker: a band has three looks (foe_geese_0, foe_geese_b_0, foe_geese_c_0), a lone beast one. All frames share frame 0's feet, so a
+    # flapping wing never shifts where the creature stands
+    def pair(sheet, name, draw):
         ims = [draw(fr) for fr in range(2)]
         box = ims[0].getbbox()
-        for fr, im in enumerate(ims): add('foes', f'{name}_{fr}', im, ((box[0] + box[2])//2, box[3]))
-    for key in F.FOES: pair(f'foe_{key}', lambda fr, key=key: F.foe(key, fr))
+        for fr, im in enumerate(ims): add(sheet, f'{name}_{fr}', im, ((box[0] + box[2])//2, box[3]))
+        LAZY.add(sheet); WIDTH[sheet] = 1024
+    for key, fn in FB.DRAW.items():
+        for v, tag in enumerate(('', '_b', '_c')): pair('foes', f'foe_{key}{tag}', lambda fr, fn=fn, v=v: fn(fr, v))
+    for key, fn in FS.DRAW.items(): pair('beasts', f'foe_{key}', fn)
 
 
 def giants():

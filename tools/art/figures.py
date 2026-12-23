@@ -1,4 +1,4 @@
-"""Characters: wizard layers, apprentices, minions, the goose and every attack foe.
+"""Characters: wizard layers, apprentices, minions and the goose.
 
 Wizards and apprentices are built from layers that all share one frame and one
 anchor (the feet), so the browser can stack any combination: staff, robe,
@@ -8,7 +8,6 @@ schools), so no recolouring happens in the browser.
 from PIL import Image
 from px import M, Pen, shade, ramp
 import beasts as B
-import rabble as R
 import hs as H
 
 # game look keys -> material ramps
@@ -303,28 +302,10 @@ def minion(tint, frame):
     return shade(p, {'D': '_mt'})
 
 
-# ---------------------------------------------------------------- goose and foes
+# ---------------------------------------------------------------- the goose
 def goose(frame=0):
     """The goose faces left (js/figures.js flips it), drawn by beasts.goose() facing right."""
     return B.goose(frame).transpose(Image.FLIP_LEFT_RIGHT)
-
-
-BAND = {'auditors': B.goblin, 'knights': B.knight, 'choir': B.singer, 'damp': B.damp, 'weeds': B.weed, **R.BAND}
-SOLO = {'dragon': B.dragon, 'griffin': B.griffin, 'wyvern': B.wyvern, 'eagle': B.eagle, **R.SOLO}
-
-
-def foe(key, frame):
-    """One attacker: a band member (several are drawn together) or a lone beast. Sculpted in beasts.py."""
-    if key in BAND: return BAND[key](frame)
-    if key in SOLO: return SOLO[key](frame)
-    if key == 'rivals':     # a rival guild wizard in dark red with a black hat
-        return wizard_whole('fire', 'wide', 'short', 'cloak', 'crystal', 'skin3', 'hairk', frame=2 + frame)
-    if key == 'geese':
-        return goose(frame)
-    raise ValueError(key)
-
-
-FOES = sorted([*BAND, *SOLO, 'rivals', 'geese'])
 
 
 # ---------------------------------------------------------------- room furniture (floor view)
