@@ -11,6 +11,8 @@ test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.ann
 async function annalled(request){
   const w = await makeWizard(request, 'Archived Ada'); await call(request, 'wb_place', {spell: w.spell, x: 800, y: 470});
   const base = `(wb.cfg('clock')->>'base')::date`;
+  // the household moved in on January 1, whatever game day it is while the tests run (January is long over by now)
+  await sql(`update wb.apprentices set joined_at = wb.game_start(${base}) where wizard_id = $1`, [w.id]);
   await sql(`insert into wb.annals (wizard_id, year, month, first_day, last_day, notes)
              values ($1, 1, 1, ${base}, ${base} + 30, wb.annal_notes($1, ${base}, ${base} + 30))`, [w.id]);
   const tw = await call(request, 'wb_tower', {spell: w.spell});
