@@ -164,10 +164,10 @@ test('research: pick a study, turn its pages, and the upgrade goes up a level', 
   await expect(page.locator('#rs-note')).toContainText('Studying Sharper Quills (level 1).');
   await expect(page.locator('#rs-count')).toHaveText('0 / 20');
   // most of the pages are read already (the click limit is tested in the API suite)
-  await sql(`update wb.towers set click_at = now() - interval '1 minute', research = jsonb_set(research, '{done}', '15') where wizard_id = $1`, [w.id]);
+  await sql(`update wb.towers set click_at = now() - interval '1 minute', research = jsonb_set(research, '{done}', '19') where wizard_id = $1`, [w.id]);
   for (let i = 0; i < 6; i++) await page.locator('#page').click({delay: 5});
   await expect(page.locator('#rs-pick button[data-up=quills]')).toContainText('●○○○○', {timeout: 10_000});
-  await expect(page.locator('#rs-pick button[data-up=quills]')).toContainText('26 Lore');
+  await expect(page.locator('#rs-pick button[data-up=quills]')).toContainText('120 Lore');
   await expect(page.locator('#ln-rs')).toContainText('1 of 33 studied');
   // the Archivist keeps a reading list; nothing starts until you list a study
   await page.locator('#archivist').click();
@@ -186,6 +186,13 @@ test('research: pick a study, turn its pages, and the upgrade goes up a level', 
   await expect(page.locator('#longer-list')).toContainText("one more place on the Archivist's list");
   await page.locator('#rs-queue li').getByRole('button').click();
   await expect(page.locator('#rs-queue li')).toHaveCount(0);
+  // a late study is long and dear, a tap reads a quarter of a page, and the counter keeps up with it
+  await sql(`update wb.towers set levels = '{"quills": 4, "cauldrons": 4}', research = '{"key": "cauldrons", "need": 3001, "done": 1000, "by": "you"}', click_at = now() - interval '1 minute' where wizard_id = $1`, [w.id]);
+  await page.reload();
+  await expect(page.locator('#rs-pick button[data-up=quills]')).toContainText('61,440 Lore');
+  await expect(page.locator('#rs-count')).toHaveText(/^1,00\d \/ 3,001$/);
+  for (let i = 0; i < 8; i++) await page.locator('#page').click({delay: 5});
+  await expect(page.locator('#rs-count')).toHaveText(/^1,00[2-5] \/ 3,001$/);
 });
 
 test('a kind you already have costs more', async ({page, request}) => {

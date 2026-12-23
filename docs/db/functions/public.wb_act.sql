@@ -23,7 +23,7 @@ begin
     if act = 'page' then
       if t.research is null then perform wb.fail('Nothing is being researched. Pick something to study first.'); end if;
       update wb.towers set research = jsonb_set(research, '{done}', to_jsonb(least((research->>'need')::float,
-          (research->>'done')::float + n * boost * (1 + k * (st->>'wisdom')::float)))), click_at = now()
+          (research->>'done')::float + n * boost * (e#>>'{research,click_pages}')::float * (1 + k * (st->>'wisdom')::float)))), click_at = now()
         where wizard_id = w.id;
     elsif act = 'conjure' then
       if t.minions >= wb.beds(nf, w.id) then perform wb.fail('Every nook is full of minions. Build another floor first.'); end if;
