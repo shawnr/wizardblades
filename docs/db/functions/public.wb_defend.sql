@@ -26,6 +26,6 @@ begin
   if t.lore < cost then perform wb.fail(format('%s takes %s Lore.', dk.name, cost)); end if;
   update wb.towers set lore = lore - cost where wizard_id = w.id;
   insert into wb.defenses (wizard_id, key) values (w.id, dk.key);
-  insert into wb.chronicle (text, kind) values (format('In this year %s set up %s at their tower.', w.name, dk.name), 'tower');
+  insert into wb.chronicle (text, kind) values (format('%s set up %s at their tower.', w.name, dk.name), 'tower');
   return wb.tower_view(w.id, w.id);
 end $function$;

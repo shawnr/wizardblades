@@ -47,7 +47,7 @@ begin
     if t.foreman then perform wb.fail('You already have a Foreman. One is plenty.'); end if;
     if t.lore < (e->>'foreman_lore')::float then perform wb.fail(format('A Foreman wants %s Lore before they will sign on.', e->>'foreman_lore')); end if;
     update wb.towers set lore = lore - (e->>'foreman_lore')::float, foreman = true where wizard_id = w.id;
-    insert into wb.chronicle (text, kind) values (format('In this year %s hired a Foreman, who arrived with a clipboard and opinions.', w.name), 'tower');
+    insert into wb.chronicle (text, kind) values (format('%s hired a Foreman, who arrived with a clipboard and opinions.', w.name), 'tower');
   elsif act = 'queue' then
     if not t.foreman then perform wb.fail('Only a Foreman keeps a building queue. Hire one first.'); end if;
     if not wb.floor_kind_ok(kind) then perform wb.fail('The builders do not know how to make one of those.'); end if;
@@ -68,7 +68,7 @@ begin
     if t.clipboard >= jsonb_array_length(e->'clipboard_lore') then perform wb.fail('The Foreman''s clipboard is already as big as a door.'); end if;
     if t.lore < (e->'clipboard_lore'->>t.clipboard)::float then perform wb.fail(format('A bigger clipboard costs %s Lore.', e->'clipboard_lore'->>t.clipboard)); end if;
     update wb.towers set lore = lore - (e->'clipboard_lore'->>t.clipboard)::float, clipboard = clipboard + 1 where wizard_id = w.id;
-    insert into wb.chronicle (text, kind) values (format('In this year the Foreman of %s was given a bigger clipboard, and wept openly.', w.name), 'tower');
+    insert into wb.chronicle (text, kind) values (format('The Foreman of %s was given a bigger clipboard, and wept openly.', w.name), 'tower');
   elsif act = 'research' then
     select * into u from wb.upgrades where key = kind;
     if u.key is null then perform wb.fail('The scribes have never heard of that.'); end if;
@@ -85,7 +85,7 @@ begin
     if t.archivist then perform wb.fail('You already have an Archivist. They would only argue.'); end if;
     if t.lore < (e#>>'{research,archivist_lore}')::float then perform wb.fail(format('An Archivist wants %s Lore before they will sign on.', e#>>'{research,archivist_lore}')); end if;
     update wb.towers set lore = lore - (e#>>'{research,archivist_lore}')::float, archivist = true where wizard_id = w.id;
-    insert into wb.chronicle (text, kind) values (format('In this year %s hired an Archivist, who alphabetized the apprentices.', w.name), 'tower');
+    insert into wb.chronicle (text, kind) values (format('%s hired an Archivist, who alphabetized the apprentices.', w.name), 'tower');
   elsif act = 'list_study' then
     -- put a study on the Archivist's reading list; Lore is paid when the study starts
     if not t.archivist then perform wb.fail('Only an Archivist keeps a reading list. Hire one first.'); end if;
@@ -111,7 +111,7 @@ begin
     if t.reading_list >= jsonb_array_length(e#>'{research,list_lore}') then perform wb.fail('The Archivist''s reading list already reaches the floor.'); end if;
     if t.lore < (e#>'{research,list_lore}'->>t.reading_list)::float then perform wb.fail(format('A longer reading list costs %s Lore.', e#>'{research,list_lore}'->>t.reading_list)); end if;
     update wb.towers set lore = lore - (e#>'{research,list_lore}'->>t.reading_list)::float, reading_list = reading_list + 1 where wizard_id = w.id;
-    insert into wb.chronicle (text, kind) values (format('In this year the Archivist of %s was given a longer reading list, and has not been seen since.', w.name), 'tower');
+    insert into wb.chronicle (text, kind) values (format('The Archivist of %s was given a longer reading list, and has not been seen since.', w.name), 'tower');
   elsif act = 'pledge' then
     -- pour Mana into the shared Ward against the coming Big Bad (Wisdom makes each drop count for more)
     select * into b from wb.bigbads where outcome is null and (drill_by is null or drill_by = w.id) order by arrives_at limit 1;

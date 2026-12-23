@@ -16,7 +16,7 @@ begin
       end if;
       update wb.apprentices set away_since = null, away_to = null where id = a.id;
       insert into wb.chronicle (at, text, kind, wizard_id) values (ts,
-        format('In this year %s came home to the tower of %s from %s, now that the kettle was on again, and brought %s.', a.name, w.name, hname, gift), 'apprentice', t.wizard_id);
+        format('%s came home to the tower of %s from %s, now that the kettle was on again, and brought %s.', a.name, w.name, hname, gift), 'apprentice', t.wizard_id);
       insert into wb.tea_notes (apprentice_id, day, text) values (a.id, d, format('Came home from %s. The Tea is back! I brought %s. Nobody asked where I had been, which was kind.', hname, gift));
     end loop;
     t.tea_away := 0;
@@ -34,10 +34,10 @@ begin
       update wb.apprentices set away_since = ts, away_to = host.wizard_id where id = a.id;
       hname := coalesce((select o.name || '''s tower' from wb.wizards o where o.id = host.wizard_id), 'the Crossroads Teahouse');
       insert into wb.chronicle (at, text, kind, wizard_id) values (ts,
-        format('In this year %s packed a small bag and left the tower of %s to stay at %s, where the Tea is better. They will come home when the kettle is on again.', a.name, w.name, hname), 'apprentice', t.wizard_id);
+        format('%s packed a small bag and left the tower of %s to stay at %s, where the Tea is better. They will come home when the kettle is on again.', a.name, w.name, hname), 'apprentice', t.wizard_id);
       if host.wizard_id is not null then
         insert into wb.chronicle (at, text, kind, wizard_id) values (ts,
-          format('In this year %s came from the tower of %s to stay a while, for the Tea, and helped out.', a.name, w.name), 'apprentice', host.wizard_id);
+          format('%s came from the tower of %s to stay a while, for the Tea, and helped out.', a.name, w.name), 'apprentice', host.wizard_id);
       end if;
       insert into wb.tea_notes (apprentice_id, day, text) values (a.id, d,
         format('Packed a small bag and went to %s for a cup of tea. A proper one. I left a note. I will come back when the kettle is on.', hname));

@@ -28,7 +28,7 @@ begin
   end if;
   if school_moves then
     perform wb.settle(w.id);
-    insert into wb.chronicle (text, kind) values (format('In this year the wizard %s forsook %s for %s, and the apprentices pretended not to notice.',
+    insert into wb.chronicle (text, kind) values (format('The wizard %s forsook %s for %s, and the apprentices pretended not to notice.',
       w.name, initcap(case w.look->>'school' when 'hedge' then 'nature' else w.look->>'school' end),
       initcap(case look->>'school' when 'hedge' then 'nature' else look->>'school' end)), 'heart');
   end if;

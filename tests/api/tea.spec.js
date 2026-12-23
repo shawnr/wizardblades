@@ -133,7 +133,7 @@ test('a tower out of Tea has small accidents: a mess, a line in the log and in a
   const t = await tower(request, w);
   await sql('delete from wb.invasions');
   expect(t.teacup.mood).toBe('frazzled');
-  expect((await log(w.id)).some(x => x.startsWith('In this year the Tea ran low in the tower of'))).toBe(true);
+  expect((await log(w.id)).some(x => x.startsWith('The Tea ran low in the tower of'))).toBe(true);
   expect(t.floors.filter(f => f.mess && f.idx > 0).length).toBe(1);
   const notes = await sql(`select n.text from wb.tea_notes n join wb.apprentices a on a.id = n.apprentice_id where a.wizard_id = $1`, [w.id]);
   expect(notes.some(n => n.text.startsWith('No Tea again.'))).toBe(true);
