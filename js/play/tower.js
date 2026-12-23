@@ -72,7 +72,7 @@ function applyPending(){
   if (!S.tw) return;
   if (pend.conjure) S.tw.minions = Math.min(S.tw.beds, S.tw.minions + pend.conjure*knack()*S.tw.click_minions*k8(S.tw.stats.wisdom));
   if (pend.stone && S.tw.building) S.tw.building.done = Math.min(S.tw.building.need, S.tw.building.done + pend.stone*knack()*k8(S.tw.stats.might));
-  if (pend.page && S.tw.research) S.tw.research.done = Math.min(S.tw.research.need, S.tw.research.done + pend.page*knack()*k8(S.tw.stats.wisdom));
+  if (pend.page && S.tw.research) S.tw.research.done = Math.min(S.tw.research.need, S.tw.research.done + pend.page*knack()*S.tw.click_pages*k8(S.tw.stats.wisdom));
 }
 const CLICK = {conjure:'conjure_minion', stone:'tap_stone', page:'tap_page'};
 function click(act){
@@ -82,7 +82,7 @@ function click(act){
   if (act === 'page' && !S.tw.research) return;
   pend[act]++; sfx(CLICK[act]);
   if (act === 'conjure') S.tw.minions = Math.min(S.tw.beds, S.tw.minions + knack()*S.tw.click_minions*k8(S.tw.stats.wisdom));
-  else if (act === 'page') S.tw.research.done = Math.min(S.tw.research.need, S.tw.research.done + knack()*k8(S.tw.stats.wisdom));
+  else if (act === 'page') S.tw.research.done = Math.min(S.tw.research.need, S.tw.research.done + knack()*S.tw.click_pages*k8(S.tw.stats.wisdom));
   else S.tw.building.done = Math.min(S.tw.building.need, S.tw.building.done + knack()*k8(S.tw.stats.might));
   renderTower();
   clearTimeout(S.flushT); S.flushT = setTimeout(flush, pend[act] >= 20 ? 0 : 1200);
@@ -298,6 +298,7 @@ export function renderTower(){
   chips();
 }
 // ---------------------------------------------------------------- research
+const big = n => Math.floor(n).toLocaleString('en-US');   // late studies run to thousands of pages and tens of thousands of Lore
 function research(L){
   const ups = S.tw.upgrades || [], lv = k => (S.tw.levels || {})[k] || 0;
   const done = ups.reduce((n, u) => n + lv(u.key), 0);
@@ -307,7 +308,7 @@ function research(L){
   if (!S.tw.can_research) $('rs-note').textContent = 'Build a Library or a Scriptorium to start research. Studies cost Lore and make the whole tower better.';
   else if (cur){
     $('rs-prog').value = L.read / cur.need;
-    $('rs-count').textContent = `${Math.floor(L.read)} / ${cur.need}`;
+    $('rs-count').textContent = `${big(L.read)} / ${big(cur.need)}`;
     $('rs-note').textContent = `Studying ${U ? U.name : cur.key} (level ${lv(cur.key) + 1}).`
       + (S.tw.rates.pages > 0 ? ` Scribes are turning ${fmt(S.tw.rates.pages)} a minute.` : ' Minions in a Library or Scriptorium turn pages on their own.');
   } else $('rs-note').textContent = S.tw.archivist ? 'Pick a study for the Archivist\'s list. Lore is paid when it starts.' : 'Pick a study. It costs Lore up front, then pages to read.';
@@ -317,7 +318,7 @@ function research(L){
   if (A){
     const top = RQ[0] && ups.find(u => u.key === RQ[0]);
     $('rs-queue-note').textContent = RQ.length
-      ? `The Archivist's reading list (${RQ.length} of ${S.tw.study_slots}). The next study starts when the scribes are free${top && L.lore < top.cost ? ` and you have ${top.cost} Lore` : ''}.`
+      ? `The Archivist's reading list (${RQ.length} of ${S.tw.study_slots}). The next study starts when the scribes are free${top && L.lore < top.cost ? ` and you have ${big(top.cost)} Lore` : ''}.`
       : `The Archivist's reading list is empty${cur ? '' : ', so the scribes are waiting'}. Tap a study below to list it.`;
     const ol = $('rs-queue'), qsig = RQ.join();
     if (ol.dataset.sig !== qsig){ ol.dataset.sig = qsig; ol.innerHTML = '';
@@ -343,7 +344,7 @@ function research(L){
     const b = document.createElement('button'); b.type = 'button'; b.dataset.up = u.key;
     const maxed = u.level >= u.max;
     const tip = st && st.key === u.key;
-    b.innerHTML = `<b>${tip ? '<span class="star" aria-hidden="true">★</span> ' : ''}${esc(u.name)} <span class="lv">${'●'.repeat(u.level)}${'○'.repeat(u.max - u.level)}</span></b><span>${esc(u.does)}${maxed ? ' Fully studied.' : ` ${u.cost} Lore.`}</span>${tip ? `<em class="why">Suggested: ${st.why}</em>` : ''}`;
+    b.innerHTML = `<b>${tip ? '<span class="star" aria-hidden="true">★</span> ' : ''}${esc(u.name)} <span class="lv">${'●'.repeat(u.level)}${'○'.repeat(u.max - u.level)}</span></b><span>${esc(u.does)}${maxed ? ' Fully studied.' : ` ${big(u.cost)} Lore.`}</span>${tip ? `<em class="why">Suggested: ${st.why}</em>` : ''}`;
     if (tip) b.classList.add('suggest');
     if (A){ b.disabled = taken(u.key) >= u.max; twoTap(b, 'study:' + u.key, 'List?', async () => {
       const err = await act({act:'list_study', kind:u.key}), q = S.tw.study_queue || [];
@@ -352,7 +353,7 @@ function research(L){
     b.disabled = maxed || L.lore < u.cost;
     twoTap(b, 'study:' + u.key, 'Study?', async () => {
       const err = await act({act:'research', kind:u.key});
-      say($('rs-pick'), err || `Studying ${u.name}. Turn pages to finish it.`, !err);
+      say($('rs-pick'), err || `Studying ${u.name}. Your scribes will read it, and you can help.`, !err);
     });
     (rest && maxed ? rest.box : pick).appendChild(b);
   }
