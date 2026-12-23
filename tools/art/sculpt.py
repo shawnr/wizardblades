@@ -34,6 +34,13 @@ def shift(m, dx, dy):
     return out
 
 
+def blur(a, n=3):
+    """A small box blur, n times over."""
+    for _ in range(n):
+        for ax in (0, 1): a = (np.roll(a, 1, ax) + a + np.roll(a, -1, ax))/3
+    return a
+
+
 class Sculpt:
     def __init__(self, w, h, dx=20, dy=20):
         self.w, self.h, self.dx, self.dy = w + dx*2, h + dy*2, dx, dy
@@ -42,6 +49,8 @@ class Sculpt:
         self.det = np.zeros((self.h, self.w), np.int8)       # shading shifts from mark()
         self.dm, self.dg = ImageDraw.Draw(self.mat), ImageDraw.Draw(self.grp)
         self.codes, self.parts, self.radii = ['.'], ['.'], [1]
+        self.full = {}      # part -> its whole shape, hidden bits too (bosskit.py keeps these)
+        self.soft = False   # smooth the ridge lines off wide parts (bosskit.py turns this on)
         self.part('base', 6)
 
     # ---------------------------------------------------------------- set-up
@@ -159,7 +168,7 @@ class Sculpt:
         for g in np.unique(grp[solid]):
             m = (grp == g) & solid
             R = self.radii[g]
-            d = np.zeros((h, w)); cur = m.copy()
+            d = np.zeros((h, w)); cur = (np.array(self.full[g]) > 0) | m if g in self.full else m.copy()
             for k in range(R):
                 e = cur.copy()
                 e[1:] &= cur[:-1]; e[:-1] &= cur[1:]; e[:, 1:] &= cur[:, :-1]; e[:, :-1] &= cur[:, 1:]
@@ -170,7 +179,10 @@ class Sculpt:
                 if not cur.any(): break
             d += cur
             t = np.clip(d / (R + 1), 0, 1)
-            height[m] = (np.sqrt(1 - (1 - t)**2) * R)[m]
+            hh = np.sqrt(1 - (1 - t)**2) * R
+            if self.soft and R > 5:
+                w8 = (hh > 0).astype(float); hh, w8 = blur(hh), blur(w8); hh = np.where(w8 > 0, hh/np.maximum(w8, 1e-6), 0)
+            height[m] = hh[m]
             # parts in front of this one
             front = solid & (grp > g)
             near = np.zeros_like(front)

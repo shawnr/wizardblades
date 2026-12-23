@@ -11,16 +11,33 @@ export const HAIR_STYLES = ['short', 'long', 'bun', 'curly'];
 export const PROPS = ['book', 'scroll', 'cup', 'broom', 'ladle', 'hammer', 'bellows', 'quill', 'pot', 'basket', 'watering', 'telescope'];
 // every attacker in wb.foes (tests check the two lists match)
 export const FOES = ['auditors', 'banshees', 'bards', 'centaurs', 'choir', 'cyclopes', 'damp', 'dragon', 'dwarves', 'eagle', 'elves', 'fairies', 'frogs', 'gargoyles', 'geese', 'ghosts', 'giant', 'gnomes', 'golem', 'golfers', 'griffin', 'hydra', 'imps', 'knights', 'kraken', 'makers', 'medusas', 'merfolk', 'mimics', 'minotaur', 'orcs', 'pegasus', 'phoenix', 'pirates', 'rivals', 'skeletons', 'snails', 'sphinx', 'trolls', 'unicorns', 'vampires', 'weeds', 'werewolves', 'witches', 'wyvern', 'yeti'];
-// Big Bads that come as one enormous creature, each in skins picked by the colour it rolled
-// (tools/art/giants.py); the first skin is the plain one
-export const GIANTS = ['dragon', 'moth', 'newt', 'saucer', 'turtle'];
-export const GIANT_SKINS = {dragon:['crimson', 'azure', 'golden', 'emerald', 'violet'], moth:['pale', 'luna', 'rosy'],
-  newt:['pink', 'golden', 'midnight', 'olive'], saucer:['silver', 'copper'], turtle:['mossy', 'blossoming', 'snowy', 'coral']};
-// where a giant breathes from (sprite pixels from its feet, facing right), and how high it hovers
-export const GIANT_MOUTH = {dragon:[90, -122]};
-export const GIANT_HOVER = {saucer:34};
-// the skin a Big Bad's rolled colour asks for ('Glowing Green' -> 'glowing_green'), or the plain one
-export const giantSkin = (key, colour) => { const s = String(colour || '').toLowerCase().replace(/\W+/g, '_'), l = GIANT_SKINS[key] || []; return l.includes(s) ? s : l[0]; };
+// every Big Bad has a picture of its own (tools/art/bosses.py), named by its key in wb.bigbad_variants
+export const GIANTS = ['academy_open_day', 'auditor_general', 'backwards_tuesday', 'baron_helpers', 'bay_dragon', 'bee_strike', 'bottomless_pie', 'butterfly_nets',
+  'careers_fair', 'cheese_wheel', 'critic_dragon', 'crowded_rift', 'custard', 'damp_portal', 'drizzle', 'dust_guild', 'eclipse', 'encore_carnival',
+  'endless_summer', 'enormous_newt', 'fountain', 'gale', 'giant_puppets', 'giggles', 'grand_army', 'gravity_holiday', 'great_honking', 'great_yawn',
+  'hat_collectors', 'hiccups', 'hoard_dragon', 'island_turtle', 'jelly_meteor', 'july_snow', 'knitting_circle', 'late_tortoise', 'leaf_blight',
+  'loose_dreams', 'loose_lullaby', 'lost_comet', 'lost_glacier', 'lost_parade', 'luxury_flats', 'moon_nap', 'mountain_moth', 'nap_dragon', 'nice_shoes',
+  'odd_socks', 'opinion_mushrooms', 'ordinary_society', 'parking_lords', 'rearranging_wind', 'reflections', 'rhymes', 'risen_bread', 'runaway_colours',
+  'sensible_march', 'shy_thunder', 'sock_portal', 'soup_rain', 'sparkle_committee', 'star_saucer', 'star_shuffle', 'strip_mall', 'talent_show',
+  'talking_echoes', 'tall_visitors', 'teacups', 'tide', 'tidy_tornado', 'walking_hill'];
+// the ones that roll a look come in skins, picked by what they rolled; the first is the plain one
+const DRAGON = ['crimson', 'azure', 'golden', 'emerald', 'violet'], TURTLE = ['mossy', 'blossoming', 'snowy', 'coral'], SAUCER = ['silver', 'copper'];
+export const GIANT_SKINS = {bay_dragon:DRAGON, critic_dragon:DRAGON, hoard_dragon:DRAGON, nap_dragon:DRAGON, island_turtle:TURTLE, late_tortoise:TURTLE,
+  star_saucer:SAUCER, hat_collectors:SAUCER, enormous_newt:['pink', 'golden', 'midnight', 'olive'], mountain_moth:['pale', 'luna', 'rosy'],
+  bottomless_pie:['gooseberry', 'treacle', 'cheese_and_onion', 'mushroom', 'rhubarb'],
+  crowded_rift:['polite_squids', 'lobsters_in_hats', 'very_small_knights', 'singing_teapots', 'opinionated_clouds']};
+// where a dragon breathes from (sprite pixels from its feet, facing right)
+export const GIANT_MOUTH = {bay_dragon:[62, -112], critic_dragon:[62, -112], hoard_dragon:[62, -112], nap_dragon:[84, -34]};
+// how high the ones that fly hang in the air; they bob there
+export const GIANT_HOVER = {star_saucer:34, hat_collectors:34, mountain_moth:22, gale:22, lost_comet:24, moon_nap:16, eclipse:0, teacups:12, giggles:14, gravity_holiday:18};
+// the ones that shine: [how far up, radius, colour, strength]
+export const GIANT_GLOW = {endless_summer:[70, 95, [255, 180, 80], .3], eclipse:[70, 90, [255, 170, 70], .26], lost_comet:[60, 80, [120, 200, 255], .24], jelly_meteor:[70, 80, [255, 140, 60], .24],
+  moon_nap:[70, 85, [255, 246, 200], .22], star_shuffle:[65, 80, [255, 220, 120], .24], mountain_moth:[36, 40, [255, 220, 130], .4], crowded_rift:[65, 85, [190, 110, 255], .3],
+  sock_portal:[55, 60, [190, 110, 255], .3], damp_portal:[65, 75, [140, 110, 255], .22], reflections:[70, 75, [150, 230, 255], .22], sparkle_committee:[80, 60, [220, 150, 255], .22]};
+// what a Big Bad rolled that changes how it looks: a colour, a pie's filling, who came through the rift
+export const giantLook = traits => { const t = traits || {}; return t.colour || t.pie || t.crew || ''; };
+// the skin that look asks for ('Polite Squids' -> 'polite_squids'), or the plain one; null when there is only one
+export const giantSkin = (key, look) => { const s = String(look || '').toLowerCase().replace(/\W+/g, '_'), l = GIANT_SKINS[key]; return !l ? null : l.includes(s) ? s : l[0]; };
 // each school's light, for staff orbs and eyes
 export const LIGHT = {fire:[255, 177, 90], hedge:[166, 242, 138], seeing:[156, 198, 255], trickery:[255, 158, 232], weather:[143, 246, 238]};
 
@@ -80,10 +97,17 @@ export function drawFoe(layer, key, x, y, o = {}){
   layer.spr(`foe_${FOES.includes(key) ? key : 'geese'}_${(o.frame || 0) & 1}`, x, y, {flip:foeFlip(key, o.flip)});
   return [];
 }
+export const giantSprite = (key, look, frame = 0) => { const k = GIANTS.includes(key) ? key : 'enormous_newt', sk = giantSkin(k, look); return `giant_${k}_${sk ? sk + '_' : ''}${frame & 1}`; };
+// a Big Bad with its shadow on the grass; returns its glow. o.t (seconds) makes the flying ones bob
 export function drawGiant(layer, key, x, y, o = {}){
-  const k = GIANTS.includes(key) ? key : 'newt';
-  layer.spr(`giant_${k}_${giantSkin(k, o.skin)}_${(o.frame || 0) & 1}`, x, y - (GIANT_HOVER[k] || 0), {flip:!!o.flip});
-  return [];
+  const name = giantSprite(key, o.skin, o.frame || 0), s = sprite(name); if (!s) return [];
+  const up = GIANT_HOVER[key] || 0, bob = up && o.t != null ? Math.round(Math.sin(o.t*1.7)*3) : 0, half = Math.round(s.w*(up ? .3 : .4));
+  layer.x.save(); layer.x.globalAlpha *= up ? .22 : .34;
+  for (let j = -5; j <= 5; j++){ const w = Math.round(half*Math.sqrt(1 - (j/6)**2)); layer.rect(x - w, y + j, w*2, 1, '#05040e'); }
+  layer.x.restore();
+  layer.spr(name, x, y - up + bob, {flip:!!o.flip});
+  const g = GIANT_GLOW[key];
+  return g ? [{x, y:y - up + bob - g[0], r:g[1], col:g[2], a:g[3]}] : [];
 }
 export function drawGoose(layer, x, y, o = {}){ layer.spr(`goose_${(o.frame || 0) & 1}`, x, y, {flip:!o.flip}); return []; }
 
@@ -99,7 +123,7 @@ export function allCharacterSprites(){
   for (const p of PROPS) out.add(`app_prop_${p}`);
   for (let t = 0; t < MINION_TINTS; t++) for (let f = 0; f < 3; f++) out.add(`minion_${t}_${f}`);
   for (const k of FOES) for (let f = 0; f < 2; f++) out.add(`foe_${k}_${f}`);
-  for (const k of GIANTS) for (let f = 0; f < 2; f++){ out.add(`giant_${k}_${f}`); for (const sk of GIANT_SKINS[k]) out.add(`giant_${k}_${sk}_${f}`); }
+  for (const k of GIANTS) for (let f = 0; f < 2; f++){ out.add(`giant_${k}_${f}`); for (const sk of GIANT_SKINS[k] || []) out.add(`giant_${k}_${sk}_${f}`); }
   out.add('goose_0'); out.add('goose_1');
   return [...out];
 }

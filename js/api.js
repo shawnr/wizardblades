@@ -81,13 +81,14 @@ export async function unseal(blob, card){
 }
 
 // ---------------------------------------------------------------- the staging copy marks itself
-// An amber stripe along the top with a tab back to the same page on the live site, and a
+// An amber stripe along the top, a tab halfway down the left edge (where no button lives) back to
+// the same page on the live site, and a
 // home-screen name that says Staging. Only on the staging copy's own address.
 export function markStaging(host = location.hostname){
   if (hostEnv(host) !== 'staging' || document.getElementById('wb-staging')) return false;
   const css = document.createElement('style');
   css.textContent = `html::before{content:"";position:fixed;z-index:2147483646;top:0;left:0;right:0;height:3px;background:#ffaa28;pointer-events:none}
-.wb-staging{position:fixed;z-index:2147483647;top:0;left:50%;transform:translateX(-50%);padding:calc(env(safe-area-inset-top) + 1px) 10px 2px;border-radius:0 0 8px 8px;background:#ffaa28;color:#1c0e04;font:700 11px/1.3 system-ui,sans-serif;letter-spacing:.04em;text-decoration:none;opacity:.92}`;
+.wb-staging{position:fixed;z-index:2147483647;left:0;top:46%;writing-mode:vertical-rl;padding:8px 2px 8px 1px;border-radius:0 7px 7px 0;background:#ffaa28;color:#1c0e04;font:700 11px/1.3 system-ui,sans-serif;letter-spacing:.04em;text-decoration:none;opacity:.92}`;
   const a = document.createElement('a');
   a.id = 'wb-staging'; a.className = 'wb-staging';
   a.href = SITES.prod + location.pathname;

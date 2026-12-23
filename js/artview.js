@@ -1,7 +1,7 @@
 // The art sheet viewer (play/art.html): every sprite in the atlas with its name, plus a test scene
 // on the pixel stage that is about as busy as a real screen. Tests use it to check sheets and speed.
 import { stage, rng } from './art.js';
-import { loadAtlas, sprite, names, sheet } from './pixel.js';
+import { loadAtlas, needSheet, sprite, names, sheet } from './pixel.js';
 import { drawWizard, drawApprentice, apprenticeLook, drawMinion, drawFoe, drawGoose, SCHOOLS, LOOK, PROPS, FOES, missing } from './figures.js';
 
 const $ = id => document.getElementById(id);
@@ -69,7 +69,8 @@ function scene(P, t){
   for (const l of lamps){ const x = l.x*W, y = g - 4 + (l.y - .7)*20; P.layer.spr('candle', x, y); P.lights.push({x, y:y - 6, r:14, col:[255, 190, 110], a:.35 + .1*Math.sin(t*7 + l.p)}); }
 }
 
-loadAtlas().then(atlas => {
+loadAtlas().then(async atlas => {
+  await Promise.all(Object.keys(atlas.sheets).map(needSheet));
   showSheets(atlas);
   info.missing = missing();
   const st = info.st = stage($('art-cv'), $('art-frame'), () => {}, {pixel:() => scene, fps:() => 30});

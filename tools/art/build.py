@@ -17,13 +17,14 @@ from PIL import Image
 import scenery as S
 from icons import icon, KINDS as ICONS
 import figures as F
-import giants as G
+import bosses as G
 import card as C
 import decor as D
 import pranks as P
 
 OUT = os.path.join(os.path.dirname(__file__), '..', '..', 'art')
-WIDTH = {'giants': 512}   # sheets with sprites too wide for 256
+WIDTH = {}    # sheets with sprites too wide for 256
+LAZY = set()  # sheets the browser fetches only when something on them is drawn
 ALIAS = {}    # sprite -> the sprite it is another name for (same pixels, no second copy)
 SHEETS = {}   # sheet -> [(name, image, (ax, ay))]
 
@@ -116,15 +117,10 @@ def foes():
 
 
 def giants():
-    # each skin of each giant (giants.py); the first skin also goes out under the plain name
-    for key, skins in G.SKINS.items():
-        for i, skin in enumerate(skins):
-            ims = [G.DRAW[key](fr, skin) for fr in range(2)]
-            box = ims[0].getbbox()
-            for fr, im in enumerate(ims):
-                anc = ((box[0] + box[2])//2, box[3])
-                add('giants', f'giant_{key}_{skin}_{fr}', im, anc)
-                if i == 0: ALIAS[f'giant_{key}_{fr}'] = f'giant_{key}_{skin}_{fr}'
+    # every Big Bad (bosses.py), a sheet for each kind; the first skin also goes out under the plain name
+    for sheet, name, plain, im, anc in G.sprites():
+        add(sheet, name, im, anc); LAZY.add(sheet); WIDTH[sheet] = 1024
+        if plain: ALIAS[plain] = name
 
 
 def card():
@@ -180,8 +176,9 @@ def build():
     for name in sorted(SHEETS):
         img, rects = pack(SHEETS[name], WIDTH.get(name, 256))
         file = f'{name}.png'
-        img.save(os.path.join(OUT, file))
-        atlas['sheets'][name] = {'file': file, 'w': img.width, 'h': img.height}
+        if name in LAZY: img = img.quantize(256, dither=0)     # a palette PNG is a third of the size
+        img.save(os.path.join(OUT, file), optimize=True) if name in LAZY else img.save(os.path.join(OUT, file))
+        atlas['sheets'][name] = {'file': file, 'w': img.width, 'h': img.height, **({'lazy': 1} if name in LAZY else {})}
         for sname, r in rects.items():
             if sname in atlas['sprites']:
                 raise ValueError(f'sprite {sname} is in two sheets')

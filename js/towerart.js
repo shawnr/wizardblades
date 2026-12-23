@@ -45,7 +45,7 @@ export const KINDS = {
 // The scene is drawn zoomed so it reads on a phone: about 700 units across on a narrow screen.
 // inset: how much of the canvas (in CSS pixels) a control panel covers at the bottom (b) or right (r),
 // so the tower and the room stay in the part you can see. B and R are the same in scene units.
-export const inset = {b:0, r:0};
+export const inset = {b:0, r:0, t:0};
 export function view(floor = false){
   const box = cv.getBoundingClientRect(), cssW = box.width || 1, cssH = box.height || 1, u = VW / cssW;
   let z = cssW < 500 ? 2.3 : cssW < 700 ? 2 : cssW < 1000 ? 1.4 : 1;

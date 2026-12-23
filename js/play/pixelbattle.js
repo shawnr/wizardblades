@@ -4,7 +4,8 @@
 // fight was settled by the server; this only replays it. The words (each round, the result, who
 // was there) sit in RPG windows drawn smooth on top, with comic book touches under them (js/play/comic.js).
 import { towerPicture, towerKey } from './pixeltower.js';
-import { drawWizard, drawMinion, drawFoe, drawGiant, GIANT_MOUTH, hash, SCHOOLS, LOOK } from '../figures.js';
+import { drawWizard, drawMinion, drawFoe, drawGiant, giantLook, giantSprite, GIANT_HOVER, GIANT_MOUTH, hash, SCHOOLS, LOOK } from '../figures.js';
+import { sprite } from '../pixel.js';
 import { drawPower, powerOf } from '../power.js';
 import { inset, replay, REPLAY_SECONDS, replayBeats } from '../towerart.js';
 import { frame } from './state.js';
@@ -43,6 +44,9 @@ const FX = {deluge:[122, 184, 255], tempest:[207, 224, 255], curse:[197, 138, 25
 const STORM = {deluge:'rain', tempest:'wind', sky:'meteors', curse:'motes', wild:'motes', rift:'motes', dragon:'embers', colossus:'dust',
   rustlers:'dust', visitors:'meteors', season:'snow', plainfolk:'paper', recruiters:'paper', developers:'paper', feast:'crumbs',
   carnival:'confetti', slumber:'zzz', blight:'leaves'};
+// a season is not all one weather: these have their own
+const STORM_OWN = {endless_summer:'embers', bee_strike:'leaves'};
+const FX_OWN = {endless_summer:[255, 200, 90], bee_strike:[255, 214, 90], july_snow:[236, 244, 255], lost_glacier:[190, 230, 255]};
 const CONFETTI = ['#ff6a8a', '#ffd84a', '#6ad4ff', '#8aff7a', '#d08aff'];
 // what a dragon breathes, by the breath it rolled (wb.bigbad_variants.traits)
 const BREATH = {fire:[[255, 150, 60], [255, 220, 120]], frost:[[170, 230, 255], [240, 250, 255]], bubbles:[[150, 210, 255], [220, 245, 255]],
@@ -141,19 +145,29 @@ export function backdrop(L, W, H, horizon, field, sky){
   for (const [fx, n] of [[.06, 3], [.3, 1], [.52, 2]]) L.spr(`tree${n}`, fx*W, horizon + 10);
 }
 
+const TAP_FLIES = .35;   // seconds from your staff to the foe
 // where everyone is, at p (0 to 1) through the show
-export function battleState(r, kind, p, W, gy){
+// (reach: how far a Big Bad's picture goes to the left of its feet, so all of it fits on a phone)
+export function battleState(r, kind, p, W, gy, reach = 0){
   const march = ease(p/.2), end = ease((p - .72)/.28), foes = [];
-  // one big beast (or one enormous Big Bad): it lumbers in alone, gets rattled but never runs early
-  if (r.solo || (kind === 'bigbad' && r.giant)){
-    const near = Math.round(W*(kind === 'bigbad' ? .3 : .38)), far = -90;
+  // one big beast, or a Big Bad with nobody behind it: it lumbers in alone, gets rattled but never runs early
+  const boss = kind === 'bigbad' && !!r.giant;
+  if (r.solo || boss){
+    const near = Math.round(kind === 'bigbad' ? Math.max(W*.3, Math.min(W*.38, reach + 2)) : W*.38), far = -Math.max(90, reach + 24);
     let x = far + (near - far)*march, flip = false, alpha = 1;
     if (p > .72){
       if (r.outcome === 'rout'){ x += (far - near)*end; flip = true; }
       else if (r.outcome === 'shenanigans'){ x += (W*.86 - x)*end*.6; }
     }
     foes.push({x, y:gy + 6, flip, alpha, nervous:false, i:0, big:true});
-    return {foes, fight:p > .5 && p < .72, n:1, shy:0, solo:true, rattled:kind !== 'bigbad' && (r.scared || 0) > 0};
+    // the crowd that marches with it, in a line along its feet
+    if (boss && r.band) for (let i = 0; i < 5; i++){
+      const off = -46 + i*23, x0 = near + off; let cx = x0 + (far*2)*(1 - march), fl = false, al = 1;
+      if (p > .72 && r.outcome === 'rout'){ cx += (far*2)*end; fl = true; }
+      else if (p > .72 && r.outcome === 'shenanigans'){ cx += (W*.86 - cx)*end; al = 1 - end*.9; }
+      foes.push({x:cx, y:gy + 20 + (i % 2)*9, flip:fl, alpha:al, nervous:false, i:i + 1});
+    }
+    return {foes, fight:p > .5 && p < .72, n:foes.length, shy:0, solo:!(boss && r.band), rattled:!boss && (r.scared || 0) > 0};
   }
   const n = kind === 'bigbad' ? (r.band || r.kind === 'horde' ? 8 : 0) : Math.max(4, Math.min(12, Math.round((r.size || 20)/6)));
   const shy = kind === 'bigbad' ? 0 : Math.min(n - 1, Math.round(n*(r.scared || 0)/Math.max(1, r.size || 1)));
@@ -175,7 +189,9 @@ export function battleState(r, kind, p, W, gy){
 // until the siege ends, with a burst for each spell this wizard casts; no beats, no result
 export function drawPixelBattle(P, t, dt, tw, live = null){
   const r = live ? live.r : replay.r, kind = live ? live.kind || 'bigbad' : replay.kind;
-  const p = live ? (t - live.start < 3 ? (t - live.start)/3*.2 : .6) : Math.min(1, (t - replay.start)/REPLAY_SECONDS);
+  // live: three seconds to march in, a moment for your battle cry, then the clash goes on
+  const age = live ? t - live.start : 0;
+  const p = live ? (age < 3 ? Math.max(0, age)/3*.2 : .505 + Math.min(1, (age - 3)/3)*.145) : Math.min(1, (t - replay.start)/REPLAY_SECONDS);
   const W = P.w, H = P.h, ps = P.scale, k = P.k, toArt = ps/k;
   const box = frame.getBoundingClientRect();
   const freeW = Math.max(60, Math.floor(((box.width || 1) - inset.r)/toArt)), freeH = Math.max(60, Math.floor(((box.height || 1) - inset.b)/toArt));
@@ -192,15 +208,17 @@ export function drawPixelBattle(P, t, dt, tw, live = null){
   P.bloomK = .35;
   // the lit tower windows still glow
   for (const f of T.floors) for (const w of f.windows) if (!w.small && f.y0 + gy - 14 - T.ground > -10) P.lights.push({x:w.x + tx, y:w.y + gy - 14 - T.ground, r:12, col:[255, 190, 110], a:.22});
-  const st = battleState(r, kind, p, freeW, gy);
+  const bossArt = kind === 'bigbad' && r.giant ? sprite(giantSprite(r.giant, giantLook(r.traits))) : null;
+  const st = battleState(r, kind, p, freeW, gy, bossArt ? bossArt.ax : 0), boss = kind === 'bigbad' && r.giant ? st.foes[0] : null;
+  if (bossArt) boss.top = Math.round(bossArt.h*.8) + (GIANT_HOVER[r.giant] || 0);
   // a Big Bad darkens the sky and fills it with its weather, then lifts
   if (kind === 'bigbad'){
-    const storm = ease(p/.25)*(1 - ease((p - .8)/.2)*(r.outcome === 'shenanigans' ? .3 : 1)), col = FX[r.kind] || [255, 211, 110];
+    const storm = ease(p/.25)*(1 - ease((p - .8)/.2)*(r.outcome === 'shenanigans' ? .3 : 1)), col = FX_OWN[r.giant] || FX[r.kind] || [255, 211, 110];
     P.layer.x.save(); P.layer.x.globalAlpha = .4*storm; P.layer.rect(0, 0, W, H, '#05040e'); P.layer.x.restore();
     const R = rand(3), n = Math.round(90*storm);
     for (let i = 0; i < n; i++){
       const sx = R()*W, sp = .4 + R()*.6, ph = (t*sp*.6 + R()) % 1, sy = ph*gy*1.1;
-      const style = STORM[r.kind];
+      const style = STORM_OWN[r.giant] || STORM[r.kind];
       if (style === 'rain'){ P.layer.rect(sx - ph*6, sy, 1, 4, hex(col)); }
       else if (style === 'wind'){ const x = (sx + t*90*sp) % W; P.layer.rect(x, sy*.8, 7 + (i % 3)*3, 1, hex(col)); }
       else if (style === 'meteors'){ if (i % 6 === 0){ const x = sx - ph*40; for (let k2 = 0; k2 < 5; k2++) P.layer.rect(x + k2, sy - k2, 1, 1, hex(col)); if (i % 18 === 0) P.lights.push({x, y:sy, r:10, col, a:.4}); } }
@@ -219,15 +237,18 @@ export function drawPixelBattle(P, t, dt, tw, live = null){
   }
   // the comic book touches: one ink and one set of words per battle (js/play/comic.js)
   const plan = comicPlan(r, kind, tw.look && tw.look.school), lines = comicUnder(P.layer, st, p, t, r);
+  // a spell you tapped takes a moment to fly there
+  const taps = live ? live.fx.filter(f => t >= f.t0 && t - f.t0 < TAP_FLIES + .25) : [], tapHit = taps.some(f => t - f.t0 >= TAP_FLIES);
   // the band
   for (const f of st.foes){
     P.layer.x.save(); P.layer.x.globalAlpha = f.alpha;
     let x = f.x; if (st.fight) x += Math.round(Math.sin(t*14 + f.i*1.7)*2);
     const fr = Math.floor(t*(p < .2 || f.flip ? 8 : 3) + f.i) % 2;
-    if (kind === 'bigbad' && r.giant){
+    if (f === boss){
       const tr = r.traits || {};
-      drawGiant(P.layer, r.giant, x, f.y, {frame:fr, flip:f.flip, skin:tr.colour});
-      if (r.giant === 'saucer') P.lights.push({x, y:f.y - 10, r:40, col:[150, 255, 190], a:.35 + .1*Math.sin(t*4)});
+      if (tapHit) x -= 4;      // your own spell knocks it back a step
+      P.lights.push(...drawGiant(P.layer, r.giant, x, f.y, {frame:Math.floor(t*(p < .2 || f.flip ? 6 : 2)) % 2, flip:f.flip, skin:giantLook(tr), t}));
+      if (r.giant === 'star_saucer' || r.giant === 'hat_collectors') P.lights.push({x, y:f.y - 10, r:40, col:[150, 255, 190], a:.35 + .1*Math.sin(t*4)});
       // a dragon breathes on the towers while they clash: fire, frost, bubbles, glitter or confetti
       const mouth = GIANT_MOUTH[r.giant];
       if (mouth && st.fight && !f.flip){
@@ -261,6 +282,13 @@ export function drawPixelBattle(P, t, dt, tw, live = null){
       if (ph > .9) P.lights.push({x:ex, y:ey, r:18, col:[255, 230, 170], a:.7});
     }
   }
+  // the spell you tapped: a big bright bolt, straight at it
+  if (targets.length) for (const f of taps){
+    const q = (t - f.t0)/TAP_FLIES; if (q >= 1) continue;
+    const tg = targets[0], sx = wx - 9, sy = gy - 42, ex = tg.x, ey = tg.y - (tg.big ? 56 : 14);
+    for (let k = 0; k < 9; k++){ const u = Math.max(0, q - k*.035), s = k < 2 ? 5 : k < 5 ? 3 : 2; P.layer.rect(sx + (ex - sx)*u - s/2, sy + (ey - sy)*u - Math.sin(u*Math.PI)*16 - s/2, s, s, k < 2 ? '#ffffff' : hex(spell)); }
+    P.lights.unshift({x:sx + (ex - sx)*q, y:sy + (ey - sy)*q - Math.sin(q*Math.PI)*16, r:22, col:spell, a:.8});
+  }
   // the gear flies in with the spells: brooms and carpets loop, the rest are flung
   const gear = kind === 'bigbad' ? [] : battleGear(tw);
   if (st.fight && targets.length) gear.forEach((key, gi) => {
@@ -279,7 +307,7 @@ export function drawPixelBattle(P, t, dt, tw, live = null){
     const kk = ps2/toArt, cw = freeW*toArt;   // canvas px per CSS px; the free width in CSS px
     c.save(); c.setTransform(kk, 0, 0, kk, 0, 0);
     // the comic layer goes first, so the windows with the facts in them always sit on top
-    const comic = comicPost(c, {toArt, cw, horizon, gy, st, p, t, r, kind, wx, targets, word}, plan);
+    const comic = comicPost(c, {toArt, cw, top:live ? inset.t : 0, horizon, gy, st, p, t, r, kind, wx, targets, word}, plan);
     const win = (x, y, w, h) => { c.fillStyle = 'rgba(16,20,58,.88)'; c.strokeStyle = '#c9a24a'; c.lineWidth = 2; c.beginPath(); c.roundRect(x, y, w, h, 8); c.fill(); c.stroke(); };
     // the band's name and size, top left
     const title = kind === 'bigbad' || st.solo ? r.name : `${r.name}${st.n ? ` ×${Math.max(0, st.n - (p > .4 ? st.shy : 0))}` : ''}`;
@@ -288,7 +316,7 @@ export function drawPixelBattle(P, t, dt, tw, live = null){
     if (!live){ win(12, ty, tw2, 34); c.fillStyle = '#f0e8ff'; c.textAlign = 'left'; c.fillText(title, 24, ty + 23, tw2 - 24); }   // live, the siege's own window names it
     // the spells this wizard just cast, each a burst over the foe for a moment
     if (live) for (const f of live.fx){
-      const age = t - f.t0; if (age < 0 || age > 1.6) continue;
+      const age = t - f.t0 - (targets.length ? TAP_FLIES : 0); if (age < 0 || age > 1.6) continue;
       const tg = targets[0], x = tg ? tg.x*toArt : cw*.35, y = tg ? (tg.y - (tg.big ? 60 : 24))*toArt : horizon*toArt*.7;
       burst(c, x + (f.n % 3 - 1)*30, y - (f.n % 2)*24, f.text, plan.ink, {size:22, pop:age/.25, alpha:1 - Math.max(0, age - 1.2)/.4, seed:f.n, rot:((f.n % 5) - 2)*.06});
     }

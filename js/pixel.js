@@ -6,19 +6,31 @@ let atlas = null, loading = null;
 const sheets = {};
 export const ART_BASE = new URL('../art/', import.meta.url);
 
-// load the atlas and every sheet once; later calls get the same promise. A page that needs only a
+// load the atlas and every sheet once (the lazy ones wait, see needSheet); later calls get the
+// same promise. A page that needs only a
 // few sheets (the card gate) names them in `only`
 export function loadAtlas(base = ART_BASE, only = null){
   if (loading) return loading;
   loading = (async () => {
     const j = await (await fetch(new URL('atlas.json', base))).json();
-    await Promise.all(Object.entries(j.sheets).filter(([k]) => !only || only.includes(k)).map(([k, s]) => new Promise((ok, no) => {
-      const im = new Image(); im.onload = () => ok(sheets[k] = im); im.onerror = () => no(new Error(`art sheet ${s.file} did not load`)); im.src = new URL(s.file, base).href;
-    })));
-    atlas = j; return j;
+    await Promise.all(Object.entries(j.sheets).filter(([k, s]) => only ? only.includes(k) : !s.lazy).map(([k, s]) => loadSheet(k, s, base)));
+    atlas = j; atlasBase = base; return j;
   })();
   loading.catch(() => { loading = null; });
   return loading;
+}
+let atlasBase = ART_BASE;
+const loadSheet = (k, s, base) => new Promise((ok, no) => {
+  const im = new Image(); im.onload = () => ok(sheets[k] = im); im.onerror = () => no(new Error(`art sheet ${s.file} did not load`)); im.src = new URL(s.file, base).href;
+});
+// A sheet marked lazy (each kind of Big Bad has one) is fetched the first time something on it is
+// drawn, and shows up a moment later. A failed fetch is tried again after a few seconds.
+const coming = {};
+export const atlasSheets = () => atlas ? atlas.sheets : {};
+export function needSheet(k){
+  if (sheets[k]) return Promise.resolve(sheets[k]);
+  if (!atlas || !atlas.sheets[k]) return Promise.resolve(null);
+  return coming[k] ||= loadSheet(k, atlas.sheets[k], atlasBase).catch(() => { setTimeout(() => { delete coming[k]; }, 4000); return null; });
 }
 export const ready = () => !!atlas;
 export const sprite = name => atlas ? atlas.sprites[name] || null : null;
@@ -42,6 +54,7 @@ export class Layer {
   spr(name, x, y, o = {}){
     const s = sprite(name); if (!s) return false;
     const X = this.x, im = sheets[s.s];
+    if (!im){ needSheet(s.s); return false; }
     x = Math.round(x); y = Math.round(y);
     X.save();
     if (o.alpha != null) X.globalAlpha = o.alpha;

@@ -118,7 +118,7 @@ create table wb.bigbad_variants (
   standoff text not null,
   mess text not null,
   mark text not null,
-  giant text,
+  giant text not null,
   traits jsonb default '{}'::jsonb not null,
   band text,
   PRIMARY KEY (key),
