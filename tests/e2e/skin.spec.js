@@ -35,7 +35,8 @@ test('windows are gold-trimmed and the tab bar shows crisp pixel icons', async (
   await expect(icons).toHaveCount(4);
   for (const i of await icons.all()){
     expect(await i.getAttribute('alt')).toBe('');               // decorative: the label names the tab
-    expect(await i.evaluate(e => e.complete && e.naturalWidth)).toBe(14);
+    expect(await i.evaluate(e => e.complete && e.naturalWidth)).toBe(16);
+    expect(await i.evaluate(e => e.offsetWidth % e.naturalWidth)).toBe(0);   // shown at a whole multiple, so no pixel is wider than its neighbour
     expect(await i.evaluate(e => getComputedStyle(e).imageRendering)).toMatch(/pixelated|crisp-edges/);
   }
   expect(errors).toEqual([]);
