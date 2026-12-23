@@ -20,7 +20,8 @@ export function decorHeadroom(keys = []){
   return Math.max(v ? VANE_FOOT + VANE_STEP*v : 0, keys.includes('balloon') ? 46 : 0, keys.includes('pride_flag') || keys.includes('teapot_flag') ? 24 : 0);
 }
 // how much further right a floor's label sits to clear wind chimes hung on that side
-export const labelNudge = (keys, floors, i) => { if (!keys.includes('chimes')) return 0; const p = wallPlan(new Set(keys), floors).chimes; return p && p.i === i && p.side > 0 ? 7 : 0; };
+export const labelNudge = (keys, floors, i) => { if (keys.includes('banner') && i >= floors.length - 2){ const b = wallPlan(new Set(keys), floors).banner; if (b && b.side > 0) return 12; }
+  if (!keys.includes('chimes')) return 0; const p = wallPlan(new Set(keys), floors).chimes; return p && p.i === i && p.side > 0 ? 7 : 0; };
 // decorations that stand on the ground to the right of the door, where the ground floor's label goes
 export const crowdsLabel = (keys = []) => keys.includes('topiary') || keys.includes('fountain');
 
@@ -93,7 +94,7 @@ const stainedAt = f => ({x:(f.windows[0] ? f.windows[0].x : Math.round((f.x0 + f
 
 // the Statue of Yourself: this wizard's own sprite, carved in marble (redrawn only when the look changes)
 let marble = null, marbleKey = '';
-function statue(look){
+export function statue(look){
   const key = JSON.stringify(wizardLook(look));
   if (key !== marbleKey || !marble){
     const cv = document.createElement('canvas'); cv.width = 60; cv.height = 64;

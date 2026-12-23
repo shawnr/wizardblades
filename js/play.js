@@ -13,6 +13,7 @@ import { LIGHT, foeSprite } from './figures.js';
 import { drawPixelMaker, partThumb, SKIN_SWATCH, HAIR_SWATCH, SKIN_NAMES, HAIR_NAMES } from './play/pixelmaker.js';
 import { loadTower, renderTower, closeCard, closeWiz, openWiz, drawTowerScreen, visit, pixelTower, unfollow } from './play/tower.js';
 import { renderBoard, badge } from './play/board.js';
+import { doorstep } from './play/doorstep.js';
 import { renderSettings } from './play/settings.js';
 import { sfx, muteButton } from './sound.js';
 import { scene } from './play/sounds.js';
@@ -363,6 +364,7 @@ $('become').addEventListener('click', e => {
   e.preventDefault(); $('name-in').focus({preventScroll:true}); document.querySelector('.mk-fields').scrollIntoView({block:'start'});
 });
 $('rnd').onclick = () => { look = {...randomLook(), face:look.face || 'lit'}; buildMaker(); };
+doorstep($('s-welcome'));
 $('go-make').onclick = () => { buildMaker(); show('maker'); if (!rolled.title) rollTitle(); scrollTo(0, 0); if ($('mk-stage').offsetHeight) $('name-in').focus(); };   // on a phone the keyboard would hide the wizard
 $('f-make').onsubmit = async e => {
   e.preventDefault(); const btn = e.submitter; btn.disabled = true; $('e-make').textContent = '';

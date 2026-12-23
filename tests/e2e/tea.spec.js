@@ -147,12 +147,12 @@ test('a mess shows up beside the Mood, and the way to tidy it, even when the Tea
   const handle = page.locator('#tw-handle');
   if (await handle.getAttribute('aria-expanded') === 'true') await handle.click();
   const pill = page.locator('#tw-tidy');
-  await expect(pill).toHaveText('🧹 2 messy rooms: go tidy ›');
+  await expect(pill).toHaveText('2 messy rooms ›');
   await pill.click();
   await expect(page.locator('#tw-where')).toContainText('Kitchen');
   // in the room it floats in the middle, with the whole room's cost
   await expect(pill).toHaveClass(/room/);
-  await expect(pill).toHaveText(`🧹 Tidy this room · ${3 * econ.tidy_mana} Mana`);
+  await expect(pill).toHaveText(`Tidy this room · ${3 * econ.tidy_mana} Mana`);
   const a = await pill.boundingBox(), fr = await page.locator('#frame').boundingBox();
   expect(Math.abs(a.x + a.width/2 - (fr.x + fr.width/2))).toBeLessThan(fr.width*.2);
   for (const id of ['#tw-where', '#tw-up', '#tw-prev', '#tw-next']){
@@ -160,14 +160,14 @@ test('a mess shows up beside the Mood, and the way to tidy it, even when the Tea
     expect(a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y).toBe(true);
   }
   await pill.click();
-  await expect(pill).toHaveText('⏩ The minions are on it…');
-  await expect(pill).toHaveText('🧹 1 messy room: go tidy ›');
+  await expect(pill).toHaveText('The minions are on it…');
+  await expect(pill).toHaveText('1 messy room ›');
   await expect(page.locator('#tidy button')).toHaveText(['Library: Untidy ›']);
   // from the list: straight to the Library, and one level for 20
   if (await handle.getAttribute('aria-expanded') === 'false') await handle.click();
   await page.locator('#tidy button').click();
   await expect(page.locator('#tw-where')).toContainText('Library');
-  await expect(pill).toHaveText(`🧹 Tidy this room · ${econ.tidy_mana} Mana`);
+  await expect(pill).toHaveText(`Tidy this room · ${econ.tidy_mana} Mana`);
   await pill.click();
   await expect(pill).toBeHidden();
   await expect(page.locator('#tidy')).toBeHidden();

@@ -10,12 +10,16 @@ async function wizardWithTower(request, name, x){
   return w;
 }
 
+// on a phone the board opens on the notices, with the form behind a button
+async function pen(page){ const b = page.locator('#write-btn'); if (await b.isVisible()) await b.click(); await expect(page.locator('#h-in')).toBeVisible(); }
+
 test('post by raven and goose; text stays text', async ({page, request}) => {
   const w = await wizardWithTower(request, 'Poster Pip', 600);
   await asWizard(page, w.spell);
   await page.goto('/play/?db=local');
   await visible(page, 'tower');
   await nav(page, 'board');
+  await pen(page);
   await expect(page.locator('#posts')).toContainText('The board is empty');
   await page.locator('#h-in').fill('Hello <b>Reaches</b>');
   await page.locator('#b-in').fill('<img src=x onerror="window.pwned=1"> I brought biscuits.');
@@ -44,6 +48,7 @@ test('snail post waits a day and says so', async ({page, request}) => {
   await asWizard(page, w.spell);
   await page.goto('/play/?db=local');
   await nav(page, 'board');
+  await pen(page);
   await page.locator('input[value=snail]').check();
   await page.locator('#h-in').fill('Eventually');
   await page.locator('#f-post button.primary').click();
@@ -51,6 +56,7 @@ test('snail post waits a day and says so', async ({page, request}) => {
   await expect(page.locator('#posts')).not.toContainText('Eventually');
   await page.reload();
   await nav(page, 'board');
+  await pen(page);
   await expect(page.locator('#e-post')).toContainText('1 of your notices is still on the way');
 });
 
@@ -60,6 +66,7 @@ test('a paper dragon letter reaches one tower, with a badge', async ({page, requ
   await asWizard(page, a.spell);
   await page.goto('/play/?db=local');
   await nav(page, 'board');
+  await pen(page);
   await page.locator('input[value=dragon]').check();
   await expect(page.locator('#to-wrap')).toBeVisible();
   await page.locator('#to-in').selectOption({label: 'Receiver Reed'});
@@ -86,6 +93,7 @@ test('flagging a notice', async ({page, request}) => {
   await asWizard(page, a.spell);
   await page.goto('/play/?db=local');
   await nav(page, 'board');
+  await pen(page);
   const flag = page.locator('#posts li.post', {hasText: 'Questionable'}).getByRole('button', {name: 'Flag this notice for review'});
   await flag.click();
   await expect(flag).toHaveText('Flagged');
@@ -101,6 +109,7 @@ test('notice text is dark ink on parchment, readable in every kind of note', asy
   await page.goto('/play/?db=local');
   await visible(page, 'tower');
   await nav(page, 'board');
+  await pen(page);
   const post = page.locator('#posts li.post').first();
   await expect(post.locator('h3')).toHaveText('Readable heading');
   await post.locator('.meta button.flag').click();
@@ -129,6 +138,7 @@ test('typing @ suggests wizards; a tagged wizard sees the badge and the mark', a
   await asWizard(page, a.spell);
   await page.goto('/play/?db=local');
   await nav(page, 'board');
+  await pen(page);
   await page.locator('#b-in').pressSequentially('Tea later, @tagged t');
   const pick = page.locator('#tag-suggest button', {hasText: '@Tagged Tilly'});
   await expect(pick).toBeVisible();

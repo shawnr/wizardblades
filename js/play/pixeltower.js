@@ -250,7 +250,7 @@ export function drawPixelTower(P, t, dt, tw){
     const label = data.level > 1 ? `Level ${data.level} · ` : '';
     // a big thing standing right of the door takes the ground floor's label's place: that label
     // goes on the grass, on one line, and the next floor's moves up a little to clear its head
-    const low = i === 0 && crowdsLabel(decor), gy = (ground + scroll + 11)*toArt, gx = (freeW - 4)*toArt;
+    const low = i === 0 && crowdsLabel(decor), gy = (ground + scroll + 11)*toArt, gx = Math.min(freeW - 4, f.x1 + ox + 88)*toArt;
     P.post.push((c, ps) => {
       const kk = ps/toArt;   // canvas px per CSS px
       // the labels stay the same size and ride along with the zoom

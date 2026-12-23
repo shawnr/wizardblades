@@ -293,7 +293,7 @@ function tick(){
 
 // ---------------------------------------------------------------- a speaker button that mutes everything
 export function muteButton(btn){
-  const draw = () => { btn.setAttribute('aria-pressed', String(!prefs.on)); btn.setAttribute('aria-label', prefs.on ? 'Mute sound' : 'Turn sound on'); btn.title = prefs.on ? 'Sound on' : 'Sound off'; btn.textContent = prefs.on ? '🔊' : '🔇'; };
+  const draw = () => { btn.setAttribute('aria-pressed', String(!prefs.on)); btn.setAttribute('aria-label', prefs.on ? 'Mute sound' : 'Turn sound on'); btn.title = prefs.on ? 'Sound on' : 'Sound off'; btn.innerHTML = `<img class="ico" src="${new URL(`../art/ui/horn${prefs.on ? '' : '_off'}.png`, import.meta.url)}" alt="" width="28" height="28">`; };
   btn.addEventListener('click', () => { setPref('on', !prefs.on); if (prefs.on){ unlock(); sfx('ui_toggle_on'); } });
   listeners.add(draw); draw();
 }

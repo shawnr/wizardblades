@@ -35,9 +35,9 @@
   <h1><a href="../" class="home" id="home" title="Back to your tower">Wizard Blades</a></h1>
   <a id="codex-link" class="codex-link" href="../codex/" target="_blank" rel="noopener"><img class="ico" src="../art/ui/lore.png" alt="" width="20" height="20">Codex</a>
   <!-- the founder's bench: a debug menu, only for a device holding the founder's key -->
-  <button id="join-siege" class="join-siege hidden" type="button">⚔ Join<span class="jl" id="join-what"> the siege</span></button>
-  <button id="snd" class="snd" type="button" data-sfx="none" aria-pressed="false" aria-label="Mute sound">🔊</button>
-  <button id="bench-btn" class="bench-btn hidden" aria-expanded="false" aria-controls="bench" title="Founder's bench (`)">⚗ Bench</button>
+  <button id="join-siege" class="join-siege hidden" type="button"><img class="ico" src="../art/ui/blade.png" alt="" width="20" height="20"> Join<span class="jl" id="join-what"> the siege</span></button>
+  <button id="snd" class="snd" type="button" data-sfx="none" aria-pressed="false" aria-label="Mute sound"></button>
+  <button id="bench-btn" class="bench-btn hidden" aria-expanded="false" aria-controls="bench" title="Founder's bench (`)"><img class="ico" src="../art/ui/flask.png" alt="" width="20" height="20"> Bench</button>
 </header>
 <aside id="bench" class="bench hidden" role="dialog" aria-labelledby="bench-h">
   <div class="bench-top"><h2 id="bench-h">Founder's bench</h2><button type="button" id="bench-x" aria-label="Close the bench">✕</button></div>
@@ -96,6 +96,7 @@
   <!-- tower controls that sit on the scene -->
   <div class="onscene hidden" id="tw-ctl">
     <b id="tw-where" class="where"></b>
+    <span id="tw-clock" class="clockchip hidden"></span>
     <button type="button" id="tw-follow" class="follow-line hidden" aria-live="polite"></button>
     <button id="tw-up" class="pill hidden" aria-label="Zoom out to the whole tower">⤢ Whole tower</button>
     <button id="tw-mine" class="pill hidden">Back to my tower</button>
@@ -360,7 +361,7 @@
           <p class="small muted" id="bb-hint"></p>
           <p class="small hidden" id="bb-wise"></p>
           <div class="odds"><div class="mbar" aria-hidden="true"><i id="bb-bar"></i></div><p class="muted small" id="bb-vs"></p></div>
-          <button type="button" id="bb-join" class="bb-join hidden">⚔ Join the siege</button>
+          <button type="button" id="bb-join" class="bb-join hidden"><img class="ico" src="../art/ui/blade.png" alt="" width="20" height="20"> Join the siege</button>
           <button type="button" id="bb-plan" class="bb-plan hidden">Line up your battle plan</button>
           <div class="pledges hidden" id="pledges">
             <button type="button" data-pledge="10">Pledge 10 Mana</button>
@@ -405,14 +406,15 @@
 
   <!-- the Notice Board -->
   <section id="s-board" class="screen hidden board">
-    <div class="card">
-      <h2>Send a notice</h2>
+    <div class="card" id="write">
+      <h2>Write a notice</h2>
       <form id="f-post">
-        <fieldset class="couriers"><legend>Courier</legend>
-          <label><input type="radio" name="courier" value="raven" checked> <b>Raven</b> <span>Posts right away.</span></label>
-          <label><input type="radio" name="courier" value="snail"> <b>Snail Post</b> <span>Arrives tomorrow, trailing glitter.</span></label>
-          <label><input type="radio" name="courier" value="goose"> <b>Carrier Goose</b> <span>Pinned to the top for an hour. It honks. Once a day.</span></label>
-          <label><input type="radio" name="courier" value="dragon"> <b>Paper Dragon</b> <span>A sealed letter to one tower only.</span></label>
+        <fieldset class="couriers tiles"><legend>Who carries it</legend>
+          <label><input type="radio" name="courier" value="raven" checked><img class="ico" src="../art/ui/raven.png" alt="" width="32" height="32"><b>Raven</b> <span>Posts right away.</span></label>
+          <label><input type="radio" name="courier" value="snail"><img class="ico" src="../art/ui/snail.png" alt="" width="32" height="32"><b>Snail Post</b> <span>Arrives tomorrow, trailing glitter.</span></label>
+          <label><input type="radio" name="courier" value="goose"><img class="ico" src="../art/ui/courier_goose.png" alt="" width="32" height="32"><b>Carrier Goose</b> <span>Pinned to the top for an hour. It honks. Once a day.</span></label>
+          <label><input type="radio" name="courier" value="dragon"><img class="ico" src="../art/ui/paper_dragon.png" alt="" width="32" height="32"><b>Paper Dragon</b> <span>A sealed letter to one tower only.</span></label>
+          <p class="small" id="courier-says" aria-hidden="true"></p>
         </fieldset>
         <div id="to-wrap" class="hidden"><label for="to-in">To</label><select id="to-in"></select></div>
         <label for="h-in">Heading</label><input id="h-in" maxlength="80">
@@ -425,7 +427,7 @@
     </div>
     <div>
       <div id="letters-wrap" class="hidden"><h2>Sealed letters for you</h2><ol class="posts" id="letters"></ol></div>
-      <h2>The Notice Board</h2>
+      <div class="board-head"><h2>The Notice Board</h2><button type="button" class="primary" id="write-btn" aria-expanded="false" aria-controls="write">Write a notice</button></div>
       <ol class="posts" id="posts"></ol>
       <h2>The Chronicle</h2>
       <ol class="chronlist" id="chron"></ol>

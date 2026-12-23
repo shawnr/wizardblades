@@ -70,7 +70,7 @@ test('an apprentice\'s life, diary, and following them on screen', async ({page,
   expect(await page.evaluate(() => window.wbFollowing())).toBeNull();
   // the whole tower shows the game clock
   const [{d: now}] = await sql(`select to_char(wb.game_date($1), 'FMMon FMDD') || ', Year ' || extract(year from wb.game_date($1))::int d`, [today]);
-  await expect(page.locator('#tw-where')).toHaveText(new RegExp(`^${now} · \\d{1,2}:\\d\\d (am|pm)$`));
+  await expect(page.locator('#tw-clock')).toHaveText(new RegExp(`^\\d{1,2}:\\d\\d (am|pm) ${now.replace(/, Year.*/, '')}$`));
   await sql(`update wb.config set value = $1 where key = 'clock'`, [clock]);
   expect(errors).toEqual([]);
 });

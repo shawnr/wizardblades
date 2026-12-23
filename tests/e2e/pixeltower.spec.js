@@ -148,7 +148,7 @@ test('two fingers pinch the whole tower closer without opening a floor', async (
     ev('pointerup', 1, cx - 126); ev('pointerup', 2, cx + 126);
   }, {cx: fr.x + fr.width/2, cy: fr.y + fr.height*.3});
   await expect.poll(() => zoom(page)).toBeGreaterThanOrEqual(2);
-  await expect(page.locator('#tw-where')).toHaveText(/^([A-Z][a-z]{2} \d+, Year \d+ · .*)?$/);   // still the whole tower (the game clock, not a floor's name)
+  await expect(page.locator('#tw-where')).toHaveText('');   // still the whole tower (the game clock, not a floor's name)
   // ctrl+scroll (a trackpad pinch) zooms too; the Tower tab zooms all the way back out
   const fr2 = await page.locator('#frame').boundingBox();
   await page.mouse.move(fr2.x + fr2.width/2, fr2.y + fr2.height*.3);

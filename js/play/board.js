@@ -53,6 +53,7 @@ function postEl(p, letter){
   const s = document.createElement('span'); s.className = 'sig'; s.textContent = '— ' + p.signature; m.appendChild(s);
   if (p.tagged){ const t = document.createElement('span'); t.className = 'tagmark'; t.textContent = 'tagged you'; m.appendChild(t); }
   // the game date it was posted; a tap on it shows the real time too, in the reader's own time zone
+  const by = document.createElement('span'); by.className = 'by ' + (letter ? 'dragon' : p.courier); m.prepend(by);   // who brought it
   const w = document.createElement('span'); w.className = 'when'; w.textContent = `${letter ? 'sealed letter' : COURIER[p.courier]}, `;
   const d = document.createElement('button'); d.type = 'button'; d.className = 'date'; d.textContent = dateName(dayAt(p.at));
   d.setAttribute('aria-expanded', 'false'); d.title = 'Tap to see when it was posted in real time';
@@ -92,7 +93,11 @@ export function badge(){
   const n = S.world ? S.world.letters.filter(p => p.at > seen).length + S.world.posts.filter(p => p.tagged && p.at > seenTag).length : 0;
   const b = $('nletters'); b.textContent = n; b.classList.toggle('hidden', n <= 0);
 }
-$('f-post').addEventListener('change', () => { const v = $('f-post').courier.value; $('to-wrap').classList.toggle('hidden', v !== 'dragon'); });
+// the chosen courier's terms, under the four of them
+const chosen = () => { const i = $('f-post').querySelector('[name=courier]:checked'); $('to-wrap').classList.toggle('hidden', i.value !== 'dragon'); $('courier-says').textContent = i.closest('label').querySelector('span').textContent; };
+$('f-post').addEventListener('change', chosen); chosen();
+// on a phone the board opens on the notices, and the form comes out when it is asked for
+$('write-btn').onclick = () => { const open = $('s-board').classList.toggle('writing'); $('write-btn').setAttribute('aria-expanded', String(open)); $('write-btn').textContent = open ? 'Put the pen away' : 'Write a notice'; if (open) $('write').scrollIntoView({block:'start'}); };
 $('f-post').onsubmit = async e => {
   e.preventDefault(); const f = e.target, btn = e.submitter; btn.disabled = true; $('e-post').textContent = '';
   const courier = f.courier.value;

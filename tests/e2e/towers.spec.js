@@ -148,6 +148,10 @@ test('the floors menu counts what you have built and marks the kinds you never h
   // the marks stay one line tall, though cards in a row share the height of the wordiest one
   const tall = await page.locator('#build-pick .have').evaluateAll(els => els.map(e => e.getBoundingClientRect().height).filter(h => h > 0));
   expect(Math.max(...tall)).toBeLessThan(24);
+  // under the picture, lined up with the name
+  const sit = await page.locator('#build-pick button[data-kind=kitchen]').evaluate(b => { const r = q => b.querySelector(q).getBoundingClientRect(), text = e => { const g = document.createRange(); g.selectNodeContents(b.querySelector(e)); return g.getBoundingClientRect(); };
+    return {below: r('.have').top - r('.pic').bottom, left: Math.abs(text('.have').left - text('b').left)}; });
+  expect(sit.below).toBeGreaterThan(0); expect(sit.left).toBeLessThan(2);
   await have('kitchen').scrollIntoViewIfNeeded();
   await page.screenshot({path: info.outputPath('floors-menu.png')});
   // a floor on the Foreman's list counts as on the way, and stops counting when it comes off

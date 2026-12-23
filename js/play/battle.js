@@ -6,6 +6,7 @@ import { twoTap, say } from './confirm.js';
 import { sfx } from '../sound.js';
 import { drawResult } from './pixelbattle.js';
 import { siegeTick, liveBigBad, join } from './siege.js';
+import { cardPic } from './cardart.js';
 import { reveal, later } from './folds.js';
 import { showHealth, replayHealth } from './health.js';
 import { took, flush, renderTower, renderShop, help, pour, setDrawer, closeCard, closeWiz } from './tower.js';
@@ -20,10 +21,10 @@ const oddsWord = r => r >= S.tw.rules.rout_at ? 'The towers look strong.' : r >=
 // the bands after this tower, and the Big Bad if it is less than a day off
 function towerAlarm(t){
   const here = (t.attacks || []).filter(a => a.targets.some(x => x.id === t.id)).sort((a, b) => new Date(a.arrives_at) - new Date(b.arrives_at));
-  if (here.length) return `⚔ ${short(here[0].name)} · ${until(here[0].arrives_at)}`;
-  if (t.bigbad && t.bigbad.wave >= 1) return `☄ Wave ${Math.min(t.bigbad.wave, t.bigbad.waves_total)} of ${t.bigbad.waves_total} · ${short(t.bigbad.name)}`;
-  if (t.bigbad && new Date(t.bigbad.arrives_at) - Date.now() < 864e5) return `☄ ${short(t.bigbad.name)} · ${until(t.bigbad.arrives_at)}`;
-  return '';
+  if (here.length) return ['blade', `${short(here[0].name)} · ${until(here[0].arrives_at)}`];
+  if (t.bigbad && t.bigbad.wave >= 1) return ['comet', `Wave ${Math.min(t.bigbad.wave, t.bigbad.waves_total)} of ${t.bigbad.waves_total} · ${short(t.bigbad.name)}`];
+  if (t.bigbad && new Date(t.bigbad.arrives_at) - Date.now() < 864e5) return ['comet', `${short(t.bigbad.name)} · ${until(t.bigbad.arrives_at)}`];
+  return null;
 }
 // a lookout's report on what the band makes of your gear: the biggest pile, never the numbers
 function scout(a){
@@ -50,7 +51,7 @@ export function defenses(L){
   const purse = mine ? L : {mana: Infinity, blades: Infinity};   // a visitor's own purse isn't on this page; the server checks it
   const alarm = towerAlarm(S.tw);
   $('tw-alert').classList.toggle('hidden', !alarm || !!replay.r);
-  $('tw-alert').textContent = alarm;
+  $('tw-alert').innerHTML = alarm ? `<img class="ico" src="../art/ui/${alarm[0]}.png" alt="" width="20" height="20">${esc(alarm[1])}` : '';
   $('ln-def').textContent = list.length ? list.length === 1 && list[0].solo ? 'A beast in sight' : `${list.length} band${list.length > 1 ? 's' : ''} in sight` : '';
   $('def-note').textContent = list.length ? '' : `No bands in sight. Small bands of marauders go after one to three towers every hour or so; the lookouts shout ${S.tw.rules.attack_warn_minutes} minutes ahead.`
     + (mine ? ' Observatories and Bell Towers see them sooner. Anyone can send Mana or gear from their Arsenal to help, from anywhere on the map.' : '');
@@ -65,6 +66,7 @@ export function defenses(L){
       d.innerHTML = `<p class="small"><b>${esc(a.name)}</b> ${a.plural ? 'are' : 'is'} after ${a.you ? (who.length > 1 ? `you and ${esc(names(who.filter(n => n !== S.me.name)))}` : 'you') : esc(names(who))}. ${until(a.arrives_at) === 'any moment' ? 'Any moment now.' : `${until(a.arrives_at)} away.`}${a.hint ? ` <span class="muted" data-hint>${esc(a.hint)}</span>` : ''}</p>
         <div class="odds"><div class="mbar" aria-hidden="true"><i style="width:${Math.round(r/2*100)}%"></i></div>
         <p class="muted small">Defenders ${a.power} against ${a.size}${a.scared ? (a.solo ? ', and it already looks a little nervous' : `, and ${a.scared} of them already look nervous`) : ''}. ${a.you && mine && readyWord(r) ? `Your Arsenal: ${readyWord(r)}.${scout(a)}` : oddsWord(r)}${a.helped ? ` You sent ${[a.helped.mana && `${Math.round(a.helped.mana)} Mana`, a.helped.blades && `${Math.round(a.helped.blades)} gear`].filter(Boolean).join(' and ')}.` : ''}</p></div>`;
+      d.prepend(cardPic('foe', a.foe));
       if (S.me && S.me.tower){
         const row = document.createElement('div'); row.className = 'pledges help';
         for (const args of S.tw.rules.help){   // the help sizes come from the server (econ.help_sizes)
@@ -188,6 +190,7 @@ function towerDefenses(L){
   for (const d of (mine ? list : built)){
     const row = document.createElement('div'); row.className = 'td' + (d.built ? ' built' : d.level ? '' : ' hidden-yet'); row.dataset.def = d.key;
     row.innerHTML = `<b>${esc(d.name)}${d.level > 1 ? ` · level ${d.level}` : ''}</b><span>${ROUND[d.round]}: ${esc(d.does)}${d.level ? '' : ` ${esc(foundWith(d))}`}</span>`;
+    row.prepend(cardPic('defense', d.key));
     if (mine && (d.built || d.level)){
       const b = document.createElement('button'); b.type = 'button';
       if (d.built){ b.textContent = 'Take down'; twoTap(b, 'def-off:' + d.key, 'Take down?', async () => {
@@ -246,6 +249,7 @@ function renderBook(){
     const row = document.createElement('div'); row.className = 'td bk-spell' + (x.level ? ' known' : ' hidden-yet'); row.dataset.spell = x.key;
     const tag = x.level ? `Known${x.level > 1 ? ` · level ${x.level}` : ''}` : 'Not found yet';
     row.innerHTML = `<b>${esc(x.name)}</b><em class="tag">${tag}</em><span>${STATW[x.stat]}: ${esc(x.does)}${x.level ? '' : ` ${esc(foundWith(x))}`}</span>`;
+    row.prepend(cardPic('spell', x.key));
     box.appendChild(row);
   }
   if (!list.length) box.innerHTML = `<p class="small muted">${bookShow === 'known' ? 'No spells found yet.' : 'You have found every spell there is.'}</p>`;
