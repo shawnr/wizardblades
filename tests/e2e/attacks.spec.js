@@ -361,6 +361,20 @@ test('a band at the gate takes over the screen for a fight, and the result remem
   await expect(page.locator('#rc-rounds')).toContainText('At the gate, you struck 1 time');
 });
 
+test('a band beaten before its time is up runs at once, and the victory plays', async ({page, request}) => {
+  const w = await enter(page, request, 'Quick Quill');
+  await sql('delete from wb.bigbads');
+  await band([w.id], 'geese', 1);
+  await sql(`update wb.invasions set arrives_at = now() + interval '100 seconds', warned_at = now() - interval '20 minutes'`);
+  await page.goto('/play/?db=local');
+  await expect(page.locator('#siege-hud')).toBeVisible();
+  await sql(`insert into wb.strikes (invasion_id, wizard_id, n, spell, power, scare) select id, $1, 1, 'spark', 100000, 0 from wb.invasions`, [w.id]);
+  await page.locator('#sg-cmds .cmd[data-key=spark]').click();
+  await expect(page.locator('#siege-hud')).toBeHidden();
+  await expect(page.locator('#tw-skip')).toBeVisible();   // the replay, well before the clock ran out
+  expect((await sql('select outcome from wb.invasions where id = (select max(id) from wb.invasions where outcome is not null)'))[0].outcome).toBe('rout');
+});
+
 test('when the database runs out of time mid-fight, the game says so in its own words and the spell can be tried again', async ({page, request}) => {
   const w = await enter(page, request, 'Timeout Tim');
   await sql('delete from wb.bigbads');

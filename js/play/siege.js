@@ -99,10 +99,11 @@ setInterval(() => { if (!document.hidden) joinButton(); }, 1000);
 
 function renderSiege(L){
   if (!L || !S.siege) return;
-  const now = Date.now();
+  const now = Date.now(), beaten = L.mode === 'attack' && L.a.health && L.a.health.foe <= 0;   // a beaten band is settled at the next look
   const ends = L.mode === 'attack' ? renderFight(L.a) : renderWaves(L.bb);
   // a new wave (or the end) comes on the clock: look again a moment after, and every 5 s while here
-  if ((ends - now < 1000 || now - S.siege.at > 5000) && now - S.siege.at > 1500){ S.siege.at = now; loadTower().catch(() => {}); }
+  if (beaten && !S.siege.won) S.siege.won = now;   // a moment to enjoy it first
+  if (!(beaten && now - S.siege.won < 1500) && (beaten || ends - now < 1000 || now - S.siege.at > 5000) && now - S.siege.at > 1500){ S.siege.at = now; loadTower().catch(() => {}); }
 }
 // both sides' health, and what landed since the last look floating up over the fighters
 function health(h, foe, us){
@@ -158,7 +159,7 @@ function renderFight(a){
   $('sg-name').textContent = a.name;
   $('sg-wave').textContent = 'At the gate'; $('sg-pips').innerHTML = '';
   $('sg-left').textContent = `${clock(ends - sNow())} left`;
-  $('sg-mood').textContent = `${a.solo ? 'It is' : 'They are'} at your gate. Everything you throw at ${they} now counts when the fight is settled.`;
+  $('sg-mood').textContent = a.health && a.health.foe <= 0 ? `${a.solo ? 'It has' : 'They have'} had enough. Watch ${they} run.` : `${a.solo ? 'It is' : 'They are'} at your gate. Everything you throw at ${they} now counts when the fight is settled.`;
   health(a.health, a.solo ? 'The beast' : 'The band', a.targets.length > 1 ? 'Your towers' : 'Your tower');
   const st = a.struck || {n:0};
   $('sg-next').textContent = st.n ? `You've struck ${st.n} time${st.n > 1 ? 's' : ''} so far.` : 'Nobody has struck yet.';

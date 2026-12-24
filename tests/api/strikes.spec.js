@@ -55,6 +55,7 @@ test('strikes recharge, add to the tower side, and show on the result', async ({
   const w = await towerFor(request);
   await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, 1, 'kitchen')`, [w.id]);
   await sql(`update wb.towers set blades = 40, gear = '{"swordstaff": 30, "carpet": 10}', settled_at = now() where wizard_id = $1`, [w.id]);
+  await sql(`update wb.config set value = '10' where key = 'threat'`);   // big enough to last the fight
   const v = await band([w.id], 60);
   await tower(request, w);
   const [before] = await sql('select wb.attack_odds(v) o from wb.invasions v where id = $1', [v.id]);
@@ -98,4 +99,24 @@ test('a band with nobody at the gate is settled just as before', async ({request
   const [done] = await sql('select * from wb.invasions where id = $1', [v.id]);
   expect(done.outcome).toBeTruthy();
   expect(done.rounds.strikes).toBeNull();
+});
+
+test('a band beaten early runs at once: a Rout, before its time was up', async ({request}) => {
+  const w = await towerFor(request), other = await towerFor(request), s = await liveS();
+  const v = await band([w.id], s - 10);
+  const row = async () => (await sql('select * from wb.invasions where id = $1', [v.id]))[0];
+  await tower(request, w);
+  expect((await row()).outcome).toBeNull();   // it still has some fight in it
+  await sql(`insert into wb.strikes (invasion_id, wizard_id, n, spell, power, scare) values ($1, $2, 1, 'spark', 100000, 0)`, [v.id, w.id]);
+  await sql('delete from wb.odds_cache');
+  await tower(request, other);
+  expect((await row()).outcome).toBeNull();   // nobody it is after has looked yet
+  const t = await tower(request, w), done = await row();
+  expect(done.outcome).toBe('rout');
+  expect(done.arrives_at.getTime()).toBeLessThan(Date.now() + 1000);
+  expect(t.last_raid.outcome).toBe('rout');
+  expect(t.attacks.some(x => x.id === v.id)).toBe(false);
+  // one Rout's worth of thanks, however often anyone looks
+  await tower(request, w);
+  expect((await sql('select count(*)::int n from wb.raids where invasion_id = $1', [v.id]))[0].n).toBe(1);
 });
