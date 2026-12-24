@@ -1,5 +1,6 @@
 // State and small helpers shared by the play screens. Imports nothing from them, so it is safe to load first.
 import { light } from '../daylight.js';
+import { season } from '../seasons.js';
 
 // what every screen reads and writes: who you are, the world, which screen, the tower on screen
 export const S = {me: null, world: null, view: 'none', clockSkew: 0, nowT: 0, tw: null, watching: null, floorIdx: null, flushT: null, siege: null, tidying: null};
@@ -67,6 +68,8 @@ export function stamp(li, iso){
   const t = document.createElement('time'); t.className = 'tm'; t.dateTime = iso; t.textContent = hm(g.m); li.append(t, ' ');
 }
 // how the scenes are lit right now (js/daylight.js). No clock yet: night, as it always was.
+// the season by the wizards' calendar (js/seasons.js)
+export function seasonNow(){ const g = gameNow(), c = g && calDate(g.n); return season(c ? c.mo : null); }
 export function sky(){ const g = gameNow(); return light(g ? g.m : 0); }
 // minutes past game midnight as a clock face: 570 -> "9:30 am"
 export const hm = m => { const h = Math.floor(m/60) % 24; return `${h % 12 || 12}:${String(m % 60).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`; };

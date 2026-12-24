@@ -75,7 +75,7 @@ def icon(kind):
 PAL = {'k':'#120a1a', '.':None,
  'P':'#3a1a5e','p':'#5e2e8e','q':'#8a4cbc','r':'#c08af0', 'S':'#36324a','s':'#5c5674','t':'#8a82a4','u':'#c2bad2',
  'G':'#9a6a1c','g':'#d8a030','h':'#f6d060','i':'#fff4b0', 'W':'#4e2c16','w':'#7a4a24','x':'#b0783e','y':'#d8a468',
- 'C':'#a89464','c':'#d8c898','d':'#f2e6c0','e':'#fffbe8', 'R':'#8a1c26','o':'#d8443a','n':'#2a7438','m':'#5cb84a','b':'#2a48a8','a':'#6a9af0'}
+ 'C':'#a89464','c':'#d8c898','d':'#f2e6c0','e':'#fffbe8', 'R':'#8a1c26','o':'#d8443a','n':'#2a7438','m':'#5cb84a','b':'#2a48a8','a':'#6a9af0', 'z':'#f08ab4','Z':'#ffd0e2'}
 ART = {
 'tower': '''
 .......kk.......
@@ -337,6 +337,58 @@ kkkkkkdeeddddeck
 .kmmmmmmmnnnnk..
 .kmmmmmnnnnnnk..
 ..kkkkkkkkkkk...''',
+'blossom': '''
+....kkkk....
+...kZZzzk...
+.kkkZZzzkkk.
+kZZzkzzkZZzk
+kZZzzhhzZzzk
+kzzzhiihzzzk
+.kkzhiihzkk.
+.kZZzhhzZzk.
+kZZzzkkzZzzk
+kZzzk..kzzzk
+.kkk....kkk.
+............''',
+'sunflower': '''
+...kk.kk.kk.
+..khhkhhkhhk
+..khhhhhhhhk
+.kkhwwwwwhkk
+khhwyxxxwwhh
+.khwxxxwwwhk
+khhwxxwwwwhh
+.kkhwwwwwgkk
+..khhhhhhggk
+..kggkggkggk
+...kkmnkk.k.
+....kmnk....''',
+'leaf': '''
+.........kk.
+......kkkok.
+....kkhhook.
+...khhhgook.
+..khhhgooook
+..khhgogook.
+.khhgoggook.
+.khgogooook.
+.kgoggooRk..
+.kooooRRk...
+.wkkkkkk....
+ww..........''',
+'snowflake': '''
+.....kk.....
+..k.keek.k..
+.kekkaakkek.
+..kaekkeak..
+.kkkeaaekkk.
+keakaeeakaek
+keakaeeakaek
+.kkkeaaekkk.
+..kaekkeak..
+.kekkaakkek.
+..k.keek.k..
+.....kk.....''',
 'favhat': '''
 ................
 .........kkkk...
