@@ -412,7 +412,6 @@ def unicorns(f, v):
     p.next(3); p.poly([(39, 77), (38, 67), (45, 74)], 'snow'); ball(p, 46, 84, 10.5, 9.5, 'snow'); p.next(6); p.ell([48, 84, 62, 95], 'pinkish'); p.next(3); p.ell([38, 72, 49, 80], mane[0])
     p.next(3); p.limb([(48, 75, 2.6), (53, 60, .8)], 'star'); p.mark([(47, 71), (52, 71)], -1); p.mark([(49, 66), (53, 66)], -1)
     face(p, 48, 82, 10, 3.8, (.5, .1), lid=.4, mat='snow', brow='angry'); p.next(1); p.limb([(51, 92, .8), (55, 90.6, .8), (60, 92.4, .8)], 'K'); p.pt([(56, 87), (59, 87)], 'K')
-    for i, (x, y) in enumerate(((8, 92), (22, 90), (60, 70), (66, 104), (50, 112))): p.spark(x, y - (i % 2)*3*f, 2 + 2*((i + f) % 2), ('#ffe670', '#ff9ad8', '#8ae0ff')[i % 3])     # there is no glitter
     return p.go()
 
 
