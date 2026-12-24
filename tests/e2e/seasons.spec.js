@@ -176,3 +176,115 @@ test('the weather passes behind a room\'s window, and battles are fought on the 
   expect(f.flood[0]).toBe(f.flood[1]);   // a flood brings its own ground
   expect(errors).toEqual([]);
 });
+
+test('apprentices dress for the season, and change over a few at a time', async ({page, request}, info) => {
+  const errors = []; page.on('pageerror', e => errors.push(e.message));
+  await setDay(DAYS.summer);      // noon, when they are up: nobody wears a hat in bed
+  const w = await home(page, request, 'Woolly Wim');
+  for (let i = 0; i < 9; i++) await sql(`insert into wb.apprentices (wizard_id, name, quirk) values ($1, $2, 'hums')`, [w.id, `Knit ${i}`]);
+  const kinds = {spring: ['flowers'], summer: ['straw'], autumn: ['scarf'], winter: ['scarf', 'woolly']};
+  for (const s of Object.keys(kinds)){
+    await tower(page, `&season=${s}`);
+    await page.evaluate(() => window.wbDebugFloor(0));
+    await expect.poll(() => page.evaluate(() => [...new Set(((window.wbFloorView || {}).worn || []).map(x => x.split('_')[0]))].sort()), {timeout: 15000}).toEqual(kinds[s]);
+    await page.screenshot({path: info.outputPath(`room-${s}.png`)});
+  }
+  const r = await page.evaluate(async () => {
+    const { dress, apprenticeLook, missing } = await import('/js/figures.js');
+    const at = k => Array.from({length: 200}, (_, i) => (dress(apprenticeLook('a' + i), 'a' + i, {key: 'summer', from: 'spring', k}).wear || ['none'])[0].split('_')[0]);
+    const n = (l, w) => l.filter(x => x === w).length, half = at(.5);
+    return {done: [n(at(1), 'straw'), n(at(1), 'flowers')], half: [n(half, 'straw'), n(half, 'flowers')], bare: n(half, 'none'), steady: at(.5).join() === half.join(), missing: missing()};
+  });
+  expect(r.done[0]).toBeGreaterThan(130); expect(r.done[1]).toBe(0);
+  for (const n of r.half) expect(n).toBeGreaterThan(40);
+  expect(r.bare).toBeGreaterThan(20);      // some never bother
+  expect(r.steady).toBe(true);
+  expect(r.missing).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('the Snow That Came in July buries the summer for as long as it is here', async ({page, request}, info) => {
+  const errors = []; page.on('pageerror', e => errors.push(e.message));
+  await setDay(DAYS.summer);
+  await home(page, request, 'Sledging Sid');
+  const now = () => page.evaluate(async () => (await import('/js/play/state.js')).turnNow());
+  await sql('delete from wb.bigbads');
+  try {
+    // still on its way: summer
+    await sql(`insert into wb.bigbads (variant, arrives_at) values ('july_snow', now() + interval '30 hours')`);
+    expect(await tower(page)).toBe('summer');
+    expect((await now()).key).toBe('summer');
+    // here
+    await sql(`update wb.bigbads set arrives_at = now() - interval '1 minute' where outcome is null`);
+    await page.reload(); await visible(page, 'tower');
+    await expect.poll(async () => (await now()).key).toBe('winter');
+    expect((await now()).spell).toBe(true);
+    await nav(page, 'map'); await visible(page, 'map');
+    await expect.poll(() => page.evaluate(() => (window.wbMap || {}).season || null)).toBe('winter');
+    await frames(page, 4);
+    await page.screenshot({path: info.outputPath('map-july-snow.png')});
+    // over: the calendar has its way again, even on a page that has not heard the result yet
+    await page.evaluate(async () => { const { S } = await import('/js/play/state.js'); for (const a of [S.tw, S.world]) if (a && a.bigbad) a.bigbad.ends_at = new Date(0).toISOString(); return 1; });
+    expect((await now()).key).toBe('summer');
+  } finally { await sql('delete from wb.bigbads'); }
+  expect(errors).toEqual([]);
+});
+
+test('the season can be heard outdoors', async ({page, request}) => {
+  await home(page, request, 'Listening Lil');
+  const amb = {};
+  for (const s of ['spring', 'summer', 'autumn', 'winter']){
+    await tower(page, `&season=${s}`);
+    await expect.poll(() => page.evaluate(() => (window.wbSound.log.filter(x => x.kind === 'scene').pop() || {}).name || '')).toContain(`/outside_${s}`);
+    amb[s] = await page.evaluate(async s => (await import('/js/sound.js')).AMB[`outside_${s}`], s);
+  }
+  expect(amb.spring.birds).toBeGreaterThan(amb.winter.birds || 0);
+  expect(amb.summer.insects).toBeGreaterThan(amb.spring.insects || 0);
+  expect(amb.winter).toHaveProperty('bells');
+  // indoors sounds the same all year
+  expect(await page.evaluate(async () => { const { inSeason } = await import('/js/sound.js'); return [inSeason('forge', 'winter'), inSeason('garden', 'winter')]; })).toEqual(['forge', 'garden_winter']);
+});
+
+test('at a festival every tower is hung with garlands, and people dance by the door until late', async ({page, request}, info) => {
+  const errors = []; page.on('pageerror', e => errors.push(e.message));
+  const w = await home(page, request, 'Festive Fay');
+  for (const n of ['Pim', 'Odile', 'Bram']) await sql(`insert into wb.apprentices (wizard_id, name, quirk) values ($1, $2, 'hums')`, [w.id, n]);
+  for (const [i, k] of ['kitchen', 'library'].entries()) await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, $2, $3)`, [w.id, i + 1, k]);
+  const fest = () => page.evaluate(() => window.wbTowerScene.festival);
+  const days = {blossom_day: 102, midsummer: 171, harvest_supper: 265, midwinter: 354};
+  for (const [key, day] of Object.entries(days)){
+    await setDay(day + 1);
+    await tower(page, '&hour=15');
+    const f = await fest();
+    expect(f).toMatchObject({key, nth: 2, dancers: 6});
+    expect(f.apprentices).toBeGreaterThanOrEqual(3);
+    expect(f.swags).toBeGreaterThan(0);
+    await expect(page.locator('#tw-fest')).toBeVisible();
+    await expect(page.locator('#tw-clock')).toHaveAttribute('title', /day 2 of 8/);
+    await page.screenshot({path: info.outputPath(`${key}.png`)});
+  }
+  // the garlands stay up in the small hours, but everybody has gone to bed
+  await tower(page, '&hour=3');
+  expect(await fest()).toMatchObject({key: 'midwinter', dancers: 0});
+  // nobody dances while a band is on its way
+  await sql(`insert into wb.invasions (foe, size, targets, arrives_at, warned_at) values ('geese', 20, array[$1]::uuid[], now() + interval '30 minutes', now())`, [w.id]);
+  await tower(page, '&hour=15');
+  expect((await fest()).dancers).toBe(0);
+  await sql('delete from wb.invasions');
+  // and the day after the last, it is an ordinary tower again
+  await setDay(days.midwinter + 8);
+  await tower(page, '&hour=15');
+  expect(await fest()).toBeNull();
+  await expect(page.locator('#tw-fest')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('the dance fits beside the tower whatever else stands there', async ({page}) => {
+  await page.goto('/codex/');
+  const r = await page.evaluate(async () => { const { spotFor, dancing } = await import('/js/festival.js');
+    const at = (x0, aside) => { const s = spotFor({floors: [{x0}], aside}); return [s.x - s.room, s.x + s.room, x0]; };
+    return {phone: at(78, true), wide: at(300, true), wizard: at(300, false), hours: [11, 12, 22, 23].map(h => dancing(h*60))}; });
+  for (const [a, b, wall] of [r.phone, r.wide]){ expect(a).toBeGreaterThanOrEqual(0); expect(b).toBeLessThan(wall); }
+  expect(r.wizard[1]).toBeLessThan(300 - 36);     // clear of the wizard at the door
+  expect(r.hours).toEqual([false, true, true, false]);
+});

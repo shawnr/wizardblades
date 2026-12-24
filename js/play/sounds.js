@@ -1,8 +1,8 @@
 // What the play screens sound like: which music and ambience goes with the screen on show, and
 // the effects for things the tower's answers reveal (a floor finished, a study done, trouble coming).
-import { sfx, setScene, SCHOOL_THEME, taps, errors, unlocked } from '../sound.js';
+import { sfx, setScene, inSeason, SCHOOL_THEME, taps, errors, unlocked } from '../sound.js';
 import { replay } from '../towerart.js';
-import { S } from './state.js';
+import { S, seasonNow } from './state.js';
 
 const CALM = ['door', 'welcome', 'offline'];   // still outside: the grim threshold
 const MAKING = ['maker', 'spell'];
@@ -16,7 +16,7 @@ export function scene(){
   const battle = replay.r ? (replay.kind === 'bigbad' ? 'bigbad' : 'marauders') : siege ? 'bigbad' : null;
   const f = S.floorIdx === null ? null : S.tw.floors.find(q => q.idx === S.floorIdx);
   setScene({music: battle || SCHOOL_THEME[S.tw.look.school] || 'tea_lofi', room: S.tw.floors.some(q => q.kind === 'music'),
-    amb: f ? f.kind : 'outside', cycle: !battle});
+    amb: inSeason(f ? f.kind : 'outside', seasonNow()), cycle: !battle});
 }
 setInterval(scene, 500);
 

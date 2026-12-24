@@ -389,6 +389,58 @@ keakaeeakaek
 .kekkaakkek.
 ..k.keek.k..
 .....kk.....''',
+'maypole': '''
+.....kk.....
+...kkhhkk...
+..kZZhhZZk..
+.kkkkmkkkkk.
+.kZ.kmk.kwk.
+kZ..kmk..kwk
+kZ..kmk..kwk
+kk..kmk..kkk
+....kmk.....
+...kkmkk....
+..knnnnnk...
+..kkkkkkk...''',
+'bonfire': '''
+.....kk.....
+....khk.....
+....kwhk.k..
+..k.kwwhkhk.
+.khkwwwwhhk.
+.khwwxxwwhk.
+.khwxxxxwhk.
+.khwxeexwhk.
+..kkwxxwkk..
+.knmkkkkmnk.
+knnnmmmmnnnk
+kkkkkkkkkkkk''',
+'harvest': '''
+......kk....
+.....knk....
+..kkkknkkk..
+.khhkhhkhhk.
+khwhkwhkhhhk
+khwhkwhkhhhk
+khwhkwhkhhhk
+khhhkhhkhhgk
+khhhkhhkhggk
+.khhkhhkggk.
+..kkkkkkkk..
+............''',
+'fir': '''
+.....kk.....
+....kxxk....
+....kwwk....
+....koook...
+...koZook...
+..kooooowk..
+...kohook...
+..kooooZook.
+.kohooooooek
+kooooZoohooo
+kkkkkmmkkkkk
+....kkkk....''',
 'favhat': '''
 ................
 .........kkkk...

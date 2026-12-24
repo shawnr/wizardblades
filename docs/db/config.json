@@ -9,6 +9,40 @@
     "base": "2026-12-20",
     "day_s": 10800,
     "epoch": "2026-12-19T08:00:00Z",
+    "festivals": [
+      {
+        "dance": 4,
+        "day": 12,
+        "days": 8,
+        "key": "blossom_day",
+        "month": 4,
+        "name": "Blossom Day"
+      },
+      {
+        "dance": 4,
+        "day": 20,
+        "days": 8,
+        "key": "midsummer",
+        "month": 6,
+        "name": "Midsummer"
+      },
+      {
+        "dance": 4,
+        "day": 22,
+        "days": 8,
+        "key": "harvest_supper",
+        "month": 9,
+        "name": "the Harvest Supper"
+      },
+      {
+        "dance": 4,
+        "day": 20,
+        "days": 8,
+        "key": "midwinter",
+        "month": 12,
+        "name": "Midwinter"
+      }
+    ],
     "year": 1
   },
   "doors_open_at": "2026-12-21T20:50:00Z",
@@ -626,6 +660,7 @@
     "ritual": 8,
     "rival": 12,
     "rival_ep": 14,
+    "season": 35,
     "sick": 10,
     "single": 16,
     "solo": 3,

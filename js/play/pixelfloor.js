@@ -3,7 +3,7 @@
 // apprentices strolling with their names over them, messes on the floor, Tea setting the pace.
 // Who goes where comes from floorScene() in towerart.js, the same as the old art.
 import { drawRoom } from '../roomart.js';
-import { drawMinion, drawApprentice, apprenticeLook, hash } from '../figures.js';
+import { drawMinion, drawApprentice, apprenticeLook, dress, hash } from '../figures.js';
 import { floorScene, JOBS, KINDS, inset, view, follow } from '../towerart.js';
 import { S, frame, sky } from './state.js';
 import { tint, sprite } from '../pixel.js';
@@ -147,7 +147,7 @@ export function drawPixelFloor(P, t, dt, tw, idx){
   // the people: back row first
   let nth = 0; for (const a of agents) if (a.minion) a.lane3 = [0, 1, 2, 1, 0, 2][nth++ % 6]*(freeH - floorY > 50 ? 1 : 0) + (freeH - floorY > 50 ? 0 : a.back ? 0 : 1);
   const sorted = [...agents].sort((a, b) => (a.minion ? a.lane3 : .1) - (b.minion ? b.lane3 : .1));
-  const labels = [], zs = [], people = [];
+  const labels = [], zs = [], people = [], worn = [];
   for (const a of sorted){
     let x = Math.round(a.x*sx); const y = floorY + (a.minion ? [10, 24, 38][a.lane3 || 0] : 12);   // three depths, so nobody hides the work or the furniture
     if (a.minion && T && spots.length){
@@ -173,7 +173,8 @@ export function drawPixelFloor(P, t, dt, tw, idx){
     // and how they hold themselves once they stop: seated for a meal or a cup of tea, bent over the finer work,
     // arms up where there is dancing or lifting to do
     const pose = a.moving || a.asleep ? null : poseFor(a.what, f.kind, t + a.bob), busy = a.what === 'work' && !a.moving;
-    drawApprentice(P.layer, apprenticeLook(a.named), x, y, {frame:fr, prop:pose === 'up' ? null : prop, pose, swing:busy && Math.sin(t*5 + a.bob) > .2, flip:a.dir < 0, asleep:a.asleep, breath:Math.sin(t*1.6 + a.z) > .3});
+    const look = dress(apprenticeLook(a.named), a.named, D.turn); if (!a.asleep) worn.push(...look.wear || []);
+    drawApprentice(P.layer, look, x, y, {frame:fr, prop:pose === 'up' ? null : prop, pose, swing:busy && Math.sin(t*5 + a.bob) > .2, flip:a.dir < 0, asleep:a.asleep, breath:Math.sin(t*1.6 + a.z) > .3});
     if (a.asleep){
       // a dim blue night-light and a few drifting z's
       P.lights.push({x, y:y - 14, r:16, col:[140, 160, 255], a:.25});
@@ -212,6 +213,6 @@ export function drawPixelFloor(P, t, dt, tw, idx){
   tint(P.layer, inside);
   P.vignette = Math.max(.4, D.vignette);
   // for tests: where the followed apprentice is, in CSS pixels from the frame's left
-  window.wbFloorView = {kind:f.kind, passing, open:gapOf === canvas ? gap.open.size : 0, sky:{phase:D.phase, m:D.m, tint:inside}, followed:labels.find(l => l.followed) || null, width:freeW*toArt, agents:agents.length, empty:floorEmpty, set:!!Rm.props, mess:f.mess || null, tidying:!!T,
+  window.wbFloorView = {kind:f.kind, worn, passing, open:gapOf === canvas ? gap.open.size : 0, sky:{phase:D.phase, m:D.m, tint:inside}, followed:labels.find(l => l.followed) || null, width:freeW*toArt, agents:agents.length, empty:floorEmpty, set:!!Rm.props, mess:f.mess || null, tidying:!!T,
     named:agents.filter(a => !a.minion).map(a => ({name:a.named, what:a.what, asleep:a.asleep})), people};
 }

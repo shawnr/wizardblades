@@ -72,7 +72,7 @@ AS $function$
     -- the tower log and the world's news that month
     'log', (select coalesce(jsonb_agg(jsonb_build_object('day', wb.game_day(c.at), 'kind', c.kind, 'text', c.text) order by c.at), '[]') from (
               select c.* from wb.chronicle c, t0 where c.at >= t0.s and c.at < t0.e
-                and (c.wizard_id = wid or c.kind in ('bigbad', 'announce', 'milestone'))
+                and (c.wizard_id = wid or c.kind in ('bigbad', 'announce', 'milestone', 'season'))
               order by c.at limit (select (c->>'lines')::int from k)) c),
     -- in their own words: the pages with the most in them
     'pages', (select coalesce(jsonb_agg(jsonb_build_object('who', x.name, 'day', x.day, 'text', x.text) order by x.day, x.name), '[]') from (

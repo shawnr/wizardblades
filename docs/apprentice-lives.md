@@ -843,6 +843,266 @@ About one day in three, something happens to the whole tower and every apprentic
 - **workshop_bang** _(needs a Workshop)_
   - A gadget in the Workshop started walking around on its own. It got as far as the Kitchen and sat down.
 
+## The seasons
+
+These only come at their time of year on the wizards' calendar (source: `tools/life/seasons.mjs`). On the day a season begins, every tower writes about it, and the Chronicle gets one line.
+
+### Spring
+
+- **first_blossom** _(the whole tower, on the first day)_
+  - The first blossom is out! One tree, one branch, eleven flowers. We have all been to look at it.
+  - First day of spring. {wizard} opened every window and the winter blew out all at once, with some of the paperwork.
+- **under_the_beds** _(the whole tower)_
+  - Spring cleaning. We moved the beds and found nine odd socks, a trombone and Tuesday's soup.
+  - Spring cleaning. Nobody knows whose the trombone is. Nobody is asking loudly.
+- **lamb_visit** _(the whole tower)_
+  - Lambs got in downstairs. They bounced up two flights and could not work out down.
+  - Four lambs in the tower today. We formed a chain on the stairs and passed them along like buckets.
+- **nest_hat** _(the whole tower)_
+  - A robin has nested in {wizard}'s second best hat. The hat is not to be moved until the robin says so.
+  - There is a nest in {wizard}'s hat. We are all tiptoeing past the hat stand.
+- **sneeze_season**
+  - Pollen. I sneezed forty times before lunch and put out two candles that were in another room.
+- **puddle_jump**
+  - Jumped in every puddle between here and the gate. One was much deeper than the others. Worth it.
+  - Found the best puddle of the year. Told nobody. Went back twice.
+- **seed_mystery**
+  - Planted a seed with no label. Everyone has a guess. {other} has put a biscuit on "marrow".
+- **seed_grown** _(a follow-up)_
+  - The mystery seed has come up. It is a slightly larger mystery.
+  - The mystery seed is a marrow. {other} is insufferable, and has eaten my biscuit.
+- **coat_off**
+  - Went out without a coat because it is spring. It is not that much spring.
+- **lambing_song**
+  - The birds start at four in the morning now. I lay there and learned the tune.
+- **blossom_soup**
+  - Blossom blew in at supper and landed in everybody's soup. We ate it. It tasted of soup.
+- **kite flying** _(a craze)_
+  - Made a kite out of an old robe. It flew better than the robe ever fitted.
+  - Someone let me hold their kite for one minute. I need a kite.
+  - Got my kite higher than the weathercock. The weathercock looked away.
+  - My kite is stuck in the only tree for a mile. I have written to it.
+  - My kite came down on its own and I left it folded. We had a good spring.
+  - Chronicle: So many kites went up from {wizard}'s tower that a passing heron had to ask for directions.
+  - Diaries: There were so many kites up today that a heron landed and asked the way. Somebody drew it a map.
+  - Chronicle: The kite flyers of {wizard}'s tower tied all their strings to one doorknob, and the wind has taken the door.
+  - Diaries: We tied all the kites to one door so we could have lunch. We have no door there now. Lunch was nice.
+
+Older events kept to this season: spring_clean, duckling_parade, garden_bloom, bee_ear, picnic.
+
+Weather:
+- Sun and rain at once. Nobody knew what to wear.
+- Blossom blowing about like confetti.
+- Soft rain, and everything smelled green.
+- April weather: all of it, twice.
+
+Chronicle:
+- Spring arrived on the 1st of March, a little out of breath. The first blossom has been seen, counted and congratulated.
+- The snow packed up and left without paying. Blossom has moved into its room.
+- The island thawed on the 1st of March, and several hats lost in December have come to light.
+
+### Summer
+
+- **first_heat** _(the whole tower, on the first day)_
+  - First day of summer. The candles have gone soft and so has the Foreman.
+  - Summer is here! Everyone took their boots off at once. It was a mistake, but a shared one.
+- **cellar_nap** _(the whole tower)_
+  - Too hot to work, so the whole tower had a nap in the cellar. Woke up stuck to a barrel.
+  - We all slept in the cellar because it is cool down there. {wizard} snores in Latin.
+- **ice_wizardry** _(the whole tower)_
+  - {wizard} magicked up one enormous block of ice for the hot weather. We sat round it all day like a campfire.
+  - There was ice today! A piece the size of a cow. By supper it was the size of a cat and we said our goodbyes.
+- **midnight_swim** _(the whole tower)_
+  - Too hot to sleep, so we all went for a swim by moonlight. Something in the river joined in. It had lovely manners.
+  - Midnight swim! I went in with one towel and came out with three.
+- **nose_burn**
+  - Fell asleep on the grass with a book on my face. I now have a pale rectangle.
+- **butter_melt**
+  - The butter melted, ran off the table and was last seen on the stairs.
+- **grass_nap**
+  - Lay in the long grass and did nothing with great skill.
+  - Found a patch of shade exactly my shape. Stayed till it moved.
+- **wasp_picnic**
+  - Ate lunch outside with a wasp. The wasp chose the menu.
+- **robe_sleeves**
+  - Cut the sleeves off my robe for the heat. {other} asked for the sleeves. I do not know why and I did not ask.
+- **late_light**
+  - It stays light so late now. Read on the front step until the page went blue.
+- **cricket_choir**
+  - There is one cricket in my room. I have thanked it. It thinks I want more.
+- **splash ambushes** _(a craze)_
+  - Got a jug of water down the neck on the stairs. It is war, and I am so much cooler.
+  - I have joined the splashing. I keep a full teapot on me at all times.
+  - Waited behind a door for an hour with a bucket. It was {wizard}. We have agreed it was a leak.
+  - Soaked twice before breakfast. My revenge is chilling in the cellar.
+  - Laid down my bucket. I would like one dry sock.
+  - Chronicle: The splashing at {wizard}'s tower reached such heights that three ducks moved in.
+  - Diaries: There are ducks on the second landing. In fairness, there is a pond there now.
+  - Chronicle: A great splash battle in {wizard}'s tower ended in a draw when somebody drank the ammunition.
+  - Diaries: The big splash battle ended because somebody drank all the water. It was a hot day. I am not sorry.
+
+Older events kept to this season: garden_bloom, bee_ear, picnic, firefly_jar, berry_picking.
+
+Weather:
+- Hot. The gargoyles were panting.
+- Not one cloud. We checked.
+- So warm the candles leaned.
+- A summer storm, and then steam off the roof.
+
+Chronicle:
+- Summer began on the 1st of June. The cheese has been moved to the cellar for its own safety.
+- Summer came, and every tower on the island opened every window it had. The hum is thought to be bees.
+- The long days are here. The sun was asked to leave at nine and said it would just finish its drink.
+
+### Autumn
+
+- **first_leaf** _(the whole tower, on the first day)_
+  - The first leaf came down today. A minion caught it and will not put it down.
+  - First day of autumn. The trees went gold overnight and are being very modest about it.
+- **jam_flood** _(the whole tower)_
+  - Jam day. The pot boiled over and we now have a jam landing. It is sticky, but it is a very good year for plums.
+  - Everyone made jam. I have jam in my boots, and I was nowhere near the jam.
+- **leaf_pile** _(the whole tower)_
+  - We raked every leaf into one pile as high as the door and took turns. {wizard} went last and has not come out.
+  - Jumped in the great leaf pile. So had a hedgehog, earlier. We have both apologised.
+- **fog_supper** _(the whole tower)_
+  - Fog so thick at supper that I ate somebody else's. It was better than mine.
+  - Autumn fog all day. We rang a spoon on a pan so people could find the stairs.
+- **mushroom_walk**
+  - Went looking for mushrooms. Found a ring of them, stood in it, and was home by last Tuesday.
+  - Found a mushroom as big as my hat. Swapped them for a joke. Nobody noticed until noon.
+- **geese_leaving**
+  - The geese flew south over the tower, shouting. I shouted back. I think we parted as friends.
+- **wet_leaf_slip**
+  - Slipped on a wet leaf and slid the whole length of the courtyard. Got a round of applause and a bruise.
+- **apple_shoulder**
+  - An apple fell on me. Then another. I looked up and the squirrel looked away.
+- **first_fire**
+  - They lit the big fire tonight, the first time since spring. Everybody was suddenly very interested in sitting still.
+- **chestnut_pop**
+  - Roasted chestnuts with {other}. One went off like a cannon and is still up there in the rafters.
+- **dark_early**
+  - Dark before supper now. I walked into {other}, and we both said sorry to the coat stand.
+
+Older events kept to this season: obs_cold, berry_picking, giant_pumpkin, conkers, leaf_collecting.
+
+Weather:
+- Leaves going past the window sideways.
+- Cold in the morning, gold by noon.
+- Wind with leaves in it.
+- The first real chill. Scarves everywhere.
+
+Chronicle:
+- The leaves turned on the 1st of September, all of them, as if somebody had given a signal.
+- Autumn came in with muddy boots and an armful of apples, and was forgiven.
+- The trees went gold on the 1st of September. The squirrels have declared it a working holiday.
+
+### Winter
+
+- **neighbour_snow_war** _(the whole tower)_
+  - The tower next door started a snowball war. We finished it. Then they finished it again. Then there was soup.
+  - Snowball war with the tower next door. We won, but they have my mitten and are asking for terms.
+- **snowed_in** _(the whole tower)_
+  - Snowed in. The front door opens on to a wall of white with the shape of the door in it.
+  - We could not get out for snow, so nobody could make us. Best day of the year.
+- **frozen_wash** _(the whole tower)_
+  - The washing froze on the line. Nine robes marched in through the door on their own two hems.
+  - All our robes froze solid. We stood them round the fire and they bowed, one by one, as they thawed.
+- **long_night_tales** _(the whole tower)_
+  - Longest night yet, so we sat up and told stories. Mine had a goose in it. They all have a goose in them.
+  - Everyone piled round the fire with blankets for stories. I was a pillow for three people and proud of it.
+- **ice_slide**
+  - Somebody polished the ice in the courtyard. I went from the gate to the kitchen in one go, still holding the tray.
+  - Slid all the way across the frozen pond on purpose. The second half was not on purpose.
+- **chilblain**
+  - My toes have gone a colour we do not have a name for. Sat with them by the fire until they forgave me.
+- **hot_brick**
+  - Took a hot brick to bed. {other} asked what its name was. It did not have one until then. It is Gerald.
+- **snow_boots_wet**
+  - Put my boots on. There was snow in them. I would like to speak to whoever did that, and I know it was a minion.
+- **breath_dragon**
+  - So cold that my breath smoked. Was a dragon all morning. {other} surrendered.
+- **robin_crumbs**
+  - Fed the robin on the sill. It brought a friend. By noon I had a committee.
+- **six_blankets**
+  - Slept under six blankets. Could not turn over. Had to be let out by {other}.
+- **tea tray sledging** _(a craze)_
+  - Went down the hill on a tea tray. Went straight back up the hill.
+  - Someone lent me their second best tray. I am a sledger now.
+  - New record on the tea tray: gate to duck pond. The ducks have asked for a warning next time.
+  - Waxed my tray. Regretted it about halfway down.
+  - Gave the tray back to the Kitchen. It is a different shape from when I borrowed it.
+  - Chronicle: Every tray in {wizard}'s tower has gone down the hill, and tea there is now served by hand, one cup at a time, by someone walking very slowly.
+  - Diaries: There are no trays left. I carried tea up four floors in my hands today. Every tray is at the bottom of the hill.
+  - Chronicle: Sledgers from {wizard}'s tower came down the hill so fast that two of them arrived in tomorrow, and had to wait for the rest.
+  - Diaries: The sledging got very fast. Two of us arrived a bit before we set off. They had already put the kettle on.
+
+Older events kept to this season: first_snow, snowball, first_snowman, obs_cold.
+
+Weather:
+- Snow up to the second step.
+- So cold the bell rang flat.
+- Snowing in big slow flakes, like it had all day.
+- Dark by teatime, and very starry.
+
+Chronicle:
+- The first snow fell on the 1st of December. The geese took it personally.
+- Winter came in the night and left its boots in the hall. The whole island is white and rather quiet.
+- Snow fell on every tower at once, and for one morning nobody was late, because nobody went.
+
+### Festivals
+
+One a season, eight game days each (dates in `wb.config`, `clock.festivals`). Everybody writes on the 1st, 4th and last day.
+
+- **Blossom Day**
+  - Day 1: Blossom Day lasts eight days, which nobody has ever been able to explain. Hung garlands off every ledge. I am mostly petals.
+  - Day 1: Garlands up for Blossom Day! {wizard} tied the first one and also, by accident, a minion.
+  - Day 4: Danced round the maypole. We went over, under, over, and then we had to be cut out. Best night of the spring.
+  - Day 4: The maypole dance! Somebody went under when they should have gone over, and now the pole is wearing six of us.
+  - Day 8: Took the Blossom Day garlands down. There were three birds and a sandwich living in them.
+  - Day 8: Last day of Blossom Day. I kept one ribbon. It is in this book.
+  - Won a ribbon in the Blossom Day hat parade for "most hat".
+  - They were choosing someone to be Blossom Monarch. It was the goose. It was always going to be the goose.
+  - Chronicle: Blossom Day is here, and it lasts eight. Every tower on the island is hung with garlands, and there will be dancing round the maypoles.
+  - Chronicle: The Blossom Day garlands went up on every tower. The bees sent a card.
+  - Chronicle: Blossom Day began with a parade, which went round the island and met itself coming back.
+- **Midsummer**
+  - Day 1: Midsummer! We hung paper suns on the whole tower. The real one looked flattered.
+  - Day 1: Suns up for Midsummer. {wizard} built the bonfire and has been told, kindly, not to help light it.
+  - Day 4: Midsummer night. We danced round the bonfire until our shadows asked to sit down.
+  - Day 4: The bonfire dance! It never really got dark, so nobody knew when to stop, so nobody stopped.
+  - Day 8: Took the paper suns down. It clouded over at once. We put one back.
+  - Day 8: Last night of Midsummer. We toasted things on the embers. Some of them were food.
+  - Jumped over the Midsummer bonfire for luck. The luck was that it was a small bit of the bonfire.
+  - Made a Midsummer crown out of daisies and thistles. Mostly thistles. I looked magnificent and said "ow" a lot.
+  - Chronicle: Midsummer is here for eight days. There is a paper sun on every tower and a bonfire at every door.
+  - Chronicle: The Midsummer bonfires were lit all over the island, and a passing ship tied up at three of them.
+  - Chronicle: Midsummer began, and nobody on the island intends to go to bed until it is over.
+- **the Harvest Supper**
+  - Day 1: Harvest Supper week! Tied corn and leaves along every ledge. The crows think it is for them. It is a bit for them.
+  - Day 1: The Harvest Supper table is out. It is forty feet long and we have already lost somebody's aunt's spoon.
+  - Day 4: The Harvest Supper! Nine courses, then dancing, then lying down. I danced with a marrow for one song.
+  - Day 4: Big supper tonight. We danced round the table until the pies ran out and then danced slower.
+  - Day 8: Took down the harvest garlands and ate what we could of them.
+  - Day 8: Last of the Harvest Supper. It was soup. It was everything, and now it is soup.
+  - Was asked to judge the Harvest Supper pies. I have never been so careful, or so slow.
+  - Entered the marrow race at the Harvest Supper. My marrow did not move. It came fourth.
+  - Chronicle: The Harvest Supper has begun, and will take eight days to eat. Every tower has a table out and corn along its ledges.
+  - Chronicle: The Harvest Supper tables are out. Laid end to end they would reach the sea, and one of them has.
+  - Chronicle: The Harvest Supper began with a toast to the weather, a toast to the soil, and then a great deal of toast.
+- **Midwinter**
+  - Day 1: Midwinter! We dragged a fir tree up the hill and hung lights on the whole tower. You can see us from the moon, probably.
+  - Day 1: Greenery and lights up for Midwinter. {wizard} put the star on the tree and we all clapped, gently, because of the ladder.
+  - Day 4: The Midwinter dance. Everyone went round the tree in boots, holding hands, singing three different songs.
+  - Day 4: Danced round the Midwinter tree in the snow. When we stopped there was a perfect ring, and one mitten.
+  - Day 8: The Midwinter lights came down. We were all a bit quiet, so somebody lit one candle again and we had tea round it.
+  - Day 8: Last day of Midwinter. Swept up nine thousand pine needles. There are more. There will always be more.
+  - A Midwinter parcel from {other}! It is a sock. They have the other one, so now we are a pair.
+  - Went carolling. Next door gave us buns to start and more buns to stop.
+  - Chronicle: Midwinter is here. There are lights on every tower and a tree at every door, and it lasts eight days, because one was not enough.
+  - Chronicle: The Midwinter lights were lit on every tower at once, and for a moment the stars looked a little put out.
+  - Chronicle: Midwinter began, the longest night of the year, and the island has decided to stay up for it.
+
 ## Things that go round (catching)
 
 Someone catches something now and then. Each day, floor-mates, friends and sweethearts of a sick apprentice may catch it too (the % below). Nobody catches the same thing twice in 12 days, and a Bathhouse shortens everything by a day.

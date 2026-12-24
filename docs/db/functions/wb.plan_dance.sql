@@ -4,11 +4,13 @@ CREATE OR REPLACE FUNCTION wb.plan_dance(h uuid, d date)
  LANGUAGE plpgsql
 AS $function$
 declare r jsonb := wb.cfg('life'); s text := h::text || ':' || d::text || ':dance'; bi int; hx int; hy int; g record; bd record;
-        mate bigint; other bigint; n int := 0; strangers int := 0; tw int; wname text;
+        mate bigint; other bigint; n int := 0; strangers int := 0; tw int; wname text; fest jsonb := wb.festival_of(d); big boolean;
 begin
   select f.idx into bi from wb.floors f where f.wizard_id = h and f.kind = 'ballroom' order by f.idx limit 1;
-  if bi is null or wb.pick(s, 100) >= (r->>'dance')::int then return; end if;
-  if exists (select 1 from wb.dances x where x.host = h and x.day < d and x.day > d - (r->>'dance_gap')::int) then return; end if;
+  -- on a festival's big night every Ballroom holds a dance (unless there are to be none at all)
+  big := coalesce(fest->'nth' = fest->'dance', false) and (r->>'dance')::int > 0;
+  if bi is null or not big and wb.pick(s, 100) >= (r->>'dance')::int then return; end if;
+  if not big and exists (select 1 from wb.dances x where x.host = h and x.day < d and x.day > d - (r->>'dance_gap')::int) then return; end if;
   if to_regclass('pg_temp.dance_crew') is null then create temp table dance_crew (aid bigint primary key) on commit drop; end if;
   truncate dance_crew;
   insert into dance_crew select c.aid from wb.crew(h, d) c join wb.apprentices a on a.id = c.aid where a.away_since is null;
@@ -54,7 +56,8 @@ begin
   select 1 + count(distinct a.wizard_id) into tw from wb.app_visits v join wb.apprentices a on a.id = v.apprentice_id
     where v.host = h and v.day = d and v.reason = 'dance';
   update wb.dances set towers = tw, guests = n where host = h and day = d;
-  if tw >= 3 then
+  -- (one line for the whole island on a festival's big night, not one for every Ballroom)
+  if tw >= 3 and not (big and exists (select 1 from wb.chronicle c where c.kind = 'dance' and c.at >= wb.game_start(d) and c.at < wb.game_start(d + 1))) then
     insert into wb.chronicle (at, text, kind, wizard_id) values (least(now(), wb.routine_at(d, 1150)),
       case wb.pick(s || 'cr', 3) when 0 then 'A dance night in ' || wname || '''s Ballroom. Apprentices came from ' || tw || ' towers and danced until the candles gave out.'
                                  when 1 then 'Apprentices from ' || tw || ' towers danced the night away in ' || wname || '''s Ballroom. Several hats were lost.'

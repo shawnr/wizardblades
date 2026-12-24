@@ -5,7 +5,7 @@ CREATE OR REPLACE FUNCTION wb.sim_tower(wid uuid)
 AS $function$
 declare today date := wb.game_day(now()); d date; r jsonb := wb.life_odds(wid); kinds text[];
         bath boolean; s text; hap text; who bigint; mate bigint; k text; fl text; n int;
-        tx int; ty int; vis record; crew int; ff text; fn int; wname text; ev wb.life_events;
+        tx int; ty int; vis record; crew int; ff text; fn int; wname text; ev wb.life_events; sn text; fest jsonb;
 begin
   if not exists (select 1 from wb.apprentices where wizard_id = wid) then return; end if;
   perform pg_advisory_xact_lock(hashtext('sim:' || wid::text));
@@ -26,11 +26,16 @@ begin
     perform wb.plan_visits(o.wizard_id, d) from wb.towers o where exists (select 1 from wb.apprentices z where z.wizard_id = o.wizard_id);
 
     -- something happens to the whole tower
-    hap := null;
-    if wb.pick(s || 'hap', 100) < (r->>'happening')::int then
+    hap := null; sn := wb.season_of(d); fest := wb.festival_of(d);
+    if sn <> wb.season_of(d - 1) then   -- the first day of a season: nobody misses it
+      select e.key into hap from wb.life_events e where e.grp = 'happening' and e.extra->>'turn' = sn;
+    elsif fest is not null and exists (select 1 from wb.life_events e where e.grp = 'happening' and fest->>'key' = any(e.seasons) and e.extra->'on' = fest->'nth') then
+      select e.key into hap from wb.life_events e where e.grp = 'happening' and fest->>'key' = any(e.seasons) and e.extra->'on' = fest->'nth';
+    elsif wb.pick(s || 'hap', 100) < (r->>'happening')::int then
       select e.key into hap from wb.life_events e where e.grp = 'happening' and (e.floor is null or e.floor = any(kinds))
+        and (e.seasons is null or sn = any(e.seasons)) and e.extra->>'turn' is null
         and not exists (select 1 from wb.tower_days t where t.wizard_id = wid and t.happening = e.key and t.day > d - 45)
-        order by wb.ahash((s || e.key)) limit 1;
+        order by (e.seasons is not null and wb.pick(s || 'season', 100) < (r->>'season')::int) desc, wb.ahash((s || e.key)) limit 1;
     end if;
 
     -- yesterday's colds, crazes and squabbles carry on
@@ -98,7 +103,7 @@ begin
     -- a new craze, now and then, if there aren't two going already
     if wb.pick(s || 'fad', 100) < (r->>'fad')::int
        and (select count(distinct m.key) from wb.life_marks m join sim_crew c on c.aid = m.apprentice_id where m.day = d and m.kind = 'fad') < 2 then
-      select e.key, e.floor into k, fl from wb.life_events e where e.grp = 'fad' and (e.floor is null or e.floor = any(kinds))
+      select e.key, e.floor into k, fl from wb.life_events e where e.grp = 'fad' and (e.floor is null or e.floor = any(kinds)) and (e.seasons is null or sn = any(e.seasons))
         and not exists (select 1 from wb.life_marks m join wb.apprentices a on a.id = m.apprentice_id where a.wizard_id = wid and m.kind = 'fad' and m.key = e.key and m.day > d - 20)
         order by wb.ahash((s || 'fk' || e.key)) limit 1;
       select c.aid into who from sim_crew c where (fl is null or c.kind = fl)

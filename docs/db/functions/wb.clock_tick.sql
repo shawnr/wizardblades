@@ -8,5 +8,6 @@ begin
   perform wb.invasion_tick(true);
   perform wb.refresh_odds();
   perform wb.refresh_stats();
+  perform wb.season_news();
   delete from wb.limits where slot < now() - interval '2 days';   -- the longest limit is a day
 end $function$;

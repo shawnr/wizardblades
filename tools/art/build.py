@@ -22,6 +22,7 @@ import foes_band as FB
 import foes_solo as FS
 import card as C
 import decor as D
+import festivals as FE
 import pranks as P
 import rooms as RS, rooms2 as RS2, rooms3 as RS3, rooms4 as RS4
 import messes as ME
@@ -102,6 +103,7 @@ def folk():
     add('folk', 'app_pillow', F.app_pillow(), A)
     for style in F.HAIR_STYLES:
         for i, h in enumerate(F.HAIRS): add('folk', f'app_hair_{style}_{i}', F.app_hair(style, h), A)
+    for item in F.APP_WEAR: add('folk', f'app_wear_{item}', F.app_wear(item), A)
     for item in F.APP_PROPS: add('folk', f'app_prop_{item}', F.app_prop(item), A)
     for t in range(len(F.MINION_TINTS)):
         for fr in range(3): add('folk', f'minion_{t}_{fr}', F.minion(F.MINION_TINTS[t], fr), A)
@@ -150,6 +152,8 @@ def card():
 def decor():
     # the Odd Things shop's decorations (js/decor.js places them)
     for name, im, anc in D.sprites(): add('decor', name, im, anc)
+    # what the four festivals put up (js/festival.js)
+    for name, im, anc in FE.sprites(): add('decor', name, im, anc)
     # and its pranks (js/pranks.js)
     for name, im, anc in P.sprites(): add('pranks', name, im, anc)
 
