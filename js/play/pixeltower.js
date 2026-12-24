@@ -6,10 +6,10 @@ import { drawTower as hodgeTower, WARM, Pix, q, hsramp } from '../hodge.js';
 import { drawMinion, drawFoe, drawGoose } from '../figures.js';
 import { drawPower, powerOf } from '../power.js';
 import { KINDS, cam, inset, view, mill, stepMill, setHits } from '../towerart.js';
-import { frame, sky as daylight, seasonNow } from './state.js';
+import { frame, sky as daylight } from './state.js';
 import { Layer, tint, sprite, sheet } from '../pixel.js';
 import { step, rgb as css } from '../daylight.js';
-import { SEASONS } from '../seasons.js';
+import { SEASONS, between, patchwork, drift } from '../seasons.js';
 
 // ---------------------------------------------------------------- zoom
 // Pinch, ctrl+scroll or the +/- buttons bring the whole tower up to MAX_ZOOM times closer, so
@@ -149,13 +149,29 @@ const ROCK = hsramp('#8a86a0', 5);
 // the season the land is dressed for (js/seasons.js)
 let SK = '', SE, DIRT, HAZE, GRASS;
 function wear(key){
+  if (key === SK) return;
   SK = key; SE = SEASONS[key]; DIRT = hsramp(SE.dirt, 5); HAZE = [hsramp('#6a78b4', 6), hsramp(SE.mid, 6), hsramp(SE.near, 6)];
   GRASS = SE.snow ? ['#8494bc', '#9cacd0', '#b4c4e2', '#cad8f0', '#dce8f8', '#ecf4fe', '#ffffff'].map(rgb) : hsramp(SE.grass, 7);
 }
 const hv = (x, y, s) => { let h = (x*374761393 + y*668265263 + s*1442695041) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0)/4294967296; };
 const pickTone = (r, v, x, y) => q(r, v, x, y, .35);
 function land(L, W, freeW, D){
-  const g = LAND_TOP, H = L.h, p = new Pix(W, H), door = Math.floor(freeW/2) - 6;
+  const g = LAND_TOP, H = L.h, T = D.turn;
+  let d = ground(W, H, freeW, D, T.key).d;
+  if (T.k < 1) d = patchwork(ground(W, H, freeW, D, T.from).d, d, W, H, T.k, 7, 5);
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(d), W, H), 0, 0);
+  L.x.drawImage(c, 0, 0);
+  // the trees turn one at a time
+  let i = 0; const put = (n, x, y) => { wear(hv(++i, 9, 99) <= T.k ? T.key : T.from); tree(L, n, x, y); };
+  for (const [x, n] of [[.08, 1], [.2, 3], [.86, 2], [.95, 1]]) put(n, x*freeW, g + 2);
+  // wide screens get more trees, in twos and threes, so the meadow is not empty
+  for (let i = 0, x = freeW + 20; x < W; i++, x += 26 + hv(i, 1, 95)*70) put(1 + i % 3, x, g + 2 + (i % 2)*3);
+}
+// everything but the trees, as one season has it
+function ground(W, H, freeW, D, season){
+  wear(season);
+  const g = LAND_TOP, p = new Pix(W, H), door = Math.floor(freeW/2) - 6;
   // distance: each range takes on some of the horizon's colour, the farthest the most (undoing the tint the layer gets later)
   const air = D.sky[3].map((v, i) => Math.min(255, v*255/D.tint[i])), mix = (a, b, k) => a.map((v, i) => Math.round(v + (b[i] - v)*k)), haze = (r, k) => r.map(c => mix(c, air, k));
   const FAR = haze(HAZE[0], .5), SNOW = haze([[176, 186, 226], [214, 222, 246], [250, 252, 255]], .22), MID = haze(HAZE[1], .3), NEAR = haze(HAZE[2], .1);
@@ -191,12 +207,7 @@ function land(L, W, freeW, D){
     const x = Math.floor(hv(i*37 + 5, 211, 6)*W), y = g + 6 + Math.floor(hv(i*53 + 3, 307, 6)*Math.min(24, H - g - 9)), r = 1 + Math.floor(hv(i*71, 401, 6)*2.4); if (Math.abs(x - door) < 20) continue;
     p.ellipse(x - r - 2, y - r - 1, x + r + 2, y + 1, GRASS[1]); p.ellipse(x - r - 1, y - r - 1, x + r + 1, y, ROCK[1]); p.ellipse(x - r - 1, y - r - 1, x + r - 1, y - 1, ROCK[2]); p.ellipse(x - r, y - r - 1, x, y - r, ROCK[4]);
   }
-  const c = document.createElement('canvas'); c.width = W; c.height = H;
-  c.getContext('2d').putImageData(new ImageData(p.d, W, H), 0, 0);
-  L.x.drawImage(c, 0, 0);
-  for (const [x, n] of [[.08, 1], [.2, 3], [.86, 2], [.95, 1]]) tree(L, n, x*freeW, g + 2);
-  // wide screens get more trees, in twos and threes, so the meadow is not empty
-  for (let i = 0, x = freeW + 20; x < W; i++, x += 26 + hv(i, 1, 95)*70) tree(L, 1 + i % 3, x, g + 2 + (i % 2)*3);
+  return p;
 }
 // the tree sprites are drawn in summer green: spring and autumn repaint the leaves by how light each
 // pixel is, winter leaves the trunk, bare branches and a line of snow
@@ -223,17 +234,6 @@ function tree(L, n, x, y){
   }
   L.x.drawImage(t.c, Math.round(x - t.ax), Math.round(y - t.ay));
 }
-// what the season sends past the window: a few flakes, petals, leaves or fireflies, never a storm
-function drift(P, W, ground, t, D){
-  if (SE.air === 'motes' && D.stars < .15) return 0;   // fireflies wait for the dark
-  const n = Math.round(W/(SE.air === 'snow' ? 5 : 13)), col = {snow:['#ffffff', '#dfe9fa'], petals:['#ffc4dc', '#fff0f6'], leaves:['#e0702c', '#f0b03c', '#b84034'], motes:['#fff6c0']}[SE.air];
-  for (let i = 0; i < n; i++){
-    const r = hv(i, 1, 101), sp = 7 + r*8, sway = Math.sin(t*(.6 + r) + i)*6, x = ((hv(i, 2, 101)*W + t*(SE.air === 'snow' ? 2 : 6) + sway) % W + W) % W, y = (hv(i, 3, 101)*ground*1.1 + t*sp) % (ground + 14);
-    if (SE.air === 'motes'){ const X = hv(i, 4, 101)*W + Math.sin(t*.5 + i)*9, Y = ground - 4 - hv(i, 5, 101)*46 + Math.sin(t*.8 + i*2)*4, a = Math.max(0, Math.sin(t*1.4 + i*1.7)); P.layer.rect(X, Y, 1, 1, `rgba(240,255,150,${.4 + .6*a})`); if (i < 4) P.lights.push({x:X, y:Y, r:7, col:[220, 255, 120], a:.35*a}); continue; }
-    const big = r > .55; P.layer.rect(x, y, SE.air === 'snow' ? (big ? 2 : 1) : 2, SE.air === 'snow' ? (big ? 2 : 1) : Math.sin(t*3 + i) > 0 ? 2 : 1, col[i % col.length]);
-  }
-  return n;
-}
 const landLayer = new Layer();
 
 export function drawPixelTower(P, t, dt, tw){
@@ -256,20 +256,20 @@ export function drawPixelTower(P, t, dt, tw){
   const scroll = Math.round(cam.y/perArt);
   // the sky moves only with the clock: cached in the static layer (a step every ten game minutes),
   // which bloom also reads. It goes in behind everything else once the land and tower are tinted.
-  const D = daylight(), now = seasonNow();
-  if (now !== SK) wear(now);
+  const D = daylight(), T0 = D.turn;
   P.static.cached(`${W}x${H}:${ground}:${freeW}:${step(D.m)}`, L => sky(L, W, H, ground, D, freeW));
   P.bloomK = D.bloom; P.vignette = D.vignette;
   // the hills, grass and trees move with the tower when you climb it
   landLayer.size(W, H - ground + LAND_TOP);
-  landLayer.cached(`${SK}:${W}x${H}:${ground}:${freeW}:${step(D.m)}`, L => land(L, W, freeW, D));
+  landLayer.cached(`${T0.id}:${W}x${H}:${ground}:${freeW}:${step(D.m)}`, L => land(L, W, freeW, D));
   if (ground + scroll - LAND_TOP < H) P.layer.blit(landLayer, 0, ground + scroll - LAND_TOP);
   const cx = Math.floor(freeW/2), ox = cx - T.cx, oy = ground - T.ground + scroll;
   P.layer.x.drawImage(arts.has('pink') ? pinkTower(canvas, T) : canvas, ox, oy);
   // decorations bought in the shop and pranks played by visitors (js/pranks.js)
   const trim = {floors:decor.length || arts.size ? T.floors.map(f => ({...f, x0:f.x0 + ox, x1:f.x1 + ox, y0:f.y0 + oy, y1:f.y1 + oy, windows:f.windows.map(w => ({...w, x:w.x + ox, y:w.y + oy}))})) : [],
     cx, ground:ground + scroll, tip:{x:T.roofTip.x + ox, y:T.roofTip.y + oy}, look:tw.look, m:D.m, roof:!T.scaffold};
-  if (SE.snow) snowLies(P.layer, {...trim, floors:T.floors.map(f => ({...f, x0:f.x0 + ox, x1:f.x1 + ox, y0:f.y0 + oy, y1:f.y1 + oy}))});
+  const snow = between(T0, s => s.snow);
+  if (snow > 0) snowLies(P.layer, {snow, ...trim, floors:T.floors.map(f => ({...f, x0:f.x0 + ox, x1:f.x1 + ox, y0:f.y0 + oy, y1:f.y1 + oy}))});
   if (decor.length) drawDecor(P.layer, decor, t, trim);
   if (arts.size) drawPranks(P.layer, arts, t, trim);
   // hit boxes in screen (1600-wide) units, zoom included, so a tap needs no unzooming
@@ -348,7 +348,7 @@ export function drawPixelTower(P, t, dt, tw){
   }
   // the time of day: the land, the tower and everyone on it take the light's colour, then the sky
   // goes in behind them, and the sun or moon glows
-  const drifting = {kind:SE.air, n:drift(P, W, ground + scroll, t, D)};
+  const drifting = {kind:SEASONS[T0.key].air, n:drift(T0, W, ground + scroll, t, D.stars, (x, y, w, h, c) => P.layer.rect(x, y, w, h, c), (x, y, a) => P.lights.push({x, y, r:7, col:[220, 255, 120], a:.35*a}))};
   tint(P.layer, D.tint);
   if (decor.length) drawDecorLights(P.layer, decor, t, trim, Math.min(1, D.glow));
   if (arts.size) drawPrankLights(P.layer, arts, t, trim, Math.min(1, D.glow));
@@ -356,6 +356,6 @@ export function drawPixelTower(P, t, dt, tw){
   const orb = sunMoon(D, freeW, ground);
   if (orb) P.lights.push(orb.sun ? {x:orb.x, y:orb.y, r:40, col:[255, 236, 180], a:.35} : {x:orb.x, y:orb.y, r:24, col:[200, 210, 255], a:.18});
   // where the ground line is (screen units, like the hit boxes) and whether the wizard is drawn, for tests
-  window.wbTowerScene = {power, ground:hy + (ground + 1 + scroll)*unit, wizard, goose:goose && {...goose, box:gooseState.box}, season:SK, drifting, sky:{phase:D.phase, m:D.m, tint:D.tint, sun:!!(orb && orb.sun), moon:!!(orb && !orb.sun)}};
+  window.wbTowerScene = {power, ground:hy + (ground + 1 + scroll)*unit, wizard, goose:goose && {...goose, box:gooseState.box}, season:T0.key, turn:T0.k, snow, drifting, sky:{phase:D.phase, m:D.m, tint:D.tint, sun:!!(orb && orb.sun), moon:!!(orb && !orb.sun)}};
   return {scrollable:maxUp > 0 || Z > 1};
 }

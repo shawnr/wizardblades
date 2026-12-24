@@ -42,10 +42,19 @@ test('every card in the tower panel shows a picture of what it is', async ({page
 test('nothing that floats covers the tower or its door', async ({page, request}) => {
   const w = await towered(request, 'Clear View Cleo');
   await sql(`update wb.floors set mess = 'goose', mess_until = now() + interval '1 hour' where wizard_id = $1 and idx = 1`, [w.id]);
-  await sql(`update wb.bigbads set arrives_at = now() + interval '13 hours' where outcome is null`);
+  await sql(`select wb.schedule_bigbad()`); await sql(`update wb.bigbads set arrives_at = now() + interval '13 hours' where outcome is null`);
   await asWizard(page, w.spell); await page.goto('/play/?db=local'); await visible(page, 'tower');
   await expect(page.locator('#tw-tidy')).toHaveText('1 messy room ›'); await expect(page.locator('#tw-alert')).toBeVisible(); await expect(page.locator('#tw-clock')).toBeVisible();
   await page.waitForFunction(() => (window.wbTowerHits() || []).length > 3);
+  // the clock's chip is as wide as its words, so try the widest date and hour as well as whatever it is now
+  const gap = () => page.evaluate(() => document.querySelector('#tw-clock').getBoundingClientRect().left - document.querySelector('#chipL').getBoundingClientRect().right);
+  await expect.poll(gap).toBeGreaterThanOrEqual(4);
+  const wide = await page.evaluate(async () => {
+    const ck = document.querySelector('#tw-clock'); ck.querySelector('b').textContent = '10:00 am'; ck.querySelector('span').textContent = 'Nov 28';
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    return ck.getBoundingClientRect().left - document.querySelector('#chipL').getBoundingClientRect().right;
+  });
+  expect(wide).toBeGreaterThanOrEqual(4);
   const r = await page.evaluate(() => {
     const box = q => { const b = document.querySelector(q).getBoundingClientRect(); return {q, x0: b.left, x1: b.right, y0: b.top, y1: b.bottom}; };
     return {pills: ['#chipL', '#tw-clock', '#tw-alert', '#tw-tidy'].map(box), handle: box('#tw-handle'), w: innerWidth};
