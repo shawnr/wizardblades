@@ -175,7 +175,7 @@ test('the Big Bad: luck counts when it lands, and big towers get more messes, an
   await tower(request, small);
   const [done] = await sql('select * from wb.bigbads where id = $1', [b.id]);
   expect(done.outcome).toBe('shenanigans');
-  expect(done.size).toBeCloseTo(o.o.size * 1.1, 0);
+  expect(done.base_size).toBeCloseTo(o.o.size * 1.1, 0);
   expect(done.rounds.luck).toBeCloseTo(1.1, 3);
   expect(done.rounds.stat).toBe('mischief');
   const ts = await tower(request, small), tb = await tower(request, big);

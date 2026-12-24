@@ -4,7 +4,7 @@ CREATE OR REPLACE FUNCTION wb.cast_worth(c wb.siege_casts, sk wb.spell_kinds, ek
  LANGUAGE plpgsql
  STABLE
 AS $function$
-declare e jsonb := wb.cfg('econ'); sp double precision := (e->>'spell_power')::float; nwaves int := (e->>'siege_waves')::int;
+declare e jsonb := wb.cfg('econ'); sp double precision := (e->>'spell_power')::float;
         st jsonb := wb.tower_stats(c.wizard_id); m double precision; g double precision; p double precision := 0; s double precision := 0;
 begin
   m := (1 + (e->>'level_bonus')::float * (greatest(1, wb.spell_level(c.wizard_id, sk)) - 1))
@@ -19,7 +19,7 @@ begin
   case ek.effect
     when 'hit', 'ward', 'ward2' then p := ek.amount * m * sp;
     when 'blade_hit' then p := ek.amount * sqrt(greatest(0, (select blades from wb.towers where wizard_id = c.wizard_id))) * m * sp;
-    when 'hit_all' then p := ek.amount * m * sp * (nwaves - c.wave + 1);
+    when 'hit_all' then p := ek.amount * m * sp;   -- in this wave and every one after it (wb.siege_echo)
     when 'scare' then s := ek.amount * m;
     when 'gear_hit' then p := ek.amount * g * m * sp;
     when 'gear_scare' then s := ek.amount * g * m;

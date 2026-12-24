@@ -12,7 +12,8 @@ export const dbUrl = (name = DB_NAME) => { const u = new URL(ADMIN_URL); u.pathn
 // drop and recreate the test database, then apply bootstrap + every migration in order.
 // plain: true builds the database exactly as the migrations leave it, with none of the test
 // changes below (tools/schema.mjs uses it for docs/db/).
-export async function rebuild({name = DB_NAME, plain = false} = {}){
+// blank: migrations (by number) to pass over, for a database that has them marked as done but never ran them.
+export async function rebuild({name = DB_NAME, plain = false, blank = []} = {}){
   const admin = new pg.Client({connectionString: ADMIN_URL});
   await admin.connect();
   await admin.query(`select pg_terminate_backend(pid) from pg_stat_activity where datname = $1 and pid <> pg_backend_pid()`, [name]);
@@ -26,6 +27,7 @@ export async function rebuild({name = DB_NAME, plain = false} = {}){
   await c.query(readFileSync(root + 'tests/stack/bootstrap.sql', 'utf8'));
   const dir = root + 'supabase/migrations/';
   for (const f of readdirSync(dir).filter(f => f.endsWith('.sql')).sort()){
+    if (blank.includes(f.split('_')[0])) continue;
     try { await c.query(readFileSync(dir + f, 'utf8')); }
     catch (e){ throw new Error(`migration ${f} failed: ${e.message}`); }
   }

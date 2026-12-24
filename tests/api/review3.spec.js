@@ -46,7 +46,9 @@ test('every tower answer carries the game rules, read from econ', async ({reques
   const [{value: e}] = await sql(`select value from wb.config where key = 'econ'`);
   expect(t.rules).toEqual({
     moods: {calm: e.teacups.calm, fine: e.teacups.fine, jittery: e.teacups.jittery},
-    tidy_mana: e.tidy_mana, help: e.help_sizes, waves: e.siege_waves, wave_minutes: e.wave_minutes,
+    tidy_mana: e.tidy_mana, help: e.help_sizes, waves: e.siege_waves, herald_waves: e.herald_waves, boss_bars: e.siege_waves - e.herald_waves,
+    siege_minutes: e.wave_secs.reduce((a, b) => a + b, 0) / 60, boss_minutes: e.wave_secs.slice(0, e.herald_waves).reduce((a, b) => a + b, 0) / 60,
+    bonus_max: e.bonus.max, bonus_odd: e.bonus.odd_every,
     feast_pct: Math.round(e.bb_feast_pct * 100), feast_hours: e.bb_feast_hours,
     rally_pct: Math.round(e.rally * 100), rally_each_pct: Math.round(e.rally_each * 100), gear: e.gear,
     clock: (await sql(`select value from wb.config where key = 'clock'`))[0].value, power: e.power,

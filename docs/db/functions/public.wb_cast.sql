@@ -11,6 +11,7 @@ begin
   if not wb.allow(w.id::text, 'act', 600, interval '10 minutes') then perform wb.fail('Your apprentices need a breather. Try again in a minute.'); end if;
   if not exists (select 1 from wb.towers t where t.wizard_id = w.id) then perform wb.fail('Choose where your tower will stand first.'); end if;
   perform wb.invasion_tick();
+  perform wb.siege_step(w.id, false);
   b := wb.live_bigbad(w.id);
   if b.id is null then perform wb.fail('The Big Bad isn''t here. Line up your plan for when it comes.'); end if;
   select * into sk from wb.spell_kinds k where k.key = wb_cast.key;

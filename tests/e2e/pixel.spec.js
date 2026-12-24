@@ -20,6 +20,33 @@ test('every sprite in the atlas draws something', async ({page}) => {
   expect(errors).toEqual([]);
 });
 
+// they insist on it: each unicorn is one connected drawing, with no twinkles floating around it
+test('the Unicorns Who Are Not Sparkly have no sparkles', async ({page}) => {
+  await artPage(page);
+  const pieces = await page.evaluate(async () => {
+    const atlas = await (await fetch('/art/atlas.json')).json(), out = {};
+    for (const [name, r] of Object.entries(atlas.sprites).filter(([n]) => n.startsWith('foe_unicorns_'))){
+      const img = new Image(); img.src = `/art/${atlas.sheets[r.s].file}`; await img.decode();
+      const cv = new OffscreenCanvas(r.w, r.h), c = cv.getContext('2d'); c.drawImage(img, -r.x, -r.y);
+      const d = c.getImageData(0, 0, r.w, r.h).data, seen = new Set(); out[name] = 0;
+      for (let i = 0; i < r.w*r.h; i++){
+        if (!d[i*4 + 3] || seen.has(i)) continue;
+        out[name]++; seen.add(i);
+        for (const todo = [i]; todo.length;){
+          const at = todo.pop(), x = at % r.w, y = (at - x)/r.w;
+          for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++){
+            const nx = x + dx, ny = y + dy, n = ny*r.w + nx;
+            if (nx >= 0 && ny >= 0 && nx < r.w && ny < r.h && d[n*4 + 3] && !seen.has(n)){ seen.add(n); todo.push(n); }
+          }
+        }
+      }
+    }
+    return out;
+  });
+  expect(Object.keys(pieces)).toHaveLength(6);
+  for (const [name, n] of Object.entries(pieces)) expect(n, name).toBe(1);
+});
+
 test('the pixel scene runs: sharp pixels, lights on top, not a blank canvas', async ({page}) => {
   const errors = await artPage(page);
   await page.waitForFunction(() => window.wbArt.st.frames > 10);

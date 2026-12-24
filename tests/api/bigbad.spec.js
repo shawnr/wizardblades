@@ -199,7 +199,7 @@ test('a Rout: everyone around gets triple Mana, Lore, Odd Things and a feast, th
   expect(ch.text).not.toContain('In this year');
   expect(ch.text).toContain(a.name);
   expect(ch.text).toContain('soup');
-  expect(await bbThreat()).toBeCloseTo(1.2, 5);
+  expect(await bbThreat()).toBe(1);   // it never outgrows the towers it meets
   // a new one is already on the calendar
   const next = await coming();
   expect(next.id).not.toBe(first.id);

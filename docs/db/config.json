@@ -62,6 +62,13 @@
     "attack_warn_per_wisdom": 5,
     "band_max_towers": 3,
     "band_reach": 220,
+    "bar_k": [
+      0.7,
+      0.85,
+      0.78,
+      0.82,
+      1.25
+    ],
     "bb_base": 20,
     "bb_blade": 3,
     "bb_feast_hours": 24,
@@ -84,7 +91,6 @@
       "standoff": 2
     },
     "bb_per_defense": 0.03,
-    "bb_per_floor": 8,
     "bb_rout_lore_per_floor": 5,
     "bb_slot_hours": 3,
     "bb_stat": 0.1,
@@ -108,6 +114,13 @@
       "rout": 0,
       "shenanigans": 0.2,
       "standoff": 0.1
+    },
+    "bonus": {
+      "grow": 1.35,
+      "mana": 3,
+      "mana_per_floor": 0.5,
+      "max": 3,
+      "odd_every": 3
     },
     "builder_rate": 0.3,
     "builders_after": 3,
@@ -317,9 +330,11 @@
         "blades": 10
       }
     ],
+    "herald_waves": 2,
     "level_bonus": 0.02,
     "level_exp": 1.6,
     "level_stat": 0.5,
+    "live_share": 0.6,
     "lore": {
       "gallery": 0.15,
       "library": 0.2,
@@ -495,7 +510,7 @@
     "scare_per_mischief": 0.02,
     "shop_off_max": 0.5,
     "shop_off_per_mischief": 0.03,
-    "siege_scare_max": 0.8,
+    "siege_scare_max": 0.3,
     "siege_waves": 5,
     "solo_scare": 0.5,
     "solo_size": 0.85,
@@ -581,7 +596,13 @@
       "workshop": 3
     },
     "ward_per_mana": 0.1,
-    "wave_minutes": 3,
+    "wave_secs": [
+      150,
+      150,
+      200,
+      200,
+      200
+    ],
     "wizards_per_band": 5,
     "wizards_per_email": 1,
     "workshop": 0.02,

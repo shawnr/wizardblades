@@ -9,7 +9,7 @@ import { sprite, Layer } from '../pixel.js';
 import { drawPower, powerOf } from '../power.js';
 import { inset, replay, REPLAY_SECONDS, replayBeats } from '../towerart.js';
 import { frame, turnNow } from './state.js';
-import { replayHits, drawHits, HIT_S } from './health.js';
+import { replayHits, replayAct, drawHits, HIT_S } from './health.js';
 import { reduce } from '../art.js';
 import { Pix, q, hsramp } from '../hodge.js';
 import { SEASONS, drift } from '../seasons.js';
@@ -117,6 +117,18 @@ export function backdrop(L, W, H, horizon, field, sky, season = 'summer'){
   L.x.drawImage(c, 0, 0);
 }
 
+// the Big Bad on its way, behind its heralds: a dark shape on the horizon that grows as it gets nearer
+const DARK = {};
+function loom(L, b, x, y, t){
+  const name = giantSprite(b.giant, giantLook(b.traits)), s = sprite(name); if (!s) return;
+  if (!DARK[name]){
+    const D = new Layer(s.w, s.h); if (!D.spr(name, s.ax, s.ay)) return;   // its sheet is still on its way
+    D.x.globalCompositeOperation = 'source-in'; D.rect(0, 0, s.w, s.h, '#0b0718'); DARK[name] = D.cv;
+  }
+  const k = Math.min(1, 96/s.h)*(.5 + .5*b.near), w = Math.round(s.w*k), h = Math.round(s.h*k);
+  L.x.save(); L.x.globalAlpha = .7 + .3*b.near; L.x.drawImage(DARK[name], x - w/2, y - h + (reduce ? 0 : Math.round(Math.abs(Math.sin(t*1.6))*-2)), w, h); L.x.restore();
+}
+
 const TAP_FLIES = .35;   // seconds from your staff to the foe
 // where everyone is, at p (0 to 1) through the show
 // (reach: how far a big one's picture goes to the left of its feet, so all of it fits on a phone)
@@ -162,10 +174,13 @@ export function battleState(r, kind, p, W, gy, reach = 0){
 // live (js/play/siege.js) is a siege or a fight at the gate going on right now: the foe marches in, then the fight goes on
 // until the siege ends, with a burst for each spell this wizard casts; no beats, no result
 export function drawPixelBattle(P, t, dt, tw, live = null){
-  const r = live ? live.r : replay.r, kind = live ? live.kind || 'bigbad' : replay.kind;
+  const kind = live ? live.kind || 'bigbad' : replay.kind, act = live ? null : replayAct(replay.r, kind, Math.min(1, (t - replay.start)/REPLAY_SECONDS));
+  // the first act of a Big Bad's replay is its heralds: drawn as a crowd, with the Big Bad on the horizon
+  const early = act && act.act === 'heralds', r = live ? live.r : !early ? replay.r : {...replay.r, giant:null, band:replay.r.heralds[0], health:null,
+    outcome:replay.r.rounds.waves.some(w => w.wave <= replay.r.rounds.heralds && w.power < w.size) ? 'standoff' : 'rout', looms:{giant:replay.r.giant, traits:replay.r.traits, near:act.at}};
   // live: three seconds to march in, a moment for your battle cry, then the clash goes on
   const age = live ? t - live.start : 0;
-  const p = live ? (age < 3 ? Math.max(0, age)/3*.2 : .505 + Math.min(1, (age - 3)/3)*.145) : Math.min(1, (t - replay.start)/REPLAY_SECONDS);
+  const p = live ? (age < 3 ? Math.max(0, age)/3*.2 : .505 + Math.min(1, (age - 3)/3)*.145) : early ? act.at : act.p;
   const W = P.w, H = P.h, ps = P.scale, k = P.k, toArt = ps/k;
   const box = frame.getBoundingClientRect();
   // a folded panel is only a strip along the top, so the fight may run on under it
@@ -216,6 +231,8 @@ export function drawPixelBattle(P, t, dt, tw, live = null){
     }
     P.lights.push({x:W*.4, y:horizon*.5, r:W*.5, col, a:.12*storm});
   }
+  if (r.looms && r.looms.giant) P.lights.push({x:freeW*.3, y:horizon - 30, r:46 + 26*r.looms.near, col:FX_OWN[r.looms.giant] || FX[r.kind] || [255, 211, 110], a:.3 + .25*r.looms.near});
+  if (r.looms && r.looms.giant) loom(P.layer, r.looms, Math.round(freeW*.3), horizon + 3, t);
   // the comic book touches: one ink and one set of words per battle (js/play/comic.js)
   const plan = comicPlan(r, kind, tw.look && tw.look.school), lines = comicUnder(P.layer, st, p, t, r);
   // a spell you tapped takes a moment to fly there
@@ -267,7 +284,7 @@ export function drawPixelBattle(P, t, dt, tw, live = null){
   const over = live ? 0 : Math.max(0, (p - .75)/.25), glad = i => cheer(r.outcome, over, t, i);
   // how your side looks about it: fierce in the fight, delighted by a rout, astonished by the rest
   const feel = i => st.fight ? 'fierce' : over > .3 && r.outcome === 'rout' ? 'joy' : over > .3 && r.outcome === 'shenanigans' ? 'wow' : blinks(t, i);
-  const last = live || p < .75 ? null : drawEnding(P, r.outcome, over, {W:freeW, gy, wx, near:Math.max(...st.foes.map(f => f.x)), door:T.floors[0] && {x:T.floors[0].cx + tx, y:gy - 14}, windows:T.floors.flatMap(f => f.windows.map(w => ({x:w.x + tx, y:w.y + gy - 14 - T.ground}))).filter(w => w.y > 0), seed:hash(r.name || '')}, t);
+  const last = live || early || p < .75 ? null : drawEnding(P, r.outcome, over, {W:freeW, gy, wx, near:Math.max(...st.foes.map(f => f.x)), door:T.floors[0] && {x:T.floors[0].cx + tx, y:gy - 14}, windows:T.floors.flatMap(f => f.windows.map(w => ({x:w.x + tx, y:w.y + gy - 14 - T.ground}))).filter(w => w.y > 0), seed:hash(r.name || '')}, t);
   P.lights.push(...drawPower(P.layer, look, wx, gy - glad(0), power, t, {flip:true, mood:feel(0), frame:st.fight ? 2 + (Math.floor(t*6) & 1) : Math.floor(t*1.5) % 2}));
   friends.forEach((name, i) => P.lights.push(...drawWizard(P.layer, friendLook(name), wx + 27 + i*25, gy + (i ? 3 : 13) - glad(i + 1), {flip:true, mood:feel(i + 1), frame:Math.floor(t*1.5 + i) % 2})));
   for (let m = 0; m < 2; m++) drawMinion(P.layer, m, wx - 22 + m*13, gy + 14 + m*6 - glad(m + 3), {frame:Math.floor(t*6 + m) % 3, flip:true});
@@ -284,8 +301,8 @@ export function drawPixelBattle(P, t, dt, tw, live = null){
   // what each side took, as numbers over the fighters; a tap's number waits for its bolt to land
   const hits = live ? (live.hits || []).map(h => ({...h, age:t - h.t0 - TAP_FLIES})).filter(h => h.age >= 0 && h.age < HIT_S) : replayHits(r.health, p);
   // the words: this round's beat at the top, who came and how it ended below
-  const beats = live ? [] : replayBeats(kind, r).filter(([a, b]) => p >= a && p < b);
-  const word = !live && p > .75 ? (kind === 'bigbad' ? {rout:'Held off!', standoff:'Weathered it', shenanigans:'What a mess!'} : {rout:'Routed!', standoff:'A Standoff', shenanigans:'Shenanigans!'})[r.outcome] || '' : '';
+  const beats = live || early ? [] : replayBeats(kind, r).filter(([a, b]) => p >= a && p < b);
+  const word = !live && !early && p > .75 ? (kind === 'bigbad' ? {rout:'Held off!', standoff:'Weathered it', shenanigans:'What a mess!'} : {rout:'Routed!', standoff:'A Standoff', shenanigans:'Shenanigans!'})[r.outcome] || '' : '';
   const title = kind === 'bigbad' || st.solo ? r.name : `${r.name}${st.n ? ` ×${Math.max(0, r.size ? Math.round(r.size - (p > .4 ? r.scared || 0 : 0)) : st.n - (p > .4 ? st.shy : 0))}` : ''}`;
   P.post.push((c, ps2) => {
     const kk = ps2/toArt, cw = freeW*toArt;   // canvas px per CSS px; the free width in CSS px
@@ -312,7 +329,7 @@ export function drawPixelBattle(P, t, dt, tw, live = null){
     c.restore();
     window.wbComic = {ink:plan.ink, words:plan, lines, ...marks, ...comic};
   });
-  window.wbBattle = {season:year, power, kind, live:!!live, casts:live ? live.fx.length : 0, hits:hits.map(h => h.text), p, gear, foes:st.foes.length, solo:!!st.solo, rattled:!!st.rattled, shy:st.shy, fight:st.fight, word, friends:friends.length, sky, props, title, ending:last};
+  window.wbBattle = {season:year, power, kind, live:!!live, heralds:r.looms ? r.band : null, casts:live ? live.fx.length : 0, hits:hits.map(h => h.text), p, gear, foes:st.foes.length, solo:!!st.solo, rattled:!!st.rattled, shy:st.shy, fight:st.fight, word, friends:friends.length, sky, props, title, ending:last};
 }
 
 // the picture along the top of the results card: whoever came, looking the way it went, on their own sky

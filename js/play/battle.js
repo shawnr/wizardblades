@@ -5,10 +5,10 @@ import { S, $, esc, fmt, until, dateName, dayAt, names, gearMix, gearLost, armsP
 import { twoTap, say } from './confirm.js';
 import { sfx } from '../sound.js';
 import { drawResult } from './pixelbattle.js';
-import { siegeTick, liveBigBad, join } from './siege.js';
+import { siegeTick, liveBigBad, join, waveName, waveOf } from './siege.js';
 import { cardPic } from './cardart.js';
 import { reveal, later } from './folds.js';
-import { showHealth, replayHealth } from './health.js';
+import { showHealth, replayHealth, replayAct } from './health.js';
 import { took, flush, renderTower, renderShop, help, pour, setDrawer, closeCard, closeWiz } from './tower.js';
 
 // ---------------------------------------------------------------- attacks and the Big Bad
@@ -22,7 +22,7 @@ const oddsWord = r => r >= S.tw.rules.rout_at ? 'The towers look strong.' : r >=
 function towerAlarm(t){
   const here = (t.attacks || []).filter(a => a.targets.some(x => x.id === t.id)).sort((a, b) => new Date(a.arrives_at) - new Date(b.arrives_at));
   if (here.length) return ['blade', `${short(here[0].name)} · ${until(here[0].arrives_at)}`];
-  if (t.bigbad && t.bigbad.wave >= 1) return ['comet', `Wave ${Math.min(t.bigbad.wave, t.bigbad.waves_total)} of ${t.bigbad.waves_total} · ${short(t.bigbad.name)}`];
+  if (t.bigbad && t.bigbad.wave >= 1) return ['comet', `${waveOf(t.bigbad)} · ${short(t.bigbad.name)}`];
   if (t.bigbad && new Date(t.bigbad.arrives_at) - Date.now() < 864e5) return ['comet', `${short(t.bigbad.name)} · ${until(t.bigbad.arrives_at)}`];
   return null;
 }
@@ -91,15 +91,16 @@ export function defenses(L){
     const at = new Date(bb.arrives_at);
     $('bb-name').textContent = `The Big Bad: ${bb.name}`;
     $('bb-sum').textContent = bb.wave >= 1 ? 'here now' : `in ${until(bb.arrives_at)}`;
-    $('bb-when').textContent = bb.wave >= 1 ? `It is here, against every tower, until ${new Date(bb.ends_at).toLocaleTimeString(undefined, {hour: 'numeric', minute: '2-digit'})}. Your plan fires each wave even if you look away.`
-      : `${at.toLocaleString(undefined, {weekday: 'long', hour: 'numeric', minute: '2-digit'})} (${dateName(dayAt(bb.arrives_at))} by the wizards' calendar), in ${until(bb.arrives_at)}. It comes against every tower in ${S.tw.rules.waves} waves, ${S.tw.rules.wave_minutes} minutes each.`;
+    $('bb-when').textContent = bb.wave >= 1 && bb.wave <= bb.herald_waves ? `Its heralds are here, against every tower. It lands itself at ${new Date(bb.boss_at).toLocaleTimeString(undefined, {hour: 'numeric', minute: '2-digit'})}. Your plan fires each wave even if you look away.`
+      : bb.wave >= 1 ? `It is here, against every tower, until ${new Date(bb.ends_at).toLocaleTimeString(undefined, {hour: 'numeric', minute: '2-digit'})}. Your plan fires each wave even if you look away.`
+      : `${at.toLocaleString(undefined, {weekday: 'long', hour: 'numeric', minute: '2-digit'})} (${dateName(dayAt(bb.arrives_at))} by the wizards' calendar), in ${until(bb.arrives_at)}. Its heralds come first, against every tower. It lands itself ${S.tw.rules.boss_minutes} minutes later with ${S.tw.rules.boss_bars} bars to empty, and it is all over in ${S.tw.rules.siege_minutes} minutes.`;
     $('bb-hint').textContent = bb.hint;
     // the wise read more of the forecast
     const STATN = {might:'Might', wisdom:'Wisdom', mending:'Mending', mischief:'Mischief'};
     const wise = [bb.fears && `Your seers say it fears ${STATN[bb.fears]} above all.`,
       bb.omen && (bb.omen === 'as foretold' ? 'They say it will come exactly as foretold.' : `They say it will come ${bb.omen} than it looks.`),
-      !bb.wave && (bb.moods || []).filter(Boolean).length > 1 && `The waves will come in these moods: ${bb.moods.map((m, i) => m ? `${i + 1}, ${MOODW[m.key]}` : `${i + 1}, unknown`).join('; ')}.`,
-      !bb.wave && bb.moods && bb.moods[0] && (bb.moods.filter(Boolean).length === 1) && `The first wave: ${bb.moods[0].says}`].filter(Boolean).join(' ');
+      !bb.wave && (bb.moods || []).filter(Boolean).length > 1 && `The waves will come in these moods: ${bb.moods.map((m, i) => `${waveName(i + 1, bb.herald_waves).toLowerCase()}, ${m ? MOODW[m.key] : 'unknown'}`).join('; ')}.`,
+      !bb.wave && bb.moods && bb.moods[0] && (bb.moods.filter(Boolean).length === 1) && `The first heralds: ${bb.moods[0].says}`].filter(Boolean).join(' ');
     $('bb-wise').textContent = wise; $('bb-wise').classList.toggle('hidden', !wise);
     const r = Math.max(0, Math.min(2, Number(bb.ratio)));
     $('bb-bar').style.width = `${Math.round(r/2*100)}%`;
@@ -205,7 +206,7 @@ function spellbook(){
   if (!mine){ closeBook(); return; }
   const found = all.filter(x => x.level > 0), plan = S.tw.plan || [], slots = S.tw.plan_slots || 5;
   $('sb-sum').textContent = `${found.length} of ${all.length} known`;
-  $('sb-note').textContent = `You know ${found.length} of ${all.length} spells. Line up one for each wave of the Big Bad; your plan goes off even if you can't be there. Empty waves cast Spark.`
+  $('sb-note').textContent = `You know ${found.length} of ${all.length} spells. Line up one for each wave of the Big Bad (${S.tw.rules.herald_waves} of heralds, then its own ${S.tw.rules.boss_bars} bars); your plan goes off even if you can't be there. Empty waves cast Spark.`
     + ' A spell that fits its wave\'s mood counts double: those are starred.';
   // the battle plan: a card per wave, with the mood the forecast shows for it
   const moods = (S.tw.bigbad && S.tw.bigbad.moods) || [];
@@ -216,14 +217,14 @@ function spellbook(){
     const m = moods[i], likes = m ? MOOD_STAT[m.key] || [] : [], fits = x => likes.includes(x.stat);
     const card = document.createElement('div'), sel = document.createElement('select'), fit = document.createElement('small');
     card.className = 'wave-card'; card.dataset.wave = i + 1;
-    sel.dataset.wave = i + 1; sel.setAttribute('aria-label', `Wave ${i + 1}`);
+    sel.dataset.wave = i + 1; sel.setAttribute('aria-label', waveName(i + 1));
     for (const x of found){ const o = document.createElement('option'); o.value = x.key; o.textContent = `${fits(x) ? '★ ' : ''}${x.name}${x.level > 1 ? ` (level ${x.level})` : ''}`; sel.appendChild(o); }
     sel.value = plan[i] || 'spark';
     const mark = () => { const x = found.find(y => y.key === sel.value), ok = !!(x && fits(x)); card.classList.toggle('fits', ok);
       fit.textContent = !m ? 'Nobody can tell this wave\'s mood yet.' : ok ? 'Fits this wave: it counts double.' : `This wave likes ${likes.map(k => STATW[k]).join(' or ')} spells.`; };
     sel.onchange = () => { mark(); savePlan(); };
     const head = document.createElement('div'); head.className = 'wc-head';
-    head.append(Object.assign(document.createElement('b'), {textContent: `Wave ${i + 1}`}), Object.assign(document.createElement('span'), {className: 'wc-mood', textContent: m ? MOODW[m.key] : 'mood unknown'}));
+    head.append(Object.assign(document.createElement('b'), {textContent: waveName(i + 1)}), Object.assign(document.createElement('span'), {className: 'wc-mood', textContent: m ? MOODW[m.key] : 'mood unknown'}));
     fit.className = 'wc-fit';
     card.append(head, sel, fit); mark();
     $('sb-plan').appendChild(card);
@@ -307,7 +308,7 @@ export function maybeReplay(){
 // the bars over a replay, moved along with it on every frame
 export function replayBars(t){
   const r = replay.r; if (!r) return;
-  showHealth($('rp-hp'), replayHealth(r.health, (t - replay.start)/REPLAY_SECONDS), replay.kind === 'bigbad' ? {foe:'The Big Bad', us:'All the towers'}
+  showHealth($('rp-hp'), replayHealth(r.health, Math.max(0, replayAct(r, replay.kind, (t - replay.start)/REPLAY_SECONDS).p)), replay.kind === 'bigbad' ? {foe:'The Big Bad', us:'All the towers'}
     : {foe:r.solo ? 'The beast' : 'The band', us:r.with && r.with.length ? 'Your towers' : 'Your tower'});
 }
 export function endReplay(){
@@ -329,9 +330,12 @@ export function endReplay(){
   const R = r.rounds || {}, L = battleLines(kind, r), say = x => x && x[0];
   const rounds = kind === 'bigbad' ? [say(L.ward), say(L.fear), say(L.luck)] : [say(L.seen), ...(L.gear || []), say(L.luck), say(L.scared), say(L.fight)];
   if (kind === 'bigbad' && R.waves && R.waves.length){
-    const won = R.waves.filter(w => w.power >= w.size).length;
-    rounds.push(`The siege: your side held ${won} of ${R.waves.length} waves with ${R.spells} spells${R.live ? `, and ${R.live} wizard${R.live > 1 ? 's were' : ' was'} there live` : ''}.`);
+    const won = list => list.filter(w => w.power >= w.size).length, early = R.waves.filter(w => w.wave <= R.heralds), own = R.waves.filter(w => w.wave > R.heralds);
+    // (a siege from before the heralds has only its waves to tell of)
+    if (R.heralds) rounds.push(won(early) === early.length ? 'You saw off all of its heralds before it landed.' : `${won(early) ? 'Some' : 'All'} of its heralds were still standing when it landed, and joined in.`);
+    rounds.push(`${R.heralds ? `The Big Bad: the towers emptied ${won(own)} of its ${own.length} bars` : `The siege: your side held ${won(R.waves)} of ${R.waves.length} waves`} with ${R.spells} spells${R.live ? `, and ${R.live} wizard${R.live > 1 ? 's were' : ' was'} there live` : ''}.`);
     const best = R.waves.map(w => w.best).filter(Boolean); if (best.length) rounds.push(`Best spell: ${best[best.length - 1]}.`);
+    if (r.bonus) rounds.push(`${r.bonus} bonus crowd${r.bonus > 1 ? 's' : ''} rushed in while you were there, and rushed out again. They dropped some of the Mana${S.tw.rules.bonus_odd && r.bonus >= S.tw.rules.bonus_odd ? ' and Odd Things' : ''} below.`);
     if (R.rewrite) rounds.push('Someone rewrote the ending: a Standoff became a Rout.');
     if (R.tidied) rounds.push('The Moonlit Garden kept the siege from leaving any mess.');
   }
@@ -348,7 +352,7 @@ export function endReplay(){
   $('rc-rounds').classList.toggle('hidden', !rounds.some(Boolean));
   $('rc-tower').innerHTML = ''; for (const l of lines.filter(Boolean)){ const li = document.createElement('li'); li.innerHTML = haulIcon(l) + esc(l); $('rc-tower').appendChild(li); }
   $('rc-world').textContent = kind === 'bigbad'
-    ? `Every tower stood ${r.power} against ${r.size}.${r.hero ? ` ${r.hero} did the most.` : ''} ${r.outcome === 'shenanigans' ? 'Everyone who was around got a little Mana.' : 'Everyone who was around got Mana and Odd Things.'}`
+    ? `${R.bars ? (R.lost ? `${R.lost} of its ${R.bars} bars ${R.lost > 1 ? 'were' : 'was'} still standing at the end.` : 'Not one of its bars was left standing.') : `Every tower stood ${r.power} against ${r.size}.`}${r.hero ? ` ${r.hero} did the most.` : ''} ${r.outcome === 'shenanigans' ? 'Everyone who was around got a little Mana.' : 'Everyone who was around got Mana and Odd Things.'}`
     : [r.with && r.with.length && `${names(r.with)} stood with you.`, r.helpers && r.helpers.length ? `${names(r.helpers)} sent help from afar, and the chronicle remembers it.` : 'Nobody else sent help this time.',
        r.outcome === 'rout' ? 'Word gets around: the next bands will be a little bigger.' : r.outcome === 'shenanigans' ? 'The next bands will be a little smaller.' : ''].filter(Boolean).join(' ');
   // a slice of the battlefield along the top; a beast's own sheet may still be on its way

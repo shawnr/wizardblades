@@ -82,6 +82,9 @@ create table wb.bigbad_kinds (
   floors text[] not null,
   stat text not null,
   hint text not null,
+  heralds text[] default '{}'::text[] not null,
+  herald_says text[] default '{}'::text[] not null,
+  arrival text default ''::text not null,
   PRIMARY KEY (key)
 );
 
@@ -105,6 +108,7 @@ create table wb.bigbad_raids (
   mess_hours double precision,
   lore double precision default 0 not null,
   mess_levels integer,
+  bonus integer default 0 not null,
   PRIMARY KEY (bigbad_id, wizard_id),
   FOREIGN KEY (bigbad_id) REFERENCES wb.bigbads(id) ON DELETE CASCADE,
   FOREIGN KEY (wizard_id) REFERENCES wb.wizards(id) ON DELETE CASCADE
@@ -138,7 +142,7 @@ create table wb.bigbads (
   outcome text,
   hero uuid,
   resolved_at timestamp with time zone,
-  luck double precision default wb.roll_luck(),
+  luck double precision default ((1)::double precision + ((wb.roll_luck() - (1)::double precision) / (2)::double precision)),
   rounds jsonb,
   moods text[] default wb.roll_moods() not null,
   base_size double precision,
@@ -152,6 +156,7 @@ create table wb.bigbads (
   alerted text[] default '{}'::text[] not null,
   traits jsonb default '{}'::jsonb not null,
   opened integer default 0 not null,
+  bars double precision[] default '{}'::double precision[] not null,
   PRIMARY KEY (id),
   FOREIGN KEY (drill_by) REFERENCES wb.wizards(id) ON DELETE CASCADE,
   FOREIGN KEY (hero) REFERENCES wb.wizards(id) ON DELETE SET NULL,
