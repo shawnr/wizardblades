@@ -80,11 +80,20 @@ export function apprenticeLook(id){
   const h = hash(id);
   return {tunic:h % TUNICS, skin:(h >>> 4) % SKIN_TONES, hair:(h >>> 8) % HAIR_COLOURS, style:HAIR_STYLES[(h >>> 12) % HAIR_STYLES.length]};
 }
+// what the season puts on them (js/seasons.js names the seasons): flower crowns, straw hats, scarves, woolly
+// hats. T is the turn of the year, so they change over one by one in a season's first days; a few never bother.
+export const WEAR = {flowers:2, straw:2, scarf:3, woolly:3};
+const WARDROBE = {spring:['flowers'], summer:['straw'], autumn:['scarf'], winter:['scarf', 'woolly']};
+export function dress(look, id, T){
+  const h = hash(`${id}:wear`), s = T && ((h >>> 3) % 97/97 < T.k ? T.key : T.from);
+  return h % 5 === 0 || !WARDROBE[s] ? look : {...look, wear:WARDROBE[s].map((w, i) => `${w}_${((h >>> 11) + i) % WEAR[w]}`)};
+}
 // standing still they can sit (on a stool), lean over the work, or throw both arms up: how far the head,
 // the hands and whatever they hold move with each
 export const POSE = {sit:[0, 3], lean:[3, 2], up:[0, 0]};
 export function apprenticeLayers(look, frame = 0, prop = null, pose = null){
   const n = [pose ? `app_${pose}_${look.tunic}` : `app_body_${look.tunic}_${frame & 3}`, `app_skin${pose === 'up' ? 'up' : ''}_${look.skin}`, `app_hair_${look.style}_${look.hair}`];
+  for (const w of look.wear || []) n.push(`app_wear_${w}`);
   if (prop) n.push(`app_prop_${prop}`);
   return n;
 }
@@ -141,6 +150,7 @@ export function allCharacterSprites(){
   MOODS.forEach(m => out.add('wiz_face' + (m && '_' + m))); out.add('wiz_shade'); out.add('wiz_eyes');
   out.add('app_pillow'); for (let i = 0; i < SKIN_TONES; i++) { out.add(`app_shut_${i}`); out.add(`app_skinup_${i}`); } for (let i = 0; i < TUNICS; i++) for (const p of ['nap', ...Object.keys(POSE)]) out.add(`app_${p}_${i}`);
   for (const p of PROPS) out.add(`app_prop_${p}`);
+  for (const [w, n] of Object.entries(WEAR)) for (let i = 0; i < n; i++) out.add(`app_wear_${w}_${i}`);
   for (let t = 0; t < MINION_TINTS; t++) for (let f = 0; f < 3; f++) out.add(`minion_${t}_${f}`);
   for (const k of FOES) for (let who = 0; who < 3; who++) for (let f = 0; f < 2; f++) out.add(foeSprite(k, who, f));
   for (const k of GIANTS) for (let f = 0; f < 2; f++){ out.add(`giant_${k}_${f}`); for (const sk of GIANT_SKINS[k] || []) out.add(`giant_${k}_${sk}_${f}`); }

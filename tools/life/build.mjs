@@ -5,6 +5,7 @@
 // To change content later, edit content.mjs and build into a NEW migration file.
 import { writeFileSync } from 'node:fs';
 import * as C from './content.mjs';
+import { events as seasonal, seasonsSql, seasonsDoc } from './seasons.mjs';
 
 const out = process.argv[2];
 if (!out) { console.error('usage: node tools/life/build.mjs <migration.sql>'); process.exit(1); }
@@ -114,7 +115,9 @@ for (const [key, [t, tone]] of Object.entries(petOnes)) { uniq(key); add('pet', 
 for (const f of C.feuds.causes) { uniq('feud_' + f.key); add('feud', {key: 'feud_' + f.key, floor: f.floor, tone: 'bad'}, {}, {cause: f.cause}); }
 sql.push(`delete from wb.life_events where key in (${[...keys].map(q).join(', ')});`);
 sql.push(`insert into wb.life_events (key, grp, tone, floor, needs, fear, memo, say, next, gap, milestone, step, cool, extra) values\n  ${ev.join(',\n  ')};`);
-writeFileSync(out, sql.join('\n\n') + '\n');
+// the seasons' own events, and which season the older ones belong to
+for (const e of seasonal()) { uniq(e.key); for (const [k, list] of Object.entries(e.say)) list.forEach(t => check(`${e.grp}:${e.key}:${k}`, t)); for (const x of (e.extra && e.extra.fallout) || []) { check('fallout:' + e.key, x.c); check('fallout:' + e.key, x.d); } }
+writeFileSync(out, sql.join('\n\n') + '\n\n' + seasonsSql());
 
 // ---------------------------------------------------------------- the readable version
 const FLOORS = {hearth: 'Hearth', kitchen: 'Kitchen', library: 'Library', garden: 'Garden', observatory: 'Observatory', forge: 'Forge',
@@ -149,6 +152,7 @@ for (const tone of ['good', 'meh', 'bad']) {
 }
 md.push(`## Tower-wide happenings\n\nAbout one day in three, something happens to the whole tower and every apprentice writes about it in their own words. The same happening won't come back to a tower for 45 days.`);
 md.push(C.happenings.map(h => `- **${h.key}**${h.floor ? ` _(needs a ${FLOORS[h.floor]})_` : ''}\n${h.say.map(t => `  - ${t}`).join('\n')}`).join('\n'));
+md.push(seasonsDoc());
 md.push(`## Things that go round (catching)\n\nSomeone catches something now and then. Each day, floor-mates, friends and sweethearts of a sick apprentice may catch it too (the % below). Nobody catches the same thing twice in 12 days, and a Bathhouse shortens everything by a day.`);
 md.push(C.ailments.map(a => `- **${a.name}** _(${a.days[0]}-${a.days[1]} days, ${a.catch}% a day to catch)_\n  - First day: ${a.start.join(' / ')}${a.mid ? `\n  - Middle: ${a.mid.join(' / ')}` : ''}${a.end ? `\n  - Last day: ${a.end.join(' / ')}` : ''}`).join('\n'));
 md.push(`When caught from someone:\n${li(C.caught)}\n\nWhen it's going round and they haven't caught it:\n${li(C.goingRound)}`);
