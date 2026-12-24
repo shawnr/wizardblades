@@ -7,6 +7,27 @@ export const S = {me: null, world: null, view: 'none', clockSkew: 0, nowT: 0, tw
 export const $ = id => document.getElementById(id);
 export const frame = $('frame');
 export const esc = s => s.replace(/[&<>"']/g, ch => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[ch]));
+// Put this markup in an element by changing only what differs. The tower screen redraws every second, and
+// with innerHTML each icon was a new <img> every time: Safari shows those empty for a frame or two, so the
+// icons blinked once a second. Use this for anything with a picture in it that redraws on a timer.
+export function repaint(el, html){
+  const t = document.createElement('template'); t.innerHTML = html; match(el, t.content);
+}
+function match(el, want){
+  const old = [...el.childNodes], now = [...want.childNodes];
+  now.forEach((n, i) => {
+    const o = old[i];
+    if (!o) el.appendChild(n);
+    else if (o.nodeName !== n.nodeName) o.replaceWith(n);
+    else if (n.nodeType !== 1){ if (o.data !== n.data) o.data = n.data; }
+    else {
+      for (const {name} of [...o.attributes]) if (!n.hasAttribute(name)) o.removeAttribute(name);
+      for (const {name, value} of n.attributes) if (o.getAttribute(name) !== value) o.setAttribute(name, value);
+      match(o, n);
+    }
+  });
+  for (const o of old.slice(now.length)) o.remove();
+}
 // the game clock (wb.rules().clock): one game day every day_s real seconds, Day 1 starting at epoch.
 // Apprentice life runs on it; dates from clock.base on are game days, older ones real dates.
 // The map has no tower answer, so the world answer carries the clock too.
