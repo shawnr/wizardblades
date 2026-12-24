@@ -63,7 +63,7 @@ begin
           insert into wb.chronicle (at, text, kind) values (t.settled_at + make_interval(secs => i * dt * 60),
             format('%s %s was raised upon the tower of %s.', case when wb.floor_name(t.building->>'kind') ~ '^[AEIOU]' then 'An' else 'A' end, wb.floor_name(t.building->>'kind'), w.name), 'tower');
           if array_length(kinds, 1) % 10 = 0 then
-            insert into wb.chronicle (text, kind) values (format('In this year the tower of %s rose to %s floors, and could be seen from three valleys away.', w.name, array_length(kinds, 1)), 'milestone');
+            insert into wb.chronicle (text, kind) values (format('The tower of %s rose to %s floors, and could be seen from three valleys away.', w.name, array_length(kinds, 1)), 'milestone');
           end if;
           t.building := null;
         end if;
@@ -90,7 +90,7 @@ begin
     kinds := kinds || (t.building->>'kind'); new_kinds := new_kinds || (t.building->>'kind');
     insert into wb.chronicle (text, kind) values (format('%s %s was raised upon the tower of %s.', case when wb.floor_name(t.building->>'kind') ~ '^[AEIOU]' then 'An' else 'A' end, wb.floor_name(t.building->>'kind'), w.name), 'tower');
           if array_length(kinds, 1) % 10 = 0 then
-            insert into wb.chronicle (text, kind) values (format('In this year the tower of %s rose to %s floors, and could be seen from three valleys away.', w.name, array_length(kinds, 1)), 'milestone');
+            insert into wb.chronicle (text, kind) values (format('The tower of %s rose to %s floors, and could be seen from three valleys away.', w.name, array_length(kinds, 1)), 'milestone');
           end if;
     t.building := null;
   end if;

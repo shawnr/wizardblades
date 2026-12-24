@@ -41,7 +41,7 @@ begin
     insert into wb.outbox (to_email, subject, body, kind) values (em, 'Confirm your crow',
       format(E'Greetings, %s.\n\nYour wizard has come through the gate. Confirm this address, so a crow can bring you a new Spell of Return if you ever lose yours:\n\nhttps://wizardblades.com/play/mail.html?t=%s&confirm=1\n\nIf you did not make a wizard, ignore this and no crow will trouble you again.', nm, tok), 'confirm');
   end if;
-  insert into wb.chronicle (text, kind) values (format('In this year the wizard %s %s came into the world, wearing a hat of the %s kind.', nm, ttl, look->>'hat'), 'join');
+  insert into wb.chronicle (text, kind) values (format('The wizard %s %s came into the world, wearing a hat of the %s kind.', nm, ttl, look->>'hat'), 'join');
   perform wb.tell_founder(format('A new wizard: %s %s', nm, ttl),
     format(E'%s %s just came through the gate. They are in the Chronicle now.\n\nTheir address: %s%s\n\nIf you do not know who this is, the Founder''s bench can tell you more.', nm, ttl, em,
       case when n > 0 then format(' (wizard number %s on this address)', n + 1) else '' end));

@@ -128,6 +128,7 @@ test('a Rout: helpers get half their Mana back and a thank-you, and the chronicl
   expect(ch.text).toContain(far.name);
   expect(ch.text).toContain(near.name);
   expect(ch.text).toContain('put to flight');
+  expect(ch.text).not.toContain('In this year');
   const mine = await tower(request, near);
   expect(mine.last_raid.outcome).toBe('rout');
 });

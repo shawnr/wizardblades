@@ -129,7 +129,7 @@ test('a Big Bad rolls its traits when forecast, and its name and stories use the
   await sql(`insert into wb.bigbads (variant, arrives_at, traits) values ('star_saucer', now() - interval '16 minutes', '{"colour": "Copper", "home": "Planet Gloop"}')`);
   await sql('select wb.resolve_bigbad(id) from wb.bigbads where outcome is null');
   const [ch] = await sql(`select text from wb.chronicle where kind = 'bigbad' order by id desc limit 1`);
-  expect(ch.text).toContain('a copper saucer from Planet Gloop');
+  expect(ch.text).toContain('A copper saucer from Planet Gloop');
   const last = (await tower(request, w)).last_bigbad;
   expect(last.name).toBe('the Saucer From Planet Gloop');
   expect(last.story).toContain('Planet Gloop');
@@ -194,7 +194,9 @@ test('a Rout: everyone around gets triple Mana, Lore, Odd Things and a feast, th
   const [r] = await sql('select * from wb.bigbad_raids where bigbad_id = $1 and wizard_id = $2', [first.id, gone.id]);
   expect(r.active).toBe(false);
   expect(r.mana).toBe(0);
-  const [ch] = await sql(`select text from wb.chronicle where kind = 'bigbad' and text like 'In this year%' order by id desc limit 1`);
+  const [ch] = await sql(`select text from wb.chronicle where kind = 'bigbad' and text not like 'Be it known%' order by id desc limit 1`);
+  expect(ch.text).toMatch(/^[A-Z]/);
+  expect(ch.text).not.toContain('In this year');
   expect(ch.text).toContain(a.name);
   expect(ch.text).toContain('soup');
   expect(await bbThreat()).toBeCloseTo(1.2, 5);
