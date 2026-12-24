@@ -92,6 +92,13 @@ export function drawPranks(L, arts, t, g){
 }
 const CONFETTI = ['#ff4a5e', '#ffd23c', '#3ad0ff', '#5ae07a', '#ff7ae0', '#ffffff'];
 
+// a season's snow: a thin line on each ledge and a dusting on the roof (Private Snowfall lies deeper, with icicles)
+export function snowLies(L, g){
+  const {floors} = g; if (!floors.length) return; const topF = floors[floors.length - 1], W = '#f6fbff', S = '#c4d8f0';
+  floors.forEach((f, i) => { const next = floors[i + 1]; for (let x = f.x0 - 2; x < f.x1 + 2; x++){ if ((next && x > next.x0 - 1 && x < next.x1) || (!next && g.roof)) continue; const h = 1 + Math.round(noise(x >> 1, i)); L.rect(x, f.y0 - 1 - h, 1, h, W); } });
+  if (g.roof) for (let k = 0; k <= 40; k++){ const [a, b] = roofEdge(topF, k), y = topF.y0 - 2 - k; if (k > 33) L.rect(a, y, b - a + 1, 1, W); else { const w = 3 + Math.round(noise(k >> 1, 4)*5); L.rect(a, y, w, 1, W); L.rect(a + w, y, 1, 1, S); if (k % 5 === 0) for (let x = a + w; x < b; x++) if (noise(x, k) < .34) L.rect(x, y, 1, 1, W); } }
+}
+
 // snow lying on every ledge and thick on the roof, with icicles
 function snowCaps(L, g){
   const {floors} = g, topF = floors[floors.length - 1], W = '#f6fbff', S = '#b4d0ee';

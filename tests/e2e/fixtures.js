@@ -15,7 +15,10 @@ export const test = base.extend({
   // the game clock's hour the scenes are lit for (js/daylight.js), pinned so colours a test samples
   // don't depend on when it runs; tests/e2e/daylight.spec.js sets null to follow the real clock
   hour: [0, {option: true}],
-  page: async ({page, sound, hour}, use, info) => {
+  // the season the land is dressed for (js/seasons.js), pinned for the same reason; tests/e2e/seasons.spec.js sets null
+  season: ['summer', {option: true}],
+  page: async ({page, sound, hour, season}, use, info) => {
+    if (season !== null) await page.addInitScript(s => localStorage.setItem('wb.season', s), season);
     if (hour !== null) await page.addInitScript(h => { if (!new URLSearchParams(location.search).has('hour')) localStorage.setItem('wb.hour', h); else localStorage.removeItem('wb.hour'); }, String(hour));
     if (!sound) await page.addInitScript(() => { if (!localStorage.getItem('wb.sound')) localStorage.setItem('wb.sound', '{"on":false}'); });
     const on = page.coverage && info.project.use.browserName !== 'firefox';
