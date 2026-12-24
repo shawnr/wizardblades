@@ -7,8 +7,7 @@ import { RAMPS, q, Pix, layout } from './hodge.js';
 import { hash } from './figures.js';
 import { wall, R7, WALL } from './facade.js';
 import { sprite, sheet, needSheet } from './pixel.js';
-import { SEASONS, season } from './seasons.js';
-const SE = SEASONS[season()];
+import { SEASONS } from './seasons.js';
 
 export const U = 2;                 // world units per art pixel
 const AW = VW/U, AH = VH/U;
@@ -18,8 +17,9 @@ const SEA = ramp('#0e2148', '#122a56', '#173564', '#1f4676', '#2a5c8c');
 const SHALLOW = ramp('#1f5684', '#2c78a4', '#3f9cbc', '#74c6cc', '#dcf6ee');
 const SAND = ramp('#8a6c44', '#b8955e', '#dcbc82', '#f0d9a4');
 const ROCK = ramp('#1e1a32', '#2e2848', '#463c66', '#5e5486', '#8a80aa', '#e8e6f4');
-const MEADOW = SE.meadow;
-const DRY = SE.dry;
+// the season the island is dressed for: its grass, trees and flowers (js/seasons.js)
+let worn = '', SE, MEADOW, DRY;
+function wear(key){ worn = key; SE = SEASONS[key]; MEADOW = SE.meadow; DRY = SE.dry; land0 = base = null; }
 const CRAG = ramp('#322c54', '#463e6c', '#5e5486', '#7c709e', '#a094b8', '#c4b8cc');
 const OLD = ramp('#5c6a4c', '#74805a', '#8c946a', '#a6a87c', '#c0be98');
 const SNOW = ramp('#8a8cb8', '#b4b8d8', '#d8dcf0', '#f4f6ff');
@@ -55,7 +55,7 @@ const fbm = (x, y, sc, k) => vn(x, y, sc, k)*.6 + vn(x, y, sc/2.3, k + 1)*.28 + 
 
 let base = null, baseKey = '';
 // the island with its towers' clearings; cached until the set of towers changes
-// The land, sea, river and mountains never change, so they are drawn once and copied for each
+// The land, sea, river and mountains change only with the season, so they are drawn once and copied for each
 // new picture; only the towers, paths and trees (kept clear of plots) are drawn again.
 let land0 = null, shade0 = null;
 function terrain(){
@@ -135,7 +135,8 @@ function cloudShade(){
   return (shade0 = Uint32Array.from(out));
 }
 
-export function mapPicture(towers = []){
+export function mapPicture(towers = [], season = 'summer'){
+  if (season !== worn) wear(season);
   const key = towers.map(p => `${p.id || p.name}@${Math.round(p.x)},${Math.round(p.y)}:${(p.kinds || []).join(',') || p.floors || 1}:${p.look && p.look.school}`).join('|');
   if (base && key === baseKey) return base;
   const p = new Pix(AW, AH);
