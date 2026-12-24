@@ -80,3 +80,47 @@ test('the Lay a stone button stays still as the count grows, and holding it keep
   await page.mouse.up();
   await expect.poll(async () => Number((await page.locator('#build-count').textContent()).split(' / ')[0]), {timeout: 5_000}).toBeGreaterThanOrEqual(1531);
 });
+
+// Safari shows a brand-new <img> empty for a frame or two, so an icon rebuilt by the once-a-second
+// redraw blinks once a second. The numbers may change; the icons must be the same elements throughout.
+test('the icons on the tiles, the clock and the tidy button stay put while the numbers move', async ({page, request}) => {
+  const w = await enter(page, request, 'Steady Stella');
+  await sql(`update wb.towers set mana = 100, lore = 50, odd = 2, blades = 159, tea = 0.9, minions = 60, settled_at = now() where wizard_id = $1`, [w.id]);
+  await sql(`update wb.floors set mess = 'confetti', mess_until = now() + interval '3 hours' where wizard_id = $1`, [w.id]);
+  await asWizard(page, w.spell);
+  await page.goto('/play/?db=local');
+  await visible(page, 'tower');
+  await expect(page.locator('#res .stat')).toHaveCount(5);
+  await expect(page.locator('#tw-tidy img')).toHaveCount(1);
+  const out = await page.evaluate(async () => {
+    const {S} = await import('/js/play/state.js');
+    // a rate high enough that Mana reads differently every second
+    S.tw.rates.mana = 600;
+    const spots = ['#res', '#tw-clock', '#tw-tidy'], icons = () => spots.map(q => [...document.querySelectorAll(q + ' img')]);
+    const mana = () => document.querySelector('#res .stat b').textContent;
+    const before = icons(), was = mana(); let added = 0;
+    const mo = new MutationObserver(l => { for (const m of l) for (const n of m.addedNodes) if (n.nodeName === 'IMG' || (n.querySelector && n.querySelector('img'))) added++; });
+    for (const q of spots) mo.observe(document.querySelector(q), {childList: true, subtree: true});
+    await new Promise(r => setTimeout(r, 3300));
+    const after = icons();
+    return {counts: before.map(l => l.length), same: before.map((l, i) => l.every((x, j) => x === after[i][j])), added, moved: mana() !== was};
+  });
+  expect(out).toEqual({counts: [5, 2, 1], same: [true, true, true], added: 0, moved: true});
+});
+
+test('repaint changes only what differs, and still swaps, adds and drops what it should', async ({page}) => {
+  await page.goto('/play/?db=local');
+  const out = await page.evaluate(async () => {
+    const {repaint} = await import('/js/play/state.js');
+    const el = document.createElement('div');
+    repaint(el, '<img src="a.png" alt=""><b title="x">1</b> one');
+    const img = el.firstChild, b = el.children[1];
+    repaint(el, '<img src="a.png" alt=""><b class="y">2</b> two<i>new</i>');
+    const kept = el.firstChild === img && el.children[1] === b, grown = el.innerHTML;
+    repaint(el, '<b>3</b>');
+    const swapped = el.innerHTML;
+    repaint(el, '');
+    return {kept, grown, swapped, empty: el.innerHTML};
+  });
+  expect(out).toEqual({kept: true, grown: '<img src="a.png" alt=""><b class="y">2</b> two<i>new</i>', swapped: '<b>3</b>', empty: ''});
+});
