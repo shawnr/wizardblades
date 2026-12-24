@@ -50,6 +50,15 @@ export function turnOf(month, day = 28, minute = 0){
 // Two Big Bads bring their own season with them, for as long as they are here (by their picture's name)
 const SPELLS = {endless_summer: 'summer', july_snow: 'winter'};
 export function spellOf(giant){ const key = !asked && SPELLS[giant]; return key ? {key, from: key, k: 1, id: `${key}!`, spell: true} : null; }
+// The festival on a date, from the server's list (clock.festivals): the entry, with nth: which of its days it
+// is. ?festival=midwinter shows one whatever the date (festivalday= which day); a pinned season has none.
+export function festivalOf(list, c){
+  const q = new URLSearchParams(location.search), key = q.get('festival');
+  if (key) { const f = (list || []).find(x => x.key === key); return f ? {...f, nth:+q.get('festivalday') || 1} : null; }
+  if (asked || !c) return null;
+  for (const f of list || []){ const nth = Math.round((Date.UTC(2001, c.mo, c.d) - Date.UTC(2001, f.month - 1, f.day))/864e5) + 1; if (nth >= 1 && nth <= f.days) return {...f, nth}; }
+  return null;
+}
 // something the two seasons have in different amounts, part way through a turn
 export const between = (T, f) => f(SEASONS[T.from])*(1 - T.k) + f(SEASONS[T.key])*T.k;
 

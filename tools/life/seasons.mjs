@@ -1,7 +1,7 @@
 // What the seasons bring to the apprentices' diaries: events that only come at their time of year,
 // which of the older events belong to a season, weather by season, and the one line the Chronicle
 // gets when a season turns.
-//   node tools/life/seasons.mjs supabase/migrations/<timestamp>_<name>.sql    writes just this part
+//   node tools/life/seasons.mjs supabase/migrations/<timestamp>_<name>.sql [festivals]    writes just this part, or the festivals'
 // tools/life/build.mjs puts it after everything else, so a full rebuild keeps the seasons.
 import { writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
@@ -129,6 +129,36 @@ export const CHRONICLE = {
   autumn: ['The leaves turned on the 1st of September, all of them, as if somebody had given a signal.', 'Autumn came in with muddy boots and an armful of apples, and was forgiven.', 'The trees went gold on the 1st of September. The squirrels have declared it a working holiday.'],
 };
 
+// Four festivals a year. When they fall is in wb.config (clock.festivals), so the calendar decides.
+// say: what the whole tower writes on the 1st day (the decorations go up), the 4th (the big night) and the
+// last (they come down). own: one apprentice's, any of the eight days. chronicle: one line each year.
+export const FESTIVALS = {
+  blossom_day: {memo: 'Blossom Day', say: {
+      1: ['Blossom Day lasts eight days, which nobody has ever been able to explain. Hung garlands off every ledge. I am mostly petals.', 'Garlands up for Blossom Day! {wizard} tied the first one and also, by accident, a minion.'],
+      4: ['Danced round the maypole. We went over, under, over, and then we had to be cut out. Best night of the spring.', 'The maypole dance! Somebody went under when they should have gone over, and now the pole is wearing six of us.'],
+      8: ['Took the Blossom Day garlands down. There were three birds and a sandwich living in them.', 'Last day of Blossom Day. I kept one ribbon. It is in this book.']},
+    own: [{key: 'fest_blossom_ribbon', tone: 'good', say: ['Won a ribbon in the Blossom Day hat parade for "most hat".']}, {key: 'fest_blossom_queen', tone: 'meh', say: ['They were choosing someone to be Blossom Monarch. It was the goose. It was always going to be the goose.']}],
+    chronicle: ['Blossom Day is here, and it lasts eight. Every tower on the island is hung with garlands, and there will be dancing round the maypoles.', 'The Blossom Day garlands went up on every tower. The bees sent a card.', 'Blossom Day began with a parade, which went round the island and met itself coming back.']},
+  midsummer: {memo: 'Midsummer', say: {
+      1: ['Midsummer! We hung paper suns on the whole tower. The real one looked flattered.', 'Suns up for Midsummer. {wizard} built the bonfire and has been told, kindly, not to help light it.'],
+      4: ['Midsummer night. We danced round the bonfire until our shadows asked to sit down.', 'The bonfire dance! It never really got dark, so nobody knew when to stop, so nobody stopped.'],
+      8: ['Took the paper suns down. It clouded over at once. We put one back.', 'Last night of Midsummer. We toasted things on the embers. Some of them were food.']},
+    own: [{key: 'fest_sun_jump', tone: 'good', say: ['Jumped over the Midsummer bonfire for luck. The luck was that it was a small bit of the bonfire.']}, {key: 'fest_sun_crown', tone: 'meh', say: ['Made a Midsummer crown out of daisies and thistles. Mostly thistles. I looked magnificent and said "ow" a lot.']}],
+    chronicle: ['Midsummer is here for eight days. There is a paper sun on every tower and a bonfire at every door.', 'The Midsummer bonfires were lit all over the island, and a passing ship tied up at three of them.', 'Midsummer began, and nobody on the island intends to go to bed until it is over.']},
+  harvest_supper: {memo: 'the Harvest Supper', say: {
+      1: ['Harvest Supper week! Tied corn and leaves along every ledge. The crows think it is for them. It is a bit for them.', 'The Harvest Supper table is out. It is forty feet long and we have already lost somebody\'s aunt\'s spoon.'],
+      4: ['The Harvest Supper! Nine courses, then dancing, then lying down. I danced with a marrow for one song.', 'Big supper tonight. We danced round the table until the pies ran out and then danced slower.'],
+      8: ['Took down the harvest garlands and ate what we could of them.', 'Last of the Harvest Supper. It was soup. It was everything, and now it is soup.']},
+    own: [{key: 'fest_pie_judge', tone: 'good', say: ['Was asked to judge the Harvest Supper pies. I have never been so careful, or so slow.']}, {key: 'fest_marrow_race', tone: 'meh', say: ['Entered the marrow race at the Harvest Supper. My marrow did not move. It came fourth.']}],
+    chronicle: ['The Harvest Supper has begun, and will take eight days to eat. Every tower has a table out and corn along its ledges.', 'The Harvest Supper tables are out. Laid end to end they would reach the sea, and one of them has.', 'The Harvest Supper began with a toast to the weather, a toast to the soil, and then a great deal of toast.']},
+  midwinter: {memo: 'Midwinter', say: {
+      1: ['Midwinter! We dragged a fir tree up the hill and hung lights on the whole tower. You can see us from the moon, probably.', 'Greenery and lights up for Midwinter. {wizard} put the star on the tree and we all clapped, gently, because of the ladder.'],
+      4: ['The Midwinter dance. Everyone went round the tree in boots, holding hands, singing three different songs.', 'Danced round the Midwinter tree in the snow. When we stopped there was a perfect ring, and one mitten.'],
+      8: ['The Midwinter lights came down. We were all a bit quiet, so somebody lit one candle again and we had tea round it.', 'Last day of Midwinter. Swept up nine thousand pine needles. There are more. There will always be more.']},
+    own: [{key: 'fest_winter_gift', tone: 'good', say: ['A Midwinter parcel from {other}! It is a sock. They have the other one, so now we are a pair.']}, {key: 'fest_winter_carol', tone: 'meh', say: ['Went carolling. Next door gave us buns to start and more buns to stop.']}],
+    chronicle: ['Midwinter is here. There are lights on every tower and a tree at every door, and it lasts eight days, because one was not enough.', 'The Midwinter lights were lit on every tower at once, and for a moment the stars looked a little put out.', 'Midwinter began, the longest night of the year, and the island has decided to stay up for it.']},
+};
+
 const q = s => s == null ? 'null' : `'${String(s).replace(/'/g, "''")}'`;
 const arr = a => a == null ? 'null' : `array[${a.map(q).join(', ')}]::text[]`;
 const js = o => `${q(JSON.stringify(o))}::jsonb`;
@@ -144,11 +174,21 @@ export function events(){
   }
   return out;
 }
+export function festivalEvents(){
+  return Object.entries(FESTIVALS).flatMap(([k, f]) => [
+    ...Object.entries(f.say).map(([on, say]) => ({key: `${k}_${on}`, grp: 'happening', tone: 'good', memo: f.memo, say: {t: say}, seasons: [k], extra: {on: +on}})),
+    ...f.own.map(e => ({...e, grp: 'day', memo: f.memo, say: {t: e.say}, seasons: [k]}))]);
+}
+const insert = ev => `delete from wb.life_events where key in (${ev.map(e => q(e.key)).join(', ')});\n\ninsert into wb.life_events (key, grp, tone, memo, say, next, gap, step, extra, seasons) values\n  ${ev.map(e =>
+    `(${q(e.key)}, ${q(e.grp)}, ${q(e.tone)}, ${q(e.memo)}, ${js(e.say)}, ${arr(e.next)}, ${e.gap ? `array[${e.gap}]::int[]` : 'null'}, ${!!e.step}, ${e.extra ? js(e.extra) : 'null'}, ${arr(e.seasons)})`).join(',\n  ')};`;
+export function festivalsSql(){
+  const kinds = Object.keys(FESTIVALS);
+  return [insert(festivalEvents()), `delete from wb.life_lines where kind in (${kinds.map(k => q('fest_' + k)).join(', ')});`,
+    `insert into wb.life_lines (kind, n, text) values\n  ${kinds.flatMap(k => FESTIVALS[k].chronicle.map((t, i) => `(${q('fest_' + k)}, ${i}, ${q(t)})`)).join(',\n  ')};`].join('\n\n') + '\n';
+}
 export function seasonsSql(){
   const ev = events(), sql = [];
-  sql.push(`delete from wb.life_events where key in (${ev.map(e => q(e.key)).join(', ')});`);
-  sql.push(`insert into wb.life_events (key, grp, tone, memo, say, next, gap, step, extra, seasons) values\n  ${ev.map(e =>
-    `(${q(e.key)}, ${q(e.grp)}, ${q(e.tone)}, ${q(e.memo)}, ${js(e.say)}, ${arr(e.next)}, ${e.gap ? `array[${e.gap}]::int[]` : 'null'}, ${!!e.step}, ${e.extra ? js(e.extra) : 'null'}, ${arr(e.seasons)})`).join(',\n  ')};`);
+  sql.push(insert(ev));
   sql.push(`update wb.life_events e set seasons = x.s from (values\n  ${Object.entries(TAGS).map(([k, s]) => `(${q(k)}, ${arr(s)})`).join(',\n  ')}) x(k, s) where e.key = x.k;`);
   sql.push(`update wb.life_events set extra = coalesce(extra, '{}') || '{"turn": "winter"}' where key = 'first_snow';`);
   const w = SEASONS.flatMap(s => WEATHER[s].map(t => [s, t]));
@@ -164,9 +204,10 @@ export function seasonsDoc(){
   return [`## The seasons\n\nThese only come at their time of year on the wizards' calendar (source: \`tools/life/seasons.mjs\`). On the day a season begins, every tower writes about it, and the Chronicle gets one line.`,
     ...['spring', 'summer', 'autumn', 'winter'].map(s => { const c = CONTENT[s];
       return `### ${cap(s)}\n\n${[...c.happenings.map(h => `- **${h.key}** _(the whole tower${TURNS[s] === h.key ? ', on the first day' : ''})_\n${li(h.say)}`), ...c.day.map(e => `- **${e.key}**${e.step ? ' _(a follow-up)_' : ''}\n${li(e.say)}`),
-        ...c.crazes.map(f => `- **${f.name}** _(a craze)_\n${li([...f.start, ...f.doing, ...f.over, ...f.fallout.flatMap(x => ['Chronicle: ' + x.c, 'Diaries: ' + x.d])])}`)].join('\n')}\n\nOlder events kept to this season: ${Object.keys(TAGS).filter(k => TAGS[k].includes(s)).join(', ')}.\n\nWeather:\n${WEATHER[s].map(t => `- ${t}`).join('\n')}\n\nChronicle:\n${CHRONICLE[s].map(t => `- ${t}`).join('\n')}`; })].join('\n\n');
+        ...c.crazes.map(f => `- **${f.name}** _(a craze)_\n${li([...f.start, ...f.doing, ...f.over, ...f.fallout.flatMap(x => ['Chronicle: ' + x.c, 'Diaries: ' + x.d])])}`)].join('\n')}\n\nOlder events kept to this season: ${Object.keys(TAGS).filter(k => TAGS[k].includes(s)).join(', ')}.\n\nWeather:\n${WEATHER[s].map(t => `- ${t}`).join('\n')}\n\nChronicle:\n${CHRONICLE[s].map(t => `- ${t}`).join('\n')}`; }),
+    `### Festivals\n\nOne a season, eight game days each (dates in \`wb.config\`, \`clock.festivals\`). Everybody writes on the 1st, 4th and last day.\n\n${Object.values(FESTIVALS).map(f => `- **${f.memo}**\n${Object.entries(f.say).map(([d, l]) => l.map(t => `  - Day ${d}: ${t}`).join('\n')).join('\n')}\n${li(f.own.flatMap(e => e.say))}\n${li(f.chronicle.map(t => 'Chronicle: ' + t))}`).join('\n')}`].join('\n\n');
 }
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href){
   if (!process.argv[2]){ console.error('usage: node tools/life/seasons.mjs <migration.sql>'); process.exit(1); }
-  writeFileSync(process.argv[2], '-- Generated by tools/life/seasons.mjs. Edit that file, not this one.\n' + seasonsSql());
+  writeFileSync(process.argv[2], '-- Generated by tools/life/seasons.mjs. Edit that file, not this one.\n' + (process.argv[3] === 'festivals' ? festivalsSql() : seasonsSql()));
 }

@@ -5,7 +5,7 @@
 // To change content later, edit content.mjs and build into a NEW migration file.
 import { writeFileSync } from 'node:fs';
 import * as C from './content.mjs';
-import { events as seasonal, seasonsSql, seasonsDoc } from './seasons.mjs';
+import { events as seasonal, festivalEvents, festivalsSql, seasonsSql, seasonsDoc } from './seasons.mjs';
 
 const out = process.argv[2];
 if (!out) { console.error('usage: node tools/life/build.mjs <migration.sql>'); process.exit(1); }
@@ -116,8 +116,8 @@ for (const f of C.feuds.causes) { uniq('feud_' + f.key); add('feud', {key: 'feud
 sql.push(`delete from wb.life_events where key in (${[...keys].map(q).join(', ')});`);
 sql.push(`insert into wb.life_events (key, grp, tone, floor, needs, fear, memo, say, next, gap, milestone, step, cool, extra) values\n  ${ev.join(',\n  ')};`);
 // the seasons' own events, and which season the older ones belong to
-for (const e of seasonal()) { uniq(e.key); for (const [k, list] of Object.entries(e.say)) list.forEach(t => check(`${e.grp}:${e.key}:${k}`, t)); for (const x of (e.extra && e.extra.fallout) || []) { check('fallout:' + e.key, x.c); check('fallout:' + e.key, x.d); } }
-writeFileSync(out, sql.join('\n\n') + '\n\n' + seasonsSql());
+for (const e of [...seasonal(), ...festivalEvents()]) { uniq(e.key); for (const [k, list] of Object.entries(e.say)) list.forEach(t => check(`${e.grp}:${e.key}:${k}`, t)); for (const x of (e.extra && e.extra.fallout) || []) { check('fallout:' + e.key, x.c); check('fallout:' + e.key, x.d); } }
+writeFileSync(out, sql.join('\n\n') + '\n\n' + seasonsSql() + '\n' + festivalsSql());
 
 // ---------------------------------------------------------------- the readable version
 const FLOORS = {hearth: 'Hearth', kitchen: 'Kitchen', library: 'Library', garden: 'Garden', observatory: 'Observatory', forge: 'Forge',

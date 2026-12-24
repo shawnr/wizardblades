@@ -22,6 +22,7 @@ import foes_band as FB
 import foes_solo as FS
 import card as C
 import decor as D
+import festivals as FE
 import pranks as P
 import rooms as RS, rooms2 as RS2, rooms3 as RS3, rooms4 as RS4
 import messes as ME
@@ -151,6 +152,8 @@ def card():
 def decor():
     # the Odd Things shop's decorations (js/decor.js places them)
     for name, im, anc in D.sprites(): add('decor', name, im, anc)
+    # what the four festivals put up (js/festival.js)
+    for name, im, anc in FE.sprites(): add('decor', name, im, anc)
     # and its pranks (js/pranks.js)
     for name, im, anc in P.sprites(): add('pranks', name, im, anc)
 
