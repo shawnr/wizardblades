@@ -113,7 +113,7 @@ button.primary,button[aria-pressed=true]{background:linear-gradient(180deg,#ffe0
    left gutter, in one stack, and the clock sits in the top right corner. */
 .onscene .clockchip{position:absolute;right:calc(10px + var(--ir,0px));top:10px;display:flex;align-items:center;gap:5px;height:32px;padding:0 11px 0 8px;border-radius:16px;font-size:13px;color:var(--soft);background:rgba(14,10,40,.72);border:1px solid rgba(255,255,255,.14);pointer-events:none;white-space:nowrap}
 .onscene .clockchip b{color:var(--ink);font-weight:700}
-#chipL.tap{display:flex;align-items:center;gap:4px;height:32px;max-width:calc(100% - 170px);padding:0 12px;background:rgba(14,10,40,.72);white-space:nowrap;overflow:hidden}
+#chipL.tap{display:flex;align-items:center;gap:4px;height:32px;max-width:calc(100% - 178px);padding:0 12px;background:rgba(14,10,40,.72);white-space:nowrap;overflow:hidden}
 body[data-screen=tower] #chipR{display:none}
 #tw-ctl:not(.inroom) .pill{left:12px;right:auto;transform:none;min-height:38px;padding:0 11px 0 8px;font-size:14px;display:flex;align-items:center;gap:6px;max-width:min(150px,calc(50% - 56px))}
 #tw-ctl:not(.inroom) .pill.hidden{display:none}
