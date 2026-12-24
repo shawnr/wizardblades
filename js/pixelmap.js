@@ -7,7 +7,7 @@ import { RAMPS, q, Pix, layout } from './hodge.js';
 import { hash } from './figures.js';
 import { wall, R7, WALL } from './facade.js';
 import { sprite, sheet, needSheet } from './pixel.js';
-import { SEASONS } from './seasons.js';
+import { SEASONS, patchwork } from './seasons.js';
 
 export const U = 2;                 // world units per art pixel
 const AW = VW/U, AH = VH/U;
@@ -268,6 +268,20 @@ export function miniTower(p, t){
   return {id:t.id, x:t.x, y:t.y, top:(y - rh)*U, you:!!t.you, school:t.look && t.look.school, kinds};
 }
 
+// the island at this moment of the year: one season's picture, or in the first days of a new one the
+// old picture with patches of the new (both kept until the towers change, then mixed again each step)
+let mixed = null;
+export function mapNow(towers, T){
+  if (T.k >= 1){ mixed = null; return mapPicture(towers, T.key); }
+  const id = `${T.from}>${T.key}|${towers.map(p => `${p.id || p.name}@${p.x},${p.y}:${(p.kinds || []).join(',') || p.floors || 1}:${p.look && p.look.school}`).join('|')}`;
+  if (!mixed || mixed.id !== id) mixed = {id, k:0, old:mapPicture(towers, T.from).pix.d, pic:mapPicture(towers, T.key)};
+  if (mixed.k !== T.k){
+    const cv = document.createElement('canvas'); cv.width = AW; cv.height = AH;
+    cv.getContext('2d').putImageData(new ImageData(patchwork(mixed.old, mixed.pic.pix.d, AW, AH, T.k), AW, AH), 0, 0);
+    mixed.k = T.k; mixed.now = {...mixed.pic, canvas:cv};
+  }
+  return mixed.now;
+}
 // draw one atlas sprite straight onto the screen canvas at a world point, scaled with the map
 export function worldSprite(c, name, x, y, cam, o = {}){
   const s = sprite(name); if (!s) return;

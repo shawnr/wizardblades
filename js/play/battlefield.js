@@ -46,7 +46,7 @@ function farTower(p, x, y, R, roof, seed){
   for (let j = 0; j < 8; j++) for (let X = -j*.7 - .5; X <= j*.7 + .5; X++) p.set(x + X, top - 8 + j, X > j*.3 ? roof[1] : roof[3]);
 }
 
-export function scenery(p, W, H, horizon, gy, sky, {FAR, NEAR, GR, DIRT, ROCK, moon, mx}){
+export function scenery(p, W, H, horizon, gy, sky, {FAR, NEAR, GR, DIRT, ROCK, moon, mx, BUSH}){
   const R = rand(29), haze = mix(FAR[2], NEAR[3], .4);
   // clouds lying low behind the peaks, lit along the top by the moon
   if (moon) for (let i = 0; i < 4 + W/120; i++){
@@ -104,7 +104,7 @@ export function scenery(p, W, H, horizon, gy, sky, {FAR, NEAR, GR, DIRT, ROCK, m
   for (let k = 0; k < 2; k++) for (let i = 0; i < W/(k ? 40 : 22); i++){
     const x = Math.floor(R()*W), y = crest(k, x) + 2 + Math.floor(R()*4), r = (k ? 6 : 4) + Math.floor(R()*4), tree = R() > .45;
     p.fill(x - r, y, x + r + 5, y + 3, (X, Y) => { const g = p.get(X, Y); return Math.abs(X - x - 2) < r + 1 - (Y - y) ? mix(g, GR[0], .55) : null; });
-    if (tree){ p.rect(x - 1, y - r, x, y, [70, 44, 34]); leafy(p, x, y - r - Math.round(r*.7), r, k ? GR : woodB, i + k*50); }
+    if (tree){ p.rect(x - 1, y - r, x, y, [70, 44, 34]); leafy(p, x, y - r - Math.round(r*.7), r, BUSH || (k ? GR : woodB), i + k*50); }
     else leafy(p, x, y - 2, Math.max(3, r - 3), k ? GR : woodB, i + k*50, 5);
   }
   // the road: the fight stands on it from one side to the other, and it climbs to your door
@@ -140,8 +140,8 @@ export function scenery(p, W, H, horizon, gy, sky, {FAR, NEAR, GR, DIRT, ROCK, m
 }
 
 // the near bank, drawn after the tower: long grass, flowers, toadstools, a leaning fence and a signpost
-export function front(L, W, H, gy, sky, field, door){
-  const p = new Pix(W, H), R = rand(71), GR = hsramp(field), DK = GR.map(c => mix(c, [10, 14, 40], .16)), WOOD = hsramp('#7a5234'), F = (GROWS[sky] || GROWS.night).map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)));
+export function front(L, W, H, gy, sky, field, door, snowy = false){
+  const p = new Pix(W, H), R = rand(71), GR = hsramp(field), DK = GR.map(c => mix(c, [10, 14, 40], .16)), WOOD = hsramp('#7a5234'), F = (snowy ? ['#f4f8ff', '#d4e2f6', '#ffffff'] : GROWS[sky] || GROWS.night).map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)));
   const bank = (y0, C, seed, tall) => {
     const top = x => Math.round(y0 + 4*Math.sin(x/33 + seed) + 2*Math.sin(x/11 + seed));
     for (let x = 0; x < W; x++){ const t = top(x); for (let y = t; y < H; y++) p.set(x, y, q(C, .66 - (y - t)/54, x, y, .45)); }
@@ -171,7 +171,7 @@ export function front(L, W, H, gy, sky, field, door){
     p.set(x + tilt + 1, y - h, WOOD[4]);
   }
   for (let i = 0; i < W/13; i++){ const x = Math.floor(R()*W), y = t1(x) + 3 + Math.floor(R()*16); flower(x, y, 3 + Math.floor(R()*4), F[i % 3]); }
-  for (let i = 0; i < W/70; i++){ const x = Math.floor(W*.55 + R()*W*.4), y = t1(x) + 5 + Math.floor(R()*9); shroom(x, y, 4 + Math.floor(R()*3), sky === 'curse' || sky === 'rift' ? '#8a4ad0' : '#d8483a'); shroom(x + 9, y + 3, 3, sky === 'curse' || sky === 'rift' ? '#4ab0c0' : '#e08a3a'); }
+  if (!snowy) for (let i = 0; i < W/70; i++){ const x = Math.floor(W*.55 + R()*W*.4), y = t1(x) + 5 + Math.floor(R()*9); shroom(x, y, 4 + Math.floor(R()*3), sky === 'curse' || sky === 'rift' ? '#8a4ad0' : '#d8483a'); shroom(x + 9, y + 3, 3, sky === 'curse' || sky === 'rift' ? '#4ab0c0' : '#e08a3a'); }
   const t2 = bank(gy + 68, GR.map(c => mix(c, [255, 250, 190], .05)), 4, 12);
   for (let i = 0; i < W/19; i++){ const x = Math.floor(R()*W); leafy(p, x, t2(x) + 4, 5 + Math.floor(R()*5), GR.map(c => mix(c, [190, 240, 150], .14)), i + 90, 6); }
   for (let i = 0; i < W/15; i++){ const x = Math.floor(R()*W), y = t2(x) + 4 + Math.floor(R()*14); flower(x, y, 5 + Math.floor(R()*5), F[(i + 1) % 3]); }

@@ -6,9 +6,9 @@ import { TRAITS, STATS, describe } from './traits.js';
 import { bench } from './bench.js';
 import { cam } from './towerart.js';
 import { resetZoom } from './play/pixeltower.js';
-import { S, $, frame, esc, until, sky, seasonNow, dateName, dayAt } from './play/state.js';
+import { S, $, frame, esc, until, sky, dateName, dayAt } from './play/state.js';
 import { loadAtlas, ready as atlasReady, pixelScale } from './pixel.js';
-import { mapPicture, seaTile, isLand, worldSprite, U as MAP_U } from './pixelmap.js';
+import { mapNow, seaTile, isLand, worldSprite, U as MAP_U } from './pixelmap.js';
 import { LIGHT, foeSprite } from './figures.js';
 import { drawPixelMaker, partThumb, SKIN_SWATCH, HAIR_SWATCH, SKIN_NAMES, HAIR_NAMES } from './play/pixelmaker.js';
 import { loadTower, renderTower, closeCard, closeWiz, openWiz, drawTowerScreen, visit, pixelTower, unfollow } from './play/tower.js';
@@ -163,7 +163,7 @@ function mapMarks(P, t, foes = []){
 // the map in pixel art: the island picture under the map camera, soft lights for lit towers and
 // bands, pixel foes, then the smooth marks (names, rings) on top at full resolution
 function pixelMapDraw(P, t){
-  const pic = mapPicture(towers(), seasonNow()), k = P.cam, D = sky();
+  const k = P.cam, D = sky(), pic = mapNow(towers(), D.turn);
   P.vignette = Math.min(.4, D.vignette); P.bloomK = 0;
   P.under.push(cv => {
     cv.setTransform(1, 0, 0, 1, 0, 0); cv.fillStyle = '#0a1430'; cv.fillRect(0, 0, cv.canvas.width, cv.canvas.height);
@@ -197,7 +197,7 @@ function pixelMapDraw(P, t){
     mapMarks(P, t, foes);
     cv.setTransform(1, 0, 0, 1, 0, 0);
   });
-  window.wbMap = {season:seasonNow(), tiers:Object.fromEntries(tierOf), marks:pic.marks, land:isLand, bands:foes, sky:{phase:D.phase, m:D.m, tint:D.tint}};
+  window.wbMap = {season:D.turn.key, turn:D.turn.k, tiers:Object.fromEntries(tierOf), marks:pic.marks, land:isLand, bands:foes, sky:{phase:D.phase, m:D.m, tint:D.tint}};
 }
 frame.addEventListener('pointermove', e => {
   const p = st.toWorld(e); hoverPt = p;

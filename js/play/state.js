@@ -1,6 +1,6 @@
 // State and small helpers shared by the play screens. Imports nothing from them, so it is safe to load first.
 import { light } from '../daylight.js';
-import { season } from '../seasons.js';
+import { turnOf, between } from '../seasons.js';
 
 // what every screen reads and writes: who you are, the world, which screen, the tower on screen
 export const S = {me: null, world: null, view: 'none', clockSkew: 0, nowT: 0, tw: null, watching: null, floorIdx: null, flushT: null, siege: null, tidying: null};
@@ -69,8 +69,13 @@ export function stamp(li, iso){
 }
 // how the scenes are lit right now (js/daylight.js). No clock yet: night, as it always was.
 // the season by the wizards' calendar (js/seasons.js)
-export function seasonNow(){ const g = gameNow(), c = g && calDate(g.n); return season(c ? c.mo : null); }
-export function sky(){ const g = gameNow(); return light(g ? g.m : 0); }
+export function turnNow(){ const g = gameNow(), c = g && calDate(g.n); return c ? turnOf(c.mo, c.d, g.m) : turnOf(null); }
+export const seasonNow = () => turnNow().key;
+// (turn: the season it is, or the two it is between; hills: how the land outside a window looks)
+export function sky(){
+  const g = gameNow(), T = turnNow(), D = light(g ? g.m : 0, Math.round(between(T, s => s.dawn)), Math.round(between(T, s => s.dusk)));
+  return {...D, turn:T, hills:[0, 1, 2].map(i => between(T, s => s.hills[i])*(1 - .65*D.stars))};
+}
 // minutes past game midnight as a clock face: 570 -> "9:30 am"
 export const hm = m => { const h = Math.floor(m/60) % 24; return `${h % 12 || 12}:${String(m % 60).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`; };
 export const fmt = n => n >= 1e6 ? (n/1e6).toFixed(1) + 'M' : n >= 1e4 ? (n/1e3).toFixed(1) + 'k' : n >= 100 ? Math.floor(n).toString() : (Math.floor(n*10)/10).toString();
