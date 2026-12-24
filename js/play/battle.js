@@ -1,7 +1,7 @@
 // Attacks and the Big Bad: forecasts, the siege, siege chat, defenses and replays.
 import { store, rpc } from '../api.js';
 import { KINDS, replay, battleLines, REPLAY_SECONDS } from '../towerart.js';
-import { S, $, esc, fmt, until, dateName, dayAt, names, gearMix, gearLost, armsPhrase, readyWord } from './state.js';
+import { S, $, esc, fmt, until, dateName, dayAt, names, gearMix, gearLost, armsPhrase, readyWord, repaint } from './state.js';
 import { twoTap, say } from './confirm.js';
 import { sfx } from '../sound.js';
 import { drawResult } from './pixelbattle.js';
@@ -36,13 +36,7 @@ function arsenal(L){
   const mix = gearMix(L.blades), mine = S.tw.you, on = L.blades >= 1 || S.tw.rates.blades > 0;
   $('arsenal').classList.toggle('hidden', !on); if (!on) return;
   $('ar-sum').textContent = `${fmt(L.blades)} pieces of gear`;
-  const sig = JSON.stringify(mix.map(k => [k.key, Math.floor(k.n)])) + mine;
-  const box = $('ar-list'); if (box.dataset.sig === sig) return; box.dataset.sig = sig; box.innerHTML = '';
-  for (const k of mix){
-    const li = document.createElement('li'); li.dataset.gear = k.key;
-    li.innerHTML = `<img class="gico" src="../art/ui/g_${esc(k.key)}.png" alt="" width="28" height="28"><div><b>${Math.floor(k.n)}</b> ${esc(Math.floor(k.n) === 1 ? k.one : k.many)} <span class="muted small">${esc(k.says)}${k.perk ? ` <i class="perk">${esc(k.perk)}</i>` : ''}</span></div>`;
-    box.appendChild(li);
-  }
+  repaint($('ar-list'), mix.map(k => `<li data-gear="${esc(k.key)}"><img class="gico" src="../art/ui/g_${esc(k.key)}.png" alt="" width="28" height="28"><div><b>${Math.floor(k.n)}</b> ${esc(Math.floor(k.n) === 1 ? k.one : k.many)} <span class="muted small">${esc(k.says)}${k.perk ? ` <i class="perk">${esc(k.perk)}</i>` : ''}</span></div></li>`).join(''));
   $('ar-note').textContent = mine ? 'The whole Arsenal fights in every attack and against the Big Bad. Each floor makes its own gear: Forges, Workshops, Broom Lofts, Laundries, kitchens and Hat Rooms all chip in.'
     : `${S.tw.name}'s Arsenal fights for them in every attack.`;
 }
@@ -51,7 +45,7 @@ export function defenses(L){
   const purse = mine ? L : {mana: Infinity, blades: Infinity};   // a visitor's own purse isn't on this page; the server checks it
   const alarm = towerAlarm(S.tw);
   $('tw-alert').classList.toggle('hidden', !alarm || !!replay.r);
-  $('tw-alert').innerHTML = alarm ? `<img class="ico" src="../art/ui/${alarm[0]}.png" alt="" width="20" height="20">${esc(alarm[1])}` : '';
+  repaint($('tw-alert'), alarm ? `<img class="ico" src="../art/ui/${alarm[0]}.png" alt="" width="20" height="20">${esc(alarm[1])}` : '');
   $('ln-def').textContent = list.length ? list.length === 1 && list[0].solo ? 'A beast in sight' : `${list.length} band${list.length > 1 ? 's' : ''} in sight` : '';
   $('def-note').textContent = list.length ? '' : `No bands in sight. Small bands of marauders go after one to three towers every hour or so; the lookouts shout ${S.tw.rules.attack_warn_minutes} minutes ahead.`
     + (mine ? ' Observatories and Bell Towers see them sooner. Anyone can send Mana or gear from their Arsenal to help, from anywhere on the map.' : '');

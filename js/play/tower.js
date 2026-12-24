@@ -7,7 +7,7 @@ import { Layer, present, lights, ready as atlasReady } from '../pixel.js';
 import { drawApprentice, apprenticeLook, dress } from '../figures.js';
 import { SCH } from '../art.js';
 import { KINDS, hits, cam, inset, view as towerView, replay, REPLAY_SECONDS, follow } from '../towerart.js';
-import { S, $, frame, esc, fmt, names, MESS, wait, toPacificMidnight, gameNow, hm, dayName, dateName, dayAt, dayOf, byDay, stamp, spend, sky as daylight, seasonNow, turnNow } from './state.js';
+import { S, $, frame, esc, fmt, names, MESS, wait, toPacificMidnight, gameNow, hm, dayName, dateName, dayAt, dayOf, byDay, stamp, repaint, spend, sky as daylight, seasonNow, turnNow } from './state.js';
 import { SEASONS } from '../seasons.js';
 import { show, chips } from '../play.js';
 import { defenses, maybeReplay, endReplay, closeBook, replayBars } from './battle.js';
@@ -175,17 +175,16 @@ export function renderTower(){
   scene();
   const L = live(), mine = S.tw.you;
   const tea = Math.round(L.tea*100);
-  $('res').innerHTML = '';
   const res = [['Mana', fmt(L.mana), S.tw.rates.mana], ['Lore', fmt(L.lore), S.tw.rates.lore], ['Odd', Math.floor(L.odd), 0], ['Arsenal', fmt(L.blades), S.tw.rates.blades]];
   const ico = k => `<img class="ico" src="../art/ui/${k}.png" alt="" width="14" height="14">`, ICO = {Mana: 'mana', Lore: 'lore', Odd: 'odd', Arsenal: 'blade'};
+  let tiles = '';
   for (const [label, v, r] of res){ if (label === 'Arsenal' && !L.blades && !r) continue; if (label === 'Odd' && !L.odd) continue;
-    const d = document.createElement('div'); d.className = 'stat' + (label === 'Arsenal' ? ' arsenal' : ''); d.innerHTML = `<span>${ico(ICO[label])}${label}</span><b>${v}</b><i>${r > 0 ? `+${fmt(r)}/min` : ''}</i>`; $('res').appendChild(d); }
+    tiles += `<div class="stat${label === 'Arsenal' ? ' arsenal' : ''}"><span>${ico(ICO[label])}${label}</span><b>${v}</b><i>${r > 0 ? `+${fmt(r)}/min` : ''}</i></div>`; }
   const C = S.tw.teacup || {}, mood = MOODS[teaMood(L.mood)], md = Math.round(L.mood*100);
-  const t = document.createElement('div'); t.className = 'stat tea'; t.dataset.mood = teaMood(L.mood);
-  t.title = C.drink != null ? `Tea ${tea}%: brewing ${Math.round(C.brew ?? S.tw.rates.brew)} cups an hour, drinking ${Math.round(C.drink ?? S.tw.rates.drink)}. Happy apprentices work faster.` : '';
+  const teaTip = C.drink != null ? `Tea ${tea}%: brewing ${Math.round(C.brew ?? S.tw.rates.brew)} cups an hour, drinking ${Math.round(C.drink ?? S.tw.rates.drink)}. Happy apprentices work faster.` : '';
   // three short lines like the other tiles: the word "Mood", the percent, and how the apprentices feel
-  t.setAttribute('aria-label', `Mood: ${mood}, ${md}%`);
-  t.innerHTML = `<span>${ico('tea')}Mood</span><b>${md}%</b><i class="feel">${mood}</i><meter min="0" max="100" low="45" high="75" optimum="90" value="${md}"></meter>`; $('res').appendChild(t);
+  tiles += `<div class="stat tea" data-mood="${teaMood(L.mood)}" title="${esc(teaTip)}" aria-label="${esc(`Mood: ${mood}, ${md}%`)}"><span>${ico('tea')}Mood</span><b>${md}%</b><i class="feel">${mood}</i><meter min="0" max="100" low="45" high="75" optimum="90" value="${md}"></meter></div>`;
+  repaint($('res'), tiles);
   visitLook(mine, mood, md);
   followStep();
   // where we are
@@ -195,7 +194,7 @@ export function renderTower(){
   $('tw-where').textContent = f ? `${kname(f.kind)}${f.level ? ` · level ${f.level}` : ''} · floor ${f.idx + 1} of ${S.tw.floors.length}` : '';
   $('tw-ctl').classList.toggle('inroom', !!f);
   const ck = $('tw-clock'); ck.classList.toggle('hidden', !!f || !g);
-  if (g && !f){ const D = daylight(), up = D.sun != null; ck.innerHTML = `<img class="ico" src="../art/ui/${up ? 'sun' : 'moon'}.png" alt="" width="18" height="18"><b>${hm(g.m)}</b> <span>${dateName(g.n, 'short').replace(/, Year.*/, '')}</span><img class="ico" id="tw-season" src="../art/ui/${SEASONS[seasonNow()].icon}.png" alt="${SEASONS[seasonNow()].name}" width="18" height="18">`; ck.title = `${SEASONS[seasonNow()].name}${D.turn.spell ? ', whatever the calendar says' : ''} · ${dateName(g.n, 'short')}`; }
+  if (g && !f){ const D = daylight(), up = D.sun != null; repaint(ck, `<img class="ico" src="../art/ui/${up ? 'sun' : 'moon'}.png" alt="" width="18" height="18"><b>${hm(g.m)}</b> <span>${dateName(g.n, 'short').replace(/, Year.*/, '')}</span><img class="ico" id="tw-season" src="../art/ui/${SEASONS[seasonNow()].icon}.png" alt="${SEASONS[seasonNow()].name}" width="18" height="18">`); ck.title = `${SEASONS[seasonNow()].name}${D.turn.spell ? ', whatever the calendar says' : ''} · ${dateName(g.n, 'short')}`; }
   // the four stats, as they stand now (floors grow them; how much each floor adds is for players to work out)
   $('tw-stats').textContent = `${mine ? 'Your' : 'Their'} stats: ` + STATS.map(([k, label]) => `${label} ${Math.floor(S.tw.stats[k] ?? 0)}`).join(' · ') + ' ›';
   $('tw-stats').title = STATS.map(([, label, what]) => `${label}: ${what}`).join('\n');
@@ -707,15 +706,15 @@ function messes(L, f){
   // in a messy room the button floats in the middle of it; elsewhere it points the way to the worst mess
   pill.classList.toggle('room', !!here); pill.classList.toggle('busy', !!S.tidying);
   const broom = '<img class="ico" src="../art/ui/broom.png" alt="" width="20" height="20">'; pill.removeAttribute('aria-label');
-  if (S.tidying){ pill.innerHTML = broom + 'The minions are on it…'; pill.disabled = true; pill.dataset.idx = ''; }
+  if (S.tidying){ repaint(pill, broom + 'The minions are on it…'); pill.disabled = true; pill.dataset.idx = ''; }
   else if (here){
     const all = cost * here.mess_level;
     const short = !far && purse < all ? ` (you have ${Math.floor(purse)})` : '';
-    pill.innerHTML = broom + (far ? 'Too far to tidy (Mending reaches farther)' : `Tidy this room · ${all} Mana${short}`);
+    repaint(pill, broom + (far ? 'Too far to tidy (Mending reaches farther)' : `Tidy this room · ${all} Mana${short}`));
     pill.disabled = far || purse < all;
     pill.dataset.idx = here.idx; pill.dataset.levels = here.mess_level;
   } else {
-    pill.innerHTML = `${broom}${rooms} ›`; pill.setAttribute('aria-label', `${rooms}: go tidy`); pill.disabled = false; pill.dataset.idx = '';
+    repaint(pill, `${broom}${rooms} ›`); pill.setAttribute('aria-label', `${rooms}: go tidy`); pill.disabled = false; pill.dataset.idx = '';
   }
   const sig = JSON.stringify([messy.map(q => q.idx + ':' + q.mess_level), far, lost, cost, mine]);
   if (box.dataset.sig === sig) return; box.dataset.sig = sig;
