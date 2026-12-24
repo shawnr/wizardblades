@@ -7,8 +7,9 @@ import { Layer, present, lights, ready as atlasReady } from '../pixel.js';
 import { drawApprentice, apprenticeLook, dress } from '../figures.js';
 import { SCH } from '../art.js';
 import { KINDS, hits, cam, inset, view as towerView, replay, REPLAY_SECONDS, follow } from '../towerart.js';
-import { S, $, frame, esc, fmt, names, MESS, wait, toPacificMidnight, gameNow, hm, dayName, dateName, dayAt, dayOf, byDay, stamp, spend, sky as daylight, seasonNow, turnNow } from './state.js';
+import { S, $, frame, esc, fmt, names, MESS, wait, toPacificMidnight, gameNow, hm, dayName, dateName, dayAt, dayOf, byDay, stamp, spend, sky as daylight, seasonNow, turnNow, festivalNow } from './state.js';
 import { SEASONS } from '../seasons.js';
+import { FESTIVALS } from '../festival.js';
 import { show, chips } from '../play.js';
 import { defenses, maybeReplay, endReplay, closeBook, replayBars } from './battle.js';
 import { syncJump, reveal, later, subFold } from './folds.js';
@@ -195,7 +196,7 @@ export function renderTower(){
   $('tw-where').textContent = f ? `${kname(f.kind)}${f.level ? ` · level ${f.level}` : ''} · floor ${f.idx + 1} of ${S.tw.floors.length}` : '';
   $('tw-ctl').classList.toggle('inroom', !!f);
   const ck = $('tw-clock'); ck.classList.toggle('hidden', !!f || !g);
-  if (g && !f){ const D = daylight(), up = D.sun != null; ck.innerHTML = `<img class="ico" src="../art/ui/${up ? 'sun' : 'moon'}.png" alt="" width="18" height="18"><b>${hm(g.m)}</b> <span>${dateName(g.n, 'short').replace(/, Year.*/, '')}</span><img class="ico" id="tw-season" src="../art/ui/${SEASONS[seasonNow()].icon}.png" alt="${SEASONS[seasonNow()].name}" width="18" height="18">`; ck.title = `${SEASONS[seasonNow()].name}${D.turn.spell ? ', whatever the calendar says' : ''} · ${dateName(g.n, 'short')}`; }
+  if (g && !f){ const D = daylight(), up = D.sun != null, fest = festivalNow(), its = fest && fest.name[0].toUpperCase() + fest.name.slice(1); ck.innerHTML = `<img class="ico" src="../art/ui/${up ? 'sun' : 'moon'}.png" alt="" width="18" height="18"><b>${hm(g.m)}</b> <span>${dateName(g.n, 'short').replace(/, Year.*/, '')}</span>${fest ? `<img class="ico" id="tw-fest" src="../art/ui/${FESTIVALS[fest.key].icon}.png" alt="" width="18" height="18"><em>${esc(its)}</em>` : ''}<img class="ico" id="tw-season" src="../art/ui/${SEASONS[seasonNow()].icon}.png" alt="${SEASONS[seasonNow()].name}" width="18" height="18">`; ck.title = `${fest ? `${its}, day ${fest.nth} of ${fest.days} · ` : ''}${SEASONS[seasonNow()].name}${D.turn.spell ? ', whatever the calendar says' : ''} · ${dateName(g.n, 'short')}`; }
   // the four stats, as they stand now (floors grow them; how much each floor adds is for players to work out)
   $('tw-stats').textContent = `${mine ? 'Your' : 'Their'} stats: ` + STATS.map(([k, label]) => `${label} ${Math.floor(S.tw.stats[k] ?? 0)}`).join(' · ') + ' ›';
   $('tw-stats').title = STATS.map(([, label, what]) => `${label}: ${what}`).join('\n');

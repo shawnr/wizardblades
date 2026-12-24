@@ -244,3 +244,47 @@ test('the season can be heard outdoors', async ({page, request}) => {
   // indoors sounds the same all year
   expect(await page.evaluate(async () => { const { inSeason } = await import('/js/sound.js'); return [inSeason('forge', 'winter'), inSeason('garden', 'winter')]; })).toEqual(['forge', 'garden_winter']);
 });
+
+test('at a festival every tower is hung with garlands, and people dance by the door until late', async ({page, request}, info) => {
+  const errors = []; page.on('pageerror', e => errors.push(e.message));
+  const w = await home(page, request, 'Festive Fay');
+  for (const n of ['Pim', 'Odile', 'Bram']) await sql(`insert into wb.apprentices (wizard_id, name, quirk) values ($1, $2, 'hums')`, [w.id, n]);
+  for (const [i, k] of ['kitchen', 'library'].entries()) await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, $2, $3)`, [w.id, i + 1, k]);
+  const fest = () => page.evaluate(() => window.wbTowerScene.festival);
+  const days = {blossom_day: 102, midsummer: 171, harvest_supper: 265, midwinter: 354};
+  for (const [key, day] of Object.entries(days)){
+    await setDay(day + 1);
+    await tower(page, '&hour=15');
+    const f = await fest();
+    expect(f).toMatchObject({key, nth: 2, dancers: 6});
+    expect(f.apprentices).toBeGreaterThanOrEqual(3);
+    expect(f.swags).toBeGreaterThan(0);
+    await expect(page.locator('#tw-fest')).toBeVisible();
+    await expect(page.locator('#tw-clock')).toHaveAttribute('title', /day 2 of 8/);
+    await page.screenshot({path: info.outputPath(`${key}.png`)});
+  }
+  // the garlands stay up in the small hours, but everybody has gone to bed
+  await tower(page, '&hour=3');
+  expect(await fest()).toMatchObject({key: 'midwinter', dancers: 0});
+  // nobody dances while a band is on its way
+  await sql(`insert into wb.invasions (foe, size, targets, arrives_at, warned_at) values ('geese', 20, array[$1]::uuid[], now() + interval '30 minutes', now())`, [w.id]);
+  await tower(page, '&hour=15');
+  expect((await fest()).dancers).toBe(0);
+  await sql('delete from wb.invasions');
+  // and the day after the last, it is an ordinary tower again
+  await setDay(days.midwinter + 8);
+  await tower(page, '&hour=15');
+  expect(await fest()).toBeNull();
+  await expect(page.locator('#tw-fest')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('the dance fits beside the tower whatever else stands there', async ({page}) => {
+  await page.goto('/codex/');
+  const r = await page.evaluate(async () => { const { spotFor, dancing } = await import('/js/festival.js');
+    const at = (x0, aside) => { const s = spotFor({floors: [{x0}], aside}); return [s.x - s.room, s.x + s.room, x0]; };
+    return {phone: at(78, true), wide: at(300, true), wizard: at(300, false), hours: [11, 12, 22, 23].map(h => dancing(h*60))}; });
+  for (const [a, b, wall] of [r.phone, r.wide]){ expect(a).toBeGreaterThanOrEqual(0); expect(b).toBeLessThan(wall); }
+  expect(r.wizard[1]).toBeLessThan(300 - 36);     // clear of the wizard at the door
+  expect(r.hours).toEqual([false, true, true, false]);
+});

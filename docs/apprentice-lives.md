@@ -1050,6 +1050,59 @@ Chronicle:
 - Winter came in the night and left its boots in the hall. The whole island is white and rather quiet.
 - Snow fell on every tower at once, and for one morning nobody was late, because nobody went.
 
+### Festivals
+
+One a season, eight game days each (dates in `wb.config`, `clock.festivals`). Everybody writes on the 1st, 4th and last day.
+
+- **Blossom Day**
+  - Day 1: Blossom Day lasts eight days, which nobody has ever been able to explain. Hung garlands off every ledge. I am mostly petals.
+  - Day 1: Garlands up for Blossom Day! {wizard} tied the first one and also, by accident, a minion.
+  - Day 4: Danced round the maypole. We went over, under, over, and then we had to be cut out. Best night of the spring.
+  - Day 4: The maypole dance! Somebody went under when they should have gone over, and now the pole is wearing six of us.
+  - Day 8: Took the Blossom Day garlands down. There were three birds and a sandwich living in them.
+  - Day 8: Last day of Blossom Day. I kept one ribbon. It is in this book.
+  - Won a ribbon in the Blossom Day hat parade for "most hat".
+  - They were choosing someone to be Blossom Monarch. It was the goose. It was always going to be the goose.
+  - Chronicle: Blossom Day is here, and it lasts eight. Every tower on the island is hung with garlands, and there will be dancing round the maypoles.
+  - Chronicle: The Blossom Day garlands went up on every tower. The bees sent a card.
+  - Chronicle: Blossom Day began with a parade, which went round the island and met itself coming back.
+- **Midsummer**
+  - Day 1: Midsummer! We hung paper suns on the whole tower. The real one looked flattered.
+  - Day 1: Suns up for Midsummer. {wizard} built the bonfire and has been told, kindly, not to help light it.
+  - Day 4: Midsummer night. We danced round the bonfire until our shadows asked to sit down.
+  - Day 4: The bonfire dance! It never really got dark, so nobody knew when to stop, so nobody stopped.
+  - Day 8: Took the paper suns down. It clouded over at once. We put one back.
+  - Day 8: Last night of Midsummer. We toasted things on the embers. Some of them were food.
+  - Jumped over the Midsummer bonfire for luck. The luck was that it was a small bit of the bonfire.
+  - Made a Midsummer crown out of daisies and thistles. Mostly thistles. I looked magnificent and said "ow" a lot.
+  - Chronicle: Midsummer is here for eight days. There is a paper sun on every tower and a bonfire at every door.
+  - Chronicle: The Midsummer bonfires were lit all over the island, and a passing ship tied up at three of them.
+  - Chronicle: Midsummer began, and nobody on the island intends to go to bed until it is over.
+- **the Harvest Supper**
+  - Day 1: Harvest Supper week! Tied corn and leaves along every ledge. The crows think it is for them. It is a bit for them.
+  - Day 1: The Harvest Supper table is out. It is forty feet long and we have already lost somebody's aunt's spoon.
+  - Day 4: The Harvest Supper! Nine courses, then dancing, then lying down. I danced with a marrow for one song.
+  - Day 4: Big supper tonight. We danced round the table until the pies ran out and then danced slower.
+  - Day 8: Took down the harvest garlands and ate what we could of them.
+  - Day 8: Last of the Harvest Supper. It was soup. It was everything, and now it is soup.
+  - Was asked to judge the Harvest Supper pies. I have never been so careful, or so slow.
+  - Entered the marrow race at the Harvest Supper. My marrow did not move. It came fourth.
+  - Chronicle: The Harvest Supper has begun, and will take eight days to eat. Every tower has a table out and corn along its ledges.
+  - Chronicle: The Harvest Supper tables are out. Laid end to end they would reach the sea, and one of them has.
+  - Chronicle: The Harvest Supper began with a toast to the weather, a toast to the soil, and then a great deal of toast.
+- **Midwinter**
+  - Day 1: Midwinter! We dragged a fir tree up the hill and hung lights on the whole tower. You can see us from the moon, probably.
+  - Day 1: Greenery and lights up for Midwinter. {wizard} put the star on the tree and we all clapped, gently, because of the ladder.
+  - Day 4: The Midwinter dance. Everyone went round the tree in boots, holding hands, singing three different songs.
+  - Day 4: Danced round the Midwinter tree in the snow. When we stopped there was a perfect ring, and one mitten.
+  - Day 8: The Midwinter lights came down. We were all a bit quiet, so somebody lit one candle again and we had tea round it.
+  - Day 8: Last day of Midwinter. Swept up nine thousand pine needles. There are more. There will always be more.
+  - A Midwinter parcel from {other}! It is a sock. They have the other one, so now we are a pair.
+  - Went carolling. Next door gave us buns to start and more buns to stop.
+  - Chronicle: Midwinter is here. There are lights on every tower and a tree at every door, and it lasts eight days, because one was not enough.
+  - Chronicle: The Midwinter lights were lit on every tower at once, and for a moment the stars looked a little put out.
+  - Chronicle: Midwinter began, the longest night of the year, and the island has decided to stay up for it.
+
 ## Things that go round (catching)
 
 Someone catches something now and then. Each day, floor-mates, friends and sweethearts of a sick apprentice may catch it too (the % below). Nobody catches the same thing twice in 12 days, and a Bathhouse shortens everything by a day.

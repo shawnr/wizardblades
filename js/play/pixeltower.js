@@ -6,7 +6,7 @@ import { drawTower as hodgeTower, WARM, Pix, q, hsramp } from '../hodge.js';
 import { drawMinion, drawFoe, drawGoose } from '../figures.js';
 import { drawPower, powerOf } from '../power.js';
 import { KINDS, cam, inset, view, mill, stepMill, setHits } from '../towerart.js';
-import { frame, sky as daylight } from './state.js';
+import { frame, sky as daylight, festivalNow } from './state.js';
 import { Layer, tint, sprite, sheet } from '../pixel.js';
 import { step, rgb as css } from '../daylight.js';
 import { SEASONS, between, patchwork, drift } from '../seasons.js';
@@ -44,6 +44,7 @@ export function panTower(dx, dy){
   const rest = dy - (tz.y - y0);
   if (rest) cam.y = Math.max(0, cam.y + rest/Z*VW/free().cssW/view().z);
 }
+import { drawGarlands, drawDance, festivalLights } from '../festival.js';
 import { drawDecor, drawDecorLights, decorHeadroom, crowdsLabel, labelNudge } from '../decor.js';
 import { snowLies, drawPranks, drawPranksFront, drawPrankLights, pinkTower, prankHeadroom } from '../pranks.js';
 
@@ -266,14 +267,18 @@ export function drawPixelTower(P, t, dt, tw){
   const cx = Math.floor(freeW/2), ox = cx - T.cx, oy = ground - T.ground + scroll;
   P.layer.x.drawImage(arts.has('pink') ? pinkTower(canvas, T) : canvas, ox, oy);
   // decorations bought in the shop and pranks played by visitors (js/pranks.js)
-  const trim = {floors:decor.length || arts.size ? T.floors.map(f => ({...f, x0:f.x0 + ox, x1:f.x1 + ox, y0:f.y0 + oy, y1:f.y1 + oy, windows:f.windows.map(w => ({...w, x:w.x + ox, y:w.y + oy}))})) : [],
+  const fest = festivalNow();
+  const trim = {floors:decor.length || arts.size || fest ? T.floors.map(f => ({...f, x0:f.x0 + ox, x1:f.x1 + ox, y0:f.y0 + oy, y1:f.y1 + oy, windows:f.windows.map(w => ({...w, x:w.x + ox, y:w.y + oy}))})) : [],
     cx, ground:ground + scroll, tip:{x:T.roofTip.x + ox, y:T.roofTip.y + oy}, look:tw.look, m:D.m, roof:!T.scaffold};
   const snow = between(T0, s => s.snow);
   if (snow > 0) snowLies(P.layer, {snow, ...trim, floors:T.floors.map(f => ({...f, x0:f.x0 + ox, x1:f.x1 + ox, y0:f.y0 + oy, y1:f.y1 + oy}))});
   if (decor.length) drawDecor(P.layer, decor, t, trim);
+  const party = fest && {...trim, aside:!crowdsLabel(decor), folk:(tw.apprentices || []).map(a => a.name), turn:T0, calm:!(tw.attacks || []).some(a => a.targets && a.targets.some(x => x.id === tw.id))}, swags = fest ? drawGarlands(P.layer, fest.key, t, party) : 0;
   if (arts.size) drawPranks(P.layer, arts, t, trim);
   // hit boxes in screen (1600-wide) units, zoom included, so a tap needs no unzooming
   const hits = [], unit = toArt*VW/cssW*Z, hx = zx/k*VW/cssW, hy = zy/k*VW/cssW;
+  // at a festival the wizard steps round to the right of the door, to leave the grass on the left for dancing
+  const aside = !!fest && !crowdsLabel(decor);
   // floors: hit boxes, lit windows, figures inside, labels
   for (const [i, f] of T.floors.entries()){
     const y0 = f.y0 + oy, y1 = f.y1 + oy;
@@ -290,11 +295,11 @@ export function drawPixelTower(P, t, dt, tw){
         P.layer.rect(fx, fy - 4, 2, 4, '#1a1020'); P.layer.rect(fx, fy - 6, 2, 2, m.app ? '#2a1a26' : '#1a1020'); }
       if (data.mess_level >= 3) P.layer.rect(w.x + ox - w.w/2, w.y + oy - w.h/2, w.w, w.h, 'rgba(20,10,30,.55)');
     });
-    const K = KINDS[f.kind] || KINDS.hearth, lx = (Math.max(f.x1, ...f.windows.map(w => w.x + 6)) + ox + 22 + labelNudge(decor, T.floors, i))*toArt, ly = ((y0 + y1)/2 - (i === 1 && crowdsLabel(decor) ? 12 : 0))*toArt;
+    const K = KINDS[f.kind] || KINDS.hearth, lx = (Math.max(f.x1, ...f.windows.map(w => w.x + 6)) + ox + 22 + labelNudge(decor, T.floors, i))*toArt, ly = ((y0 + y1)/2 - (i === 1 && (aside || crowdsLabel(decor)) ? 12 : 0))*toArt;
     const label = data.level > 1 ? `Level ${data.level} · ` : '';
     // a big thing standing right of the door takes the ground floor's label's place: that label
     // goes on the grass, on one line, and the next floor's moves up a little to clear its head
-    const low = i === 0 && crowdsLabel(decor), gy = (ground + scroll + 11)*toArt, gx = Math.min(freeW - 4, f.x1 + ox + 88)*toArt;
+    const low = i === 0 && (aside || crowdsLabel(decor)), gy = (ground + scroll + 11)*toArt, gx = Math.min(freeW - 4, f.x1 + ox + 88)*toArt;
     P.post.push((c, ps) => {
       const kk = ps/toArt;   // canvas px per CSS px
       // the labels stay the same size and ride along with the zoom
@@ -312,7 +317,8 @@ export function drawPixelTower(P, t, dt, tw){
   const door = T.floors[0];
   const wizard = !!door && ground + scroll < H + 40;
   const power = powerOf(tw.stats, tw.rules);
-  if (wizard) P.lights.push(...drawPower(P.layer, tw.look, door.x0 + ox - 20, ground + 1 + scroll, power, t, {frame:Math.floor(t*1.5) % 2}));
+  if (wizard) P.lights.push(...drawPower(P.layer, tw.look, aside ? door.x1 + ox + 22 : door.x0 + ox - 20, ground + 1 + scroll, power, t, {flip:aside, frame:Math.floor(t*1.5) % 2}));
+  const dance = fest && wizard ? drawDance(P.layer, fest.key, t, party) : null;
   if (arts.size) drawPranksFront(P.layer, arts, t, trim);
   let goose = null;
   gooseState.box = null;
@@ -351,11 +357,12 @@ export function drawPixelTower(P, t, dt, tw){
   const drifting = {kind:SEASONS[T0.key].air, n:drift(T0, W, ground + scroll, t, D.stars, (x, y, w, h, c) => P.layer.rect(x, y, w, h, c), (x, y, a) => P.lights.push({x, y, r:7, col:[220, 255, 120], a:.35*a}))};
   tint(P.layer, D.tint);
   if (decor.length) drawDecorLights(P.layer, decor, t, trim, Math.min(1, D.glow));
+  if (fest) festivalLights(P, fest.key, t, party, Math.min(1, D.glow));
   if (arts.size) drawPrankLights(P.layer, arts, t, trim, Math.min(1, D.glow));
   P.layer.x.save(); P.layer.x.globalCompositeOperation = 'destination-over'; P.layer.blit(P.static); P.layer.x.restore();
   const orb = sunMoon(D, freeW, ground);
   if (orb) P.lights.push(orb.sun ? {x:orb.x, y:orb.y, r:40, col:[255, 236, 180], a:.35} : {x:orb.x, y:orb.y, r:24, col:[200, 210, 255], a:.18});
   // where the ground line is (screen units, like the hit boxes) and whether the wizard is drawn, for tests
-  window.wbTowerScene = {power, ground:hy + (ground + 1 + scroll)*unit, wizard, goose:goose && {...goose, box:gooseState.box}, season:T0.key, turn:T0.k, snow, drifting, sky:{phase:D.phase, m:D.m, tint:D.tint, sun:!!(orb && orb.sun), moon:!!(orb && !orb.sun)}};
+  window.wbTowerScene = {power, ground:hy + (ground + 1 + scroll)*unit, wizard, goose:goose && {...goose, box:gooseState.box}, festival:fest && {key:fest.key, nth:fest.nth, swags, ...dance}, season:T0.key, turn:T0.k, snow, drifting, sky:{phase:D.phase, m:D.m, tint:D.tint, sun:!!(orb && orb.sun), moon:!!(orb && !orb.sun)}};
   return {scrollable:maxUp > 0 || Z > 1};
 }
