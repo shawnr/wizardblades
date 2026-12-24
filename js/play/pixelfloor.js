@@ -62,6 +62,7 @@ function roomPicture(tw, f, w, h, floorY, D){
   const key = `${tw.id}|${f.idx}|${f.kind}|${w}x${h}|${floorY}|${step(D.m)}|${D.turn.id}`;
   if (key !== roomKey){
     room = drawRoom(f.kind, w, h, floorY, hash(`${tw.id}:${f.idx}`), D);
+    if (roomCanvas) roomCanvas.width = 0;   // a new one every ten game minutes: hand the old one's memory back now
     roomCanvas = document.createElement('canvas'); roomCanvas.width = w; roomCanvas.height = h;
     roomCanvas.getContext('2d').putImageData(new ImageData(room.pix.d, w, h), 0, 0);
     roomKey = key;

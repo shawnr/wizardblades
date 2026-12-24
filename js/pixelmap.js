@@ -278,6 +278,7 @@ export function mapNow(towers, T){
   if (mixed.k !== T.k){
     const cv = document.createElement('canvas'); cv.width = AW; cv.height = AH;
     cv.getContext('2d').putImageData(new ImageData(patchwork(mixed.old, mixed.pic.pix.d, AW, AH, T.k), AW, AH), 0, 0);
+    if (mixed.now) mixed.now.canvas.width = 0;   // hand the old one's memory back now
     mixed.k = T.k; mixed.now = {...mixed.pic, canvas:cv};
   }
   return mixed.now;

@@ -4,7 +4,7 @@ import { stage, coverCamera, c, VW, VH, SCH, OPT, glow, lin, plotOk } from './ar
 import { store, rpc } from './api.js';
 import { TRAITS, STATS, describe } from './traits.js';
 import { bench } from './bench.js';
-import { cam } from './towerart.js';
+import { cam, replay } from './towerart.js';
 import { resetZoom } from './play/pixeltower.js';
 import { S, $, frame, esc, until, sky, dateName, dayAt } from './play/state.js';
 import { loadAtlas, ready as atlasReady, pixelScale } from './pixel.js';
@@ -16,6 +16,7 @@ import { renderBoard, badge } from './play/board.js';
 import { doorstep } from './play/doorstep.js';
 import { renderSettings } from './play/settings.js';
 import { sfx, muteButton } from './sound.js';
+import { idle, onWake, keepFresh } from './play/awake.js';
 import { scene } from './play/sounds.js';
 import { leaveSiege } from './play/siege.js';
 import { guard as zoomGuard, unzoom } from './play/nozoom.js';
@@ -120,7 +121,7 @@ const pixelDraw = () => {
   if (f) S.nowT = performance.now()/1000;   // the old draw() keeps this clock; the pixel path skips draw()
   return f;
 };
-const st = stage($('cv'), frame, draw, {pixel:pixelDraw, idle:() => S.view === 'none', bloom:() => S.view === 'map' ? .35 : 1, camera, backdrop:() => S.view === 'map' ? '#0a1430' : '#0b0920'});
+const st = stage($('cv'), frame, draw, {pixel:pixelDraw, fps:() => idle() ? 30 : 60, idle:() => S.view === 'none', bloom:() => S.view === 'map' ? .35 : 1, camera, backdrop:() => S.view === 'map' ? '#0a1430' : '#0b0920'});
 window.wbStage = st;   // tests use st.toScreen to click on world spots
 function draw(t, dt){
   S.nowT = t;
@@ -150,7 +151,7 @@ function mapMarks(P, t, foes = []){
   // bands on the move: a little knot of trouble beside the towers it is after
   if (!placing && S.world && S.world.attacks) for (const a of foes){
     const hx = a.x - 80, hy = a.y + 30;
-    c.save(); c.strokeStyle = 'rgba(255,140,110,.45)'; c.lineWidth = 2; c.setLineDash([5, 7]); c.lineDashOffset = -t*20;
+    c.save(); c.strokeStyle = 'rgba(255,140,110,.45)'; c.lineWidth = 2; c.setLineDash([5, 7]); c.lineDashOffset = -(t*20 % 12);
     for (const g of a.targets){ c.beginPath(); c.moveTo(hx, hy - 10); c.lineTo(g.x, g.y - 10); c.stroke(); }
     c.restore();
   }
@@ -435,11 +436,18 @@ export async function refresh(){
 }
 // one look at the world at a time, and on the tower screen (which only needs the badge and the chronicle) half as often
 let worldBusy = false, worldTicks = 0;
-setInterval(() => {
-  if (!S.me || document.hidden || worldBusy || (S.view === 'tower' && worldTicks++ % 2)) return;
+function lookAround(){
+  if (!S.me || document.hidden || worldBusy) return;
   worldBusy = true; refresh().catch(() => {}).finally(() => { worldBusy = false; });
-}, 30000);
-document.addEventListener('visibilitychange', () => { if (S.me && !document.hidden) refresh().catch(() => {}); });
+}
+// (and every two minutes while nobody is there)
+setInterval(() => { if (worldTicks++ % (idle() ? 4 : S.view === 'tower' ? 2 : 1) === 0) lookAround(); }, 30000);
+onWake(lookAround);
+// a new version of the game: an old tab nobody is using reloads itself, but never in the middle of a
+// battle, a replay or some writing, nor on a screen that would be lost (the maker, the Spell of Return)
+const writing = () => ['h-in', 'b-in', 'ch-say'].some(id => $(id).value.trim()) ||   // a notice or a word in the siege chat, even folded away
+  [...document.querySelectorAll('input, textarea')].some(x => x.offsetParent && !['checkbox', 'radio', 'range'].includes(x.type) && x.value);
+keepFresh(() => S.me && ['tower', 'map', 'board', 'settings'].includes(document.body.dataset.screen) && !placing && !S.siege && !replay.r && !writing());
 
 async function enter(){ await refresh(); if (S.me.tower) show('tower'); else startPlacing(); benchCheck(); }
 // the founder's bench: after a drill, look again at the world and the tower on screen

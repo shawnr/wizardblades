@@ -21,6 +21,7 @@ import { drawPixelBattle } from './pixelbattle.js';
 import { sfx, burst } from '../sound.js';
 import { portrait } from './bookart.js';
 import { liveBattle, join } from './siege.js';
+import { idle, onWake } from './awake.js';
 import { heard, scene } from './sounds.js';
 import { syncTomes } from './tomes.js';
 import { cardPic } from './cardart.js';
@@ -112,6 +113,7 @@ function holdable(btn, act){
   btn.addEventListener('pointerdown', e => { e.preventDefault(); try { btn.setPointerCapture(e.pointerId); } catch {} click(act); stop(); iv = setInterval(() => click(act), 200); });
   for (const ev of ['pointerup', 'pointerleave', 'pointercancel', 'lostpointercapture']) btn.addEventListener(ev, stop);
   document.addEventListener('pointerup', stop); document.addEventListener('pointercancel', stop);
+  addEventListener('blur', stop);   // switching windows mid-press never sends the lift, and it would click for days
   btn.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); click(act); } });
   btn.addEventListener('contextmenu', e => e.preventDefault());
 }
@@ -135,10 +137,14 @@ const stepFloor = d => { if (!S.tw || S.floorIdx === null) return; const ids = S
 $('tw-prev').onclick = () => stepFloor(-1); $('tw-next').onclick = () => stepFloor(1);
 // one poll at a time: a slow answer doesn't pile up more questions behind it
 let polling = false;
-setInterval(() => {
+function poll(){
   if (S.view !== 'tower' || document.hidden || polling) return;
   polling = true; loadTower().catch(() => {}).finally(() => { polling = false; });
-}, 15000);
+}
+// every 15 seconds; once a minute while nobody is there (the page counts the numbers up in between), and at once when they are back
+let pollN = 0;
+setInterval(() => { if (!idle() || pollN++ % 4 === 0) poll(); }, 15000);
+onWake(poll);
 setInterval(() => { if (S.view === 'tower' && S.tw && !document.hidden) renderTower(); }, 1000);
 
 // visiting someone else: the drawer changes colour, the peek says whose tower this is instead of
@@ -166,9 +172,11 @@ function visitLook(mine, mood, md){
 }
 // a small picture of an apprentice for the list, drawn once the list is open (a big tower has a lot of them)
 function faceOf(name){ const c = document.createElement('canvas'); c.width = c.height = 24; c.className = 'face px'; c.setAttribute('aria-hidden', 'true'); c.dataset.name = name; return c; }
+const faceLayer = new Layer(24, 24);
 function drawFaces(){
   if (!$('named-wrap').open || !atlasReady()) return;
-  for (const c of $('named').querySelectorAll('canvas.face:not([data-on])')){ const L = new Layer(24, 24); drawApprentice(L, dress(apprenticeLook(c.dataset.name), c.dataset.name, turnNow()), 12, 41); c.getContext('2d').drawImage(L.cv, 0, 0); c.dataset.on = ''; }
+  const T = turnNow();
+  for (const c of $('named').querySelectorAll('canvas.face')){ if (c.dataset.on === T.id) continue; const L = faceLayer, x = c.getContext('2d'); L.clear(); drawApprentice(L, dress(apprenticeLook(c.dataset.name), c.dataset.name, T), 12, 41); x.clearRect(0, 0, 24, 24); x.drawImage(L.cv, 0, 0); c.dataset.on = T.id; }
 }
 $('named-wrap').addEventListener('toggle', drawFaces);
 export function renderTower(){
@@ -292,18 +300,21 @@ export function renderTower(){
   $('named-sum').textContent = `${mine ? 'Your' : 'Their'} named apprentices (${named})`;
   const ul = $('named'), away = (C.away || []), guests = S.tw.visitors || [],
         nsig = JSON.stringify([S.tw.id, S.tw.apprentices.map(a => [a.id, a.name, a.away, a.work, a.doing]), S.tw.floors.map(f => f.kind), away, guests.map(g => g.id)]);
-  if (ul.dataset.sig !== nsig){ ul.dataset.sig = nsig; ul.innerHTML = '';
+  if (ul.dataset.sig !== nsig){ ul.dataset.sig = nsig;
+  // the list is written again whenever anyone starts something new, so the pictures are kept and moved over
+  const faces = new Map([...ul.querySelectorAll('canvas.face')].map(c => [c.dataset.name, c])), face = n => { const c = faces.get(n); faces.delete(n); return c || faceOf(n); };
+  ul.innerHTML = '';
   let here = 0;
   S.tw.apprentices.forEach(a => { const li = document.createElement('li'); const b = document.createElement('button'); b.type = 'button'; b.className = 'who'; b.textContent = a.name;
     b.dataset.app = a.id; b.onclick = () => openApprentice(a.id);
     const gone = a.away && away.find(x => x.id === a.id);
     const work = a.work != null ? S.tw.floors.find(q => q.idx === a.work) : S.tw.floors[here++ % S.tw.floors.length];
-    const say = document.createElement('span'); say.className = 'say'; say.append(b, ` ${a.quirk}. ${gone ? `Away for tea at ${gone.at}.` : `${worksIn(work.kind)}.${a.doing ? ` Now ${a.doing}.` : ''}`}`); li.append(faceOf(a.name), say); ul.appendChild(li); });
+    const say = document.createElement('span'); say.className = 'say'; say.append(b, ` ${a.quirk}. ${gone ? `Away for tea at ${gone.at}.` : `${worksIn(work.kind)}.${a.doing ? ` Now ${a.doing}.` : ''}`}`); li.append(face(a.name), say); ul.appendChild(li); });
   // apprentices from other towers spending the evening here: tap to read their card
   guests.forEach(g => { const li = document.createElement('li'); li.className = 'guest'; const b = document.createElement('button'); b.type = 'button'; b.className = 'who'; b.textContent = g.name;
     b.dataset.app = g.id; b.onclick = () => openApprentice(g.id);
     const fl = S.tw.floors.find(q => q.idx === g.at);
-    const say = document.createElement('span'); say.className = 'say'; say.append(b, ` Visiting from ${g.from}'s tower${fl ? `, in the ${(KINDS[fl.kind] || {}).name || fl.kind}` : ''}.`); li.append(faceOf(g.name), say); ul.appendChild(li); }); }
+    const say = document.createElement('span'); say.className = 'say'; say.append(b, ` Visiting from ${g.from}'s tower${fl ? `, in the ${(KINDS[fl.kind] || {}).name || fl.kind}` : ''}.`); li.append(face(g.name), say); ul.appendChild(li); }); }
   drawFaces();
   // the tower's own small news; the chronicle keeps to world history
   const log = S.tw.log || [], lsig = log.length + (log[0] ? log[0].at + log[0].text : '');
