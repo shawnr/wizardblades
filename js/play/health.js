@@ -45,6 +45,11 @@ export function hitsBetween(was, h){
   return out;
 }
 
+// a Big Bad's replay opens with its heralds, for the first quarter: they come, they are seen off (or
+// not), and then it lands. Says which act is on, and how far through that act it is.
+const HERALDS = .25;
+export const replayAct = (r, kind, p) => kind !== 'bigbad' || !(r.heralds && r.rounds && r.rounds.heralds) ? {act:'fight', p}
+  : p < HERALDS ? {act:'heralds', p:0, at:p/HERALDS} : {act:'fight', p:(p - HERALDS)/(1 - HERALDS)};
 // a replay: the nervous ones leave first, then three clashes land everything the fight came to
 const FLED = [.22, .42], CLASH = [.52, .585, .65];
 const share = (p, a, b) => Math.max(0, Math.min(1, (p - a)/(b - a)));

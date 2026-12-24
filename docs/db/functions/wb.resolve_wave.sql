@@ -3,23 +3,17 @@ CREATE OR REPLACE FUNCTION wb.resolve_wave(bid bigint, n integer)
  RETURNS void
  LANGUAGE plpgsql
 AS $function$
-declare e jsonb := wb.cfg('econ'); b wb.bigbads; o jsonb; r record; c record; sk wb.spell_kinds; ek wb.spell_kinds; mood wb.moods;
+declare e jsonb := wb.cfg('econ'); b wb.bigbads; c record; sk wb.spell_kinds; ek wb.spell_kinds; mood wb.moods;
         cast_row wb.siege_casts; worth jsonb; online int; dbl boolean;
         pw double precision := 0; sc double precision := 0; carry_out double precision := 0; p double precision; s double precision;
         w_size double precision; w_power double precision; best_p double precision := -1; best text; nwaves int := (e->>'siege_waves')::int;
+        bar double precision; extra double precision := 0;
 begin
   select * into b from wb.bigbads where id = bid for no key update;
   if b.done >= n then return; end if;
-  if b.base_size is null then
-    -- the towers as they stood when it came
-    -- only the towers taking part (a drill: only the founder's), so the tick doesn't stall on towers nobody is using
-    for r in select t.wizard_id, t.settled_at from wb.towers t join wb.wizards w on w.id = t.wizard_id
-             where wb.active_at(w, b.arrives_at) and (b.drill_by is null or t.wizard_id = b.drill_by) loop
-      perform wb.settle(r.wizard_id, greatest(b.arrives_at, r.settled_at));
-    end loop;
-    o := wb.bigbad_odds(b, b.arrives_at);
-    update wb.bigbads set base_size = (o->>'size')::float * coalesce(luck, 1), base_power = (o->>'power')::float where id = bid returning * into b;
-  end if;
+  perform wb.siege_start(bid);
+  perform wb.set_bars(bid, n);
+  select * into b from wb.bigbads where id = bid;
   select * into mood from wb.moods where key = b.moods[n];
   perform wb.plan_casts(b, n);
   select count(*) into online from wb.siege_seen z where z.bigbad_id = bid and z.wave = n;
@@ -49,10 +43,13 @@ begin
   end loop;
   -- scares are a share of the whole Big Bad, so in a big crowd each caster's share is smaller
   sc := sc / greatest(1, (select count(*) from wb.siege_casts x where x.bigbad_id = bid and x.wave = n and x.slot = 1)::float / coalesce((e->>'scare_crowd')::float, 1e9));
-  w_size := b.base_size / nwaves * (1 - least((e->>'siege_scare_max')::float, sc));
-  w_power := b.base_power / nwaves + pw + b.carry;
+  bar := b.bars[n];
+  w_size := bar * (1 - least((e->>'siege_scare_max')::float, sc));
+  w_power := b.base_power * wb.wave_len(n) / wb.wave_start(nwaves + 1) + pw + b.carry + wb.siege_echo(bid, n);
+  if n < nwaves and w_power >= w_size then extra := floor(wb.bonus_rounds(w_power - w_size, bar)); end if;
   update wb.bigbads set done = n, carry = carry_out,
     waves = waves || jsonb_build_array(jsonb_build_object('wave', n, 'mood', mood.key, 'power', round(w_power::numeric, 1), 'size', round(w_size::numeric, 1),
-      'spells', round(pw::numeric), 'scared', round((b.base_size / nwaves - w_size)::numeric), 'online', online, 'best', best))
+      'spells', round(pw::numeric), 'scared', round((bar - w_size)::numeric), 'online', online, 'best', best,
+      'bar', round(bar::numeric, 1), 'held', w_power >= w_size, 'bonus', extra))
   where id = bid;
 end $function$;

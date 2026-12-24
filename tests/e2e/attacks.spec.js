@@ -239,7 +239,7 @@ test('the siege takes over the screen: the wave and its mood, spells that rechar
   const w = await enter(page, request, 'Sieging Sal');
   await page.goto('/play/?db=local');
   await visible(page, 'tower');
-  await expect(page.locator('#bb-when')).toContainText('5 waves, 3 minutes each');
+  await expect(page.locator('#bb-when')).toContainText('It lands itself 5 minutes later with 3 bars to empty, and it is all over in 15 minutes');
   await expect(page.locator('#join-siege')).toBeHidden();
   await sql(`update wb.bigbads set arrives_at = now() - interval '1 minute', moods = '{charge,sneak,charge,charge,charge}' where outcome is null`);
   await page.goto('/play/?db=local');
@@ -249,7 +249,7 @@ test('the siege takes over the screen: the wave and its mood, spells that rechar
   await expect(page.locator('#s-tower')).toBeHidden();
   await expect(page.locator('#tw-alert')).toBeHidden();
   await expect(page.locator('#sg-name')).not.toBeEmpty();
-  await expect(page.locator('#sg-wave')).toHaveText('Wave 1 of 5');
+  await expect(page.locator('#sg-wave')).toHaveText('Heralds 1 of 2');
   await expect(page.locator('#sg-left')).toContainText('left');
   await expect(page.locator('#sg-mood')).toContainText('Might spells count double');
   await expect(page.locator('#sg-next')).toContainText('sneaky');
@@ -279,7 +279,7 @@ test('the siege takes over the screen: the wave and its mood, spells that rechar
   await sql(`update wb.bigbads set arrives_at = now() - interval '4 minutes' where outcome is null`);
   await page.goto('/play/?db=local');
   await expect(hud).toBeVisible();
-  await expect(page.locator('#sg-wave')).toHaveText('Wave 2 of 5');
+  await expect(page.locator('#sg-wave')).toHaveText('Heralds 2 of 2');
   await expect(page.locator('#sg-waves li')).toHaveCount(1);
   await expect(page.locator('#sg-cmds .cmd[data-key=shimmer]')).toBeEnabled();
 });
@@ -405,7 +405,7 @@ test('leaving the siege leaves a way back in, on the tower and on every screen',
   await expect(page.locator('#siege-hud')).toBeHidden();
   await visible(page, 'tower');
   await expect(page.locator('#join-siege')).toBeVisible();
-  await expect(page.locator('#tw-alert')).toContainText('Wave 1 of 5');
+  await expect(page.locator('#tw-alert')).toContainText('Heralds 1 of 2');
   await expect(page.locator('#bb-join')).toBeAttached();
   // it doesn't grab the screen again on its own while you're away from it
   await page.reload();

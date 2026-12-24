@@ -37,9 +37,13 @@ test('Thundering Gong hits every wave still to come; Ink Ward carries into the n
   expect(carry).toBeCloseTo(ward, 5);
   await cast(b, 3, w, 1, 'spark'); await wave(b, 3);
   const [{waves}] = await sql('select waves from wb.bigbads where id = $1', [b]);
-  expect(waves[2].power).toBeCloseTo((await got(b, 3, w)).power + ward, 0);
+  const gong = (await got(b, 1, w)).power;
+  expect(gong).toBeGreaterThan(0);
+  expect(waves[1].power).toBeCloseTo(ward + gong, 0);
+  expect(waves[2].power).toBeCloseTo((await got(b, 3, w)).power + ward + gong, 0);
   await cast(b, 5, w, 1, 'thundering_gong'); await wave(b, 5);
-  expect((await got(b, 1, w)).power / (await got(b, 5, w)).power).toBeCloseTo(5, 5);
+  const [{waves: all}] = await sql('select waves from wb.bigbads where id = $1', [b]);
+  expect(all.at(-1).power).toBeCloseTo(gong * 2, 0);   // the first one is still ringing
 });
 
 test('Blade Storm grows with the square root of your Blades', async ({request}) => {

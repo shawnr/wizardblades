@@ -1,4 +1,4 @@
-// The 15-minute siege: five 3-minute waves, each with a mood. Plans fire on their
+// The 15-minute siege: five waves, each with a mood (the heralds and the bars are in phases.spec.js). Plans fire on their
 // own; wizards who are online tap spells as they recharge and get the Rally.
 // The waves add up to one shared result, and Mending spells tidy up after.
 import { test, expect } from '@playwright/test';
@@ -183,8 +183,8 @@ test('the five waves add up to one result, and Rewrite the Ending turns a Stando
   const b2 = await towerFor(request);
   await tower(request, b2);
   const b = await coming();
-  // a siege set to land just short of a Rout
-  await sql(`update wb.bigbads set base_size = 100, base_power = 70, moods = '{muddle,muddle,muddle,muddle,muddle}' where id = $1`, [b.id]);
+  // a siege where the towers do just what they would on an ordinary day: two of the three bars
+  await sql(`update wb.bigbads set luck = 1, base_size = 100, base_power = 100, moods = '{muddle,muddle,muddle,muddle,muddle}' where id = $1`, [b.id]);
   await minutesIn(16);
   await tower(request, a);
   let [done] = await sql('select * from wb.bigbads where id = $1', [b.id]);
@@ -199,7 +199,7 @@ test('the five waves add up to one result, and Rewrite the Ending turns a Stando
   await sql('delete from wb.bigbads');
   await tower(request, a);
   const n = await coming();
-  await sql(`update wb.bigbads set base_size = 100, base_power = 70, rewrite = true, moods = '{muddle,muddle,muddle,muddle,muddle}' where id = $1`, [n.id]);
+  await sql(`update wb.bigbads set luck = 1, base_size = 100, base_power = 100, rewrite = true, moods = '{muddle,muddle,muddle,muddle,muddle}' where id = $1`, [n.id]);
   await minutesIn(16);
   await tower(request, a);
   [done] = await sql('select * from wb.bigbads where id = $1', [n.id]);

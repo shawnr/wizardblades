@@ -21,6 +21,9 @@ const gearWord = x => { const k = ((S.tw.rules.gear || {}).kinds || []).find(g =
 const STATW = {might:'Might', wisdom:'Wisdom', mischief:'Mischief', mending:'Mending', luck:'Luck', any:'Any'};
 const clock = ms => { const s = Math.max(0, Math.round(ms/1000)); return `${Math.floor(s/60)}:${String(s % 60).padStart(2, '0')}`; };
 
+// what a wave is called: the heralds' come first, then the Big Bad's own bars
+export const waveName = (n, heralds = S.tw.rules.herald_waves) => n <= heralds ? `Heralds ${n}` : `Bar ${n - heralds}`;
+export const waveOf = bb => { const n = Math.min(bb.wave, bb.waves_total), h = bb.herald_waves; return `${waveName(n, h)} of ${n <= h ? h : bb.waves_total - h}`; };
 // the Big Bad, if a wave of it is going on right now (by the clock, so it holds on the Map too)
 export function liveBigBad(t = S.tw){
   const bb = t && t.bigbad;
@@ -64,7 +67,7 @@ export function leaveSiege(remember = true){
   const was = S.siege; S.siege = null;
   if (remember) setLeft(was.id);
   document.body.classList.remove('sieging');
-  $('siege-hud').classList.add('hidden');
+  $('siege-hud').classList.add('hidden'); $('sg-call').className = 'sg-call hidden'; clearTimeout(callT);
   chatHome();
   if (was.drawer) setDrawer(true, false);
   joinButton();
@@ -99,7 +102,8 @@ setInterval(() => { if (!document.hidden) joinButton(); }, 1000);
 
 function renderSiege(L){
   if (!L || !S.siege) return;
-  const now = Date.now(), beaten = L.mode === 'attack' && L.a.health && L.a.health.foe <= 0;   // a beaten band is settled at the next look
+  const now = Date.now(), h = L.mode === 'attack' ? L.a.health : L.bb.wave === L.bb.waves_total && L.bb.health,
+    beaten = !!h && h.foe <= 0;   // a beaten band, or a Big Bad with its last bar gone, is settled at the next look
   const ends = L.mode === 'attack' ? renderFight(L.a) : renderWaves(L.bb);
   // a new wave (or the end) comes on the clock: look again a moment after, and every 5 s while here
   if (beaten && !S.siege.won) S.siege.won = now;   // a moment to enjoy it first
@@ -113,19 +117,43 @@ function health(h, foe, us){
   if (was) G.hits = [...G.hits.filter(x => S.nowT - x.t0 < 3), ...hitsBetween(was, h).map(x => ({...x, t0:S.nowT}))];
   G.hp = h;
 }
-// the Big Bad: five waves, each with a mood; the plan fires on its own, you tap on top
+// words over the whole scene for a few seconds: who has just turned up, and the Big Bad's entrance
+let callT = null;
+function call(title, line, lands = false){
+  const el = $('sg-call'); clearTimeout(callT);
+  $('sc-title').textContent = title; $('sc-line').textContent = line;
+  el.className = 'sg-call hidden'; void el.offsetWidth; el.className = 'sg-call' + (lands ? ' lands' : '');
+  callT = setTimeout(() => el.classList.add('hidden'), lands ? 6500 : 5000);
+}
+const upper = s => s ? s[0].toUpperCase() + s.slice(1) : s;
+// the Big Bad: its heralds first, then it lands and fights three bars. Every wave has a mood and a
+// bar of its own; the plan fires on its own, you tap on top. A bar beaten early brings bonus crowds.
 function renderWaves(bb){
   const n = bb.wave, ends = new Date(bb.wave_ends).getTime();
   const others = (bb.online || []).filter(x => !S.me || x !== S.me.name);
-  S.siege.r = {id:bb.id, name:bb.name, kind:bb.kind, giant:bb.giant || null, traits:bb.traits || {}, band:bb.band || null, with:others, outcome:null};
-  $('sg-name').textContent = bb.name;
-  $('sg-wave').textContent = `Wave ${n} of ${bb.waves_total}`;
+  const ahead = n <= bb.herald_waves ? (bb.heralds || [])[n - 1] : null, lands = new Date(bb.boss_at).getTime(), h = bb.health, last = n === bb.waves_total;
+  // the heralds are drawn as the crowd, with the Big Bad on the horizon behind them, nearer every minute
+  S.siege.r = ahead ? {id:bb.id, name:ahead.name, kind:bb.kind, giant:null, traits:{}, band:ahead.key, with:others, outcome:null,
+      looms:{giant:bb.giant, traits:bb.traits || {}, near:Math.max(0, Math.min(1, 1 - (lands - sNow())/(lands - new Date(bb.arrives_at))))}}
+    : {id:bb.id, name:bb.name, kind:bb.kind, giant:bb.giant || null, traits:bb.traits || {}, band:h && h.bonus ? (bb.heralds || [])[1].key : bb.band || null, with:others, outcome:null};
+  // somebody new turns up: they march in from the edge, and the Big Bad gets the whole screen to itself
+  const who = ahead ? `h${n}` : 'boss', was = S.siege.who;
+  if (was !== who){
+    S.siege.who = who; if (was) S.siege.start = S.nowT;
+    if (ahead) call(ahead.name, ahead.says);
+    else if (was){ call(upper(bb.name), bb.arrival, true); sfx('bigbad_forecast'); }
+  }
+  $('sg-name').textContent = ahead ? ahead.name : bb.name;
+  $('sg-wave').textContent = waveOf(bb);
+  $('sg-lands').classList.toggle('hidden', !ahead && !(h && h.bonus));
+  $('sg-lands').textContent = h && h.bonus ? (h.foe > 0 ? `${ahead ? 'Seen off early' : 'That bar is down'}! Bonus crowd ${h.bonus} of ${S.tw.rules.bonus_max}.` : 'Every bonus crowd seen off! Catch your breath.') + (ahead ? ` The Big Bad lands in ${clock(lands - sNow())}.` : '')
+    : ahead ? `The Big Bad lands in ${clock(lands - sNow())}: ${bb.name}.` : '';
   $('sg-left').textContent = `${clock(ends - sNow())} left`;
-  health(bb.health, 'The Big Bad', 'All the towers');
+  health(h, h && h.bonus ? 'Bonus crowd' : ahead ? 'The heralds' : 'The Big Bad', 'All the towers');
   const cur = (bb.moods || [])[n - 1], next = (bb.moods || [])[n];
-  $('sg-mood').textContent = cur ? cur.says : '';
+  $('sg-mood').textContent = last && h && h.foe <= 0 ? 'It has had enough. Watch it go.' : cur ? cur.says : '';
   pips(bb);
-  $('sg-next').textContent = next ? `Next wave: ${MOODW[next.key]}.` : n < bb.waves_total ? 'Nobody can tell what the next wave will be like.' : 'This is the last wave.';
+  $('sg-next').textContent = next ? `Next, ${waveName(n + 1, bb.herald_waves).toLowerCase()}: ${MOODW[next.key]}.` : !last ? 'Nobody can tell what the next wave will be like.' : 'This is its last bar.';
   $('sg-online').textContent = others.length ? `Here with you: ${names(others)}. Rally: your spells count ${S.tw.rules.rally_pct + S.tw.rules.rally_each_pct*others.length}% more.`
     : `Nobody else is here this wave. Being here still gives your spells a ${S.tw.rules.rally_pct}% Rally.`;
   $('sg-chat').classList.toggle('hidden', $('chat').classList.contains('hidden'));
@@ -138,26 +166,26 @@ function renderWaves(bb){
   if ($('sg-waves').dataset.sig !== wsig){
     $('sg-waves').dataset.sig = wsig; $('sg-waves').innerHTML = '';
     for (const w of bb.waves || []){
-      const li = document.createElement('li'), held = w.power >= w.size;
+      const li = document.createElement('li'), held = w.power >= w.size, early = w.wave <= bb.herald_waves;
       li.className = held ? 'held' : 'lost';
-      li.textContent = `Wave ${w.wave}: ${held ? 'held' : 'pushed back'}, ${Math.round(w.power)} against ${Math.round(w.size)}${w.scared ? ` (${w.scared} ran off)` : ''}.${w.best ? ` Best: ${w.best}.` : ''}`;
+      li.textContent = `${waveName(w.wave, bb.herald_waves)}: ${held ? (early ? 'seen off' : 'emptied') : early ? 'still here, and joining in' : 'still standing'}, ${Math.round(w.power)} against ${Math.round(w.size)}${w.scared ? ` (${w.scared} ran off)` : ''}.${w.bonus ? ` ${w.bonus} bonus crowd${w.bonus > 1 ? 's' : ''} as well.` : ''}${w.best ? ` Best: ${w.best}.` : ''}`;
       $('sg-waves').appendChild(li);
     }
   }
   return ends;
 }
-// five small shields: gold for a wave held, cracked for one that pushed you back, and the lit one is now
+// five small shields, the heralds' two set apart from the Big Bad's three: gold for a bar emptied, cracked for one left standing, and the lit one is now
 function pips(bb){
   const el = $('sg-pips'), was = Object.fromEntries((bb.waves || []).map(w => [w.wave, w.power >= w.size ? 'held' : 'lost'])), look = Array.from({length:bb.waves_total}, (_, i) => i + 1 === bb.wave ? 'now' : was[i + 1] || (i + 1 < bb.wave ? 'past' : 'next')), sig = look.join();
   if (el.dataset.sig === sig && el.childElementCount) return;
-  el.dataset.sig = sig; el.innerHTML = look.map(k => `<i class="${k}"></i>`).join('');
+  el.dataset.sig = sig; el.innerHTML = look.map((k, i) => `<i class="${k}${i + 1 === bb.herald_waves ? ' gap' : ''}"></i>`).join('');
 }
 // a band at the gate: a couple of minutes to throw everything at it before the fight is settled
 function renderFight(a){
   const hud = a.hud || {}, ends = new Date(a.arrives_at).getTime(), they = a.solo ? 'it' : 'them';
   S.siege.r = {id:a.id, name:a.name, foe:a.foe, solo:a.solo, size:a.size, scared:a.scared, outcome:null, with:[]};
   $('sg-name').textContent = a.name;
-  $('sg-wave').textContent = 'At the gate'; $('sg-pips').innerHTML = '';
+  $('sg-wave').textContent = 'At the gate'; $('sg-pips').innerHTML = ''; $('sg-lands').classList.add('hidden');
   $('sg-left').textContent = `${clock(ends - sNow())} left`;
   $('sg-mood').textContent = a.health && a.health.foe <= 0 ? `${a.solo ? 'It has' : 'They have'} had enough. Watch ${they} run.` : `${a.solo ? 'It is' : 'They are'} at your gate. Everything you throw at ${they} now counts when the fight is settled.`;
   health(a.health, a.solo ? 'The beast' : 'The band', a.targets.length > 1 ? 'Your towers' : 'Your tower');

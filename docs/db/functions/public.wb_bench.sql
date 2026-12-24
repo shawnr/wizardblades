@@ -6,7 +6,7 @@ CREATE OR REPLACE FUNCTION public.wb_bench(spell text, early text, act text DEFA
  SET search_path TO ''
 AS $function$
 declare w wb.wizards := wb.who(spell); e jsonb := wb.cfg('econ'); b wb.bigbads; t wb.towers; m int := least(180, greatest(0, coalesce(minutes, 0)));
-        nwaves int := (wb.cfg('econ')->>'siege_waves')::int; wm double precision := (wb.cfg('econ')->>'wave_minutes')::float;
+        nwaves int := (wb.cfg('econ')->>'siege_waves')::int;
 begin
   if w.id is null then return wb.denied(); end if;
   -- ten wrong keys an hour, per wizard and per address; a wrong key is remembered, so it
@@ -39,9 +39,9 @@ begin
       update wb.bigbads set arrives_at = now() where id = b.id;
     elsif act = 'wave' then
       -- the wave that's on ends now, and the next one starts
-      update wb.bigbads set arrives_at = now() - make_interval(secs => 60 * wm * wb.siege_wave(b)) where id = b.id;
+      update wb.bigbads set arrives_at = now() - make_interval(secs => wb.wave_start(wb.siege_wave(b) + 1)) where id = b.id;
     else
-      update wb.bigbads set arrives_at = least(arrives_at, now()) - make_interval(secs => 60 * wm * nwaves + 1) where id = b.id;
+      update wb.bigbads set arrives_at = least(arrives_at, now()) - make_interval(secs => wb.wave_start(nwaves + 1) + 1) where id = b.id;
     end if;
   elsif act = 'calloff' then
     delete from wb.invasions where outcome is null and drill and w.id = any(targets);

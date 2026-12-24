@@ -586,7 +586,7 @@ body.sieging #s-tower{visibility:hidden !important;pointer-events:none !importan
 .siege-hud > div{pointer-events:auto;width:min(620px,100%);background:rgba(16,20,58,.82);border:1px solid #c9a24a;border-radius:10px;padding:5px 10px;backdrop-filter:blur(6px)}
 .siege-hud p{margin:1px 0}
 .sg-head{display:flex;align-items:center;gap:8px;min-width:0}
-.sg-head > b{font:700 16px var(--head);color:#ffd36e;flex:1;min-width:0;line-height:1.05;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}
+.sg-head > b{font:700 16px var(--head);color:#ffd36e;flex:1;min-width:0;line-height:1.05;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 .sg-when{white-space:nowrap;font-size:13px;font-variant-numeric:tabular-nums}
 @media(max-width:480px){.sg-head{gap:6px}.sg-head > b{font-size:15px}.sg-tools button{padding:2px 6px}}
 .sg-tools{display:flex;gap:4px;flex:none}
@@ -602,6 +602,22 @@ body.sieging #s-tower{visibility:hidden !important;pointer-events:none !importan
 .sg-pips .now{background:#7ad0ff;animation:sgpip 1.4s ease-in-out infinite alternate}.sg-pips .past{background:#7a78a8}
 @keyframes sgpip{to{background:#e8f8ff}}
 @media(prefers-reduced-motion:reduce){.sg-pips .now{animation:none}}
+.sg-pips .gap{margin-right:7px}
+.sg-lands{margin:1px 0;font-size:13px;line-height:1.25;color:#ffd36e;font-variant-numeric:tabular-nums}
+/* who has just turned up, over the scene for a few seconds; the Big Bad's own entrance fills it */
+.siege-hud > .sg-call{position:absolute;left:0;right:0;top:31%;width:auto;padding:14px 18px;text-align:center;pointer-events:none;border:none;border-radius:0;backdrop-filter:none;
+  background:linear-gradient(90deg,transparent,rgba(10,6,26,.84) 18% 82%,transparent);animation:sgcall 5s ease both}
+.siege-hud > .sg-call.hidden{display:none}
+.sg-call b{display:block;font:700 22px/1.15 var(--head);color:#ffd36e;text-shadow:0 2px 0 #140a24}
+.sg-call p{margin:4px auto 0;max-width:46ch;font-size:15px;line-height:1.3;color:#f0e8ff}
+/* dark along the top and the edges, clear where it comes stamping in */
+.siege-hud > .sg-call.lands{top:0;bottom:0;padding-top:min(13vh,110px);animation-duration:6.5s;
+  background:linear-gradient(rgba(10,6,26,.92) 0 26%,rgba(10,6,26,.2) 48%,transparent 80%,rgba(10,6,26,.6))}
+.sg-call.lands b{font-size:clamp(32px,8vw,60px);animation:sgland .5s cubic-bezier(.2,1.6,.5,1) both}
+.sg-call.lands p{font-size:17px}
+@keyframes sgcall{0%{opacity:0}8%,82%{opacity:1}100%{opacity:0}}
+@keyframes sgland{0%{transform:scale(2.4)}100%{transform:none}}
+@media(prefers-reduced-motion:reduce){.sg-call.lands b{animation:none}}
 .siege-hud.open #sg-mood{white-space:normal}
 .sg-info{display:none}
 .siege-hud.open .sg-info{display:block}
