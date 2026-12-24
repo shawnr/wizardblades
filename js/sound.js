@@ -60,8 +60,14 @@ export const AMB = {
   rookery: {wind: .5, creatures: .8},
   maze: {wind: .5, birds: .7, insects: .6},
   // the whole tower from outside
-  outside: {wind: .6, birds: .5, insects: .2}
+  outside: {wind: .6, birds: .5, insects: .2},
+  // out of doors by the season (js/play/sounds.js asks for these)
+  outside_spring: {wind: .35, birds: .9}, outside_summer: {wind: .3, birds: .4, insects: .7}, outside_autumn: {wind: 1, creatures: .2}, outside_winter: {wind: .35, bells: .25},
+  garden_spring: {wind: .2, birds: 1, insects: .2}, garden_summer: {wind: .2, birds: .5, insects: .8}, garden_autumn: {wind: .7, birds: .3}, garden_winter: {wind: .4, bells: .15},
+  maze_spring: {wind: .4, birds: .9, insects: .3}, maze_summer: {wind: .3, birds: .5, insects: .9}, maze_autumn: {wind: .9, birds: .3}, maze_winter: {wind: .5, bells: .15},
+  rooftop_spring: {wind: .8, birds: .6}, rooftop_autumn: {wind: 1, creatures: .15}, rooftop_winter: {wind: .8, bells: .2}
 };
+export const inSeason = (kind, season) => AMB[`${kind}_${season}`] ? `${kind}_${season}` : kind;
 const DEFAULTS = {on: true, music: .4, fx: .6, amb: .5, silent: true};
 const UNDER = .4, ALONE = 1;     // ambience under the music, and alone between rounds
 

@@ -121,6 +121,7 @@ create table wb.bigbad_variants (
   giant text not null,
   traits jsonb default '{}'::jsonb not null,
   band text,
+  seasons text[],
   PRIMARY KEY (key),
   FOREIGN KEY (band) REFERENCES wb.foes(key),
   FOREIGN KEY (kind) REFERENCES wb.bigbad_kinds(key)
@@ -365,6 +366,7 @@ create table wb.life_events (
   step boolean default false not null,
   cool integer default 60 not null,
   extra jsonb,
+  seasons text[],
   PRIMARY KEY (key),
   CHECK ((grp = ANY (ARRAY['day'::text, 'happening'::text, 'ailment'::text, 'fad'::text, 'feud'::text, 'rivalry'::text, 'meet'::text, 'heart'::text, 'visit'::text, 'letter'::text, 'hard'::text, 'pet'::text])))
 );
@@ -373,6 +375,7 @@ create table wb.life_lines (
   kind text not null,
   n integer not null,
   text text not null,
+  seasons text[],
   PRIMARY KEY (kind, n)
 );
 

@@ -1,6 +1,6 @@
 // State and small helpers shared by the play screens. Imports nothing from them, so it is safe to load first.
 import { light } from '../daylight.js';
-import { turnOf, between } from '../seasons.js';
+import { turnOf, between, spellOf } from '../seasons.js';
 
 // what every screen reads and writes: who you are, the world, which screen, the tower on screen
 export const S = {me: null, world: null, view: 'none', clockSkew: 0, nowT: 0, tw: null, watching: null, floorIdx: null, flushT: null, siege: null, tidying: null};
@@ -69,7 +69,11 @@ export function stamp(li, iso){
 }
 // how the scenes are lit right now (js/daylight.js). No clock yet: night, as it always was.
 // the season by the wizards' calendar (js/seasons.js)
-export function turnNow(){ const g = gameNow(), c = g && calDate(g.n); return c ? turnOf(c.mo, c.d, g.m) : turnOf(null); }
+export function turnNow(){
+  // the Summer That Would Not End, or the Snow That Came in July: the calendar has to wait
+  for (const at of [S.tw, S.world]){ const b = at && at.bigbad, t = b && spellOf(b.giant); if (t && Date.parse(b.arrives_at) <= sNow() && sNow() < Date.parse(b.ends_at)) return t; }
+  const g = gameNow(), c = g && calDate(g.n); return c ? turnOf(c.mo, c.d, g.m) : turnOf(null);
+}
 export const seasonNow = () => turnNow().key;
 // (turn: the season it is, or the two it is between; hills: how the land outside a window looks)
 export function sky(){

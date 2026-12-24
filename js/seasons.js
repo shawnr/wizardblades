@@ -47,6 +47,9 @@ export function turnOf(month, day = 28, minute = 0){
   const k = asked ? askedTurn : month != null && month % 3 === 2 && at < steps ? (at + 1)/(steps + 1) : 1;
   return k < 1 ? {key, from, k, id: `${from}>${key}:${k.toFixed(3)}`} : {key, from: key, k: 1, id: key};
 }
+// Two Big Bads bring their own season with them, for as long as they are here (by their picture's name)
+const SPELLS = {endless_summer: 'summer', july_snow: 'winter'};
+export function spellOf(giant){ const key = !asked && SPELLS[giant]; return key ? {key, from: key, k: 1, id: `${key}!`, spell: true} : null; }
 // something the two seasons have in different amounts, part way through a turn
 export const between = (T, f) => f(SEASONS[T.from])*(1 - T.k) + f(SEASONS[T.key])*T.k;
 
