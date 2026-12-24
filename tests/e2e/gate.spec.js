@@ -126,6 +126,144 @@ test('pieces can be dragged on and off a slab', async ({page, isMobile}) => {
   await expect(page.locator('#slabB .placed')).toHaveCount(0);
 });
 
+// a player's browser showed bare wood and an empty form, with nothing to say why
+test('when the script cannot run, the page says so and what to try', async ({page, browser}) => {
+  await expect(page.locator('#drawers button')).toHaveCount(5);
+  await expect(page.locator('#stuck')).toHaveCount(0);
+  await page.route('**/js/pieces.js', r => r.abort());   // one blocked file is enough to stop all of it
+  await page.reload();
+  await expect(page.locator('#stuck')).toBeVisible();
+  await expect(page.locator('#stuck')).toContainText('allow scripts');
+  const off = await browser.newContext({javaScriptEnabled: false}), bare = await off.newPage();
+  await bare.goto(new URL('/card/', page.url()).href);
+  await expect(bare.locator('#stuck')).toBeVisible();
+  await off.close();
+  // an add-on can block every script while the browser still counts scripts as on (so <noscript> stays quiet)
+  await page.route('**/card/?*', async r => { const a = await r.fetch(); await r.fulfill({response: a, headers: {...a.headers(), 'content-security-policy': "script-src 'none'"}}); });
+  await page.reload();
+  await expect(page.locator('#stuck')).toBeVisible({timeout: 12_000});
+});
+
+// ---------- slots ----------
+const openDrawer = (page, name) => page.locator('#drawers button', {hasText: new RegExp(`^${name}$`)}).click();
+const show = async (page, side) => { if (await page.locator('#flip-' + side).isVisible()) await page.locator('#flip-' + side).click(); };
+const spot = (page, side, at) => page.locator(`#slab${side} .slot[data-spot=${at}]`);
+const middle = async loc => { const b = await loc.boundingBox(); return {x: b.x + b.width/2, y: b.y + b.height/2}; };
+
+test('tap a slot, then a piece: it snaps to the middle of that slot, and another tap swaps it', async ({page}) => {
+  await show(page, 'B');
+  await expect(page.locator('#slabB .slot')).toHaveCount(6);
+  const slot = spot(page, 'B', 'R');
+  await slot.locator('.spot').click();
+  await expect(slot).toHaveClass(/on/);
+  await page.locator('.piece[data-id="cat"]').click();
+  await expect(slot.locator('.placed')).toHaveCount(1);
+  const a = await middle(slot), b = await middle(slot.locator('.placed'));
+  expect(Math.abs(a.x - b.x) + Math.abs(a.y - b.y)).toBeLessThan(2);
+  // tap the filled slot and pick another: it takes the cat's place
+  await slot.click({position: {x: 12, y: 30}});
+  await page.locator('.piece[data-id="frog"]').click();
+  await expect(page.locator('#slabB .placed')).toHaveCount(1);
+  await expect(slot.locator('canvas')).toHaveAttribute('data-piece', 'frog');
+  // a corner slot opens the effects drawer by itself
+  await spot(page, 'B', 'tl').locator('.spot').click();
+  await expect(page.locator('#drawers button[aria-selected=true]')).toHaveText('Effects');
+});
+
+test('the × empties its own slot and leaves it ready for another piece', async ({page}) => {
+  await tap(page, 'Weapon', 'ladle', 'A', .25, .5);
+  await tap(page, 'Effects', 'glow', 'A', .1, .15);
+  const left = spot(page, 'A', 'L');
+  await expect(spot(page, 'A', 'R').locator('.clear')).toBeHidden();   // nothing to clear there
+  await left.locator('.clear').click();
+  await expect(left.locator('.placed')).toHaveCount(0);
+  await expect(spot(page, 'A', 'tl').locator('.placed')).toHaveCount(1);
+  await expect(page.locator('#check li.done')).toHaveCount(0);
+  await expect(page.locator('#drawers button[aria-selected=true]')).toHaveText('Weapon');
+  await page.locator('.piece[data-id="axe"]').click();
+  await expect(left.locator('canvas')).toHaveAttribute('data-piece', 'axe');
+  await spot(page, 'A', 'tl').locator('.clear').click();
+  await expect(page.locator('#slabA .placed')).toHaveCount(1);
+});
+
+test('every × can be tapped: none of them is covered by a neighbour', async ({page}) => {
+  for (const at of [[.25, .5, 'Weapon', 'ladle'], [.75, .5, 'Inscription', 'text'], [.05, .1, 'Effects', 'moon'], [.95, .1, 'Effects', 'moon'], [.05, .9, 'Effects', 'moon'], [.95, .9, 'Effects', 'moon']]) await tap(page, at[2], at[3], 'A', at[0], at[1]);
+  await expect(page.locator('#slabA .slot.full')).toHaveCount(6);
+  const clear = await page.locator('#slabA .clear').evaluateAll(els => els.map(e => { const r = e.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width/2, r.y + r.height/2) === e && r.width >= 32; }));
+  expect(clear).toEqual(Array(6).fill(true));
+});
+
+test('the inscription keeps its words when its slot is cleared, and there is only ever one', async ({page}) => {
+  await tap(page, 'Inscription', 'text', 'A', .25, .5);
+  await page.keyboard.type('Test card');   // the box is ready to type in at once
+  await spot(page, 'A', 'L').locator('.clear').click();
+  await expect(page.locator('.inscr')).toHaveCount(0);
+  // the cleared slot stays picked; picking another one instead sends the words there
+  await spot(page, 'A', 'R').locator('.spot').click();
+  await openDrawer(page, 'Inscription');
+  await page.locator('.piece[data-id="text"]').click();
+  await expect(spot(page, 'A', 'R').locator('textarea')).toHaveValue('Test card');
+  await tap(page, 'Inscription', 'text', 'B', .25, .5);
+  await expect(page.locator('.inscr')).toHaveCount(1);
+  await expect(spot(page, 'B', 'L').locator('textarea')).toHaveValue('Test card');
+});
+
+test('too many effects are counted, not quietly filed as a wrong card', async ({page}) => {
+  await buildTestCard(page);
+  await expect(page.locator('#check')).toContainText('Effects (4 of 4)');
+  await tap(page, 'Effects', 'moon', 'B', .95, .1);
+  await expect(page.locator('#check li.done')).toHaveCount(4);
+  await page.locator('#file').click();
+  await expect(page.locator('#err')).toContainText('5 effects');
+});
+
+test('a piece dragged onto a filled slot trades places with the one there', async ({page}) => {
+  await tap(page, 'Character', 'cat', 'A', .25, .5);
+  await tap(page, 'Item', 'teacup', 'A', .75, .5);
+  const from = await middle(spot(page, 'A', 'L')), to = await middle(spot(page, 'A', 'R'));
+  await page.mouse.move(from.x, from.y); await page.mouse.down();
+  await page.mouse.move(to.x, to.y, {steps: 8});
+  await expect(spot(page, 'A', 'R')).toHaveClass(/over/);
+  await page.mouse.up();
+  await expect(spot(page, 'A', 'L').locator('canvas')).toHaveAttribute('data-piece', 'teacup');
+  await expect(spot(page, 'A', 'R').locator('canvas')).toHaveAttribute('data-piece', 'cat');
+  await expect(page.locator('.ghost')).toHaveCount(0);
+});
+
+// An iPad player got stuck here: a finger that set off sideways was taken over by the browser for
+// scrolling, the piece never reached the card, and its picture stayed floating on the page.
+test.describe('fingers on an iPad', () => {
+  test.use({viewport: {width: 1080, height: 810}, hasTouch: true, isMobile: true, deviceScaleFactor: 1});
+  const finger = async page => {
+    const cdp = await page.context().newCDPSession(page), send = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', {type, touchPoints});
+    return {
+      async path(points){
+        await send('touchStart', [points[0]]);
+        for (let i = 1; i < points.length; i++) for (let k = 1; k <= 8; k++) await send('touchMove', [{x: points[i-1].x + (points[i].x - points[i-1].x)*k/8, y: points[i-1].y + (points[i].y - points[i-1].y)*k/8}]);
+      },
+      up: () => send('touchEnd', []), cancel: () => send('touchCancel', []),
+    };
+  };
+  test('a piece dragged sideways first still snaps in', async ({page}) => {
+    const f = await finger(page), a = await middle(page.locator('.piece[data-id="frog"]')), slot = spot(page, 'B', 'L');
+    await f.path([a, {x: a.x + 70, y: a.y - 4}, await middle(slot)]); await f.up();
+    await expect(slot.locator('canvas')).toHaveAttribute('data-piece', 'frog');
+    await expect(page.locator('.ghost')).toHaveCount(0);
+  });
+  test('a drag the browser cuts short leaves nothing floating, and the next one works', async ({page}) => {
+    const f = await finger(page), a = await middle(page.locator('.piece[data-id="goose"]')), slot = spot(page, 'A', 'R');
+    for (let i = 0; i < 3; i++){
+      await f.path([a, {x: a.x + 30, y: a.y - 60}]);
+      await expect(page.locator('.ghost')).toHaveCount(1);
+      await f.cancel();
+      await expect(page.locator('.ghost')).toHaveCount(0);
+    }
+    await expect(page.locator('.placed')).toHaveCount(0);
+    await f.path([a, await middle(slot)]); await f.up();
+    await expect(slot.locator('canvas')).toHaveAttribute('data-piece', 'goose');
+  });
+});
+
 test.describe('before the solstice', () => {
   test.afterEach(() => openDoors());
   test('the right card is recognised but not let in', async ({page}) => {
