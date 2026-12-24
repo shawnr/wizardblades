@@ -3,7 +3,7 @@ CREATE OR REPLACE FUNCTION wb.schedule_bigbad()
  RETURNS wb.bigbads
  LANGUAGE plpgsql
 AS $function$
-declare b wb.bigbads; last_at timestamptz; wk timestamp; arrive timestamptz; v wb.bigbad_variants; k wb.bigbad_kinds; local timestamp; hr text;
+declare b wb.bigbads; last_at timestamptz; wk timestamp; arrive timestamptz; v wb.bigbad_variants; k wb.bigbad_kinds; local timestamp; hr text; sn text;
         last_slot int; mins int; tries int := 0; slot_m int := 60 * (wb.cfg('econ')->>'bb_slot_hours')::int;
 begin
   select arrives_at into last_at from wb.bigbads where not drill order by arrives_at desc limit 1;
@@ -22,12 +22,14 @@ begin
     wk := wk + interval '7 days';
   end loop;
   -- a kind that has not come lately, then one of its variants that has not come lately either
+  -- (a few keep to their time of year)
+  sn := coalesce(wb.season_of(wb.game_day(arrive)), 'winter');
   select x.* into v from wb.bigbad_variants x
     join (select kk.key from wb.bigbad_kinds kk
           where kk.key not in (select y.kind from wb.bigbads z join wb.bigbad_variants y on y.key = z.variant order by z.arrives_at desc limit 6)
           order by random() limit 1) pick on pick.key = x.kind
-    where x.key not in (select variant from wb.bigbads order by arrives_at desc limit 24) order by random() limit 1;
-  if v.key is null then select * into v from wb.bigbad_variants order by random() limit 1; end if;
+    where (x.seasons is null or sn = any(x.seasons)) and x.key not in (select variant from wb.bigbads order by arrives_at desc limit 24) order by random() limit 1;
+  if v.key is null then select * into v from wb.bigbad_variants x where x.seasons is null or sn = any(x.seasons) order by random() limit 1; end if;
   select * into k from wb.bigbad_kinds where key = v.kind;
   insert into wb.bigbads (variant, arrives_at) values (v.key, arrive) returning * into b;
   v := wb.bb_words(b);

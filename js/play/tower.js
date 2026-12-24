@@ -4,10 +4,10 @@ import { store, rpc } from '../api.js';
 import { STATS, describe } from '../traits.js';
 import { rankOf, tierOf, powerOf, drawPower } from '../power.js';
 import { Layer, present, lights, ready as atlasReady } from '../pixel.js';
-import { drawApprentice, apprenticeLook } from '../figures.js';
+import { drawApprentice, apprenticeLook, dress } from '../figures.js';
 import { SCH } from '../art.js';
 import { KINDS, hits, cam, inset, view as towerView, replay, REPLAY_SECONDS, follow } from '../towerart.js';
-import { S, $, frame, esc, fmt, names, MESS, wait, toPacificMidnight, gameNow, hm, dayName, dateName, dayAt, dayOf, byDay, stamp, repaint, spend, sky as daylight, seasonNow } from './state.js';
+import { S, $, frame, esc, fmt, names, MESS, wait, toPacificMidnight, gameNow, hm, dayName, dateName, dayAt, dayOf, byDay, stamp, repaint, spend, sky as daylight, seasonNow, turnNow } from './state.js';
 import { SEASONS } from '../seasons.js';
 import { show, chips } from '../play.js';
 import { defenses, maybeReplay, endReplay, closeBook, replayBars } from './battle.js';
@@ -167,7 +167,7 @@ function visitLook(mine, mood, md){
 function faceOf(name){ const c = document.createElement('canvas'); c.width = c.height = 24; c.className = 'face px'; c.setAttribute('aria-hidden', 'true'); c.dataset.name = name; return c; }
 function drawFaces(){
   if (!$('named-wrap').open || !atlasReady()) return;
-  for (const c of $('named').querySelectorAll('canvas.face:not([data-on])')){ const L = new Layer(24, 24); drawApprentice(L, apprenticeLook(c.dataset.name), 12, 41); c.getContext('2d').drawImage(L.cv, 0, 0); c.dataset.on = ''; }
+  for (const c of $('named').querySelectorAll('canvas.face:not([data-on])')){ const L = new Layer(24, 24); drawApprentice(L, dress(apprenticeLook(c.dataset.name), c.dataset.name, turnNow()), 12, 41); c.getContext('2d').drawImage(L.cv, 0, 0); c.dataset.on = ''; }
 }
 $('named-wrap').addEventListener('toggle', drawFaces);
 export function renderTower(){
@@ -194,7 +194,7 @@ export function renderTower(){
   $('tw-where').textContent = f ? `${kname(f.kind)}${f.level ? ` · level ${f.level}` : ''} · floor ${f.idx + 1} of ${S.tw.floors.length}` : '';
   $('tw-ctl').classList.toggle('inroom', !!f);
   const ck = $('tw-clock'); ck.classList.toggle('hidden', !!f || !g);
-  if (g && !f){ const D = daylight(), up = D.sun != null; repaint(ck, `<img class="ico" src="../art/ui/${up ? 'sun' : 'moon'}.png" alt="" width="18" height="18"><b>${hm(g.m)}</b> <span>${dateName(g.n, 'short').replace(/, Year.*/, '')}</span><img class="ico" id="tw-season" src="../art/ui/${SEASONS[seasonNow()].icon}.png" alt="${SEASONS[seasonNow()].name}" width="18" height="18">`); ck.title = `${SEASONS[seasonNow()].name} · ${dateName(g.n, 'short')}`; }
+  if (g && !f){ const D = daylight(), up = D.sun != null; repaint(ck, `<img class="ico" src="../art/ui/${up ? 'sun' : 'moon'}.png" alt="" width="18" height="18"><b>${hm(g.m)}</b> <span>${dateName(g.n, 'short').replace(/, Year.*/, '')}</span><img class="ico" id="tw-season" src="../art/ui/${SEASONS[seasonNow()].icon}.png" alt="${SEASONS[seasonNow()].name}" width="18" height="18">`); ck.title = `${SEASONS[seasonNow()].name}${D.turn.spell ? ', whatever the calendar says' : ''} · ${dateName(g.n, 'short')}`; }
   // the four stats, as they stand now (floors grow them; how much each floor adds is for players to work out)
   $('tw-stats').textContent = `${mine ? 'Your' : 'Their'} stats: ` + STATS.map(([k, label]) => `${label} ${Math.floor(S.tw.stats[k] ?? 0)}`).join(' · ') + ' ›';
   $('tw-stats').title = STATS.map(([, label, what]) => `${label}: ${what}`).join('\n');

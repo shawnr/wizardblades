@@ -176,3 +176,71 @@ test('the weather passes behind a room\'s window, and battles are fought on the 
   expect(f.flood[0]).toBe(f.flood[1]);   // a flood brings its own ground
   expect(errors).toEqual([]);
 });
+
+test('apprentices dress for the season, and change over a few at a time', async ({page, request}, info) => {
+  const errors = []; page.on('pageerror', e => errors.push(e.message));
+  await setDay(DAYS.summer);      // noon, when they are up: nobody wears a hat in bed
+  const w = await home(page, request, 'Woolly Wim');
+  for (let i = 0; i < 9; i++) await sql(`insert into wb.apprentices (wizard_id, name, quirk) values ($1, $2, 'hums')`, [w.id, `Knit ${i}`]);
+  const kinds = {spring: ['flowers'], summer: ['straw'], autumn: ['scarf'], winter: ['scarf', 'woolly']};
+  for (const s of Object.keys(kinds)){
+    await tower(page, `&season=${s}`);
+    await page.evaluate(() => window.wbDebugFloor(0));
+    await expect.poll(() => page.evaluate(() => [...new Set(((window.wbFloorView || {}).worn || []).map(x => x.split('_')[0]))].sort()), {timeout: 15000}).toEqual(kinds[s]);
+    await page.screenshot({path: info.outputPath(`room-${s}.png`)});
+  }
+  const r = await page.evaluate(async () => {
+    const { dress, apprenticeLook, missing } = await import('/js/figures.js');
+    const at = k => Array.from({length: 200}, (_, i) => (dress(apprenticeLook('a' + i), 'a' + i, {key: 'summer', from: 'spring', k}).wear || ['none'])[0].split('_')[0]);
+    const n = (l, w) => l.filter(x => x === w).length, half = at(.5);
+    return {done: [n(at(1), 'straw'), n(at(1), 'flowers')], half: [n(half, 'straw'), n(half, 'flowers')], bare: n(half, 'none'), steady: at(.5).join() === half.join(), missing: missing()};
+  });
+  expect(r.done[0]).toBeGreaterThan(130); expect(r.done[1]).toBe(0);
+  for (const n of r.half) expect(n).toBeGreaterThan(40);
+  expect(r.bare).toBeGreaterThan(20);      // some never bother
+  expect(r.steady).toBe(true);
+  expect(r.missing).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('the Snow That Came in July buries the summer for as long as it is here', async ({page, request}, info) => {
+  const errors = []; page.on('pageerror', e => errors.push(e.message));
+  await setDay(DAYS.summer);
+  await home(page, request, 'Sledging Sid');
+  const now = () => page.evaluate(async () => (await import('/js/play/state.js')).turnNow());
+  await sql('delete from wb.bigbads');
+  try {
+    // still on its way: summer
+    await sql(`insert into wb.bigbads (variant, arrives_at) values ('july_snow', now() + interval '30 hours')`);
+    expect(await tower(page)).toBe('summer');
+    expect((await now()).key).toBe('summer');
+    // here
+    await sql(`update wb.bigbads set arrives_at = now() - interval '1 minute' where outcome is null`);
+    await page.reload(); await visible(page, 'tower');
+    await expect.poll(async () => (await now()).key).toBe('winter');
+    expect((await now()).spell).toBe(true);
+    await nav(page, 'map'); await visible(page, 'map');
+    await expect.poll(() => page.evaluate(() => (window.wbMap || {}).season || null)).toBe('winter');
+    await frames(page, 4);
+    await page.screenshot({path: info.outputPath('map-july-snow.png')});
+    // over: the calendar has its way again, even on a page that has not heard the result yet
+    await page.evaluate(async () => { const { S } = await import('/js/play/state.js'); for (const a of [S.tw, S.world]) if (a && a.bigbad) a.bigbad.ends_at = new Date(0).toISOString(); return 1; });
+    expect((await now()).key).toBe('summer');
+  } finally { await sql('delete from wb.bigbads'); }
+  expect(errors).toEqual([]);
+});
+
+test('the season can be heard outdoors', async ({page, request}) => {
+  await home(page, request, 'Listening Lil');
+  const amb = {};
+  for (const s of ['spring', 'summer', 'autumn', 'winter']){
+    await tower(page, `&season=${s}`);
+    await expect.poll(() => page.evaluate(() => (window.wbSound.log.filter(x => x.kind === 'scene').pop() || {}).name || '')).toContain(`/outside_${s}`);
+    amb[s] = await page.evaluate(async s => (await import('/js/sound.js')).AMB[`outside_${s}`], s);
+  }
+  expect(amb.spring.birds).toBeGreaterThan(amb.winter.birds || 0);
+  expect(amb.summer.insects).toBeGreaterThan(amb.spring.insects || 0);
+  expect(amb.winter).toHaveProperty('bells');
+  // indoors sounds the same all year
+  expect(await page.evaluate(async () => { const { inSeason } = await import('/js/sound.js'); return [inSeason('forge', 'winter'), inSeason('garden', 'winter')]; })).toEqual(['forge', 'garden_winter']);
+});

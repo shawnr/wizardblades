@@ -102,6 +102,7 @@ def folk():
     add('folk', 'app_pillow', F.app_pillow(), A)
     for style in F.HAIR_STYLES:
         for i, h in enumerate(F.HAIRS): add('folk', f'app_hair_{style}_{i}', F.app_hair(style, h), A)
+    for item in F.APP_WEAR: add('folk', f'app_wear_{item}', F.app_wear(item), A)
     for item in F.APP_PROPS: add('folk', f'app_prop_{item}', F.app_prop(item), A)
     for t in range(len(F.MINION_TINTS)):
         for fr in range(3): add('folk', f'minion_{t}_{fr}', F.minion(F.MINION_TINTS[t], fr), A)

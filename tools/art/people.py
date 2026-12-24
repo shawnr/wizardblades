@@ -339,6 +339,32 @@ def app_pillow():
     p = new(); p.next(4); p.ell([14, 122, 42, 130], 'white'); p.ell([13, 126, 18, 130], 'white'); return p.go()
 
 
+APP_WEAR = ['flowers_0', 'flowers_1', 'straw_0', 'straw_1', 'scarf_0', 'scarf_1', 'scarf_2', 'woolly_0', 'woolly_1', 'woolly_2']
+KNITS = [('cap', '#ffe9a8'), ('comet', '#ffffff'), ('grass', '#ffb060')]
+
+
+def app_wear(item):
+    """What the season puts on them, over the hair: a flower crown, a straw hat, a scarf, a woolly hat."""
+    p = new(); kind, i = item.split('_'); i = int(i)
+    if kind == 'flowers':
+        p.next(2); p.limb([(21.4, 102.6, 1), (25, 100, 1), (30, 99, 1), (35, 100, 1), (38.6, 102.6, 1)], 'grass')
+        cols = (['#ff9ec4', '#ffffff', '#ffe670'], ['#c8a0ff', '#ffe670', '#ff8a7a'])[i]
+        for j, (x, y) in enumerate(((21, 102), (25, 99), (30, 98), (35, 99), (39, 102))):
+            c = cols[j % 3]; p.next(1); p.pt([(x, y - 1), (x - 1, y), (x + 1, y), (x, y + 1), (x - 1, y - 1), (x + 1, y - 1)], c); p.pt([(x, y)], '#ffb030' if c != '#ffe670' else '#d86a2c')
+    elif kind == 'straw':
+        p.next(3); p.ell([16.6, 97.4, 43.4, 103], 'custard'); p.next(4); p.poly([(23, 100), (24.4, 92.6), (28, 91), (32, 91), (35.6, 92.6), (37, 100)], 'custard')
+        p.next(2); p.poly([(22.8, 100.6), (23.4, 97.4), (36.6, 97.4), (37.2, 100.6)], ('cap', 'comet')[i]); p.next(1); [p.mark([(x, 93), (x, 96)], -1) for x in (27, 30, 33)]
+    elif kind == 'scarf':
+        u, c = KNITS[i]
+        p.next(3); p.limb([(33.4, 117, 1.9), (35, 120.6, 2), (35.4, 124, 1.9)], u); p.next(1); p.rect([34, 122, 37, 122], c)
+        p.next(3); p.limb([(23.4, 115, 1.7), (27, 116.8, 1.9), (33, 116.8, 1.9), (36.6, 115, 1.7)], u); p.next(1); p.rect([26, 115, 26, 118], c); p.rect([30, 116, 30, 118], c)
+    else:
+        u, c = KNITS[i]
+        p.next(4); p.poly([(21, 102), (22, 97), (25.4, 93.6), (30, 92.4), (34.6, 93.6), (38, 97), (39, 102)], u); [p.mark([(x, 95), (x, 98)], -1) for x in (26, 30, 34)]
+        p.next(2); p.limb([(21.4, 102, 1.5), (30, 100.6, 1.6), (38.6, 102, 1.5)], 'white'); p.next(3); p.ell([27, 87.6, 33, 93], 'white')
+    return p.go()
+
+
 APP_PROPS = ['book', 'scroll', 'cup', 'broom', 'ladle', 'hammer', 'bellows', 'quill', 'pot', 'basket', 'watering', 'telescope']
 
 
