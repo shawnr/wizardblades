@@ -7,6 +7,8 @@ import { RAMPS, q, Pix, layout } from './hodge.js';
 import { hash } from './figures.js';
 import { wall, R7, WALL } from './facade.js';
 import { sprite, sheet, needSheet } from './pixel.js';
+import { SEASONS, season } from './seasons.js';
+const SE = SEASONS[season()];
 
 export const U = 2;                 // world units per art pixel
 const AW = VW/U, AH = VH/U;
@@ -16,9 +18,10 @@ const SEA = ramp('#0e2148', '#122a56', '#173564', '#1f4676', '#2a5c8c');
 const SHALLOW = ramp('#1f5684', '#2c78a4', '#3f9cbc', '#74c6cc', '#dcf6ee');
 const SAND = ramp('#8a6c44', '#b8955e', '#dcbc82', '#f0d9a4');
 const ROCK = ramp('#1e1a32', '#2e2848', '#463c66', '#5e5486', '#8a80aa', '#e8e6f4');
-const MEADOW = ramp('#28582f', '#347038', '#458a40', '#5ba049', '#78b655', '#a0cc68');
-const DRY = ramp('#5a7034', '#73883c', '#8c9e46', '#a8b254', '#c0c466', '#d8d680');
+const MEADOW = SE.meadow;
+const DRY = SE.dry;
 const CRAG = ramp('#322c54', '#463e6c', '#5e5486', '#7c709e', '#a094b8', '#c4b8cc');
+const OLD = ramp('#5c6a4c', '#74805a', '#8c946a', '#a6a87c', '#c0be98');
 const SNOW = ramp('#8a8cb8', '#b4b8d8', '#d8dcf0', '#f4f6ff');
 const FAR = ramp('#1a1a3a', '#24244a', '#30305c');
 const PINE = ramp('#0e2018', '#183424', '#244a30', '#346040');
@@ -85,15 +88,17 @@ function terrain(){
     const sx = hgt[Math.min(i + 1, hgt.length - 1)] - hgt[Math.max(i - 1, 0)], sy = hgt[Math.min(i + AW, hgt.length - 1)] - hgt[Math.max(i - AW, 0)];
     const lit = .56 - 9*sx - 6*sy, dry = fbm(ax, ay, 46, 9) > .61;
     p.set(ax, ay, q(dry ? DRY : MEADOW, Math.max(.2, Math.min(.86, lit)), ax, ay, .28));
+    if (SE.snow && e < bw + 5 + 7*vn(ax, ay, 12, 77) && hv(ax, ay, 78) < .8 - (e - bw)*.06) p.set(ax, ay, q(OLD, .5 + (lit - .5), ax, ay, .4));   // by the warm sea the snow gives out
   }
   // drifts of flowers, a few together, and small tufts of grass
   for (let i = 0; i < 900; i++){ const ax = hv(i*13, 41, 1)*AW | 0, ay = hv(i*17, 43, 2)*AH | 0, j = ay*AW + ax; if (!isl[j] || dist[j] < 11 || inMountains(ax*U, ay*U)) continue; p.set(ax, ay, MEADOW[1]); p.set(ax + 2, ay, MEADOW[1]); p.set(ax + 1, ay + 1, MEADOW[1]); }
-  for (let i = 0; i < 46; i++){ const cx = hv(i*31, 47, 3)*AW, cy = hv(i*37, 53, 4)*AH, col = [[255, 232, 130], [250, 170, 200], [244, 246, 255], [196, 160, 250]][i % 4];
+  for (let i = 0; i < 46*SE.drifts; i++){ const cx = hv(i*31, 47, 3)*AW, cy = hv(i*37, 53, 4)*AH, col = hex(SE.flowers[i % SE.flowers.length]);
     for (let k = 0; k < 12; k++){ const ax = Math.round(cx + (hv(i, k*11, 5) - .5)*18), ay = Math.round(cy + (hv(i, k*19, 6) - .5)*9), j = ay*AW + ax; if (j < 0 || j >= isl.length || !isl[j] || dist[j] < 11 || inMountains(ax*U, ay*U)) continue; p.set(ax, ay, col); if (k % 3 === 0) p.set(ax + 1, ay, col); } }
   // the river: starts as a stream, widens to a mouth, with a sandy bank and ripples
   const wet = river.map(([rx, ry], i) => [Math.round(rx/U), Math.round(ry/U), 1.6 + i/river.length*2.6]).filter(([ax, ay]) => isl[ay*AW + ax]);
   for (const [grow, col] of [[1.7, SAND[1]], [.8, SHALLOW[0]], [-.1, SHALLOW[1]], [-1.3, SHALLOW[2]]])
     for (const [ax, ay, w] of wet) for (let k = -7; k <= 7; k++) for (let j = -7; j <= 7; j++) if (Math.hypot(k, j) <= w + grow) p.set(ax + k, ay + j, col);
+  if (SE.snow) for (const [ax, ay, w] of wet) for (let k = -6; k <= 6; k++) for (let j = -6; j <= 6; j++){ const d = Math.hypot(k, j); if (d <= w - .1 && d > w - 1.7) p.set(ax + k, ay + j, [206, 230, 246]); }
   wet.forEach(([ax, ay, w], i) => { if (i % 5 === 0){ p.set(ax - 1, ay, SHALLOW[3]); p.set(ax, ay, SHALLOW[3]); } });
   // the mountains: foothills first, then peaks from the back row to the front. Each has a wandering
   // ridge, spurs running down it, a bright side, a shaded side and snow that follows the gullies.
@@ -108,7 +113,7 @@ function terrain(){
       l -= hv(k*17, mx, 65) < .78 ? 1 : 0; rr += hv(k*19, mx, 66) < .82 ? 1 : 0; if (seam <= l) seam = l + 1; if (seam >= rr) seam = rr - 1;
       for (let xx = l; xx <= rr; xx++){
         const lit = xx < seam, t = lit ? (seam - xx)/(seam - l + 1) : (xx - seam)/(rr - seam + 1), spur = Math.sin(xx*.5 - k*(lit ? .36 : -.42) + mx + vn(xx, k, 5, 68 + row)*5) > .5;
-        const snowy = down < mh*(far ? .3 : .42) + (spur ? 3 : -2) + (lit ? 2 : -1);
+        const snowy = down < mh*((far ? .3 : .42) + SE.snow*.4) + (spur ? 3 : -2) + (lit ? 2 : -1);
         let c = snowy ? SNOW[lit ? 3 : spur ? 1 : 0] : CRAG[lit ? (spur ? 3 : 4) : (spur ? 2 : 1)];
         if (!snowy && lit && t < .12) c = CRAG[5];
         if (k < 4 && hv(xx, k, 67) < (4 - k)*.22) c = MEADOW[lit ? 2 : 1];     // grass creeping up the foot
@@ -160,7 +165,7 @@ export function mapPicture(towers = []){
   // bridges where a path crosses the river
   for (const [bx, by] of bridges){ for (let i = -7; i <= 7; i++) for (let k = -2; k <= 2; k++) p.set(bx + i, by + k - Math.round((1 - (i/7)**2)*2), Math.abs(k) === 2 ? R7('#7a4a28')[k < 0 ? 5 : 1] : i % 3 === 0 ? R7('#b07a44')[2] : R7('#b07a44')[4]); }
   // woods: trees keep company, each wood with its own kind, a few loners between. Lit from the upper left.
-  const KIND = [['#3f8a3c', 0], ['#2f6e48', 1], ['#5c9a3a', 0], ['#c8803a', 0], ['#2c6654', 1], ['#d88aa8', 0], ['#3c7c34', 0]], trees = [];
+  const KIND = SE.trees, trees = [];
   const free = (x, y, gap = 40) => isLand(x, y) && isLand(x + 18, y + 14) && isLand(x - 18, y + 14) && isLand(x, y - 20) && !inMountains(x, y - 4) && !nearRiver(x, y) && !nearRiver(x + 10, y - 4) && !nearRiver(x - 10, y - 4) && !towers.some(t => Math.abs(t.x - x) < gap && y < t.y + 58 && y > t.y - 20) && !walked.some(([wx, wy]) => Math.abs(wx - x) < 9 && y - wy > -4 && y - wy < 14);
   for (let i = 0; i < 34; i++){ const cx = 200 + hv(i*31, 7, 71)*1240, cy = 230 + hv(i*47, 11, 72)*560, kind = i % 7, n = 5 + hv(i*3, 13, 73)*9;
     for (let k = 0; k < n; k++){ const a = hv(i*61, k*7, 74)*6.3, r = Math.sqrt(hv(i*67, k*11, 75))*(26 + n*3); trees.push([cx + Math.cos(a)*r*1.4, cy + Math.sin(a)*r*.6, KIND[hv(i, k*5, 76) < .85 ? kind : (kind + 2) % 7], hv(k*7, i*13, 77)]); } }
@@ -171,8 +176,12 @@ export function mapPicture(towers = []){
     if (!free(x, y) || sights.some(([a, b]) => Math.hypot(a - x, (b - y)*1.4) < 52)) continue;
     const ax = Math.round(x/U), ay = Math.round(y/U), c = R7(col);
     p.darken(ax - 2, ay - 1, ax + 7, ay + 2, .72);
-    if (pine){ const h = 9 + Math.floor(k*5); p.rect(ax, ay - 1, ax, ay, RAMPS.wood[1]);
-      for (let j = 0; j < h; j++){ const half = Math.max(0, Math.round((h - j)*.4 + (j % 3 === 0 ? .8 : -.4))); for (let xx = -half; xx <= half; xx++) p.set(ax + xx, ay - 1 - j, xx === half || (j % 3 === 0 && xx > -half) ? c[1] : xx < 0 ? c[4] : c[2]); p.set(ax + half + 1, ay - 1 - j, c[0]); } }
+    if (pine === 2){   // bare branches, a line of snow along the top of each
+      const h = 8 + Math.floor(k*4), dk = c[1], md = c[3], B = (x0, y0, dx, n) => { for (let j = 0; j < n; j++){ p.set(x0 + dx*j, y0 - Math.floor(j*.8), md); p.set(x0 + dx*j, y0 - Math.floor(j*.8) - 1, [250, 252, 255]); } };
+      p.rect(ax, ay - h, ax, ay, md); p.rect(ax + 1, ay - h + 3, ax + 1, ay, dk); B(ax - 1, ay - 4, -1, 4); B(ax + 2, ay - 5, 1, 4); B(ax - 1, ay - 7, -1, 3); B(ax + 1, ay - 8, 1, 3); p.set(ax, ay - h - 1, [250, 252, 255]);
+    }
+    else if (pine){ const h = 9 + Math.floor(k*5); p.rect(ax, ay - 1, ax, ay, RAMPS.wood[1]);
+      for (let j = 0; j < h; j++){ const half = Math.max(0, Math.round((h - j)*.4 + (j % 3 === 0 ? .8 : -.4))); for (let xx = -half; xx <= half; xx++) p.set(ax + xx, ay - 1 - j, xx === half || (j % 3 === 0 && xx > -half) ? c[1] : xx < 0 ? c[4] : c[2]); p.set(ax + half + 1, ay - 1 - j, c[0]); if (pine === 3) for (let xx = -half; xx <= half; xx++) if (j > h - 3 || (j % 3 === 2 && xx < half) || (j % 3 === 1 && xx < 0 && hv(ax + xx, ay + j, 88) < .6)) p.set(ax + xx, ay - 1 - j, xx < 1 ? [252, 254, 255] : [200, 214, 238]); } }
     else { const r = 3 + Math.round(k*2); p.rect(ax, ay - 3, ax + 1, ay, RAMPS.wood[1]); const cy = ay - 3 - r;
       for (let yy = -r - 1; yy <= r + 1; yy++) for (let xx = -r - 2; xx <= r + 2; xx++){ const d = Math.hypot(xx/1.12, yy) + (hv(ax + xx, ay + yy, 84) - .5)*1.1; if (d > r + .9) continue; const l = -xx*.55 - yy*.75; p.set(ax + xx, cy + yy, d > r - .1 ? c[l > 1 ? 2 : 0] : l > r*.55 ? c[5] : l > -r*.05 ? c[4] : l > -r*.6 ? c[3] : c[2]); } }
   }
@@ -194,13 +203,13 @@ export function mapPicture(towers = []){
 const MAT = {round:RAMPS.stone, square:RAMPS.stone, octagon:RAMPS.mossy, brick:RAMPS.brick, timber:RAMPS.plaster, planks:RAMPS.wood};
 const MAX_MINI = 12, SKY = [150, 204, 236], WINS = [[255, 224, 130], [255, 206, 110], [255, 238, 170]];
 // small sights that belong to nobody: standing stones, a mill, a jetty, cottages with a field, a lighthouse, islets
-function house(p, ax, ay, roof, k = 1){ const r = R7(roof), w = R7('#e6d6b4'); p.darken(ax - 4, ay, ax + 8, ay + 2, .7); p.rect(ax - 4, ay - 4, ax + 4, ay, INK2); p.rect(ax - 3, ay - 4, ax, ay - 1, w[4]); p.rect(ax + 1, ay - 4, ax + 3, ay - 1, w[2]); for (let j = 0; j < 4; j++){ p.line(ax - 5 + j, ay - 5 - j, ax + 5 - j, ay - 5 - j, r[j === 3 ? 5 : j === 0 ? 2 : 4]); p.set(ax + 5 - j, ay - 5 - j, r[1]); } p.set(ax - 2, ay - 2, [255, 226, 130]); p.rect(ax + 1, ay - 3, ax + 1, ay - 1, INK2); }
+function house(p, ax, ay, roof, k = 1){ const r = R7(roof), w = R7('#e6d6b4'); p.darken(ax - 4, ay, ax + 8, ay + 2, .7); p.rect(ax - 4, ay - 4, ax + 4, ay, INK2); p.rect(ax - 3, ay - 4, ax, ay - 1, w[4]); p.rect(ax + 1, ay - 4, ax + 3, ay - 1, w[2]); for (let j = 0; j < 4; j++){ p.line(ax - 5 + j, ay - 5 - j, ax + 5 - j, ay - 5 - j, r[j === 3 ? 5 : j === 0 ? 2 : 4]); p.set(ax + 5 - j, ay - 5 - j, r[1]); if (SE.snow) p.line(ax - 5 + j, ay - 5 - j, ax + 2 - j, ay - 5 - j, [248, 251, 255]); } p.set(ax - 2, ay - 2, [255, 226, 130]); p.rect(ax + 1, ay - 3, ax + 1, ay - 1, INK2); }
 const INK2 = [24, 16, 34];
 function landmarks(p, free, towers){
   const roomy = (x, y) => [[0, 0], [40, 0], [-40, 0], [0, 26], [0, -26], [30, 20], [-30, 20]].every(([a, b]) => free(x + a, y + b, 62)) && !towers.some(t => Math.abs(t.x - x) < 74 && y > t.y - 190 && y < t.y + 78), spot = (x, y) => { for (let r = 0; r < 160; r += 12) for (let a = 0; a < 6.2; a += .7){ const X = x + Math.cos(a)*r, Y = y + Math.sin(a)*r*.6; if (roomy(X, Y) && !used.some(([u, v]) => Math.hypot(u - X, v - Y) < 110)){ used.push([X, Y]); return [Math.round(X/U), Math.round(Y/U)]; } } return null; }, used = [];
   const clear = (ax, ay, rx, ry) => { for (let y = -ry; y <= ry; y++) for (let x = -rx; x <= rx; x++) if ((x/rx)**2 + (y/ry)**2 <= 1) p.set(ax + x, ay + y, q(MEADOW, .66, ax + x, ay + y, .25)); };
   let s = spot(1320, 640); if (s){ const [x, y] = s; clear(x, y, 20, 12); const st = R7('#9a94b0'); for (let i = 0; i < 8; i++){ const a = i/8*6.283 + .3, X = x + Math.round(Math.cos(a)*12), Y = y + Math.round(Math.sin(a)*6), h = 5 + i % 3; p.darken(X, Y, X + 5, Y + 2, .7); p.rect(X - 2, Y - h, X, Y, st[5]); p.rect(X + 1, Y - h + 1, X + 2, Y, st[2]); p.rect(X - 2, Y + 1, X + 3, Y + 1, MEADOW[0]); } }
-  s = spot(560, 470); if (s){ const [x, y] = s; clear(x, y, 22, 12); [['#d8b84a', -18, -5], ['#8ab84a', -6, -5], ['#c89a4a', -18, 3]].forEach(([c, a, b]) => { for (let j = 0; j < 7; j++) for (let i = 0; i < 11; i++) p.set(x + a + i, y + b + j, R7(c)[(i + j*0) % 2 ? 4 : 2]); }); house(p, x + 12, y + 1, '#c8543c'); house(p, x + 1, y + 10, '#4a78b8'); }
+  s = spot(560, 470); if (s){ const [x, y] = s; clear(x, y, 22, 12); [['#d8b84a', -18, -5], ['#8ab84a', -6, -5], ['#c89a4a', -18, 3]].forEach(([c, a, b]) => { for (let j = 0; j < 7; j++) for (let i = 0; i < 11; i++) p.set(x + a + i, y + b + j, SE.snow ? MEADOW[i % 2 ? 4 : 2] : R7(c)[i % 2 ? 4 : 2]); }); house(p, x + 12, y + 1, '#c8543c'); house(p, x + 1, y + 10, '#4a78b8'); }
   s = spot(1230, 480); if (s){ const [x, y] = s; clear(x, y, 14, 9); const w = R7('#e0d0b0'); p.darken(x - 4, y, x + 10, y + 3, .7); for (let k = 0; k < 13; k++){ const h = 5 - (k >> 2); p.rect(x - h, y - k, x + h, y - k, INK2); p.rect(x - h + 1, y - k, x, y - k, w[4]); p.rect(x + 1, y - k, x + h - 1, y - k, w[2]); } for (let k = 0; k < 4; k++) p.rect(x - 3 + k, y - 13 - k, x + 3 - k, y - 13 - k, R7('#b8483c')[k ? 4 : 2]); for (const [a, b] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) for (let k = 1; k < 9; k++){ p.set(x + a*k, y - 11 + b*k, INK2); p.set(x + a*k + b, y - 11 + b*k, [250, 242, 220]); if (k > 3) p.set(x + a*k + 2*b, y - 11 + b*k, [214, 196, 170]); } }
   s = spot(980, 760); if (s){ const [x, y] = s; clear(x, y, 18, 10); house(p, x - 8, y, '#c8903a'); house(p, x + 7, y + 4, '#8a54b0'); house(p, x + 4, y - 6, '#4a9a5c'); }
   const seen = used.slice();
@@ -253,6 +262,7 @@ export function miniTower(p, t){
   const top = L[n - 1], cx = ax + Math.round(top.dx*.28), base = Math.max(9, Math.round(top.w*WIDE*.5) + 4), rh = 15;
   for (let k = 0; k < rh; k++){ const half = Math.max(0, Math.round((1 - k/rh)**1.15*base)), lean = Math.round(3*(k/rh)**2);
     for (let xx = cx - half - 1; xx <= cx + half + 1; xx++){ const u = (xx - cx + half)/(2*half + 1), edge = xx < cx - half || xx > cx + half; p.set(xx + lean, y - k, edge ? INK : R[Math.max(0, Math.min(6, Math.round(5 - u*3.6 - (k % 4 === 0 ? 1 : 0))))]); } }
+  if (SE.snow) for (let k = 0; k < rh; k++){ const half = Math.max(0, Math.round((1 - k/rh)**1.15*base)), lean = Math.round(3*(k/rh)**2); for (let xx = cx - half; xx <= cx + half; xx++) if (k > rh*.62 + hv(xx, 3, 89)*2 || xx < cx - half + 2 + hv(k, 5, 89)*3) p.set(xx + lean, y - k, xx < cx + half*.4 ? [250, 252, 255] : [196, 210, 236]); }
   p.rect(cx - base, y + 1, cx + base, y + 1, INK); p.rect(cx + 3, y - rh - 1, cx + 4, y - rh, [255, 224, 120]);
   return {id:t.id, x:t.x, y:t.y, top:(y - rh)*U, you:!!t.you, school:t.look && t.look.school, kinds};
 }
