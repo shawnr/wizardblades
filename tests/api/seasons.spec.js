@@ -100,7 +100,7 @@ test('the Chronicle gets one line when a season turns', async () => {
   expect((await sql(`select wb.tower_news('season') t`))[0].t).toBe(false);
   // too late to be news: a clock that starts mid-season stays quiet
   await sql(`delete from wb.chronicle where kind = 'season'`);
-  await setDay(DEC1 + 20); await sql('select wb.clock_tick()');
+  await setDay(DEC1 + 10); await sql('select wb.clock_tick()');
   expect(await lines()).toEqual([]);
   // another year, another line
   await setDay(DEC1 + 365 + 1); await sql('select wb.clock_tick()');
@@ -122,4 +122,54 @@ test('snow in July waits for summer, and the endless summer for any other season
   } finally {
     await sql('delete from wb.bigbads'); await sql(`delete from wb.chronicle where kind = 'bigbad' and at > now() - interval '5 minutes'`); await sql('select wb.schedule_bigbad()');
   }
+});
+
+// ---------------------------------------------------------------- the festivals
+const FEST = {blossom_day: 102, midsummer: 171, harvest_supper: 265, midwinter: 354};   // Apr 12, Jun 20, Sep 22, Dec 20
+
+test('each season has a festival, eight game days long, and the clock tells the page when', async ({request}) => {
+  const days = await sql(`select wb.game_day_n(t::date) n, wb.festival_of(t::date) f, wb.season_of(t::date) s from generate_series((wb.cfg('clock')->>'base')::date, (wb.cfg('clock')->>'base')::date + 364, interval '1 day') t`);
+  const on = days.filter(d => d.f);
+  expect(on).toHaveLength(32);
+  for (const [k, n] of Object.entries(FEST)) expect(on.filter(d => d.f.key === k).map(d => [d.n, d.f.nth])).toEqual(Array.from({length: 8}, (_, i) => [n + i, i + 1]));
+  expect(new Set(on.map(d => d.s)).size).toBe(4);
+  // eight game days are one real day
+  expect(clock.day_s * 8).toBe(86400);
+  const w = await makeWizard(request);
+  await call(request, 'wb_place', {spell: w.spell, ...freeSpot()});
+  expect((await call(request, 'wb_world', {spell: w.spell})).clock.festivals.map(f => f.key)).toEqual(Object.keys(FEST));
+  expect((await sql(`select wb.festival_of((wb.cfg('clock')->>'base')::date - 1) f`))[0].f).toBeNull();
+});
+
+test('a festival is in the diaries: the garlands go up, the big night, and the last day', async ({request}) => {
+  const p = await pagesOn(request, FEST.midwinter + 9);
+  expect(p.towers.filter(t => /^midwinter_/.test(t.happening)).map(t => [t.d, t.happening])).toEqual([[20, 'midwinter_1'], [23, 'midwinter_4'], [27, 'midwinter_8']]);
+  // everybody writes about it, and nobody writes about somebody else's festival
+  expect(p.diary.filter(d => /Midwinter|pine needles/.test(d.text)).length).toBeGreaterThan(6);
+  for (const d of p.diary) expect(d.text).not.toMatch(/Blossom Day|Midsummer|Harvest Supper|\{\w+\}/);
+});
+
+test('the Chronicle announces a festival once', async () => {
+  const lines = () => sql(`select text from wb.chronicle where kind = 'season'`);
+  await sql(`delete from wb.chronicle where kind = 'season'`);
+  await setDay(FEST.midsummer + 2); for (let i = 0; i < 3; i++) await sql('select wb.clock_tick()');
+  expect((await lines()).map(l => l.text)).toEqual(['Midsummer is here for eight days. There is a paper sun on every tower and a bonfire at every door.']);
+});
+
+test('every Ballroom holds a dance on a festival\'s big night, and the Chronicle says it once', async ({request}) => {
+  const big = FEST.harvest_supper + 3;
+  await setDay(big + 1);
+  await setLife({dance: 1, dance_gap: 4, hard: 0, dance_strangers: 3});
+  const ws = [];
+  for (let i = 0; i < 4; i++){
+    const w = await makeWizard(request); ws.push(w);
+    await call(request, 'wb_place', {spell: w.spell, ...freeSpot()});
+    await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, 1, 'ballroom')`, [w.id]);
+    for (let k = 0; k < 5; k++) await sql(`insert into wb.apprentices (wizard_id, name, quirk) values ($1, $2, 'hums')`, [w.id, `Jig${k} ${w.id.slice(0, 4)}`]);
+    await sql(`update wb.apprentices set joined_at = now() - interval '20 hours' where wizard_id = $1`, [w.id]);
+  }
+  const day = (await sql(`select ((wb.cfg('clock')->>'base')::date + $1::int)::text d`, [big - 1]))[0].d;
+  for (const w of ws) await sql(`select wb.plan_dance($1, $2)`, [w.id, day]);
+  expect((await sql(`select count(*)::int n from wb.dances where day = $1 and host = any($2)`, [day, ws.map(w => w.id)]))[0].n).toBe(4);
+  expect((await sql(`select count(*)::int n from wb.chronicle where kind = 'dance' and at >= wb.game_start($1) and at < wb.game_start($1::date + 1)`, [day]))[0].n).toBe(1);
 });

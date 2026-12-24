@@ -113,6 +113,7 @@ button.primary,button[aria-pressed=true]{background:linear-gradient(180deg,#ffe0
    left gutter, in one stack, and the clock sits in the top right corner. */
 .onscene .clockchip{position:absolute;right:calc(10px + var(--ir,0px));top:10px;display:flex;align-items:center;gap:5px;height:32px;padding:0 11px 0 8px;border-radius:16px;font-size:13px;color:var(--soft);background:rgba(14,10,40,.72);border:1px solid rgba(255,255,255,.14);pointer-events:none;white-space:nowrap}
 .onscene .clockchip b{color:var(--ink);font-weight:700}
+.onscene .clockchip em{display:none;font-style:normal;color:var(--gold,#ffd36e)}
 #chipL.tap{display:flex;align-items:center;gap:4px;height:32px;max-width:calc(100% - var(--clock-w,146px) - 30px);padding:0 12px;background:rgba(14,10,40,.72);white-space:nowrap;overflow:hidden}
 body[data-screen=tower] #chipR{display:none}
 #tw-ctl:not(.inroom) .pill{left:12px;right:auto;transform:none;min-height:38px;padding:0 11px 0 8px;font-size:14px;display:flex;align-items:center;gap:6px;max-width:min(150px,calc(50% - 56px))}
@@ -126,7 +127,7 @@ body[data-screen=tower] #chipR{display:none}
 #tw-ctl:not(.inroom):has(#tw-mine:not(.hidden)):has(#tw-alert:not(.hidden)) #tw-tidy{top:152px}
 #tw-ctl:not(.inroom) #tw-skip{left:auto;right:calc(12px + var(--ir,0px))}
 .pill .ico{flex:none}
-@media(min-width:900px){#chipL.tap,.onscene .clockchip{font-size:15px;height:36px}#tw-ctl:not(.inroom) .pill{font-size:15px;max-width:240px;top:56px}
+@media(min-width:900px){.onscene .clockchip em{display:inline}#chipL.tap,.onscene .clockchip{font-size:15px;height:36px}#tw-ctl:not(.inroom) .pill{font-size:15px;max-width:240px;top:56px}
  #tw-ctl:not(.inroom) #tw-alert{top:56px}#tw-ctl:not(.inroom):has(#tw-alert:not(.hidden)) #tw-tidy{top:108px}}
 /* with the panel up there is no room for the zoom buttons beside the stack: they lie side by side on the grass */
 #tw-ctl.short .zoom{left:auto;right:calc(8px + var(--ir,0px));top:auto;bottom:calc(var(--ib,0px) + 8px);flex-direction:row}

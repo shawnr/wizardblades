@@ -48,9 +48,13 @@ test('an errand to a neighbour: in the routine, on the host floor, told from bot
   // both sides write about it, naming each other and the other tower
   const told = vs.filter(v => v.met);
   expect(told.length).toBeGreaterThan(0);
-  const v = told[0];
+  // a diary has room for one visit a day, so somebody who calls on a tower and has a caller of their own
+  // the same day writes about the first. With errands this common that happens: look at a pair with one visit.
+  const busy = (x, id) => vs.some(y => y !== x && y.day === x.day && (y.apprentice_id === id || y.met === id));
+  const v = told.find(x => !busy(x, x.apprentice_id) && !busy(x, x.met));
+  expect(v, 'a pair with nobody else to see that day').toBeTruthy();
   const today = (await sql(`select wb.game_day(now())::text d`))[0].d;
-  const past = told.find(x => x.day < today);
+  const past = told.find(x => x.day < today && !busy(x, x.apprentice_id) && !busy(x, x.met));
   if (past){
     const [{text: mine}] = await sql(`select text from wb.diary where apprentice_id = $1 and day = $2`, [past.apprentice_id, past.day]);
     const [{text: theirs}] = await sql(`select text from wb.diary where apprentice_id = $1 and day = $2`, [past.met, past.day]);

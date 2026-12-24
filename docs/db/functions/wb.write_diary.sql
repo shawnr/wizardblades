@@ -6,7 +6,7 @@ AS $function$
 declare a wb.apprentices; today date := wb.game_day(now()); d date; s text; r jsonb := wb.cfg('life');
         f wb.floors; kinds text[]; wiz text; parts text[]; ks text[]; good int; bad int; ctx jsonb; l wb.life_lines;
         e wb.life_events; m record; other wb.apprentices; bond wb.bonds; raid record; bb record; hap text; t text;
-        nxt jsonb; friend wb.apprentices; heart wb.apprentices; cnt int; v_story jsonb; v_life jsonb; cur_goal text; crew int; rt jsonb; v_tone text; v_memo text; wx int; n0 int; sn text;  -- wx: how many lines are not their own (weather, work, the tower's day)
+        nxt jsonb; friend wb.apprentices; heart wb.apprentices; cnt int; v_story jsonb; v_life jsonb; cur_goal text; crew int; rt jsonb; v_tone text; v_memo text; wx int; n0 int; sn text; fest text;  -- wx: how many lines are not their own (weather, work, the tower's day)
 begin
   select * into a from wb.apprentices where id = aid;
   if a.id is null then return; end if;
@@ -21,7 +21,7 @@ begin
   f := wb.apprentice_floor(aid);
   v_story := a.story; v_life := a.life; cur_goal := a.goal;
   while d < today loop   -- only finished days get a page
-    s := aid::text || ':' || d::text; parts := '{}'; ks := '{}'; good := 0; bad := 0; v_memo := null; wx := 0; sn := wb.season_of(d);
+    s := aid::text || ':' || d::text; parts := '{}'; ks := '{}'; good := 0; bad := 0; v_memo := null; wx := 0; sn := wb.season_of(d); fest := wb.festival_of(d)->>'key';
     n0 := jsonb_array_length(coalesce(v_story, '[]'));
     select count(*) into crew from wb.crew(a.wizard_id, d);
     -- a friend for the day's story: their best friend more often than not
@@ -194,7 +194,7 @@ begin
     elsif wb.pick(s || 'ev', 100) < (r->>'event')::int and cardinality(parts) < 4 then
       cnt := wb.pick(s || 'tone', 100);
       v_tone := case when cnt < (r->>'good')::int then 'good' when cnt < (r->>'good')::int + (r->>'meh')::int then 'meh' else 'bad' end;
-      select * into e from wb.life_events ev where ev.grp = 'day' and not ev.step and (ev.seasons is null or sn = any(ev.seasons))
+      select * into e from wb.life_events ev where ev.grp = 'day' and not ev.step and (ev.seasons is null or sn = any(ev.seasons) or fest = any(ev.seasons))
         and (ev.floor is null or ev.floor = f.kind or (ev.floor = any(kinds) and wb.pick(s || 'away', 3) = 0))
         and (ev.fear is null or ev.fear = a.fear)
         and (ev.needs is null or (ev.needs = 'friend' and friend.id is not null) or (ev.needs = 'sweetheart' and heart.id is not null))
