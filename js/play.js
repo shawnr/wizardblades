@@ -111,6 +111,8 @@ function placeWizard(){
   makerSpot = {x, y:top + Math.min(h - 9*zoom*px, h/2 + 28*zoom*px), zoom};
 }
 const spotWatch = new ResizeObserver(placeWizard); spotWatch.observe(frame); spotWatch.observe($('mk-stage'));
+// the clock's words change width with the date and the hour: the wizard's name takes the room that is left
+new ResizeObserver(() => { const w = $('tw-clock').offsetWidth; if (w) frame.style.setProperty('--clock-w', w + 'px'); }).observe($('tw-clock'));
 const PIXEL = {tower:pixelTower, map:() => pixelMapDraw, maker:() => pixelMakerDraw};
 loadAtlas().then(() => { if (S.view === 'maker') buildMaker(); }).catch(() => {});
 const pixelDraw = () => {
