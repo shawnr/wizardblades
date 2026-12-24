@@ -126,6 +126,19 @@ test('pieces can be dragged on and off a slab', async ({page, isMobile}) => {
   await expect(page.locator('#slabB .placed')).toHaveCount(0);
 });
 
+// a player's browser showed bare wood and an empty form, with nothing to say why
+test('when the script cannot run, the page says so and what to try', async ({page, browser}) => {
+  await expect(page.locator('#drawers button')).toHaveCount(5);
+  await expect(page.locator('#stuck')).toBeHidden();
+  await page.route('**/js/pieces.js', r => r.abort());   // one blocked file is enough to stop all of it
+  await page.reload();
+  await expect(page.locator('#stuck')).toContainText('allow scripts');
+  const off = await browser.newContext({javaScriptEnabled: false}), bare = await off.newPage();
+  await bare.goto(new URL('/card/', page.url()).href);
+  await expect(bare.locator('#stuck')).toBeVisible();
+  await off.close();
+});
+
 // ---------- slots ----------
 const openDrawer = (page, name) => page.locator('#drawers button', {hasText: new RegExp(`^${name}$`)}).click();
 const show = async (page, side) => { if (await page.locator('#flip-' + side).isVisible()) await page.locator('#flip-' + side).click(); };

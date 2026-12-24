@@ -1,5 +1,8 @@
 .top{padding-top:28px}
 .top h1{font-size:clamp(30px,5vw,56px);color:var(--gold);text-shadow:0 0 24px rgba(255,190,110,.35)}
+.stuck{padding-top:16px}
+.stuck h2{font-size:20px;color:var(--gold)}
+.stuck p{margin:6px 0 0}
 .gate{display:grid;gap:18px;grid-template-columns:minmax(0,1fr) 280px;grid-template-areas:"cards form" "tray form" "letter letter";padding-top:18px;padding-bottom:40px}
 @media(max-width:880px){.gate{grid-template-columns:1fr;grid-template-areas:"cards" "tray" "form" "letter"}}
 .cards{grid-area:cards;display:grid;grid-template-columns:1fr 1fr;gap:16px}
