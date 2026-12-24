@@ -52,17 +52,17 @@
     </div>
     <div class="side" data-side="A">
       <h2>Side A <span class="muted">(front)</span></h2>
-      <div class="slab" id="slabA" data-side="A" aria-label="Side A of the card. Drop pieces here."><div class="halfline"></div></div>
+      <div class="slab" id="slabA" data-side="A" role="group" aria-label="Side A of the card"><div class="halfline"></div></div>
     </div>
     <div class="side" data-side="B">
       <h2>Side B <span class="muted">(back)</span></h2>
-      <div class="slab" id="slabB" data-side="B" aria-label="Side B of the card. Drop pieces here."><div class="halfline"></div></div>
+      <div class="slab" id="slabB" data-side="B" role="group" aria-label="Side B of the card"><div class="halfline"></div></div>
     </div>
   </section>
   <section class="tray card" aria-label="Pieces">
     <div class="drawers row" role="tablist" id="drawers"></div>
     <div class="pieces" id="pieces"></div>
-    <p class="muted small" id="hint">Tap a piece, then tap the card where it goes. Or drag it on. Drag a placed piece off the card to remove it.</p>
+    <p class="muted small" id="hint">Tap a slot, then tap the piece that goes in it. Or drag a piece onto the card and it snaps in. The × empties a slot.</p>
   </section>
   <aside class="form card" aria-label="Application checklist">
     <h3>Required fields</h3>
