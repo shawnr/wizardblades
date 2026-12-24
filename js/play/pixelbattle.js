@@ -8,10 +8,11 @@ import { drawWizard, blinks, drawMinion, drawFoe, drawGiant, foeSprite, giantLoo
 import { sprite, Layer } from '../pixel.js';
 import { drawPower, powerOf } from '../power.js';
 import { inset, replay, REPLAY_SECONDS, replayBeats } from '../towerart.js';
-import { frame } from './state.js';
+import { frame, turnNow } from './state.js';
 import { replayHits, replayAct, drawHits, HIT_S } from './health.js';
 import { reduce } from '../art.js';
 import { Pix, q, hsramp } from '../hodge.js';
+import { SEASONS, drift } from '../seasons.js';
 import { scenery, front } from './battlefield.js';
 import { shadow, castFx, castTap, landed, flingGear } from './battlefx.js';
 import { castProp, helpsUs, drawEnding, cheer, lasts } from './spellprops.js';
@@ -89,10 +90,18 @@ const FIELD = {curse:'#3a2c58', horde:'#4a4024', deluge:'#2e4a44', wild:'#3a7a3a
   feast:'#5a6a2e', carnival:'#3a5a3a', slumber:'#2e3a52', blight:'#4a4a2a'};
 const hv = (x, y, s) => { let h = (x*374761393 + y*668265263 + s*1442695041) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0)/4294967296; };
 const rgbOf = rgbHex;
-export function backdrop(L, W, H, horizon, field, sky){
+// the ground a fight stands on: a plain attack's meadow is the season's own, a Big Bad brings its own
+// ground and lets the season show through (all but those that are weather themselves)
+const OWN = new Set(['season', 'deluge', 'dragon', 'blight']);
+const blendHex = (a, b, k) => '#' + rgbHex(a).map((v, i) => Math.round(v + (rgbHex(b)[i] - v)*k).toString(16).padStart(2, '0')).join('');
+export function fieldOf(sky, key = 'summer'){
+  const own = FIELD[sky] || '#33603a', s = SEASONS[key];
+  return s.field && !OWN.has(sky) ? blendHex(own, s.field, sky === 'night' ? 1 : .45) : own;
+}
+export function backdrop(L, W, H, horizon, field, sky, season = 'summer'){
   const bands = (SKIES[sky] || SKIES.night).map(rgbOf), p = new Pix(W, H), R = rand(11);
   const [farCol, nearCol] = HILLS[sky] || ['#2c2454', '#1c2a40'], FAR = hsramp(farCol, 5), NEAR = hsramp(nearCol, 5);
-  const GR = hsramp(FIELD[sky] || '#33603a'), DIRT = hsramp(sky === 'horde' ? '#6a4a2a' : '#7a5a3a', 4), ROCK = hsramp('#6a6478', 4);
+  const GR = hsramp(fieldOf(sky, season)), DIRT = hsramp(sky === 'horde' ? '#6a4a2a' : '#7a5a3a', 4), ROCK = hsramp('#6a6478', 4);
   const moon = ['night', 'sky', 'slumber', 'visitors'].includes(sky), mx = Math.round(W*.3), my = Math.round(horizon*.42), mr = sky === 'sky' || sky === 'slumber' ? 17 : 13;
   // sky: a dithered gradient through the bands, a halo round the moon
   p.fill(0, 0, W, H, (x, y) => {
@@ -102,7 +111,7 @@ export function backdrop(L, W, H, horizon, field, sky){
   });
   if (sky !== 'tempest' && sky !== 'deluge') for (let i = 0; i < W*horizon/160; i++) p.set(R()*W, R()*horizon*.8, R() > .85 ? [255, 246, 200] : [143, 134, 200]);
   if (moon){ p.ellipse(mx - mr, my - mr, mx + mr, my + mr, [244, 236, 200]); p.ellipse(mx - mr*.4, my - mr*.5, mx, my - mr*.1, [226, 214, 176]); p.ellipse(mx + mr*.2, my + mr*.2, mx + mr*.6, my + mr*.55, [226, 214, 176]); }
-  scenery(p, W, H, horizon, field, sky, {FAR, NEAR, GR, DIRT, ROCK, moon, mx});
+  scenery(p, W, H, horizon, field, sky, {FAR, NEAR, GR, DIRT, ROCK, moon, mx, BUSH:SEASONS[season].bush && !OWN.has(sky) ? hsramp(blendHex(fieldOf(sky, season), SEASONS[season].bush, sky === 'night' ? 1 : .5)) : null});
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   c.getContext('2d').putImageData(new ImageData(p.d, W, H), 0, 0);
   L.x.drawImage(c, 0, 0);
@@ -177,18 +186,19 @@ export function drawPixelBattle(P, t, dt, tw, live = null){
   // a folded panel is only a strip along the top, so the fight may run on under it
   const strip = inset.r && document.getElementById('s-tower').classList.contains('closed') ? .4 : 1;
   const freeW = Math.max(60, Math.floor(((box.width || 1) - inset.r*strip)/toArt)), freeH = Math.max(60, Math.floor(((box.height || 1) - inset.b)/toArt));
-  const horizon = Math.round(freeH*.48), gy = Math.round(freeH*.73), sky = kind === 'bigbad' ? r.kind : 'night';
+  const horizon = Math.round(freeH*.48), gy = Math.round(freeH*.73), sky = kind === 'bigbad' ? r.kind : 'night', T0 = turnNow(), year = T0.k < .5 ? T0.from : T0.key;
   const {built: T, canvas} = towerPicture(tw);
   // your tower stands at the right edge, stepped in a little so most of it shows
   const tx = Math.round(freeW + 4 - T.cx - Math.min(T.cx*.6, freeW*.14));
   // the sky, the hills and your tower don't move: cached in the static layer, which bloom reads
-  P.static.cached(`battle:${W}x${H}:${freeW}x${freeH}:${tx}:${sky}:${towerKey(tw)}`, L => {
-    backdrop(L, W, H, horizon, gy, sky);
+  P.static.cached(`battle:${W}x${H}:${freeW}x${freeH}:${tx}:${sky}:${year}:${towerKey(tw)}`, L => {
+    backdrop(L, W, H, horizon, gy, sky, year);
     shadow(L, tx + T.cx, gy - 11, 42, 4);
     L.x.drawImage(canvas, tx, gy - 14 - T.ground);
-    front(L, W, H, gy, sky, FIELD[sky] || '#33603a', tx + T.cx);
+    front(L, W, H, gy, sky, fieldOf(sky, year), tx + T.cx, !!SEASONS[year].snow && !OWN.has(sky));
   });
   P.layer.blit(P.static);
+  if (sky === 'night') drift(T0, W, gy, t, 1, (x, y, w, h, c) => P.layer.rect(x, y, w, h, c));
   P.bloomK = .35;
   // the lit tower windows still glow
   for (const f of T.floors) for (const w of f.windows) if (!w.small && f.y0 + gy - 14 - T.ground > -10) P.lights.push({x:w.x + tx, y:w.y + gy - 14 - T.ground, r:12, col:[255, 190, 110], a:.22});
@@ -319,7 +329,7 @@ export function drawPixelBattle(P, t, dt, tw, live = null){
     c.restore();
     window.wbComic = {ink:plan.ink, words:plan, lines, ...marks, ...comic};
   });
-  window.wbBattle = {power, kind, live:!!live, heralds:r.looms ? r.band : null, casts:live ? live.fx.length : 0, hits:hits.map(h => h.text), p, gear, foes:st.foes.length, solo:!!st.solo, rattled:!!st.rattled, shy:st.shy, fight:st.fight, word, friends:friends.length, sky, props, title, ending:last};
+  window.wbBattle = {season:year, power, kind, live:!!live, heralds:r.looms ? r.band : null, casts:live ? live.fx.length : 0, hits:hits.map(h => h.text), p, gear, foes:st.foes.length, solo:!!st.solo, rattled:!!st.rattled, shy:st.shy, fight:st.fight, word, friends:friends.length, sky, props, title, ending:last};
 }
 
 // the picture along the top of the results card: whoever came, looking the way it went, on their own sky

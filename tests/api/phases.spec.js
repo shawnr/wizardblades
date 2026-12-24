@@ -154,7 +154,7 @@ test('three bars down is a Rout, two a Standoff, one or none Shenanigans; the he
   const go = async k => {
     await clean(); await tower(request, w);
     await sql(`update wb.config set value = value || jsonb_build_object('bar_k', $1::jsonb) where key = 'econ'`, [JSON.stringify(k)]);
-    await at(901, 'luck = 1'); await tower(request, w);
+    await at(901); await tower(request, w);
     return (await tower(request, w)).last_bigbad;
   };
   try {
@@ -165,7 +165,7 @@ test('three bars down is a Rout, two a Standoff, one or none Shenanigans; the he
     r = await go([.01, .01, 100, 100, .01]);
     expect([r.outcome, r.rounds.lost, r.health.tower]).toEqual(['shenanigans', 2, 0]);
     expect((await go([.01, .01, 100, 100, 100])).outcome).toBe('shenanigans');
-    r = await go([1.5, 1.5, .01, .01, .01]);   // neither herald crowd seen off, and still a Rout
+    r = await go([1.35, 1.35, .01, .01, .01]);   // neither herald crowd seen off, and still a Rout
     expect(r.rounds.waves.slice(0, 2).map(x => x.held)).toEqual([false, false]);
     expect(r.outcome).toBe('rout');
     expect(r.heralds).toHaveLength(2);

@@ -203,10 +203,13 @@ export function drawRoom(kind, w, h, floorY, seed = 1, tod = NIGHT){
   if (set){
     // a set needs some height to stand up in; in a short room (the panel is up on a phone) you see its lower part
     const tall = Math.max(h, 200), cut = tall - h, g = {w, h:tall, floorY:floorY + cut, tod, sky:k => skyAt(tod, k)}, P = new Pix(w, tall);
+    // open air: which pixels look outdoors once everything is painted, so the season's weather can pass behind the room
+    const seen = new Map(); g.open = (x0, y0, x1, y1, inside) => { for (let y = Math.max(0, Math.ceil(y0)); y < Math.min(P.h, y1); y++) for (let x = Math.max(0, Math.ceil(x0)); x < Math.min(w, x1); x++) if (inside(x, y)) seen.set(y*w + x, P.get(x, y).slice(0, 3).join()); };
     P.rect(0, g.floorY - 4, w - 1, g.floorY, [26, 14, 32]);
-    const lights = set.build(P, g).map(l => ({...l, y:l.y - cut})), props = set.props(g).map(s => ({...s, y:s.y - cut, ...(s.hang == null ? {} : {hang:s.hang - cut})})), p = new Pix(w, h);
+    const lights = set.build(P, g).map(l => ({...l, y:l.y - cut})), props = set.props(g).map(s => ({...s, y:s.y - cut, ...(s.hang == null ? {} : {hang:s.hang - cut})})), p = new Pix(w, h), air = [];
+    for (const [i, c] of seen) if (i >= cut*w && P.get(i % w, i/w | 0).slice(0, 3).join() === c) air.push(i - cut*w);
     p.d.set(P.d.subarray(cut*w*4)); frameRoom(p, w, h, floorY);
-    return {pix:p, lights, props, window:{x:w >> 1, y:floorY >> 1}};
+    return {pix:p, lights, props, air, window:{x:w >> 1, y:floorY >> 1}};
   }
   const p = new Pix(w, h), r = rand(seed), wr = ramp(W0.hex), mortar = hsramp(W0.hex, 4, .95, .05).slice(0, 2);
   const light = (x, y) => .55 + .25*vn(x, y, 18, seed & 255) - .35*Math.abs(x - w/2)/(w/2)*Math.abs(x - w/2)/(w/2) - .15*(1 - y/floorY);

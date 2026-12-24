@@ -8,6 +8,7 @@ import { floorScene, JOBS, KINDS, inset, view, follow } from '../towerart.js';
 import { S, frame, sky } from './state.js';
 import { tint, sprite } from '../pixel.js';
 import { step } from '../daylight.js';
+import { drift } from '../seasons.js';
 
 // the furniture each kind of work happens at; some floors use their own piece for a job
 const AT = {stir:'cauldron', chop:'table', hammer:'anvil', pump:'bellows', dust:'bookshelf', read:'lectern', water:'planter', weed:'planter',
@@ -58,7 +59,7 @@ function setPieces(L, Rm, front){
 
 let room = null, roomKey = '', roomCanvas = null;
 function roomPicture(tw, f, w, h, floorY, D){
-  const key = `${tw.id}|${f.idx}|${f.kind}|${w}x${h}|${floorY}|${step(D.m)}`;
+  const key = `${tw.id}|${f.idx}|${f.kind}|${w}x${h}|${floorY}|${step(D.m)}|${D.turn.id}`;
   if (key !== roomKey){
     room = drawRoom(f.kind, w, h, floorY, hash(`${tw.id}:${f.idx}`), D);
     roomCanvas = document.createElement('canvas'); roomCanvas.width = w; roomCanvas.height = h;
@@ -92,6 +93,22 @@ export function personAt(x, y){
 }
 
 const rgb = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+// the season's weather, seen through the window: specks only where the room picture is open to the
+// sky and no furniture stands in front (worked out once for each picture of the room)
+let gap = null, gapOf = null;
+function weather(P, Rm, canvas, t, D){
+  if (!Rm.air || !Rm.air.length) return 0;
+  if (gapOf !== canvas){
+    gapOf = canvas; const w = canvas.width, h = canvas.height, bare = canvas.getContext('2d').getImageData(0, 0, w, h).data, dressed = P.static.x.getImageData(0, 0, w, h).data;
+    const open = new Set(Rm.air.filter(i => bare[i*4] === dressed[i*4] && bare[i*4 + 1] === dressed[i*4 + 1] && bare[i*4 + 2] === dressed[i*4 + 2])); let x0 = w, x1 = 0, y0 = h, y1 = 0;
+    for (const i of open){ const x = i % w, y = i/w | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    gap = {open, w, x0, y0, x1, y1};
+  }
+  if (!gap.open.size) return 0;
+  let n = 0;
+  drift(D.turn, gap.x1 - gap.x0 + 1, gap.y1 - gap.y0 + 1, t*.7, D.stars, (x, y, w, h, c) => { const X = gap.x0 + Math.round(x), Y = gap.y0 + Math.round(y); if (gap.open.has(Y*gap.w + X)){ P.layer.rect(X, Y, 1, 1, c); n++; } }, undefined, 4);
+  return n;
+}
 export function drawPixelFloor(P, t, dt, tw, idx){
   const toArt = P.scale/P.k, box = frame.getBoundingClientRect();
   const freeW = Math.max(60, Math.floor(((box.width || 1) - inset.r)/toArt)), freeH = Math.max(60, Math.floor(((box.height || 1) - inset.b)/toArt));
@@ -106,6 +123,7 @@ export function drawPixelFloor(P, t, dt, tw, idx){
   // the room is the static layer, so bloom picks up its lit window and sconces
   P.static.cached(roomKey, L => { L.rect(0, 0, L.w, L.h, '#0b0920'); L.x.drawImage(canvas, 0, 0); setPieces(L, Rm, false); });
   P.layer.blit(P.static);
+  const passing = weather(P, Rm, canvas, t, D);
   const K = KINDS[f.kind] || KINDS.hearth, warm = rgb(K.warm);
   P.lights.push(...Rm.lights.map(l => ({...l, a:l.a*(l.fire ? 1 + .14*Math.sin(t*9 + l.x) + .08*Math.sin(t*23) : 1) + (Rm.props ? 0 : .05*Math.sin(t*5 + l.x))})));
   if (!Rm.props) P.lights.push({x:freeW/2, y:floorY - 10, r:freeW*.45, col:warm, a:.14 + .02*Math.sin(t*2)});
@@ -194,6 +212,6 @@ export function drawPixelFloor(P, t, dt, tw, idx){
   tint(P.layer, inside);
   P.vignette = Math.max(.4, D.vignette);
   // for tests: where the followed apprentice is, in CSS pixels from the frame's left
-  window.wbFloorView = {kind:f.kind, sky:{phase:D.phase, m:D.m, tint:inside}, followed:labels.find(l => l.followed) || null, width:freeW*toArt, agents:agents.length, empty:floorEmpty, set:!!Rm.props, mess:f.mess || null, tidying:!!T,
+  window.wbFloorView = {kind:f.kind, passing, open:gapOf === canvas ? gap.open.size : 0, sky:{phase:D.phase, m:D.m, tint:inside}, followed:labels.find(l => l.followed) || null, width:freeW*toArt, agents:agents.length, empty:floorEmpty, set:!!Rm.props, mess:f.mess || null, tidying:!!T,
     named:agents.filter(a => !a.minion).map(a => ({name:a.named, what:a.what, asleep:a.asleep})), people};
 }
