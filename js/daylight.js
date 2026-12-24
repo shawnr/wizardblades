@@ -21,15 +21,17 @@ export const PHASES = Object.keys(LOOKS);
 const mix = (a, b, k) => a.map((v, i) => Math.round(v + (b[i] - v)*k));
 const lerp = (a, b, k) => a + (b - a)*k;
 
-export function light(m){
+// dawn, dusk: how many minutes later the season brings each (js/seasons.js); short winter days, long summer ones
+export function light(m, dawn = 0, dusk = 0){
   m = ((Math.round(m) % 1440) + 1440) % 1440;
-  let i = 0; while (i < MARKS.length - 2 && MARKS[i + 1][0] <= m) i++;
-  const [m0, a] = MARKS[i], [m1, b] = MARKS[i + 1], k = m1 > m0 ? (m - m0)/(m1 - m0) : 0;
+  const at = i => MARKS[i][0] + (i === 0 || i === MARKS.length - 1 ? 0 : MARKS[i][0] < 720 ? dawn : dusk);
+  let i = 0; while (i < MARKS.length - 2 && at(i + 1) <= m) i++;
+  const m0 = at(i), a = MARKS[i][1], m1 = at(i + 1), b = MARKS[i + 1][1], k = m1 > m0 ? (m - m0)/(m1 - m0) : 0;
   const A = LOOKS[a], B = LOOKS[b];
   // the phase it is closest to, for words and tests
   const phase = k < .5 ? a : b;
-  // the sun is up from 6 am to 6 pm, the moon the other half; each crosses the sky in an arc
-  const sunK = (m - 360)/720, moonK = ((m + 360) % 1440)/720;
+  // the sun is up from 6 am to 6 pm (give or take the season), the moon the rest; each crosses the sky in an arc
+  const up = 360 + dawn, down = 1080 + dusk, sunK = (m - up)/(down - up), moonK = ((m - down + 1440) % 1440)/(1440 - down + up);
   return {m, phase, sky:A.sky.map((c, j) => mix(c, B.sky[j], k)), tint:mix(A.tint, B.tint, k),
     glow:lerp(A.glow, B.glow, k), stars:lerp(A.stars, B.stars, k), vignette:lerp(A.vignette, B.vignette, k), bloom:lerp(A.bloom, B.bloom, k),
     sun:sunK >= 0 && sunK <= 1 ? sunK : null, moon:moonK >= 0 && moonK <= 1 ? moonK : null};

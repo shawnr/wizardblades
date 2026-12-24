@@ -50,9 +50,10 @@ const kitchen = {
     // the sky behind the window's panes
     const wt = CLEAR + 4 + (g.w < 200 ? 0 : 14);
     p.fill(win - 15, wt + 5, win + 16, wt + 44, (x, y) => { const c = sky((y - wt)/50 + .12), n = (hv(x, y, 21) - .5)*8;
-      const hill = wt + 36 - 4*Math.sin((x - win)*.16 + 1); if (y > hill) return c.map((v, i) => v*.42 + [10, 26, 20][i]);
+      const hill = wt + 36 - 4*Math.sin((x - win)*.16 + 1); if (y > hill) return c.map((v, i) => v*.42 + (tod.hills || [10, 26, 20])[i]);
       if (hv(x, y, 13) < .035*tod.stars) return [226, 226, 255];
       return c.map(v => v + n); });
+    if (g.open) g.open(win - 15, wt + 5, win + 16, wt + 44, () => true);
     if (tod.sun != null) p.ellipse(win + 4, wt + 9, win + 9, wt + 14, [255, 246, 206]); else { p.ellipse(win + 4, wt + 8, win + 10, wt + 14, [255, 244, 210]); p.ellipse(win + 7, wt + 7, win + 12, wt + 12, sky(.3)); }
     paving(p, g, '#b4683f', '#d9b98a', {cols:g.w < 200 ? 8 : 18});
     contact(p, 0, w, floorY + 1, .6, 6);

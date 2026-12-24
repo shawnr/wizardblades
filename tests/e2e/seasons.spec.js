@@ -66,6 +66,9 @@ test('a page left open sees the season turn', async ({page, request}) => {
   // move the page's own clock on by one game day
   await page.evaluate(async s => { const { S } = await import('/js/play/state.js'); S.clockSkew += s*1000; }, clock.day_s);
   await expect.poll(() => page.evaluate(() => window.wbTowerScene.season)).toBe('spring');
+  // and only just: most of the snow is still there
+  expect(await page.evaluate(() => window.wbTowerScene.turn)).toBeLessThan(.3);
+  expect(await page.evaluate(() => window.wbTowerScene.snow)).toBeGreaterThan(.7);
 });
 
 test('the map wears the season too', async ({page, request}, info) => {
@@ -97,5 +100,79 @@ test('petals, leaves and snow drift past, and fireflies wait for the dark', asyn
   }
   await tower(page, '&season=summer&hour=12'); expect((await air()).n).toBe(0);
   await tower(page, '&season=summer&hour=23'); expect((await air()).n).toBeGreaterThan(3);
+  expect(errors).toEqual([]);
+});
+
+test('a season arrives a little at a time over its first five days', async ({page}) => {
+  await page.goto('/codex/');
+  const r = await page.evaluate(async () => {
+    const { turnOf, patchwork } = await import('/js/seasons.js'), ks = [];
+    for (let d = 1; d <= 6; d++) for (let m = 0; m < 1440; m += 180) ks.push(turnOf(11, d, m).k);
+    // a black picture turning white: k of it is white at k, whatever the size
+    const w = 160, h = 90, old = new Uint8ClampedArray(w*h*4), fresh = new Uint8ClampedArray(w*h*4).fill(255);
+    const share = k => patchwork(old, fresh, w, h, k).filter((v, i) => i % 4 === 0 && v === 255).length/(w*h);
+    return {ks, shares: [.25, .5, .75].map(share), late: turnOf(0, 1, 0), start: turnOf(11, 1, 0), untouched: old.every(v => v === 0)};
+  });
+  expect(r.ks[0]).toBeLessThan(.05);
+  for (let i = 1; i < r.ks.length; i++) expect(r.ks[i]).toBeGreaterThanOrEqual(r.ks[i - 1]);
+  expect(r.ks[39]).toBeLessThan(1); expect(r.ks[40]).toBe(1);
+  [.25, .5, .75].forEach((k, i) => expect(Math.abs(r.shares[i] - k)).toBeLessThan(.03));
+  expect(r.late).toMatchObject({key: 'winter', k: 1});
+  expect(r.start).toMatchObject({key: 'winter', from: 'autumn'});
+  expect(r.untouched).toBe(true);
+});
+
+test('part way through a turn both the tower and the map show some of each season', async ({page, request}, info) => {
+  const errors = []; page.on('pageerror', e => errors.push(e.message));
+  await home(page, request, 'Halfway Hal');
+  await tower(page, '&season=winter&turn=.5');
+  expect(await page.evaluate(() => [window.wbTowerScene.turn, window.wbTowerScene.snow])).toEqual([.5, .5]);
+  await page.screenshot({path: info.outputPath('tower-turning.png')});
+  await nav(page, 'map'); await visible(page, 'map');
+  await expect.poll(() => page.evaluate(() => (window.wbMap || {}).turn || null)).toBe(.5);
+  // the turning picture is made of the two seasons' own pixels, about half and half
+  const half = await page.evaluate(async () => {
+    const { mapNow } = await import('/js/pixelmap.js'), px = T => mapNow([], T).canvas.getContext('2d').getImageData(200, 200, 200, 120).data.slice();
+    const a = px({key: 'autumn', from: 'autumn', k: 1}), b = px({key: 'winter', from: 'winter', k: 1}), m = px({key: 'winter', from: 'autumn', k: .5}); let from = 0, to = 0, other = 0;
+    for (let i = 0; i < m.length; i += 4){ const is = d => d[i] === m[i] && d[i + 1] === m[i + 1] && d[i + 2] === m[i + 2]; if (is(b)) to++; else if (is(a)) from++; else other++; }
+    return {from: from/(m.length/4), to: to/(m.length/4), other};
+  });
+  expect(half.other).toBe(0);
+  expect(half.from).toBeGreaterThan(.25); expect(half.to).toBeGreaterThan(.25);
+  await frames(page, 4);
+  await page.screenshot({path: info.outputPath('map-turning.png')});
+  expect(errors).toEqual([]);
+});
+
+test('winter days are short and summer ones long', async ({page}) => {
+  await page.goto('/codex/');
+  const r = await page.evaluate(async () => {
+    const { light } = await import('/js/daylight.js'), { SEASONS } = await import('/js/seasons.js'), out = {};
+    for (const [k, s] of Object.entries(SEASONS)){ let up = 0, jumps = 0, was = null; for (let m = 0; m < 1440; m += 5){ const D = light(m, s.dawn, s.dusk); if (D.sun != null) up += 5; if (D.sun == null && D.moon == null) jumps++; if (was && Math.abs(D.glow - was.glow) > .1) jumps++; was = D; } out[k] = {up, jumps, five: light(17*60, s.dawn, s.dusk).phase, noon: light(720, s.dawn, s.dusk).phase, midnight: light(0, s.dawn, s.dusk).phase}; }
+    return out;
+  });
+  expect(r.winter.up).toBeLessThan(r.spring.up); expect(r.spring.up).toBeLessThan(r.summer.up);
+  expect(r.winter.five).toBe('dusk'); expect(r.summer.five).toBe('day');
+  for (const s of Object.values(r)) expect(s).toMatchObject({jumps: 0, noon: 'day', midnight: 'night'});
+});
+
+test('the weather passes behind a room\'s window, and battles are fought on the season\'s ground', async ({page, request}, info) => {
+  const errors = []; page.on('pageerror', e => errors.push(e.message));
+  const w = await home(page, request, 'Window Wanda');
+  await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, 1, 'kitchen')`, [w.id]);
+  await tower(page, '&season=winter');
+  await page.evaluate(() => window.wbDebugFloor(1));
+  await expect.poll(() => page.evaluate(() => (window.wbFloorView || {}).open || 0)).toBeGreaterThan(100);
+  await expect.poll(() => page.evaluate(() => window.wbFloorView.passing)).toBeGreaterThan(0);
+  await page.screenshot({path: info.outputPath('room-winter.png')});
+  await page.evaluate(() => window.wbDebugFloor(null));
+  await page.evaluate(async () => { const T = await import('/js/towerart.js'), { S } = await import('/js/play/state.js'); T.replay.r = {name: 'Some Knights', foe: 'knights', outcome: 'rout', size: 20}; T.replay.kind = 'attack'; T.replay.start = S.nowT; });
+  await expect.poll(() => page.evaluate(() => (window.wbBattle || {}).season || null)).toBe('winter');
+  await frames(page, 6);
+  await page.screenshot({path: info.outputPath('battle-winter.png')});
+  const f = await page.evaluate(async () => { const { fieldOf } = await import('/js/play/pixelbattle.js'); return {summer: fieldOf('night', 'summer'), winter: fieldOf('night', 'winter'), horde: [fieldOf('horde', 'summer'), fieldOf('horde', 'winter')], flood: [fieldOf('deluge', 'summer'), fieldOf('deluge', 'winter')]}; });
+  expect(f.summer).not.toBe(f.winter);
+  expect(f.horde[0]).not.toBe(f.horde[1]);
+  expect(f.flood[0]).toBe(f.flood[1]);   // a flood brings its own ground
   expect(errors).toEqual([]);
 });

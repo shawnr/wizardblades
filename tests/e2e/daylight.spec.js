@@ -5,7 +5,7 @@ import { test, expect } from './fixtures.js';
 import { asWizard, visible, sql, resetLimits, makeWizard, call, frames, nav } from './util.js';
 
 test.describe.configure({mode: 'serial'});
-test.use({hour: null});   // follow the clock, which these tests move
+test.use({hour: null, season: 'spring'});   // follow the clock, which these tests move; in spring, when days and nights are even
 let clock;
 test.beforeAll(async () => { clock = (await sql(`select value from wb.config where key = 'clock'`))[0].value; });
 test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.towers'); await sql('delete from wb.invasions'); });
