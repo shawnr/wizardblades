@@ -86,3 +86,14 @@ test('tower log lines start with their subject, not "In this year"; an A before 
   const [old] = await sql(`select wb.log_line('In this year a Kitchen was raised.') a, wb.log_line('Nell hung a lantern.') b, wb.log_line('In this year shawnrah hired a Foreman.') c`);
   expect(old).toEqual({a: 'A Kitchen was raised.', b: 'Nell hung a lantern.', c: 'shawnrah hired a Foreman.'});
 });
+
+test('Chronicle lines start with their subject too, for every Big Bad ending', async ({request}) => {
+  const w = await towerFor(request);
+  const {chronicle} = await call(request, 'wb_world', {spell: w.spell});
+  const born = chronicle.find(c => c.text.includes(w.name) && c.text.includes('came into the world'));
+  expect(born.text.startsWith(`The wizard ${w.name} `)).toBe(true);
+  // every ending in the book, as it goes into the Chronicle
+  const ends = await sql(`select wb.fill(wb.log_line(t), '{}') t from wb.bigbad_variants v, unnest(array[v.rout, v.standoff, v.mess]) t`);
+  expect(ends.length).toBeGreaterThan(200);
+  expect(ends.filter(e => e.t.includes('In this year') || !/^[A-Z]/.test(e.t))).toEqual([]);
+});
