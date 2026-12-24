@@ -159,7 +159,7 @@ test('some apprentices never fall for anyone, and are happy that way', async ({r
 });
 
 test('sweethearts go steady after a few weeks, and keep anniversaries', async ({request}) => {
-  await setLife({...QUIET, friend: 0, love: 0, steady_days: 0, steady: 100});
+  await setLife({...QUIET, friend: 0, love: 0, steady_days: 0, steady: 100, part: 0});   // nobody parts: the names are random, and so is that
   const {w, ids, names} = await crowd(request, 2, [], 3);
   // sweethearts since 30 game days before yesterday: an anniversary is due yesterday
   await sql(`insert into wb.bonds (a, b, kind, since) values ($1, $2, 'sweetheart', wb.game_day(now()) - 31)`, [ids[0], ids[1]]);
