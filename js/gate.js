@@ -27,129 +27,189 @@ setInterval(() => {
 // ---------- the tray ----------
 const LABEL = {}; DRAWERS.forEach(d => d.items.forEach(([id, name]) => LABEL[id] = {kind:d.kind, name}));
 LABEL.text = {kind:'text', name:'Inscription'};
-let drawer = 0, armed = null;
-const HINT = $('hint').textContent, TEXT_HINT = 'Tap the inscription, then tap the card where it goes. Write it on one line or several; Enter starts a new line.';
+let drawer = 0, armed = null, target = null;   // the open drawer, the piece picked up by a tap, the slot picked by a tap
+const HINT = $('hint').textContent, TEXT_HINT = 'Put the inscription in a slot, then write it on one line or several; Enter starts a new line.';
+const fits = id => LABEL[id].kind === 'fx' ? 'fx' : 'main';   // which slots a piece goes in
 function buildTray(){
-  const dr = $('drawers'); dr.innerHTML = '';
+  const dr = $('drawers'), ps = $('pieces'), keep = +ps.dataset.drawer === drawer ? ps.scrollLeft : 0, along = dr.scrollLeft; dr.innerHTML = '';
   [...DRAWERS, {label:'Inscription', kind:'text'}].forEach((d, i) => {
     const b = document.createElement('button'); b.textContent = d.label; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', i === drawer); b.setAttribute('aria-pressed', i === drawer);
-    b.onclick = () => { drawer = i; buildTray(); }; dr.appendChild(b);
+    b.onclick = () => openDrawer(i); dr.appendChild(b);
   });
+  // on a phone the drawers are a strip: keep the open one in sight
+  const on = dr.children[drawer], left = on.offsetLeft - dr.offsetLeft;
+  dr.scrollLeft = Math.min(left - 18, Math.max(along, left + on.offsetWidth + 18 - dr.clientWidth));
   $('hint').textContent = drawer < DRAWERS.length ? HINT : TEXT_HINT;
-  const ps = $('pieces'); ps.innerHTML = '';
+  ps.innerHTML = ''; ps.dataset.drawer = drawer;
   const items = drawer < DRAWERS.length ? DRAWERS[drawer].items : [['text', 'Inscription']];
   for (const [id, name] of items){
     const b = document.createElement('button'); b.className = 'piece' + (armed === id ? ' on' : ''); b.dataset.id = id;
-    b.setAttribute('aria-label', `${name}. Then choose a side of the card.`);
+    b.setAttribute('aria-label', `${name}. ${target && target.type === fits(id) ? 'Goes in the slot you picked.' : 'Then choose a slot on the card.'}`);
     b.appendChild(pieceCanvas(id)); const s = document.createElement('span'); s.textContent = name; b.appendChild(s);
-    b.addEventListener('pointerdown', e => startDrag(e, {id, from:null}));
-    b.addEventListener('click', () => { if (dragMoved) return; armed = armed === id ? null : id; buildTray(); markArmed(); });
+    b.addEventListener('pointerdown', e => startDrag(e, id, null));
+    b.addEventListener('click', () => {
+      if (dragMoved) return;
+      if (target && target.type === fits(id)) return put(target, id);
+      target = null; armed = armed === id ? null : id; buildTray(); mark();
+    });
     ps.appendChild(b);
   }
+  ps.scrollLeft = keep;
 }
-function markArmed(){ for (const s of slabs()) s.classList.toggle('armed', !!armed); }
+function openDrawer(i){ drawer = i; buildTray(); }
 const slabs = () => [$('slabA'), $('slabB')];
 // phones show one side of the card at a time
 function flip(side){
+  if (target && target.side !== side){ target = null; mark(); }
   $('cards').dataset.show = side;
   for (const s of ['A', 'B']){ const b = $('flip-' + s); b.setAttribute('aria-selected', s === side); b.setAttribute('aria-pressed', s === side); }
 }
 $('flip-A').onclick = () => flip('A'); $('flip-B').onclick = () => flip('B');
 
+// ---------- the slots ----------
+// Each side has a big slot on each half and a small one in each corner. A piece snaps into the
+// nearest slot of its size, and every filled slot has its own × to empty it.
+const SPOTS = [['L', 'main', 'left'], ['R', 'main', 'right'], ['tl', 'fx', 'top left corner'], ['tr', 'fx', 'top right corner'], ['bl', 'fx', 'bottom left corner'], ['br', 'fx', 'bottom right corner']];
+const slots = [];   // {side, spot, type, name, el, button, clear, item: {id, kind, el, input?} | null}
+let words = '';     // what the inscription says, kept while it is off the card
+for (const slab of slabs()) for (const [spot, type, name] of SPOTS){
+  const side = slab.dataset.side, el = document.createElement('div'), button = document.createElement('button'), clear = document.createElement('button');
+  const slot = {side, spot, type, name:`Side ${side}, ${name}`, el, button, clear, item:null};
+  el.className = `slot ${type} ${spot}`; el.dataset.spot = spot;
+  button.type = clear.type = 'button'; button.dataset.sfx = clear.dataset.sfx = 'none'; button.className = 'spot'; clear.className = 'clear'; clear.textContent = '×';
+  clear.addEventListener('click', e => { e.stopPropagation(); if (!dragMoved) empty(slot); });
+  button.addEventListener('keydown', e => { if (slot.item && (e.key === 'Delete' || e.key === 'Backspace')) empty(slot); });
+  el.append(button, clear); slab.appendChild(el); slots.push(slot);
+}
+const slotOf = el => slots.find(s => s.el === el);
+const within = (r, x, y) => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+const slabAt = (x, y) => slabs().find(s => within(s.getBoundingClientRect(), x, y));
+// where a piece let go at this point lands: the slot under it, else the nearest empty one, else the nearest
+function slotFor(id, x, y){
+  const slab = slabAt(x, y); if (!slab) return null;
+  const near = slots.filter(s => s.side === slab.dataset.side && s.type === fits(id)).map(s => { const r = s.el.getBoundingClientRect(); return {s, hit:within(r, x, y), d:Math.hypot(x - (r.left + r.right)/2, y - (r.top + r.bottom)/2)}; }).sort((a, b) => a.d - b.d);
+  return (near.find(n => n.hit) || near.find(n => !n.s.item) || near[0]).s;
+}
+// light the slots a held piece can go in, and the one that is picked
+function mark(held = armed){
+  for (const s of slabs()){ s.classList.toggle('armed', !!held); s.dataset.want = held ? fits(held) : ''; }
+  for (const s of slots) s.el.classList.toggle('on', s === target);
+}
+
 // ---------- placing ----------
 // the inscription box grows with its lines (the stylesheet sets the smallest and tallest it gets)
 function fitLines(el){ el.style.height = 'auto'; el.style.height = el.scrollHeight + el.offsetHeight - el.clientHeight + 'px'; }
-const placed = {A:[], B:[]};   // {id, kind, x, y, el, text?}
-function place(side, id, x, y, existing){
-  const slab = $('slab' + side), kind = LABEL[id].kind;
-  let item = existing;
-  if (!item){
-    item = {id, kind};
-    if (kind === 'text'){
-      const w = document.createElement('div'); w.className = 'inscr';
-      const g = document.createElement('span'); g.className = 'grip'; g.textContent = '⠿'; g.setAttribute('aria-hidden', 'true');
-      const inp = document.createElement('textarea'); inp.rows = 2; inp.placeholder = 'Inscribe here,\nline by line'; inp.setAttribute('aria-label', 'Inscription text, one line or several'); inp.maxLength = 40;
-      inp.addEventListener('input', () => { fitLines(inp); update(); });
-      inp.addEventListener('keydown', e => { if (e.key === 'Escape'){ remove(item); } });
-      w.append(g, inp); item.el = w; item.input = inp;
-      g.addEventListener('pointerdown', e => startDrag(e, {id, from:item}));
-      requestAnimationFrame(() => inp.focus());
-    } else {
-      const w = document.createElement('div'); w.className = 'placed' + (kind === 'fx' ? ' fx' : ''); w.tabIndex = 0;
-      w.setAttribute('role', 'img'); w.setAttribute('aria-label', LABEL[id].name + ' on side ' + side + '. Press Delete to remove.');
-      w.appendChild(pieceCanvas(id)); item.el = w;
-      w.addEventListener('pointerdown', e => startDrag(e, {id, from:item}));
-      w.addEventListener('keydown', e => { if (e.key === 'Delete' || e.key === 'Backspace'){ remove(item); } });
-    }
-  } else {
-    placed[item.side] = placed[item.side].filter(p => p !== item);
-  }
-  item.side = side; item.x = Math.min(.95, Math.max(.05, x)); item.y = Math.min(.95, Math.max(.05, y));
-  item.el.style.left = (item.x*100) + '%'; item.el.style.top = (item.y*100) + '%';
-  slab.appendChild(item.el); placed[side].push(item);
-  update();
+function makeItem(id){
+  const el = document.createElement('div'), item = {id, kind:LABEL[id].kind, el}; let handle = el;
+  if (item.kind === 'text'){
+    el.className = 'inscr';
+    const g = handle = document.createElement('span'); g.className = 'grip'; g.textContent = '⠿'; g.setAttribute('aria-hidden', 'true');
+    const inp = item.input = document.createElement('textarea'); inp.rows = 2; inp.placeholder = 'Inscribe,\nline by line'; inp.setAttribute('aria-label', 'Inscription text, one line or several'); inp.maxLength = 40; inp.value = words;
+    inp.addEventListener('input', () => { words = inp.value; fitLines(inp); update(); });
+    inp.addEventListener('keydown', e => { if (e.key === 'Escape') empty(slots.find(s => s.item === item)); });
+    el.append(g, inp);
+  } else { el.className = 'placed' + (item.kind === 'fx' ? ' fx' : ''); el.appendChild(pieceCanvas(id)); }
+  handle.addEventListener('pointerdown', e => startDrag(e, id, slots.find(s => s.item === item)));
   return item;
 }
-function remove(item){ placed[item.side] = placed[item.side].filter(p => p !== item); item.el.remove(); update(); }
+function fill(slot, item){
+  if (slot.item && slot.item !== item) slot.item.el.remove();
+  slot.item = item; if (item) slot.el.insertBefore(item.el, slot.clear);
+  slot.el.classList.toggle('full', !!item);
+}
+// put a piece in a slot; one dragged from another slot trades places with whatever was there
+function put(slot, id, from = null){
+  sfx('gate_snap');
+  // the card has one inscription, so taking it from the tray again moves it
+  const old = id === 'text' && !from ? slots.find(s => s.item && s.item.kind === 'text') : from;
+  const item = old ? old.item : makeItem(id), out = from ? slot.item : null;
+  if (old && old !== slot){ item.el.remove(); fill(old, null); if (out){ fill(slot, null); out.el.remove(); fill(old, out); } }
+  fill(slot, item);
+  armed = target = null; buildTray(); mark(); update();
+  if (item.input){ fitLines(item.input); if (!from){ item.input.focus(); item.input.select(); } }   // straight away: phones only raise the keyboard during the tap itself
+}
+// empty a slot and leave it picked, with its drawer open: the next piece tapped goes in there
+function empty(slot){
+  const was = slot.item; if (!was) return;
+  sfx('ui_close'); was.el.remove(); fill(slot, null);
+  armed = null; target = slot; openDrawer(DRAWERS.findIndex(d => d.kind === was.kind) + (was.kind === 'text' ? DRAWERS.length + 1 : 0));
+  mark(); update(); slot.button.focus({preventScroll:true});
+}
 
-// tap-to-place
-for (const s of slabs()) s.addEventListener('click', e => {
-  if (!armed || e.target !== s && !e.target.classList.contains('halfline')) return;
-  const r = s.getBoundingClientRect(); sfx('gate_snap'); place(s.dataset.side, armed, (e.clientX - r.left)/r.width, (e.clientY - r.top)/r.height);
-  armed = null; buildTray(); markArmed();
+// by tapping: a piece then a slot, or a slot then a piece
+for (const slab of slabs()) slab.addEventListener('click', e => {
+  if (dragMoved) return;
+  const tapped = slotOf(e.target.closest('.slot'));
+  if (armed) return put(tapped && tapped.type === fits(armed) ? tapped : slotFor(armed, e.clientX, e.clientY), armed);
+  if (!tapped || e.target.closest('.inscr')) return;
+  sfx('ui_tap'); target = target === tapped ? null : tapped;
+  if (target && (target.type === 'fx') !== (drawer === 3)) drawer = target.type === 'fx' ? 3 : 0;
+  buildTray(); mark();
 });
 
-// drag and drop with pointer events (mouse, pen, finger)
+// by dragging, with pointer events (mouse, pen, finger)
 let drag = null, dragMoved = false;
-function startDrag(e, d){
+function startDrag(e, id, from){
   if (e.button > 0) return;
-  dragMoved = false;
-  drag = {...d, sx:e.clientX, sy:e.clientY, ghost:null};
-  window.addEventListener('pointermove', moveDrag); window.addEventListener('pointerup', endDrag, {once:true});
+  stopDrag(); dragMoved = false;
+  drag = {id, from, pointer:e.pointerId, sx:e.clientX, sy:e.clientY, ghost:null};
 }
-function slabAt(x, y){ return slabs().find(s => { const r = s.getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; }); }
-function moveDrag(e){
-  if (!drag) return;
+// Every way a drag can end comes through here, so no floating piece is ever left behind. The
+// browser takes a finger over for scrolling with "pointercancel", and then no "pointerup" comes.
+function stopDrag(){
+  if (!drag) return null;
+  const d = drag; drag = null;
+  if (d.ghost) d.ghost.remove();
+  if (d.from) d.from.el.classList.remove('lifted');
+  for (const s of slots) s.el.classList.remove('over');
+  mark();
+  return d;
+}
+window.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.pointer) return;
   if (!dragMoved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 6) return;
   if (!dragMoved){
-    dragMoved = true;
-    if (drag.from && drag.from.kind === 'text'){ drag.ghost = null; }
-    else { const g = document.createElement('div'); g.className = 'ghost'; g.appendChild(pieceCanvas(drag.id)); document.body.appendChild(g); drag.ghost = g; if (drag.from) drag.from.el.style.opacity = '.25'; }
+    dragMoved = true; armed = target = null;
+    const g = drag.ghost = document.createElement('div'); g.className = 'ghost'; g.appendChild(pieceCanvas(drag.id)); document.body.appendChild(g);
+    if (drag.from) drag.from.el.classList.add('lifted');
+    for (const b of $('pieces').children) b.classList.remove('on');
+    mark(drag.id);
   }
   e.preventDefault();
-  if (drag.ghost){ drag.ghost.style.left = e.clientX + 'px'; drag.ghost.style.top = e.clientY + 'px'; }
-  if (drag.from && drag.from.kind === 'text'){ const s = slabAt(e.clientX, e.clientY); if (s){ const r = s.getBoundingClientRect(); place(s.dataset.side, drag.id, (e.clientX - r.left)/r.width + .2, (e.clientY - r.top)/r.height, drag.from); } }
-  for (const s of slabs()) s.classList.toggle('over', s === slabAt(e.clientX, e.clientY));
-}
-function endDrag(e){
-  window.removeEventListener('pointermove', moveDrag);
-  const d = drag; drag = null;
-  for (const s of slabs()) s.classList.remove('over');
-  if (!d || !dragMoved) return;
-  if (d.ghost) d.ghost.remove();
-  if (d.from && d.from.kind === 'text') return;
-  const s = slabAt(e.clientX, e.clientY);
-  if (s){ sfx('gate_snap'); const r = s.getBoundingClientRect(); const it = place(s.dataset.side, d.id, (e.clientX - r.left)/r.width, (e.clientY - r.top)/r.height, d.from); it.el.style.opacity = ''; }
-  else if (d.from) remove(d.from);
+  drag.ghost.style.left = e.clientX + 'px'; drag.ghost.style.top = e.clientY + 'px';
+  const over = slotFor(drag.id, e.clientX, e.clientY);
+  for (const s of slots) s.el.classList.toggle('over', s === over);
+});
+window.addEventListener('pointerup', e => {
+  if (!drag || e.pointerId !== drag.pointer) return;
+  const d = stopDrag(); if (!dragMoved) return;
+  const slot = slotFor(d.id, e.clientX, e.clientY);
+  if (slot && slot !== d.from) put(slot, d.id, d.from);
+  else if (!slot && d.from) empty(d.from);
   setTimeout(() => dragMoved = false, 0);
-}
+});
+window.addEventListener('pointercancel', e => { if (drag && e.pointerId === drag.pointer){ stopDrag(); dragMoved = false; } });
 
 // ---------- the checklist ----------
-const NEED = [['char', 'Character'], ['weapon', 'Weapon'], ['item', 'Item'], ['text', 'Inscription'], ['fx', 'Effects (four)']];
+const FX = 4;   // effects on a finished card
+const NEED = [['char', 'Character'], ['weapon', 'Weapon'], ['item', 'Item'], ['text', 'Inscription'], ['fx', 'Effects']];
+const count = k => slots.filter(({item:p}) => p && p.kind === k && (k !== 'text' || p.input.value.trim())).length;
+const isDone = k => k === 'fx' ? count(k) === FX : count(k) >= 1;
 function update(){
-  const all = [...placed.A, ...placed.B];
   const ul = $('check'); ul.innerHTML = '';
   for (const [k, name] of NEED){
-    const n = all.filter(p => p.kind === k && (k !== 'text' || p.input.value.trim())).length;
-    const li = document.createElement('li'); li.textContent = name; if (k === 'fx' ? n >= 4 : n >= 1) li.className = 'done'; ul.appendChild(li);
+    const li = document.createElement('li'); li.textContent = k === 'fx' ? `${name} (${count(k)} of ${FX})` : name; if (isDone(k)) li.className = 'done'; ul.appendChild(li);
+  }
+  for (const s of slots){
+    const what = s.item ? LABEL[s.item.id].name : 'empty';
+    s.button.setAttribute('aria-label', `${s.name}: ${what}`); s.clear.setAttribute('aria-label', `Clear ${what}, ${s.name}`);
   }
   $('err').textContent = '';
 }
 
 // ---------- filing ----------
 function cardString(){
-  const side = s => placed[s].map(p => {
-    const zone = p.x < .5 ? 'L' : 'R';
+  const side = s => slots.filter(o => o.side === s && o.item).map(({spot:zone, item:p}) => {
     if (p.kind === 'fx') return `fx:${p.id}`;
     // line breaks count as spaces, so stacked words and one line are the same card
     if (p.kind === 'text') return `text:${p.input.value.trim().toLowerCase().replace(/\s+/g, ' ')}@${zone}`;
@@ -159,7 +219,7 @@ function cardString(){
 }
 const pick = a => a[Math.floor(Math.random()*a.length)];
 function letter(){
-  const all = [...placed.A, ...placed.B];
+  const all = slots.map(s => s.item).filter(Boolean);
   const ch = all.find(p => p.kind === 'char'), it = all.find(p => p.kind === 'item'), wp = all.find(p => p.kind === 'weapon');
   const who = ch ? LABEL[ch.id].name : 'Nobody in Particular', what = it ? LABEL[it.id].name : 'Empty Pocket';
   return pick([
@@ -171,9 +231,11 @@ function letter(){
   ]);
 }
 $('file').onclick = async () => {
-  const all = [...placed.A, ...placed.B];
-  const done = NEED.every(([k]) => { const n = all.filter(p => p.kind === k && (k !== 'text' || p.input.value.trim())).length; return k === 'fx' ? n >= 4 : n >= 1; });
-  if (!done){ sfx('ui_error'); $('err').textContent = 'The form is incomplete. The committee has noticed, and is disappointed in a supportive way.'; return; }
+  if (!NEED.every(([k]) => isDone(k))){
+    sfx('ui_error');
+    $('err').textContent = count('fx') > FX ? `That is ${count('fx')} effects. The committee's cards have ${FX}. It admires the sparkle.` : 'The form is incomplete. The committee has noticed, and is disappointed in a supportive way.';
+    return;
+  }
   const card = cardString();
   const L = $('letter'); L.classList.remove('hidden', 'ok');
   try {
@@ -201,7 +263,8 @@ $('file').onclick = async () => {
   L.scrollIntoView({behavior:'smooth', block:'center'});
 };
 
-buildTray(); update();
+buildTray(); update(); mark();
+$('stuck').remove();   // the form works, so the "not working" note is not needed
 console.log('%cThe Hourglass is watching the console. It is not angry. It is an hourglass.', 'color:#ffd36e;font:16px Georgia');
 
 // the grim threshold music, from the first tap; the speaker in the corner mutes it

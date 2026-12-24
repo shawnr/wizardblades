@@ -1,32 +1,54 @@
 .top{padding-top:28px}
 .top h1{font-size:clamp(30px,5vw,56px);color:var(--gold);text-shadow:0 0 24px rgba(255,190,110,.35)}
+.stuck{visibility:hidden;max-height:0;overflow:hidden;animation:stuck 1ms 6s forwards}
+@keyframes stuck{to{visibility:visible;max-height:600px;padding-top:16px}}
+.stuck h2{font-size:20px;color:var(--gold)}
+.stuck p{margin:6px 0 0}
 .gate{display:grid;gap:18px;grid-template-columns:minmax(0,1fr) 280px;grid-template-areas:"cards form" "tray form" "letter letter";padding-top:18px;padding-bottom:40px}
 @media(max-width:880px){.gate{grid-template-columns:1fr;grid-template-areas:"cards" "tray" "form" "letter"}}
 .cards{grid-area:cards;display:grid;grid-template-columns:1fr 1fr;gap:16px}
 @media(max-width:620px){.cards{grid-template-columns:1fr}}
 .side h2{font-size:18px;margin:0 0 8px}
-.slab{position:relative;aspect-ratio:16/10;border-radius:6px;overflow:hidden;touch-action:none;
+.slab{position:relative;aspect-ratio:16/10;border-radius:6px;overflow:hidden;
   background:url(../art/ui/slab.png) 0 0/100% 100% no-repeat;image-rendering:pixelated;   /* drawn by tools/art/card.py */
   box-shadow:0 10px 30px rgba(0,0,0,.5)}
-.slab.armed{outline:3px dashed var(--gold);outline-offset:3px;cursor:copy}
-.slab.over{box-shadow:inset 0 0 0 3px var(--gold),0 10px 30px rgba(0,0,0,.5)}
 .halfline{position:absolute;left:50%;top:8%;bottom:8%;border-left:2px dashed rgba(255,220,170,.22)}
-.placed{position:absolute;width:24%;aspect-ratio:1;transform:translate(-50%,-50%);cursor:grab;touch-action:none;filter:drop-shadow(0 3px 2px rgba(20,8,4,.5))}
-.placed.fx{width:12%}
-.placed canvas{width:100%;height:100%;display:block}
-.placed.sel{outline:2px solid var(--gold);border-radius:8px}
-.inscr{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:2px;width:56%}
-.inscr textarea{background:transparent;border:1px dashed rgba(255,220,170,.4);color:#ffe2ae;font:700 clamp(11px,1.45vw,18px)/1.1 var(--head);text-align:center;padding:4px;text-shadow:0 1px 0 #2a160a,0 0 3px #2a160a;border-radius:6px;display:block;resize:none;min-height:0;overflow:hidden auto;max-height:calc(5lh + 10px);scrollbar-width:none}
+/* the slots: a big one on each half, a small one in each corner. A filled one shows its × */
+.slot{position:absolute;--edge:rgba(255,220,170,.6)}
+.slot.main{top:26%;height:48%;width:42%}
+.slot.L{left:6%}.slot.R{right:6%}
+.slot.fx{width:13.5%;aspect-ratio:1}
+.slot.tl,.slot.tr{top:3%}.slot.bl,.slot.br{bottom:3%}
+.slot.tl,.slot.bl{left:2%}.slot.tr,.slot.br{right:2%}
+.spot{position:absolute;inset:0;width:100%;height:100%;min-height:0;padding:0;border:2px dashed var(--edge);border-radius:8px;background:rgba(30,12,4,.28);box-shadow:none;cursor:pointer}
+.slot.fx .spot{border-radius:50%}
+.slot.full .spot{border-color:transparent;background:none}
+.slab[data-want=main] .slot.main .spot,.slab[data-want=fx] .slot.fx .spot{border-color:var(--gold);cursor:copy}
+.slot.on .spot,.slot.over .spot{border:2px solid var(--gold);background:rgba(255,211,110,.24);box-shadow:0 0 12px rgba(255,211,110,.5)}
+.placed{position:absolute;left:50%;top:50%;height:100%;aspect-ratio:1;transform:translate(-50%,-50%);cursor:grab;filter:drop-shadow(0 3px 2px rgba(20,8,4,.5))}
+.placed canvas{width:100%;height:100%;display:block;pointer-events:none}
+.slot.lifted .placed,.slot.lifted .inscr{opacity:.25}
+.clear{display:none;position:absolute;z-index:2;width:36px;height:36px;min-height:0;padding:0;border:none;background:none;box-shadow:none;color:#fff;font:700 18px/1 sans-serif;place-items:center;cursor:pointer}
+.clear::before{content:'';position:absolute;z-index:-1;inset:6px;border-radius:50%;background:#2a1030;border:1.5px solid var(--gold)}
+.clear:hover::before{background:#7a2438}
+.slot.full .clear{display:grid}
+.slot.main .clear{top:0;right:0}
+/* beside a corner piece, toward the middle, so it never covers the piece */
+.slot.fx .clear{top:50%;margin-top:-18px}
+.slot.tl .clear,.slot.bl .clear{left:100%}.slot.tr .clear,.slot.br .clear{right:100%}
+.inscr{position:absolute;inset:0;display:flex;align-items:center;padding-right:34px}
+.inscr textarea{flex:1;min-width:0;background:transparent;border:1px dashed rgba(255,220,170,.4);color:#ffe2ae;font:700 clamp(14px,1.45vw,18px)/1.1 var(--head);text-align:center;padding:4px 2px;text-shadow:0 1px 0 #2a160a,0 0 3px #2a160a;border-radius:6px;display:block;resize:none;min-height:0;overflow:hidden auto;max-height:calc(5lh + 10px);scrollbar-width:none}
 .inscr textarea::placeholder{color:rgba(255,226,174,.7)}
 .inscr textarea:focus{border-style:solid;background:rgba(255,220,170,.12)}
-.grip{cursor:grab;color:#f2d9b0;font-size:18px;padding:4px;user-select:none;touch-action:none}
+.grip{cursor:grab;color:#f2d9b0;font-size:18px;padding:10px 5px}
 .tray{grid-area:tray}
 .drawers{margin-bottom:10px}
 .pieces{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:10px}
-.piece{display:grid;justify-items:center;gap:2px;padding:6px 4px 8px;border-radius:8px;height:auto;min-height:0;background:rgba(10,10,38,.55);border:1px solid var(--trim-soft);touch-action:none;user-select:none}
+.piece{display:grid;justify-items:center;gap:2px;padding:6px 4px 8px;border-radius:8px;height:auto;min-height:0;background:rgba(10,10,38,.55);border:1px solid var(--trim-soft)}
 .piece canvas{width:70px;height:70px;pointer-events:none}
 .piece span{font-size:13px;color:var(--soft);line-height:1.2;text-align:center}
 .piece.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
+@media(hover:none){.piece:not(.on):hover{border-color:var(--trim-soft)}}   /* a tapped piece keeps :hover on a touchscreen, and looked picked up */
 .ghost{position:fixed;width:84px;height:84px;pointer-events:none;z-index:10;transform:translate(-50%,-50%);opacity:.9}
 .form{grid-area:form;align-self:start;position:sticky;top:16px}
 .form h3{color:var(--gold);font-size:18px;margin-bottom:8px}
@@ -42,9 +64,9 @@
 /* phones: one side of the card at a time, the pieces in one strip you swipe sideways,
    and the whole form fits on about one screen */
 .flip{display:none}
-.slab{touch-action:manipulation}
-.placed,.grip,.ghost{touch-action:none}
-.piece{touch-action:pan-x}
+/* a finger on a piece drags it; anywhere else it scrolls. Holding one never selects it or opens a menu */
+.slab,.spot,.clear{touch-action:manipulation}
+.placed,.grip,.piece{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 @media(max-width:700px){
   .top{padding-top:14px}
   .top h1{font-size:28px}
@@ -61,7 +83,7 @@
   .tray{padding:12px 18px}
   .pieces{display:flex;overflow-x:auto;gap:8px;margin:0 -18px;padding:2px 18px 6px;scrollbar-width:none;scroll-snap-type:x proximity}
   .pieces::-webkit-scrollbar,.drawers::-webkit-scrollbar{display:none}
-  .piece{flex:0 0 84px;scroll-snap-align:start}
+  .piece{touch-action:pan-x;flex:0 0 84px;scroll-snap-align:start}
   .piece canvas{width:60px;height:60px}
   .inscr textarea{font-size:16px}   /* smaller than this and iPhones zoom the page when you tap it */
   .form{position:static}

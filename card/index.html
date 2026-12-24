@@ -44,6 +44,12 @@
   <p class="muted">Membership Card Replacement Form, Rev. 7. Rebuild your card exactly as it appears. The committee will know.</p>
   <p id="back" class="hidden"><a href="../play/">Already admitted on this device? Enter the world.</a></p>
 </header>
+<!-- Says so when the page's script did not run. gate.js takes this away; otherwise the stylesheet shows
+     it after a few seconds, which works even when an add-on blocks every script without a word.
+     With scripts switched off, or a file that failed, it shows at once. -->
+<noscript><style>#stuck{animation-delay:0s}</style></noscript>
+<section class="wrap stuck" id="stuck" role="alert"><div class="card"><h2>The form is not working in this browser</h2>
+  <p>The part that lets you place pieces did not load. Reload the page first. If it still looks empty, a script or ad blocker may be stopping it: allow scripts for wizardblades.com, or try another browser.</p></div></section>
 <main class="wrap gate">
   <section class="cards" aria-label="Your card" id="cards" data-show="A">
     <div class="flip" role="tablist" aria-label="Which side of the card">
@@ -52,17 +58,17 @@
     </div>
     <div class="side" data-side="A">
       <h2>Side A <span class="muted">(front)</span></h2>
-      <div class="slab" id="slabA" data-side="A" aria-label="Side A of the card. Drop pieces here."><div class="halfline"></div></div>
+      <div class="slab" id="slabA" data-side="A" role="group" aria-label="Side A of the card"><div class="halfline"></div></div>
     </div>
     <div class="side" data-side="B">
       <h2>Side B <span class="muted">(back)</span></h2>
-      <div class="slab" id="slabB" data-side="B" aria-label="Side B of the card. Drop pieces here."><div class="halfline"></div></div>
+      <div class="slab" id="slabB" data-side="B" role="group" aria-label="Side B of the card"><div class="halfline"></div></div>
     </div>
   </section>
   <section class="tray card" aria-label="Pieces">
     <div class="drawers row" role="tablist" id="drawers"></div>
     <div class="pieces" id="pieces"></div>
-    <p class="muted small" id="hint">Tap a piece, then tap the card where it goes. Or drag it on. Drag a placed piece off the card to remove it.</p>
+    <p class="muted small" id="hint">Tap a slot, then tap the piece that goes in it. Or drag a piece onto the card and it snaps in. The × empties a slot.</p>
   </section>
   <aside class="form card" aria-label="Application checklist">
     <h3>Required fields</h3>
@@ -75,6 +81,7 @@
 <footer class="wrap foot muted"><a href="../">Back to the threshold</a> · The Wizard Blades is a society. Probably. Est. some time ago.</footer>
 <button id="snd" class="snd-corner" type="button" data-sfx="none" aria-pressed="false" aria-label="Mute sound"></button>
 <script type="module" src="../js/gate.js"></script>
+<script>addEventListener('load', () => { const s = document.getElementById('stuck'); if (s) s.style.animationDelay = '0s'; });</script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js', {scope:'../'}).catch(() => {});</script>
 </body>
 </html>
