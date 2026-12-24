@@ -59,13 +59,16 @@ export function stage(canvas, frame, draw, opts = {}){
   new ResizeObserver(resize).observe(frame); resize();
   // opts.idle(): nothing on screen needs the canvas (the Board, Settings), so the loop sleeps until wake()
   // one frame that throws (a field the server left out) must not freeze the picture for the rest of the visit
-  const loop = ts => { try { step(ts); } catch (err){ console.error(err); requestAnimationFrame(loop); } };
+  // (said once, not sixty times a second for days)
+  let oops = '';
+  const loop = ts => { try { step(ts); } catch (err){ if (oops !== err.message) console.error(err); oops = err.message; requestAnimationFrame(loop); } };
   const step = ts => {
     if (!on) return;
     if (opts.idle && opts.idle()){ asleep = true; last = 0; return; }
-    // opts.fps() can ask for 30 frames a second when only gentle ambient motion is on screen
+    // 60 frames a second is plenty, even on a 120 Hz screen (a 90 Hz one keeps its own pace). opts.fps()
+    // can ask for 30 when nobody is there or only gentle ambient motion is on screen
     const fps = opts.fps ? opts.fps() : 60;
-    if (fps < 60 && last && ts/1000 - last < 1/fps - .004){ requestAnimationFrame(loop); return; }
+    if (last && ts/1000 - last < 1/fps - .006){ requestAnimationFrame(loop); return; }
     frames++;
     bind(canvas);
     const t = ts/1000, dt = Math.min(.05, t - last || 0); last = t;

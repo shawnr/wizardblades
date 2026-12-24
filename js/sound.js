@@ -159,6 +159,8 @@ function loopSrc(buf, len, dest, when){
   const s = ctx.createBufferSource(), st = loopStart(buf, len);
   s.buffer = buf; s.loop = true; s.loopStart = st; s.loopEnd = st + len; s.connect(dest); s.start(when, st); return s;
 }
+// a faded-out part leaves the mixer once it has stopped, so days of music rounds don't pile up in it
+const unplug = (src, gain) => { if (src) src.onended = () => gain.disconnect(); else gain.disconnect(); };
 const stopAll = (srcs, at) => { for (const s of srcs) try { s.stop(at); } catch {} };
 
 // ---------------------------------------------------------------- effects
@@ -231,7 +233,7 @@ function apply(){
 function setMusic(name){
   if (mus && mus.name === name) return;
   const t = ctx.currentTime;
-  if (mus){ const old = mus; old.gain.gain.setTargetAtTime(0, t, .6); stopAll(old.srcs, t + 3); mus = null; }
+  if (mus){ const old = mus; old.gain.gain.setTargetAtTime(0, t, .6); stopAll(old.srcs, t + 3); unplug(old.srcs[0], old.gain); mus = null; }
   if (!name || !THEMES[name]) return;
   const m = mus = {name, srcs: [], gain: ctx.createGain(), room: false, roomGain: null, t0: 0};
   m.gain.connect(bus.music); m.gain.gain.value = 0;
@@ -263,7 +265,7 @@ function setAmb(key){
   const id = mix ? JSON.stringify(mix) : null;
   if (amb.key === id) return;
   amb.key = id; const t = ctx.currentTime;
-  for (const [name, L] of Object.entries(amb.layers)) if (!mix || !(name in mix)){ L.gain.gain.setTargetAtTime(0, t, .8); stopAll([L.src], t + 4); delete amb.layers[name]; }
+  for (const [name, L] of Object.entries(amb.layers)) if (!mix || !(name in mix)){ L.gain.gain.setTargetAtTime(0, t, .8); stopAll([L.src], t + 4); unplug(L.src, L.gain); delete amb.layers[name]; }
   // hold on to a few recent layers, not every one the player has heard
   const kept = [...cache.keys()].filter(k => k.startsWith('amb/') && !(mix && k.slice(4, -4) in mix));
   for (const k of kept.slice(0, Math.max(0, kept.length - 4))) cache.delete(k);

@@ -40,9 +40,11 @@ export function doorstep(el, {crow = false} = {}){
     c.imageSmoothingEnabled = false; c.drawImage(L.cv, 0, 0, L.w*k, L.h*k); lights(c, glow, k);
   }
   function tick(now){
-    requestAnimationFrame(tick);
     const on = el.getClientRects().length > 0; cv.hidden = !on;
-    if (!on || document.hidden || now - last < 120) return;
+    // off screen (most of the time, once you have a tower): look in now and then, and hold no full-screen picture
+    if (!on){ if (seen){ seen = ''; cv.width = cv.height = 0; back = L = null; } setTimeout(() => requestAnimationFrame(tick), 250); return; }
+    requestAnimationFrame(tick);
+    if (document.hidden || now - last < 120) return;
     const size = `${innerWidth}x${innerHeight}x${devicePixelRatio}`; if (size !== seen){ seen = size; build(); }
     last = now; draw(now);
   }
