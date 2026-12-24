@@ -44,9 +44,11 @@
   <p class="muted">Membership Card Replacement Form, Rev. 7. Rebuild your card exactly as it appears. The committee will know.</p>
   <p id="back" class="hidden"><a href="../play/">Already admitted on this device? Enter the world.</a></p>
 </header>
-<!-- shown only when the page's script did not run: blocked by an add-on, switched off, or half loaded -->
-<noscript><style>#stuck{display:block!important}</style></noscript>
-<section class="wrap stuck hidden" id="stuck" role="alert"><div class="card"><h2>The form is not working in this browser</h2>
+<!-- Says so when the page's script did not run. gate.js takes this away; otherwise the stylesheet shows
+     it after a few seconds, which works even when an add-on blocks every script without a word.
+     With scripts switched off, or a file that failed, it shows at once. -->
+<noscript><style>#stuck{animation-delay:0s}</style></noscript>
+<section class="wrap stuck" id="stuck" role="alert"><div class="card"><h2>The form is not working in this browser</h2>
   <p>The part that lets you place pieces did not load. Reload the page first. If it still looks empty, a script or ad blocker may be stopping it: allow scripts for wizardblades.com, or try another browser.</p></div></section>
 <main class="wrap gate">
   <section class="cards" aria-label="Your card" id="cards" data-show="A">
@@ -79,7 +81,7 @@
 <footer class="wrap foot muted"><a href="../">Back to the threshold</a> · The Wizard Blades is a society. Probably. Est. some time ago.</footer>
 <button id="snd" class="snd-corner" type="button" data-sfx="none" aria-pressed="false" aria-label="Mute sound"></button>
 <script type="module" src="../js/gate.js"></script>
-<script>addEventListener('load', () => { if (!document.getElementById('drawers').children.length) document.getElementById('stuck').classList.remove('hidden'); });</script>
+<script>addEventListener('load', () => { const s = document.getElementById('stuck'); if (s) s.style.animationDelay = '0s'; });</script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js', {scope:'../'}).catch(() => {});</script>
 </body>
 </html>

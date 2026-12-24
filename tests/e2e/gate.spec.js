@@ -129,14 +129,19 @@ test('pieces can be dragged on and off a slab', async ({page, isMobile}) => {
 // a player's browser showed bare wood and an empty form, with nothing to say why
 test('when the script cannot run, the page says so and what to try', async ({page, browser}) => {
   await expect(page.locator('#drawers button')).toHaveCount(5);
-  await expect(page.locator('#stuck')).toBeHidden();
+  await expect(page.locator('#stuck')).toHaveCount(0);
   await page.route('**/js/pieces.js', r => r.abort());   // one blocked file is enough to stop all of it
   await page.reload();
+  await expect(page.locator('#stuck')).toBeVisible();
   await expect(page.locator('#stuck')).toContainText('allow scripts');
   const off = await browser.newContext({javaScriptEnabled: false}), bare = await off.newPage();
   await bare.goto(new URL('/card/', page.url()).href);
   await expect(bare.locator('#stuck')).toBeVisible();
   await off.close();
+  // an add-on can block every script while the browser still counts scripts as on (so <noscript> stays quiet)
+  await page.route('**/card/?*', async r => { const a = await r.fetch(); await r.fulfill({response: a, headers: {...a.headers(), 'content-security-policy': "script-src 'none'"}}); });
+  await page.reload();
+  await expect(page.locator('#stuck')).toBeVisible({timeout: 12_000});
 });
 
 // ---------- slots ----------

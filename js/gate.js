@@ -264,6 +264,7 @@ $('file').onclick = async () => {
 };
 
 buildTray(); update(); mark();
+$('stuck').remove();   // the form works, so the "not working" note is not needed
 console.log('%cThe Hourglass is watching the console. It is not angry. It is an hourglass.', 'color:#ffd36e;font:16px Georgia');
 
 // the grim threshold music, from the first tap; the speaker in the corner mutes it
