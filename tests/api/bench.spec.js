@@ -86,6 +86,7 @@ test('drills leave the threat alone and are marked in the chronicle', async ({re
   expect(th.v).toBeCloseTo(1.5, 5);
   // the line goes to the founder's tower log, not the world chronicle
   const help = await sql(`select text, kind, wizard_id from wb.chronicle where text like '(A drill)%' order by id desc limit 1`);
+  expect(help[0].text).not.toContain('In this year');
   expect(help[0].kind).toBe('tower');
   expect(help[0].wizard_id).toBe(w.id);
 });

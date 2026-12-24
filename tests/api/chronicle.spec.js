@@ -69,3 +69,20 @@ test('the Big Bad forecast stays on the Chronicle when a rush of news would push
   expect(world.chronicle[world.chronicle.length - 1].text).toContain('Test Tempest');   // still newest first
   await sql(`delete from wb.chronicle where text like 'Somebody came into the world %' or text like '%Test Tempest%'`);
 });
+
+test('tower log lines start with their subject, not "In this year"; an A before a vowel is An', async ({request}) => {
+  const w = await towerFor(request), v = await towerFor(request);
+  await sql(`update wb.towers set lore = 5000, mana = 5000, odd = 500 where wizard_id = any($1)`, [[w.id, v.id]]);
+  await call(request, 'wb_act', {spell: w.spell, act: 'foreman'});
+  await call(request, 'wb_shop', {spell: v.spell, item: 'fern', tower: w.id});
+  await sql(`update wb.towers set building = '{"kind": "observatory", "need": 1, "done": 1}' where wizard_id = $1`, [w.id]);
+  const {log} = await call(request, 'wb_tower', {spell: w.spell, id: w.id});
+  const texts = log.map(e => e.text);
+  expect(texts).toContain(`${w.name} hired a Foreman, who arrived with a clipboard and opinions.`);
+  expect(texts).toContain(`${v.name} sent a potted fern. It looks very pleased with itself.`);
+  expect(texts).toContain(`An Observatory was raised upon the tower of ${w.name}.`);
+  expect(texts.filter(x => x.includes('In this year'))).toEqual([]);
+  // lines written before the change lose the opening too, and other lines are left alone
+  const [old] = await sql(`select wb.log_line('In this year a Kitchen was raised.') a, wb.log_line('Nell hung a lantern.') b, wb.log_line('In this year shawnrah hired a Foreman.') c`);
+  expect(old).toEqual({a: 'A Kitchen was raised.', b: 'Nell hung a lantern.', c: 'shawnrah hired a Foreman.'});
+});

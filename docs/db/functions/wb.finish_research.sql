@@ -11,7 +11,7 @@ begin
   t.levels := jsonb_set(coalesce(t.levels, '{}'), array[u.key], to_jsonb(lvl));
   t.research := null;
   insert into wb.chronicle (at, text, kind) values (least(at, now()),
-    format('In this year the scribes of %s finished a great study of %s, and %s', w.name, u.name,
+    format('The scribes of %s finished a great study of %s, and %s', w.name, u.name,
       case lvl when 1 then 'everyone pretended to have read it.' when 2 then 'wrote a sequel.' else 'the sequel was better than the first.' end), 'tower');
   return t;
 end $function$;

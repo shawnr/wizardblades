@@ -58,7 +58,7 @@ test('building a floor costs Mana and stones; laying the last stone raises it', 
   expect(t.floors.map(f => f.kind)).toEqual(['hearth', 'kitchen']);
   expect(t.floor_cost).toBe(60);
   const chron = await sql(`select text from wb.chronicle where kind = 'tower' order by id desc limit 1`);
-  expect(chron[0].text).toBe(`In this year a Kitchen was raised upon the tower of ${w.name}.`);
+  expect(chron[0].text).toBe(`A Kitchen was raised upon the tower of ${w.name}.`);
   expect((await rpc(request, 'wb_act', {spell: w.spell, act: 'stone'})).error).toMatch(/Nothing is being built/);
 });
 
