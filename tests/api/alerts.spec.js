@@ -46,7 +46,7 @@ test('a one-hour warning, then the result', async ({request}) => {
   await tick(); await tick();
   let got = await alerts('warned@example.com');
   expect(got.map(m => m.subject.split(':')[0])).toEqual(['EMERGENCY WIZARD BROADCAST', 'ONE HOUR WARNING']);
-  expect(got[1].body).toContain(' 5 waves');
+  expect(got[1].body).toContain('The siege lasts 15 minutes. Its heralds turn up first, and the Big Bad itself lands 5 minutes in');
   expect(got.map(m => m.urgent)).toEqual([false, true]);   // only the warning may wake the crows at night
   // the siege comes and goes
   await sql(`update wb.bigbads set arrives_at = now() - interval '16 minutes' where outcome is null`);

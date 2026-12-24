@@ -9,8 +9,8 @@ AS $function$
     'feast', b.outcome = 'rout' and r.active, 'feast_pct', round(100 * (wb.cfg('econ')->>'bb_feast_pct')::numeric), 'mess_hours', round(r.mess_hours::numeric, 1), 'rounds', b.rounds,
     'hero', (select name from wb.wizards where id = b.hero),
     'size', round(coalesce(b.size, 0)::numeric), 'power', round(coalesce(b.power, 0)::numeric),
-    'health', (select wb.battle_health(coalesce(b.size, 0) + fled, fled, coalesce(b.power, 0), coalesce(b.size, 0), coalesce(b.power, 0), 1, b.outcome)
-       from (select coalesce(sum((x->>'scared')::float), 0) as fled from jsonb_array_elements(b.waves) x) f),
+    'health', wb.siege_health(b, null), 'bonus', r.bonus,
+    'heralds', (select to_jsonb(k.heralds) from wb.bigbad_kinds k where k.key = v.kind),
     'story', case b.outcome when 'rout' then format(v.rout, coalesce((select name from wb.wizards where id = b.hero), 'Nobody in particular'))
                             when 'standoff' then v.standoff else v.mess end)
   from wb.bigbad_raids r join wb.bigbads b on b.id = r.bigbad_id cross join lateral wb.bb_words(b) v

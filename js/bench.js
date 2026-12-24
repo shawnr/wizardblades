@@ -9,7 +9,7 @@ const clock = iso => new Date(iso).toLocaleString('en-US', Date.parse(iso) - Dat
 const SAY = {
   attack: m => m ? `A drill band sets out for your tower. It lands in ${m} min.` : 'A drill band hit your tower. The tower shows the replay.',
   attacks_now: () => 'Every drill band has landed.',
-  bigbad: m => m ? `A drill Big Bad is forecast. It comes in ${m} min.` : 'A drill Big Bad is here. Wave 1 has begun.',
+  bigbad: m => m ? `A drill Big Bad is forecast. It comes in ${m} min.` : 'A drill Big Bad is on its way in. Its heralds are here.',
   wave: () => 'That wave is over. The next one is on.',
   finish: () => 'The siege is over. The tower shows the result.',
   calloff: () => 'Every drill is called off.',
@@ -31,7 +31,7 @@ export function bench({onChange = () => {}} = {}){
     for (const a of s.attacks) li.push(`${a.drill ? 'Drill: ' : 'Real: '}${a.foe}, ${a.arrives_at && Date.parse(a.arrives_at) > Date.now() ? 'arrives ' + inMin(a.arrives_at) + ' (' + clock(a.arrives_at) + ')' : 'landing'}`);
     if (!s.attacks.length) li.push('No bands coming for your tower.');
     for (const b of s.bigbads){
-      const when = b.wave === 0 ? `arrives ${inMin(b.arrives_at)} (${clock(b.arrives_at)})` : b.wave > b.waves ? 'finishing' : `wave ${b.wave} of ${b.waves}`;
+      const when = b.wave === 0 ? `arrives ${inMin(b.arrives_at)} (${clock(b.arrives_at)})` : b.wave > b.waves ? 'finishing' : b.wave <= b.herald_waves ? `heralds ${b.wave} of ${b.herald_waves}` : `bar ${b.wave - b.herald_waves} of ${b.waves - b.herald_waves}`;
       li.push(`${b.drill ? 'Drill: ' : 'Real: '}${b.name}, ${when}`);
     }
     li.push(`Threat ${(+s.threat).toFixed(2)}, Big Bad threat ${(+s.bb_threat).toFixed(2)}`);

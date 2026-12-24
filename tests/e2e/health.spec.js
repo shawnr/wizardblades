@@ -45,7 +45,7 @@ test('a band at the gate: both bars show, and your strike takes a bite out of th
 
 test('the Big Bad: every tower shares one bar, and the bars leave the battle in view', async ({page, request}, info) => {
   await enter(page, request, 'Sturdy Stu');
-  await sql(`update wb.bigbads set arrives_at = now() - interval '7 minutes', luck = 1, variant = 'careers_fair' where outcome is null`);
+  await sql(`update wb.bigbads set arrives_at = now() - interval '7 minutes', luck = 1, variant = 'careers_fair', moods = '{muddle,muddle,muddle,muddle,muddle}' where outcome is null`);
   await page.goto('/play/?db=local');
   await expect(page.locator('#siege-hud')).toBeVisible();
   await expect(page.locator('#sg-hp')).toContainText('The Big Bad');

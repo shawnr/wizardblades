@@ -3,7 +3,7 @@ CREATE OR REPLACE FUNCTION wb.invasion_tick(force boolean DEFAULT false)
  RETURNS void
  LANGUAGE plpgsql
 AS $function$
-declare v wb.invasions; b wb.bigbads; slots int; pending int; e jsonb := wb.cfg('econ'); i int; nwaves int := (wb.cfg('econ')->>'siege_waves')::int;
+declare v wb.invasions; b wb.bigbads; slots int; pending int; e jsonb := wb.cfg('econ');
 begin
   if not force and wb.clock_alive() then return; end if;   -- the clock has it
   -- one tick at a time; if another request is already ticking, this one doesn't wait for it
@@ -27,12 +27,7 @@ begin
     begin perform wb.resolve_invasion(v.id); exception when others then raise warning 'band % not settled: %', v.id, sqlerrm; end;
   end loop;
   for b in select * from wb.bigbads where outcome is null and arrives_at <= now() order by arrives_at loop
-    -- a wave is over once its 3 minutes are up
-    begin
-      for i in b.done + 1 .. least(nwaves, wb.siege_wave(b) - 1) loop perform wb.resolve_wave(b.id, i); end loop;
-      if wb.siege_wave(b) <= nwaves then perform wb.open_wave(b.id, wb.siege_wave(b)); end if;
-      if wb.siege_wave(b) > nwaves then perform wb.resolve_bigbad(b.id); end if;
-    exception when others then raise warning 'Big Bad % not settled: %', b.id, sqlerrm; end;
+    perform wb.siege_turn(b);
   end loop;
   -- one band for every five wizards who have been around
   slots := ceil((select count(*) from wb.active_towers(now())) / (e->>'wizards_per_band')::float)::int;

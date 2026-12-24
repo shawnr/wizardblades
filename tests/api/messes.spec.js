@@ -104,7 +104,7 @@ test('a Tea accident leaves one level of mess', async ({request}) => {
 
 test('a Standoff with the Big Bad leaves every tower one Untidy floor, the usual Mana and 2 Odd Things', async ({request}) => {
   const w = await towerFor(request);
-  await sql(`update wb.config set value = value || '{"rout_at": 1000, "standoff_at": 0}'::jsonb where key = 'econ'`);
+  await sql(`update wb.config set value = value || '{"bar_k": [0.01, 0.01, 0.01, 0.01, 100]}'::jsonb where key = 'econ'`);
   await tower(request, w);
   const t0 = await tower(request, w);
   await sql(`update wb.bigbads set arrives_at = now() - interval '16 minutes' where outcome is null`);

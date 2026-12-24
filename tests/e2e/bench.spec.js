@@ -62,11 +62,11 @@ test('the founder drills an attack and a Big Bad from the bench', async ({page, 
   // a drill Big Bad, one wave, then the end
   await btn.click();
   await box.locator('[data-bench=bigbad][data-min="0"]').click();
-  await expect(page.locator('#bench-now')).toContainText('wave 1 of 5');
+  await expect(page.locator('#bench-now')).toContainText('heralds 1 of 2');
   await box.locator('[data-bench=bigbad][data-min="0"]').click();
   await expect(page.locator('#bench-msg')).toContainText('already on its way');
   await box.locator('[data-bench=wave]').click();
-  await expect(page.locator('#bench-now')).toContainText('wave 2 of 5');
+  await expect(page.locator('#bench-now')).toContainText('heralds 2 of 2');
   await box.locator('[data-bench=finish]').click();
   await expect(page.locator('#bench-msg')).toContainText('siege is over');
   await expect(page.locator('#bench-now')).not.toContainText('Drill:');
@@ -125,7 +125,7 @@ test('the tab bar stays on screen after a drill Big Bad from the bench', async (
   const lever = box.locator('[data-bench=bigbad][data-min="0"]');
   await lever.click();
   await lever.click();          // the second tap lands while the lever is busy
-  await expect(page.locator('#bench-now')).toContainText('wave 1 of 5');
+  await expect(page.locator('#bench-now')).toContainText('heralds 1 of 2');
   // scroll the bench to its end and keep going: the page must not follow
   await box.hover();
   for (let i = 0; i < 4; i++) await page.mouse.wheel(0, 800);

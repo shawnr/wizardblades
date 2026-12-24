@@ -8,6 +8,7 @@ declare e jsonb := wb.cfg('econ'); b wb.bigbads; v wb.bigbad_variants; bk wb.big
         d_mana double precision; d_odd double precision; messes int[]; p double precision; hours double precision;
         b_luck double precision; b_size double precision; b_power double precision; b_ratio double precision;
         tea_back double precision; cut int; all_tidy boolean; feast boolean; best double precision := -1; d_lore double precision; nmess int; fl int; ups int[];
+        hw int := (e->>'herald_waves')::int; lost int; nbonus int;
 begin
   select * into b from wb.bigbads where id = bid;
   if b.outcome is not null then return b; end if;
@@ -18,8 +19,9 @@ begin
   b_luck := coalesce(b.luck, 1);
   select sum((x->>'size')::float), sum((x->>'power')::float) into b_size, b_power from jsonb_array_elements(b.waves) x;
   b_ratio := b_power / greatest(1, b_size);
-  oc := case when b_ratio >= (e->>'rout_at')::float then 'rout'
-             when b_ratio >= (e->>'standoff_at')::float then 'standoff' else 'shenanigans' end;
+  -- the Big Bad's own bars decide it: none left is a Rout, one a Standoff (the heralds' only made it bigger)
+  select count(*) into lost from jsonb_array_elements(b.waves) x where (x->>'wave')::int > hw and (x->>'power')::float < (x->>'size')::float;
+  oc := case lost when 0 then 'rout' when 1 then 'standoff' else 'shenanigans' end;
   if oc = 'standoff' and b.rewrite then oc := 'rout'; end if;   -- Rewrite the Ending
   all_tidy := exists (select 1 from wb.siege_casts x join wb.spell_kinds y on y.key = coalesce(x.as_spell, x.spell) where x.bigbad_id = bid and y.effect = 'mess_all');
   feast := exists (select 1 from wb.siege_casts x join wb.spell_kinds y on y.key = coalesce(x.as_spell, x.spell) where x.bigbad_id = bid and y.effect = 'feast');
@@ -46,6 +48,11 @@ begin
       + case when oc = 'rout' then coalesce((select mana from wb.bigbad_pledges x where x.bigbad_id = bid and x.wizard_id = t.wizard_id), 0) * (e->>'pledge_refund')::float else 0 end
       + case when feast then (e#>>'{feast,mana}')::float else 0 end;
     d_odd := (e->'bb_odd'->>oc)::float + case when oc = 'shenanigans' then 0 else wb.veteran(nf) end + case when feast then (e#>>'{feast,odd}')::float else 0 end;
+    -- the bonus crowds seen off while this wizard was there
+    select coalesce(sum((x->>'bonus')::int), 0) into nbonus from jsonb_array_elements(b.waves) x
+      where exists (select 1 from wb.siege_seen z where z.bigbad_id = bid and z.wizard_id = t.wizard_id and z.wave = (x->>'wave')::int);
+    d_mana := d_mana + nbonus * ((e#>>'{bonus,mana}')::float + (e#>>'{bonus,mana_per_floor}')::float * nf);
+    d_odd := d_odd + floor(nbonus / (e#>>'{bonus,odd_every}')::float);
     d_lore := case when oc = 'rout' then (e->>'bb_rout_lore_per_floor')::float * nf else 0 end;
     -- a Standoff leaves every tower one Untidy floor; Shenanigans spread two levels of mess (more in big towers)
     messes := null; hours := null; nmess := 0;
@@ -75,14 +82,17 @@ begin
     p := p + coalesce((select mana from wb.bigbad_pledges x where x.bigbad_id = bid and x.wizard_id = t.wizard_id), 0) * (e->>'ward_per_mana')::float
       + coalesce((select sum(x.power) from wb.siege_casts x where x.bigbad_id = bid and x.wizard_id = t.wizard_id), 0);
     if p > best then best := p; hero_id := t.wizard_id; hero_name := w.name; end if;   -- whoever did the most, spells and pledges counted
-    insert into wb.bigbad_raids (bigbad_id, wizard_id, power, active, mana, odd, lore, mess_floors, mess_levels, mess_hours) values (bid, t.wizard_id, p, true, d_mana, d_odd, d_lore, messes, nmess, hours);
+    insert into wb.bigbad_raids (bigbad_id, wizard_id, power, active, mana, odd, lore, mess_floors, mess_levels, mess_hours, bonus) values (bid, t.wizard_id, p, true, d_mana, d_odd, d_lore, messes, nmess, hours, nbonus);
   end loop;
-  update wb.config set value = to_jsonb(least(10, greatest(0.3, (value #>> '{}')::float * (e->'threat_after'->>oc)::float))) where key = 'bb_threat';
+  -- a drill teaches it nothing; after a loss it comes back smaller, and never bigger than the towers it meets
+  if not b.drill then
+    update wb.config set value = to_jsonb(least(1, greatest(0.3, (value #>> '{}')::float * (e->'threat_after'->>oc)::float))) where key = 'bb_threat';
+  end if;
   insert into wb.chronicle (at, text, kind) values (b.arrives_at,
     wb.fill(wb.log_line(case oc when 'rout' then format(v.rout, coalesce(hero_name, 'Nobody in particular')) when 'standoff' then v.standoff else v.mess end), '{}'), 'bigbad');
   update wb.bigbads set size = b_size, power = b_power, outcome = oc, hero = hero_id, resolved_at = now(),
     rounds = jsonb_build_object('ward', round(b.ward::numeric), 'stat', bk.stat, 'odds', round(b_ratio::numeric, 2), 'luck', round(b_luck::numeric, 3),
-      'waves', b.waves, 'rewrite', b.rewrite and b_ratio < (e->>'rout_at')::float and b_ratio >= (e->>'standoff_at')::float,
+      'waves', b.waves, 'heralds', hw, 'bars', nwaves - hw, 'lost', lost, 'rewrite', b.rewrite and lost = 1,
       'spells', (select count(*) from wb.siege_casts x where x.bigbad_id = bid),
       'live', (select count(distinct z.wizard_id) from wb.siege_seen z where z.bigbad_id = bid),
       'tidied', all_tidy, 'feast', feast)

@@ -130,7 +130,7 @@
       <tr><th scope="row">Room for a tower defense</th><td>every <span data-n="floors_per_defense" data-f="{} floors">few floors</span></td></tr>
       <tr><th scope="row">Your school's favourite floor</th><td>works <span data-n="affinity_pct" data-f="{}% better">noticeably better</span></td></tr>
       <tr><th scope="row">Mopping a mess</th><td><span data-n="rules.tidy_mana" data-f="{} Mana">a little Mana</span> a level</td></tr>
-      <tr><th scope="row">The Big Bad</th><td><span data-n="rules.waves" data-f="{} waves">several waves</span>, <span data-n="rules.wave_minutes" data-f="{} minutes">a few minutes</span> apart</td></tr>
+      <tr><th scope="row">The Big Bad</th><td><span data-n="rules.siege_minutes" data-f="{} minutes">a quarter of an hour</span>; it lands <span data-n="rules.boss_minutes" data-f="{} minutes">a few minutes</span> in, behind its heralds</td></tr>
       <tr><th scope="row">Victory feast</th><td><span data-n="rules.feast_pct" data-f="{}% better">better</span> work for <span data-n="rules.feast_hours" data-f="{} hours">a day</span></td></tr>
       <tr><th scope="row">Earning while away</th><td>up to <span data-n="cap_hours" data-f="{} hours">a few days</span></td></tr>
       <tr><th scope="row">A game day</th><td>every <span data-n="game_hours" data-f="{} real hours">few real hours</span></td></tr>
@@ -348,7 +348,7 @@
     <ol class="cx-legend">
       <li data-co="band"><b>A band in sight.</b> Who it is after, how long until it lands, and the odds.</li>
       <li data-co="help"><b>Send help.</b> Mana or Arsenal gear, from anywhere on the island.</li>
-      <li data-co="bigbad"><b>The Big Bad.</b> What it is, when it comes, how many waves, and what the seers say.</li>
+      <li data-co="bigbad"><b>The Big Bad.</b> What it is, when it comes, how long it takes, and what the seers say.</li>
     </ol>
   </figure>
   <h2 id="rounds">How a fight goes</h2>
@@ -358,7 +358,7 @@
     <dt id="standoff">A Standoff</dt><dd>Everyone glares for a while and goes home. You get a little Lore, and one floor is left Untidy.</dd>
     <dt id="shenanigans">Shenanigans</dt><dd>They get in. Floors are left in a mess, work slows down and the apprentices are rattled.</dd>
   </dl>
-  <p id="health">Two health bars show how it is going, the attacker's on the left and your side's on the right. Empty theirs and it is a Rout. If yours empties, it ends in Shenanigans. If both last to the end, it is a Standoff. Whatever lands floats up as a number, and under your bar is how much of what they threw was held off. Against the Big Bad all the towers share one bar.</p>
+  <p id="health">Two health bars show how it is going, the attacker's on the left and your side's on the right. Empty theirs and it is a Rout. If yours empties, it ends in Shenanigans. If both last to the end, it is a Standoff. Whatever lands floats up as a number, and under your bar is how much of what they threw was held off. Against the Big Bad all the towers share one bar, and the Big Bad has <a href="#siege">several of its own</a>.</p>
   <p>While a band is on its way, its card says how ready your Arsenal looks, on a scale from <i>Bristling</i> down to <i>Bare</i>. The lookouts may also pass on what the band thinks of your sword-staffs. For the last <span data-n="rules.attack_live_minutes" data-f="{} minutes">couple of minutes</span> before it lands, the band is at your gate: open your tower and tap your spells and gear moves, and every one counts when the fight is settled. The fight is played out on the tower the next time you look, and a results card follows. <i>Watch the last attack</i> plays it again.</p>
   <h2 id="foes">Who comes</h2>
   <ul class="cx-cols" id="cx-foes"></ul>
@@ -372,9 +372,16 @@
   <p>It is seldom the same thing twice. A dragon comes back a different colour, breathing something else, and a rift lets out whatever is on the other side that week. The forecast names it, and that is all the warning anyone gets.</p>
   <div class="cx-table-wrap"><table class="cx-table list" id="cx-bigbads"><thead><tr><th scope="col">Kind</th><th scope="col">Floors that help</th><th scope="col">It fears</th><th scope="col">What the seers say</th></tr></thead><tbody></tbody></table></div>
   <h2 id="siege">Getting ready, and the siege</h2>
+  <p>A Big Bad likes to be announced. Its heralds turn up first, in <span data-n="rules.herald_waves" data-f="{} waves">waves</span>, and it lands behind them <span data-n="rules.boss_minutes" data-f="{} minutes">a few minutes</span> later. That is long enough for a wizard on a bus to hear about it and find a seat. Once it lands it has <span data-n="rules.boss_bars" data-f="{} health bars">several health bars</span>, and each one has its own time on the clock, so nobody can finish it off in one go. The whole thing takes <span data-n="rules.siege_minutes" data-f="{} minutes">about a quarter of an hour</span>, or less if the last bar goes early.</p>
+  <ul>
+    <li><b>The heralds</b> can't win it for the Big Bad, but any left standing join its first bar.</li>
+    <li><b>Its size</b> is settled when it lands, from the towers it meets and the wizards who fought its heralds. After that it stops growing, so whoever turns up late is pure help.</li>
+    <li><b>Bonus crowds</b> rush in when a bar is empty before its time is up, up to <span data-n="rules.bonus_max" data-f="{} of them">a few of them</span>. They can't hurt you. Each one seen off is worth a little extra Mana, and a few of them an Odd Thing, to the wizards who are there.</li>
+    <li><b>The result.</b> Empty all of its bars for a <a href="#rout">Rout</a>. Miss one and it is a <a href="#standoff">Standoff</a>. Miss more and it is <a href="#shenanigans">Shenanigans</a>.</li>
+  </ul>
   <ol class="steps">
     <li><b>Pledge Mana</b> to the shared Ward before it lands. Everyone's pledges go into the same Ward.</li>
-    <li><b>Plan your spells.</b> In the Spellbook, line up a spell for each of its <span data-n="rules.waves" data-f="{} waves">waves</span>. The forecast hints at each wave's mood (charging, sneaky, scheming or muddled), and a spell that suits the mood hits harder. Everyone sees the next wave's mood; a wise tower (high Wisdom) sees them all, and which stat the Big Bad fears.</li>
+    <li><b>Plan your spells.</b> In the Spellbook, line up a spell for each of its <span data-n="rules.waves" data-f="{} waves">waves</span>, the heralds' and its own. The forecast hints at each wave's mood (charging, sneaky, scheming or muddled), and a spell that suits the mood hits harder. Everyone sees the next wave's mood; a wise tower (high Wisdom) sees them all, and which stat the Big Bad fears.</li>
     <li><b>Be there if you can.</b> Wizards who are online when it lands get a live casting screen: tap any spell you know, and tap it again when it comes back (Wisdom and a happy tower bring spells back sooner). An Arsenal adds gear moves to the bar, one for each kind of gear it holds. Everyone present also gets a Rally: your spells count <span data-n="rules.rally_pct" data-f="{}% more">for more</span>, plus <span data-n="rules.rally_each_pct" data-f="{}%">a bit</span> for each other wizard with you. Taps are small on their own and add up. The Rally stops growing past <span data-n="rules.rally_cap" data-f="{} wizards">a crowd</span>. There is a siege chat as well, which is cleared <span data-n="rules.chat_after_minutes" data-f="{} minutes">a little while</span> afterwards.</li>
     <li><b>Afterwards.</b> If the island wins there is a victory feast, and every floor works <span data-n="rules.feast_pct" data-f="{}% better">better</span> for <span data-n="rules.feast_hours" data-f="{} hours">a day</span>. If it loses, there is mopping to do.</li>
   </ol>
@@ -546,6 +553,7 @@
     <dt id="g-foreman">Foreman</dt><dd>Builds the floors on his list, one after another. See <a href="#foreman">The Foreman</a>.</dd>
     <dt id="g-game-day">Game day</dt><dd>Apprentice time. One passes every <span data-n="game_hours" data-f="{} real hours">few real hours</span>.</dd>
     <dt id="g-gnome">Gnome</dt><dd>The No Pranks Please gnome. Keeps pranks off your tower.</dd>
+    <dt id="g-heralds">Heralds</dt><dd>Whoever a Big Bad sends ahead of itself. See <a href="#siege">the siege</a>.</dd>
     <dt id="g-hourglass">Hourglass</dt><dd>Keeper of the Chronicle. Does not take requests.</dd>
     <dt id="g-level">Level</dt><dd>How practised a floor is: it counts the days you have visited since the floor was built. Higher levels work harder.</dd>
     <dt id="g-lore">Lore</dt><dd>Knowledge. Pays for studies, staff and defenses. See <a href="#lore">Lore</a>.</dd>
@@ -561,7 +569,7 @@
     <dt id="g-rout">Rout</dt><dd>A win: the attackers run. See <a href="#rounds">How a fight goes</a>.</dd>
     <dt id="g-school">School</dt><dd>Fire, Nature, Seeing, Trickery or Weather. See <a href="#schools">The five schools</a>.</dd>
     <dt id="g-shenanigans">Shenanigans</dt><dd>A loss: they got in, and things are messy.</dd>
-    <dt id="g-siege">Siege</dt><dd>The Big Bad, wave by wave.</dd>
+    <dt id="g-siege">Siege</dt><dd>The Big Bad, wave by wave: its heralds first, then itself.</dd>
     <dt id="g-spark">Spark</dt><dd>The spell every wizard knows. Cast when a wave has nothing planned.</dd>
     <dt id="g-spell-of-return">Spell of Return</dt><dd>Your four-word login. See <a href="#spell">Your Spell of Return</a>.</dd>
     <dt id="g-standoff">Standoff</dt><dd>A draw: everyone glares and goes home.</dd>
@@ -571,7 +579,7 @@
     <dt id="g-tomes">Tomes of History</dt><dd>A tower's history, one volume per game year, downloaded as an ebook. See <a href="#tomes">The Tomes of History</a>.</dd>
     <dt id="g-log">Tower log</dt><dd>What happened to a tower, day by day. See <a href="#tower-log">The tower log</a>.</dd>
     <dt id="g-ward">Ward</dt><dd>A magical shield in battle, raised by Wisdom, pledges and some spells.</dd>
-    <dt id="g-wave">Wave</dt><dd>One part of the Big Bad's siege. Each gets its own spell.</dd>
+    <dt id="g-wave">Wave</dt><dd>One part of the Big Bad's siege. Each has its own health bar and gets its own spell.</dd>
   </dl>
   <p class="cx-next"><a href="#start">Back to the beginning ›</a></p>
 </article>
