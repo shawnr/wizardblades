@@ -87,11 +87,12 @@ export function runner(p, g, hex, gold = '#e0ac44', w0 = .14, w1 = .3){
 // ---------------------------------------------------------------- windows and light
 // the outdoors, seen through a hole: inside(x, y) says where the hole is
 export function outside(p, g, x0, y0, x1, y1, inside, {hills = true, seed = 13, moon = true} = {}){
-  const {sky, tod} = g, H = y1 - y0;
+  const {sky, tod} = g, H = y1 - y0, land = tod.hills || [14, 34, 22];
   p.fill(x0, y0, x1, y1, (x, y) => { if (!inside(x, y)) return null; const c = sky((y - y0)/H*.9 + .08), n = (hv(x, y, 21) - .5)*7;
-    if (hills){ const a = y0 + H*.78 - 5*Math.sin(x*.045 + seed) - 3*Math.sin(x*.11 + seed), b = y0 + H*.9 - 4*Math.sin(x*.06 + 2); if (y > b) return c.map((v, i) => v*.3 + [14, 34, 22][i]); if (y > a) return c.map((v, i) => v*.5 + [18, 34, 40][i]); }
+    if (hills){ const a = y0 + H*.78 - 5*Math.sin(x*.045 + seed) - 3*Math.sin(x*.11 + seed), b = y0 + H*.9 - 4*Math.sin(x*.06 + 2); if (y > b) return c.map((v, i) => v*.3 + land[i]); if (y > a) return c.map((v, i) => v*.5 + land[i]*.6 + [10, 14, 27][i]); }
     if (hv(x, y, seed) < .02*tod.stars) return [226, 226, 255];
     return c.map(v => v + n); });
+  if (g.open) g.open(x0, y0, x1, y1, inside);
   if (!moon) return;
   const mx = x0 + (x1 - x0)*.68 | 0, my = y0 + H*.24 | 0;
   if (tod.sun != null) p.fill(mx - 5, my - 5, mx + 6, my + 6, (x, y) => inside(x, y) && Math.hypot(x - mx, y - my) < 4.6 ? [255, 246, 206] : null);
