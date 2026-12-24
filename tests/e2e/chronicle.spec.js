@@ -20,4 +20,5 @@ test('the tower log lists this tower\'s news, and the Board chronicle does not',
   await page.locator('#nav button[data-go="board"]').click();
   await expect(page.locator('#chron')).toContainText('Logging Lou');
   await expect(page.locator('#chron')).not.toContainText('hired a Foreman');
+  await expect(page.locator('#chron')).toContainText('The wizard Logging Lou');
 });

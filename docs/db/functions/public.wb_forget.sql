@@ -12,6 +12,6 @@ begin
     perform wb.fail('Type your wizard''s name exactly to confirm.');
   end if;
   delete from wb.wizards where id = w.id;
-  insert into wb.chronicle (text, kind) values (format('In this year the wizard %s packed a small bag and wandered off the map. The scaffolding was taken down by morning.', w.name), 'leave');
+  insert into wb.chronicle (text, kind) values (format('The wizard %s packed a small bag and wandered off the map. The scaffolding was taken down by morning.', w.name), 'leave');
   return json_build_object('ok', true);
 end $function$;
