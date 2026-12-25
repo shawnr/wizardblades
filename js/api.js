@@ -47,14 +47,18 @@ const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 export function db(){ if (store.env === 'local' && LOCAL) return {url:location.origin, key:'local'};
   const saved = store.cfg; const c = saved && !JSON.stringify(saved).includes('PENDING') ? saved : PUBLIC_DB; return c[store.env] || c.prod; }
 const DENIED = /opens no door|Too many wrong spells|door is resting/;
+const PATIENCE = 30000;
 export async function rpc(name, args = {}){
   const d = db(); if (!d) throw new Error('The door does not know you yet.');
   const h = {'Content-Type':'application/json', apikey:d.key};
   if (d.key.startsWith('ey')) h.Authorization = 'Bearer ' + d.key;
-  let r;
-  try { r = await fetch(`${d.url}/rest/v1/rpc/${name}`, {method:'POST', headers:h, body:JSON.stringify(args)}); }
+  // a question asked just before the computer slept may never be answered, and whoever waits on it
+  // (the polls ask one at a time) would wait forever: give up after a while
+  let r, text; const quit = new AbortController(), timer = setTimeout(() => quit.abort(), PATIENCE);
+  try { r = await fetch(`${d.url}/rest/v1/rpc/${name}`, {method:'POST', headers:h, body:JSON.stringify(args), signal:quit.signal}); text = await r.text(); }
   catch { const e = new Error('The crows could not get through. Check your connection and try again.'); e.offline = true; throw e; }
-  const body = await r.json().catch(() => null);
+  finally { clearTimeout(timer); }
+  let body = null; try { body = JSON.parse(text); } catch {}
   if (!r.ok){
     // the game's own refusals are raised as P0001 (wb.fail) and are written for players. Anything else is
     // the database or the gateway talking (a timeout, say): keep that in the console.

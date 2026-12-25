@@ -6,6 +6,7 @@ import { twoTap, say } from './confirm.js';
 import { sfx } from '../sound.js';
 import { drawResult } from './pixelbattle.js';
 import { siegeTick, liveBigBad, join, waveName, waveOf } from './siege.js';
+import { idle } from './awake.js';
 import { cardPic } from './cardart.js';
 import { reveal, later } from './folds.js';
 import { showHealth, replayHealth, replayAct } from './health.js';
@@ -51,7 +52,7 @@ export function defenses(L){
     + (mine ? ' Observatories and Bell Towers see them sooner. Anyone can send Mana or gear from their Arsenal to help, from anywhere on the map.' : '');
   // one card per band, with its odds and the help buttons
   const tea = (gearMix(L.blades).find(k => k.key === 'tea') || {n: 0}).n, P = (S.tw.rules.gear || {}).pour;
-  const box = $('attacks'), sig = JSON.stringify(list.map(a => [a.id, a.ratio, a.ward, a.helped, a.poured, Math.floor(tea), Math.round((new Date(a.arrives_at) - Date.now())/6e4)])) + Math.floor(purse.mana) + Math.floor(purse.blades) + !!S.me;
+  const box = $('attacks'), sig = JSON.stringify(list.map(a => [a.id, a.ratio, a.ward, a.helped, a.poured, Math.floor(tea), Math.round((new Date(a.arrives_at) - Date.now())/6e4)])) + S.tw.rules.help.map(h => Object.entries(h).every(([k, v]) => purse[k] >= v)) + !!S.me;   // what you can afford, not the purse itself: that moves every second
   if (box.dataset.sig !== sig){
     box.dataset.sig = sig; box.innerHTML = '';
     for (const a of list){
@@ -156,7 +157,7 @@ $('ch-form').onsubmit = async e => {
   try { await loadChat(t); $('ch-say').value = ''; } catch (err){ $('e-tower').textContent = err.message; }
 };
 setInterval(() => {
-  if (S.view !== 'tower' || document.hidden || Date.now() - chat.at < (chat.open ? 5000 : 60000)) return;
+  if (S.view !== 'tower' || document.hidden || Date.now() - chat.at < (chat.open ? 5000 : idle() ? 300000 : 60000)) return;
   chat.at = Date.now(); loadChat().catch(() => {});
 }, 2500);
 // ---------------------------------------------------------------- tower defenses: found through floors, built with Lore

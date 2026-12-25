@@ -29,6 +29,11 @@ database's address is in this public repo, so its own lock is the solstice gate:
 4. An urgent live fix can go straight into `main`; then open a pull request from `main` into
    `staging` so staging doesn't fall behind.
 
+Tabs left open move on by themselves: `js/play/awake.js` looks at the stamp GitHub Pages puts on
+`js/play.js` every ten minutes, and about twenty minutes after a go-live a tab nobody is touching
+reloads (never mid-battle or with a half-written notice). Cloudflare stamps files by their contents,
+so staging tabs only notice when `js/play.js` itself changed.
+
 ## One-time setup (Shawn)
 
 1. **Cloudflare Pages.** Workers & Pages → Create → Pages → Connect to Git → `shawnr/wizardblades`.

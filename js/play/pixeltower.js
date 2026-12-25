@@ -84,6 +84,7 @@ export function towerPicture(tw){
   const key = towerKey(tw);
   if (key !== builtKey){
     built = hodgeTower(tw.id, tw.floors || [], tw.look.school, tw.building || null);
+    if (towerCanvas) towerCanvas.width = 0;   // hand the old picture's memory back now, not when the browser gets round to it
     towerCanvas = document.createElement('canvas'); towerCanvas.width = built.w; towerCanvas.height = built.h;
     towerCanvas.getContext('2d').putImageData(new ImageData(built.pix.d, built.w, built.h), 0, 0);
     builtKey = key;
@@ -160,9 +161,7 @@ function land(L, W, freeW, D){
   const g = LAND_TOP, H = L.h, T = D.turn;
   let d = ground(W, H, freeW, D, T.key).d;
   if (T.k < 1) d = patchwork(ground(W, H, freeW, D, T.from).d, d, W, H, T.k, 7, 5);
-  const c = document.createElement('canvas'); c.width = W; c.height = H;
-  c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(d), W, H), 0, 0);
-  L.x.drawImage(c, 0, 0);
+  L.x.putImageData(new ImageData(d, W, H), 0, 0);   // straight onto the layer: this runs every ten game minutes
   // the trees turn one at a time
   let i = 0; const put = (n, x, y) => { wear(hv(++i, 9, 99) <= T.k ? T.key : T.from); tree(L, n, x, y); };
   for (const [x, n] of [[.08, 1], [.2, 3], [.86, 2], [.95, 1]]) put(n, x*freeW, g + 2);
