@@ -5,7 +5,7 @@ import { test as base, expect } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-export const RAW_DIR = fileURLToPath(new URL('../../.coverage/js/', import.meta.url));
+export const RAW_DIR = process.env.COV_DIR ? process.env.COV_DIR + '/js/' : fileURLToPath(new URL('../../.coverage/js/', import.meta.url));
 let n = 0;
 
 export const test = base.extend({

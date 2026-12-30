@@ -2,7 +2,7 @@
 // from supabase/migrations, PostgREST in front of it, and the static site.
 import { defineConfig, devices } from '@playwright/test';
 
-const PORT = 4173;
+const PORT = Number(process.env.PORT || 4173);
 export default defineConfig({
   testDir: 'tests',
   fullyParallel: false,

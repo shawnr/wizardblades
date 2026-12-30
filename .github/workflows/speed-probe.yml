@@ -1,0 +1,55 @@
+# Throwaway measurement for the test speed proposal. Never merge.
+name: Speed probe
+on:
+  push:
+    branches: [claude/project-thread-jsgfdp]
+permissions:
+  contents: read
+jobs:
+  probe:
+    name: probe ${{ matrix.n }}x${{ matrix.w }} ${{ matrix.i }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {n: 4, w: 2, i: 1}
+          - {n: 4, w: 2, i: 2}
+          - {n: 4, w: 2, i: 3}
+          - {n: 4, w: 2, i: 4}
+          - {n: 6, w: 2, i: 1}
+          - {n: 6, w: 2, i: 2}
+          - {n: 6, w: 2, i: 3}
+          - {n: 6, w: 2, i: 4}
+          - {n: 6, w: 2, i: 5}
+          - {n: 6, w: 2, i: 6}
+          - {n: 8, w: 1, i: 1}
+          - {n: 8, w: 1, i: 2}
+          - {n: 8, w: 1, i: 3}
+          - {n: 8, w: 1, i: 4}
+          - {n: 8, w: 1, i: 5}
+          - {n: 8, w: 1, i: 6}
+          - {n: 8, w: 1, i: 7}
+          - {n: 8, w: 1, i: 8}
+    env:
+      CI: "true"
+      TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start PostgreSQL
+        run: |
+          sudo systemctl start postgresql.service
+          until pg_isready -h localhost; do sleep 1; done
+          sudo -u postgres psql -c "alter user postgres password 'postgres'"
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm}
+      - run: npm ci
+      - uses: actions/cache@v4
+        with: {path: ~/.cache/ms-playwright, key: "pw-shell-${{ hashFiles('package-lock.json') }}"}
+      - name: Browser
+        run: npx playwright install --only-shell chromium
+      - uses: actions/cache@v4
+        with: {path: .cache/postgrest, key: postgrest-v12.2.3}
+      - name: Tests
+        run: node tests/probe/run.mjs ${{ matrix.i }} ${{ matrix.n }} ${{ matrix.w }}
