@@ -25,7 +25,8 @@ test('leaving frees the plot, ends the spell, keeps posts, drops letters', async
   const world = await call(request, 'wb_world', {spell: friend.spell});
   expect(world.towers).toEqual([]);
   expect(world.posts.find(p => p.id === post.id).signature).toBe('W');
-  expect(world.chronicle[0].text).toContain('Wandering Wren packed a small bag');
+  // anywhere in the Chronicle: asking for the world can also announce the next Big Bad, just above it
+  expect(world.chronicle.map(c => c.text).join('\n')).toContain('Wandering Wren packed a small bag');
   // the plot is free again
   await call(request, 'wb_place', {spell: friend.spell, x: 800, y: 470});
 });
