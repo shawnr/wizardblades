@@ -208,14 +208,22 @@ function update(){
 }
 
 // ---------- filing ----------
-function cardString(){
+// The card written out, as [as built, with the sides swapped]: nobody can tell which side of the
+// wooden card is the front, so either way round is the same card.
+function cardStrings(){
   const side = s => slots.filter(o => o.side === s && o.item).map(({spot:zone, item:p}) => {
     if (p.kind === 'fx') return `fx:${p.id}`;
     // line breaks count as spaces, so stacked words and one line are the same card
     if (p.kind === 'text') return `text:${p.input.value.trim().toLowerCase().replace(/\s+/g, ' ')}@${zone}`;
     return `${p.kind}:${p.id}@${zone}`;
   }).sort().join(',');
-  return `A[${side('A')}]B[${side('B')}]`;
+  const a = side('A'), b = side('B');
+  return [`A[${a}]B[${b}]`, `A[${b}]B[${a}]`];
+}
+// opens the envelope with whichever way round fits, and says which: the server only knows that one
+async function tryCard(cards){
+  for (const card of cards) try { return {card, cfg:await unseal(SEALED, card)}; } catch { /* try the other way round */ }
+  throw new Error('not the card');
 }
 const pick = a => a[Math.floor(Math.random()*a.length)];
 function letter(){
@@ -236,10 +244,9 @@ $('file').onclick = async () => {
     $('err').textContent = count('fx') > FX ? `That is ${count('fx')} effects. The committee's cards have ${FX}. It admires the sparkle.` : 'The form is incomplete. The committee has noticed, and is disappointed in a supportive way.';
     return;
   }
-  const card = cardString();
   const L = $('letter'); L.classList.remove('hidden', 'ok');
   try {
-    const cfg = await unseal(SEALED, card);
+    const {card, cfg} = await tryCard(cardStrings());
     const env = new URLSearchParams(location.search).get('db'); if (env) store.env = env;
     // a right card before the solstice: recognised, but not yet let in
     const g = await gate();

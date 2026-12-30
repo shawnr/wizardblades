@@ -1,6 +1,6 @@
 // The card gate on the home page.
 import { test, expect } from './fixtures.js';
-import { testSealedJs } from '../stack/testcard.mjs';
+import { TEST_CARD, testSealedJs } from '../stack/testcard.mjs';
 import { closeDoors, openDoors, setFounderKey, FOUNDER_KEY } from './util.js';
 
 test.beforeEach(async ({page}) => {
@@ -18,16 +18,16 @@ async function tap(page, drawer, id, side, fx, fy){
   const slab = page.locator('#slab' + side), box = await slab.boundingBox();
   await slab.click({position: {x: box.width * fx, y: box.height * fy}});   // scrolls it into view on a phone
 }
-async function buildTestCard(page, inscription = 'Test  Card'){
-  await tap(page, 'Character', 'cat', 'A', .25, .5);
-  await tap(page, 'Inscription', 'text', 'A', .62, .5);
+async function buildTestCard(page, inscription = 'Test  Card', A = 'A', B = 'B'){
+  await tap(page, 'Character', 'cat', A, .25, .5);
+  await tap(page, 'Inscription', 'text', A, .62, .5);
   await page.locator('.inscr textarea').fill(inscription);
-  await tap(page, 'Effects', 'glow', 'A', .1, .15);
-  await tap(page, 'Effects', 'glow', 'A', .9, .85);
-  await tap(page, 'Item', 'teacup', 'B', .25, .5);
-  await tap(page, 'Weapon', 'ladle', 'B', .75, .5);
-  await tap(page, 'Effects', 'sparkle', 'B', .1, .15);
-  await tap(page, 'Effects', 'sparkle', 'B', .9, .85);
+  await tap(page, 'Effects', 'glow', A, .1, .15);
+  await tap(page, 'Effects', 'glow', A, .9, .85);
+  await tap(page, 'Item', 'teacup', B, .25, .5);
+  await tap(page, 'Weapon', 'ladle', B, .75, .5);
+  await tap(page, 'Effects', 'sparkle', B, .1, .15);
+  await tap(page, 'Effects', 'sparkle', B, .9, .85);
 }
 
 // how many canvas pixels of each piece on screen are drawn
@@ -78,6 +78,30 @@ test('the right card opens the way to the Reaches', async ({page}) => {
   await expect(page.locator('#letter')).toContainText('The committee is satisfied');
   await page.waitForURL(/\/play\/\?db=local$/);
   await expect(page.locator('#s-welcome')).toBeVisible();
+});
+
+// a player took the back of the card for the front, and was turned away
+test('the card opens the way with its sides swapped, and is kept the way the server knows it', async ({page}) => {
+  await buildTestCard(page, 'Test Card', 'B', 'A');
+  await page.locator('#file').click();
+  await expect(page.locator('#letter')).toContainText('The committee is satisfied');
+  expect(await page.evaluate(() => localStorage.getItem('wb.card'))).toBe(TEST_CARD);
+  await page.waitForURL(/\/play\/\?db=local$/);
+  await expect(page.locator('#s-welcome')).toBeVisible();
+});
+
+test('swapping the sides is fine, but left and right on a side still matter', async ({page}) => {
+  await tap(page, 'Character', 'cat', 'B', .75, .5);   // the cat belongs on the left
+  await tap(page, 'Inscription', 'text', 'B', .25, .5);
+  await page.locator('.inscr textarea').fill('test card');
+  for (const [id, side] of [['glow', 'B'], ['sparkle', 'A']]) for (const [x, y] of [[.1, .15], [.9, .85]]) await tap(page, 'Effects', id, side, x, y);
+  await tap(page, 'Item', 'teacup', 'A', .25, .5);
+  await tap(page, 'Weapon', 'ladle', 'A', .75, .5);
+  await expect(page.locator('#check li.done')).toHaveCount(5);
+  await page.locator('#file').click();
+  await expect(page.locator('#letter')).toContainText('Committee');
+  await expect(page.locator('#letter')).not.toHaveClass(/ok/);
+  expect(await page.evaluate(() => localStorage.getItem('wb.card'))).toBeNull();
 });
 
 test('the inscription can be stacked, one word to a line, and still opens the way', async ({page}) => {
