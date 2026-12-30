@@ -194,6 +194,7 @@ create table wb.chronicle (
   text text not null,
   kind text default 'event'::text not null,
   wizard_id uuid default (NULLIF(current_setting('wb.wizard'::text, true), ''::text))::uuid,
+  when_at timestamp with time zone,
   PRIMARY KEY (id)
 );
 CREATE INDEX chronicle_at_idx ON wb.chronicle USING btree (at DESC);

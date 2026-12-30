@@ -1,0 +1,54 @@
+// The Big Bad's forecast in the tower panel: who is coming, when (on this reader's own clock), how the
+// fight unfolds wave by wave, what works against it, and the odds. Every number comes from the server.
+import { S, $, esc, until, dateName, dayAt, sNow, repaint } from './state.js';
+import { waveName } from './siege.js';
+import { portrait } from './pixelbattle.js';
+
+const clock = iso => new Date(iso).toLocaleTimeString(undefined, {hour:'numeric', minute:'2-digit'});
+// "Pacific", "Central European": the zone this browser keeps, in words
+const zoneName = iso => { try { return new Intl.DateTimeFormat(undefined, {timeZoneName:'longGeneric'}).formatToParts(new Date(iso)).find(p => p.type === 'timeZoneName').value.replace(/ (Standard )?Time$/, ''); } catch { return ''; } };
+// "Today", "Tomorrow", or nothing, counted in the reader's own days
+const nearDay = iso => { const d = x => { const t = new Date(x); return Math.round(Date.UTC(t.getFullYear(), t.getMonth(), t.getDate())/864e5); }, n = d(iso) - d(sNow()); return n === 0 ? 'Today · ' : n === 1 ? 'Tomorrow · ' : ''; };
+const MOOD = {charge:['Charging', 'Might'], sneak:['Sneaky', 'Mischief'], scheme:['Scheming', 'Wisdom'], muddle:['Muddled', 'Luck, Any']};
+const STATN = {might:'Might', wisdom:'Wisdom', mending:'Mending', mischief:'Mischief'};
+
+let drawn = '', shown = null;
+export function forecast(bb, mine, oddsWord){
+  const R = S.tw.rules, live = bb.wave >= 1, heralds = live && bb.wave <= bb.herald_waves;
+  const at = live ? (heralds ? bb.boss_at : bb.ends_at) : bb.arrives_at;
+  $('bb-name').textContent = `The Big Bad: ${bb.name}`;
+  $('bb-sum').textContent = live ? 'here now' : `in ${until(bb.arrives_at)}`;
+  // when: the biggest thing on the card, and plainly this reader's own clock
+  repaint($('bb-when'), `<span class="bb-lead">${live ? (heralds ? 'Heralds are here. It lands at' : 'It is here until') : `${nearDay(at)}${esc(new Date(at).toLocaleDateString(undefined, {weekday:'long', month:'short', day:'numeric'}))}`}</span>
+    <time datetime="${esc(at)}">${esc(clock(at))}</time>
+    <span class="bb-yours"><b>Your time</b>${zoneName(at) ? ` ${esc(zoneName(at))}` : ''}</span>
+    <span class="bb-in">${live ? `${until(at)} to go` : `in ${until(at)}`}</span>`);
+  $('bb-cal').textContent = `${dateName(dayAt(bb.arrives_at))} by the wizards' calendar`;
+  // the fight, left to right: each wave, its mood, and the spells that count double in it
+  const moods = bb.moods || [], n = bb.waves_total, h = bb.herald_waves;
+  repaint($('bb-waves'), Array.from({length:n}, (_, i) => { const m = moods[i] && MOOD[moods[i].key];
+    return `<li class="${i < h ? 'herald' : 'boss'}${live && bb.wave === i + 1 ? ' now' : ''}${live && bb.wave > i + 1 ? ' past' : ''}${m ? '' : ' dim'}"><b>${waveName(i + 1, h)}</b><span>${m ? m[0] : 'Unknown'}</span><em>${m ? m[1] : '?'}</em></li>`; }).join(''));
+  repaint($('bb-clock'), `<span><b>${esc(clock(bb.arrives_at))}</b> heralds</span><span><b>${esc(clock(bb.boss_at))}</b> it lands, ${R.boss_bars} bars</span><span class="end"><b>${esc(clock(bb.ends_at))}</b> over</span>`);
+  $('bb-clock').style.gridTemplateColumns = `${h}fr ${(n - h)/2}fr ${(n - h)/2}fr`;
+  $('bb-key').textContent = moods.filter(Boolean).length < n ? 'Spells of the kind shown count double in that wave. Wiser wizards can read further ahead.' : 'Spells of the kind shown count double in that wave.';
+  // what works
+  $('bb-fear').classList.toggle('hidden', !bb.fears);
+  repaint($('bb-fear'), bb.fears ? `It fears <b>${STATN[bb.fears]}</b> above all` : '');
+  $('bb-hint').textContent = bb.hint;
+  // the odds
+  const r = Math.max(0, Math.min(2, Number(bb.ratio)));
+  $('bb-bar').style.width = `${Math.round(r/2*100)}%`;
+  $('bb-odds').textContent = live ? 'Spells decide the rest' : oddsWord(r).replace(/\.$/, '');
+  repaint($('bb-vs'), `<b>${bb.power}</b> against <b>${bb.size}</b>`);
+  repaint($('bb-more'), [mine && `Your tower adds ${bb.yours}.`, bb.pledged && `You pledged ${Math.round(bb.pledged)} Mana; the Ward holds ${Math.round(bb.ward)}.`,
+    bb.omen && (bb.omen === 'as foretold' ? 'Your seers say it is exactly the size it looks.' : `Your seers say it will come <b>${esc(bb.omen)}</b> than it looks.`),
+    live && 'Your plan fires each wave even if you look away.'].filter(Boolean).join(' '));
+  shown = bb; picture();
+}
+// its portrait is drawn again only when it, or the card's width, changes (a folded card has no width yet)
+function picture(){
+  const cv = $('bb-pic'), w = Math.round(cv.parentElement.clientWidth); if (!shown || !w) return;
+  const sig = `${shown.id}:${shown.variant}:${w}`; if (sig === drawn) return;
+  drawn = sig; portrait(cv, shown, w).then(ok => { if (!ok && drawn === sig) drawn = ''; }).catch(() => { if (drawn === sig) drawn = ''; });
+}
+new ResizeObserver(picture).observe($('bb-pic').parentElement);
