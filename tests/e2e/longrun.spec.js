@@ -38,7 +38,12 @@ test('after a sleep the tower catches up at once, even if a question was left ha
 test('with nobody there it asks a quarter as often and draws half as much, until somebody is back', async ({page, request}) => {
   await page.clock.install(); await tower(page, request, 'Nobody Home'); await open(page);
   const t = asked(page, 'wb_tower');
-  const polls = async () => { const a = t.n; for (let i = 0; i < 12; i++) await jump(page, 15000); return t.n - a; };   // three minutes
+  // it asks one thing at a time, so each question must be answered before the clock jumps again
+  let waiting = 0; const isTower = r => r.url().endsWith('/rpc/wb_tower');
+  page.on('request', r => { if (isTower(r)) waiting++; });
+  for (const over of ['requestfinished', 'requestfailed']) page.on(over, r => { if (isTower(r)) waiting--; });
+  const answered = async () => { await expect.poll(() => waiting, {intervals: [10, 20, 50]}).toBeLessThanOrEqual(0); await page.waitForTimeout(30); };
+  const polls = async () => { const a = t.n; for (let i = 0; i < 12; i++){ await jump(page, 15000); await answered(); } return t.n - a; };   // three minutes
   const drawn = async () => { const a = await page.evaluate(() => window.wbStage.frames); await page.clock.runFor(1000); return await page.evaluate(() => window.wbStage.frames) - a; };
   await page.mouse.move(200, 200);
   const busyFrames = await drawn(), busy = await polls();
@@ -78,7 +83,7 @@ test('an old tab moves on to a new version, but only when left alone and with no
 });
 
 test('the lists in the panel keep their buttons and pictures while the numbers tick', async ({page, request}) => {
-  const w = await tower(page, request, 'Steady Sue');
+  const w = await tower(page, request, 'Steady Sue'); await page.clock.install();
   await sql(`insert into wb.invasions (foe, warned_at, arrives_at, targets, x, y) values ('knights', now(), now() + interval '40 minutes', array[$1::uuid], 800, 470)`, [w.id]);
   await sql('update wb.towers set mana = 500 where wizard_id = $1', [w.id]);
   await open(page);
@@ -88,7 +93,7 @@ test('the lists in the panel keep their buttons and pictures while the numbers t
   await page.evaluate(() => { document.querySelector('#attacks .help button').kept = true; window.face = document.querySelector('#named canvas.face'); document.getElementById('named').dataset.sig = 'stale'; });
   const mana = () => page.locator('#res .stat b').first().textContent(), was = await mana();
   await sql('update wb.towers set mana = mana + 40 where wizard_id = $1', [w.id]);
-  await expect.poll(mana, {timeout: 20000}).not.toBe(was);
+  await expect.poll(async () => { await jump(page, 15000); return mana(); }).not.toBe(was);   // the next look at the tower
   expect(await page.evaluate(() => !!document.querySelector('#attacks .help button').kept)).toBe(true);
   // the apprentices' list was written again, with the same picture in it
   expect(await page.evaluate(() => document.getElementById('named').dataset.sig !== 'stale' && document.contains(window.face))).toBe(true);

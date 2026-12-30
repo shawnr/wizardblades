@@ -107,7 +107,7 @@ test('every floor kind has a card with its room, when it unlocks, and your schoo
   expect(errors).toEqual([]);
 });
 
-test('without the crows the Codex still reads, in words instead of numbers', async ({page}) => {
+test('without the crows the Codex still reads, in words instead of numbers', {tag: '@once'}, async ({page}) => {
   await page.route('**/rest/v1/rpc/wb_codex', r => r.abort());
   await page.goto('/codex/?db=local#start');
   await expect(page.locator('#start [data-n=conjure_at]').first()).toHaveText('enough minions');

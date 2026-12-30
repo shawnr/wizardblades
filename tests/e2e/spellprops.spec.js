@@ -8,7 +8,7 @@ const clear = async () => { await sql('delete from wb.invasions'); await sql('de
 test.beforeEach(async () => { await resetLimits(); await clear(); await sql('delete from wb.towers'); });
 test.afterAll(clear);
 
-test('every spell in the book has its own picture, and its own thing to do on the field', async ({page}) => {
+test('every spell in the book has its own picture, and its own thing to do on the field', {tag: '@once'}, async ({page}) => {
   const spells = await sql('select key, stat, gear from wb.spell_kinds');
   await page.goto('/play/art.html');
   const r = await page.evaluate(async spells => {
@@ -29,7 +29,7 @@ test('every spell in the book has its own picture, and its own thing to do on th
 });
 
 // Shawn (Dec 23): "i cast for brooms to fly and didn't see any brooms"
-test('an Arsenal move is a long, plain show, in front of a big Big Bad too', async ({page}) => {
+test('an Arsenal move is a long, plain show, in front of a big Big Bad too', {tag: '@once'}, async ({page}) => {
   const gear = await sql('select key, stat, gear from wb.spell_kinds where gear is not null');
   await page.goto('/play/art.html');
   const r = await page.evaluate(async gear => {

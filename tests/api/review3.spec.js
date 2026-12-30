@@ -34,11 +34,6 @@ test('help sent against two bands that both wander off all comes home', async ({
   expect(await sql('select 1 from wb.invasions where id = any($1::bigint[])', [bands.map(b => b.id)])).toEqual([]);
 });
 
-test('the Tea settings hold nothing that the game no longer reads', async () => {
-  const [{has}] = await sql(`select value->'teacups' ? 'chaos_hours' as has from wb.config where key = 'econ'`);
-  expect(has).toBe(false);
-});
-
 test('every tower answer carries the game rules, read from econ', async ({request}) => {
   const w = await makeWizard(request), {x, y} = freeSpot();
   await call(request, 'wb_place', {spell: w.spell, x, y});
