@@ -342,7 +342,7 @@ function research(L){
     $('rs-prog').value = L.read / cur.need;
     $('rs-count').textContent = `${big(L.read)} / ${big(cur.need)}`;
     $('rs-note').textContent = `Studying ${U ? U.name : cur.key} (level ${lv(cur.key) + 1}).`
-      + (S.tw.rates.pages > 0 ? ` Scribes are turning ${fmt(S.tw.rates.pages)} pages a minute.` : ' Minions in a Library or Scriptorium turn pages on their own.');
+      + (S.tw.rates.pages > 0 ? ` Scribes are turning ${S.tw.rates.pages < .1 ? 'less than 0.1' : fmt(S.tw.rates.pages)} pages a minute.` : ' Minions in a Library or Scriptorium turn pages on their own.');
   } else $('rs-note').textContent = S.tw.archivist ? 'Pick a study for the Archivist\'s list. Lore is paid when it starts.' : 'Pick a study. It costs Lore up front, then pages to read.';
   // with an Archivist you list studies; the scribes start the top one when they are free, and wait when the list is empty
   const A = S.tw.archivist && S.tw.can_research, RQ = S.tw.study_queue || [], rroom = RQ.length < (S.tw.study_slots || 0);

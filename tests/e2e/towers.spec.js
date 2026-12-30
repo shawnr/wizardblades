@@ -253,5 +253,9 @@ test('the research lane says what the scribes are turning: pages a minute', asyn
   await page.goto('/play/?db=local');
   await visible(page, 'tower');
   await pick(page.locator('#rs-pick button[data-up=quills]'));
-  await expect(page.locator('#rs-note')).toHaveText(/^Studying Sharper Quills \(level 1\)\. Scribes are turning [\d.]+ pages a minute\.$/);
+  await expect(page.locator('#rs-note')).toHaveText(/^Studying Sharper Quills \(level 1\)\. Scribes are turning less than 0\.1 pages a minute\.$/);   // a slow start never reads as 0
+  await sql(`update wb.towers set minions = 400, settled_at = now() where wizard_id = $1`, [w.id]);
+  await page.reload();
+  await visible(page, 'tower');
+  await expect(page.locator('#rs-note')).toHaveText(/Scribes are turning (?!0 )[\d.]+ pages a minute\.$/);
 });
