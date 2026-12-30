@@ -9,6 +9,7 @@ import { siegeTick, liveBigBad, join, waveName, waveOf } from './siege.js';
 import { idle } from './awake.js';
 import { cardPic } from './cardart.js';
 import { reveal, later } from './folds.js';
+import { forecast } from './forecast.js';
 import { showHealth, replayHealth, replayAct } from './health.js';
 import { took, flush, renderTower, renderShop, help, pour, setDrawer, closeCard, closeWiz } from './tower.js';
 
@@ -89,24 +90,7 @@ export function defenses(L){
   // the Big Bad on the calendar
   $('bigbad').classList.toggle('hidden', !bb);
   if (bb){
-    const at = new Date(bb.arrives_at);
-    $('bb-name').textContent = `The Big Bad: ${bb.name}`;
-    $('bb-sum').textContent = bb.wave >= 1 ? 'here now' : `in ${until(bb.arrives_at)}`;
-    $('bb-when').textContent = bb.wave >= 1 && bb.wave <= bb.herald_waves ? `Its heralds are here, against every tower. It lands itself at ${new Date(bb.boss_at).toLocaleTimeString(undefined, {hour: 'numeric', minute: '2-digit'})}. Your plan fires each wave even if you look away.`
-      : bb.wave >= 1 ? `It is here, against every tower, until ${new Date(bb.ends_at).toLocaleTimeString(undefined, {hour: 'numeric', minute: '2-digit'})}. Your plan fires each wave even if you look away.`
-      : `${at.toLocaleString(undefined, {weekday: 'long', hour: 'numeric', minute: '2-digit'})} (${dateName(dayAt(bb.arrives_at))} by the wizards' calendar), in ${until(bb.arrives_at)}. Its heralds come first, against every tower. It lands itself ${S.tw.rules.boss_minutes} minutes later with ${S.tw.rules.boss_bars} bars to empty, and it is all over in ${S.tw.rules.siege_minutes} minutes.`;
-    $('bb-hint').textContent = bb.hint;
-    // the wise read more of the forecast
-    const STATN = {might:'Might', wisdom:'Wisdom', mending:'Mending', mischief:'Mischief'};
-    const wise = [bb.fears && `Your seers say it fears ${STATN[bb.fears]} above all.`,
-      bb.omen && (bb.omen === 'as foretold' ? 'They say it will come exactly as foretold.' : `They say it will come ${bb.omen} than it looks.`),
-      !bb.wave && (bb.moods || []).filter(Boolean).length > 1 && `The waves will come in these moods: ${bb.moods.map((m, i) => `${waveName(i + 1, bb.herald_waves).toLowerCase()}, ${m ? MOODW[m.key] : 'unknown'}`).join('; ')}.`,
-      !bb.wave && bb.moods && bb.moods[0] && (bb.moods.filter(Boolean).length === 1) && `The first heralds: ${bb.moods[0].says}`].filter(Boolean).join(' ');
-    $('bb-wise').textContent = wise; $('bb-wise').classList.toggle('hidden', !wise);
-    const r = Math.max(0, Math.min(2, Number(bb.ratio)));
-    $('bb-bar').style.width = `${Math.round(r/2*100)}%`;
-    $('bb-vs').textContent = (bb.wave >= 1 ? `When it came, every tower together stood ${bb.power} against ${bb.size}. Spells decide the rest.` : `Every tower together: ${bb.power} against ${bb.size}. ${oddsWord(r)}`)
-      + (mine ? ` Your tower adds ${bb.yours}.` : '') + (bb.pledged ? ` You pledged ${Math.round(bb.pledged)} Mana; the Ward holds ${Math.round(bb.ward)}.` : '');
+    forecast(bb, mine, oddsWord);
   }
   siegeTick();
   $('bb-join').classList.toggle('hidden', !(mine && liveBigBad()));

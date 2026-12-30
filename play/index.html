@@ -359,10 +359,17 @@
         <div id="attacks" class="attacks"></div>
         <div id="bigbad" class="bigbad sub hidden">
           <h4><span id="bb-name"></span> <span class="muted small" id="bb-sum"></span></h4>
-          <p class="small" id="bb-when"></p>
-          <p class="small muted" id="bb-hint"></p>
-          <p class="small hidden" id="bb-wise"></p>
-          <div class="odds"><div class="mbar" aria-hidden="true"><i id="bb-bar"></i></div><p class="muted small" id="bb-vs"></p></div>
+          <div class="bb-scene"><canvas id="bb-pic" class="px" aria-hidden="true"></canvas><p id="bb-when" class="bb-when"></p></div>
+          <p class="small muted" id="bb-cal"></p>
+          <h5>How it unfolds</h5>
+          <div class="bb-clock" id="bb-clock"></div>
+          <ol class="bb-waves" id="bb-waves"></ol>
+          <p class="small muted" id="bb-key"></p>
+          <h5>What works</h5>
+          <p class="bb-fear hidden" id="bb-fear"></p>
+          <p class="small" id="bb-hint"></p>
+          <h5>The odds, every tower together</h5>
+          <div class="odds"><p class="bb-oddsline"><b id="bb-odds"></b><span id="bb-vs"></span></p><div class="mbar" aria-hidden="true"><i id="bb-bar"></i></div><p class="small" id="bb-more"></p></div>
           <button type="button" id="bb-join" class="bb-join hidden"><img class="ico" src="../art/ui/blade.png" alt="" width="20" height="20"> Join the siege</button>
           <button type="button" id="bb-plan" class="bb-plan hidden">Line up your battle plan</button>
           <div class="pledges hidden" id="pledges">
