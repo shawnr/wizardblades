@@ -22,7 +22,13 @@ test('a fresh attack plays once, then the results card', async ({page, request})
   await page.goto('/play/?db=local');
   await visible(page, 'tower');
   await expect(page.locator('#tw-skip')).toBeVisible();
+  // it is acted out as a pixel battle, from the start
+  await expect.poll(() => page.evaluate(() => window.wbBattle && window.wbBattle.kind)).toBe('attack');
   await frames(page, 30);   // let it play a little
+  const b = await page.evaluate(() => window.wbBattle);
+  expect(b.p).toBeGreaterThan(0);
+  expect(b.p).toBeLessThan(.5);
+  expect(b.foes).toBeGreaterThanOrEqual(4);
   await page.locator('#tw-skip').click();
   const card = page.locator('#replay-card');
   await expect(card).toBeVisible();

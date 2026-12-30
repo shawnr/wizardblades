@@ -6,7 +6,7 @@ test.describe.configure({mode:'serial'});
 test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.invasions'); await sql('delete from wb.towers'); });
 test.afterAll(async () => { await sql('delete from wb.invasions'); });
 
-test('every floor kind shows its own front, and a window to look through', async ({page}) => {
+test('every floor kind shows its own front, and a window to look through', {tag: '@once'}, async ({page}) => {
   await page.goto('/play/art.html');
   const r = await page.evaluate(async () => {
     const {drawTower, STYLE} = await import('/js/hodge.js'), {FRONT, WALL} = await import('/js/facade.js');
@@ -26,7 +26,7 @@ test('every floor kind shows its own front, and a window to look through', async
   expect(r.alike).toEqual([]);
 });
 
-test('flower boxes and lanterns leave a floor\'s feature in view', async ({page}) => {
+test('flower boxes and lanterns leave a floor\'s feature in view', {tag: '@once'}, async ({page}) => {
   await page.goto('/play/art.html');
   const r = await page.evaluate(async () => {
     const {drawTower} = await import('/js/hodge.js'), {drawDecor} = await import('/js/decor.js');
@@ -46,7 +46,7 @@ test('flower boxes and lanterns leave a floor\'s feature in view', async ({page}
   expect(r.ex[2]).toEqual(expect.arrayContaining(['feature_r', 'feature_l']));
 });
 
-test('the building site lays the coming floor\'s own wall, higher as the work goes on', async ({page}) => {
+test('the building site lays the coming floor\'s own wall, higher as the work goes on', {tag: '@once'}, async ({page}) => {
   await page.goto('/play/art.html');
   const r = await page.evaluate(async () => {
     const {drawTower} = await import('/js/hodge.js');
@@ -71,7 +71,7 @@ test('a wide window shows the tower closer than a phone does', async ({page, req
   if (info.project.name === 'phone') expect(px).toBeLessThan(2.3); else expect(px).toBeGreaterThan(2.3);
 });
 
-test('the sea pattern repeats with no seam, so it can fill any screen', async ({page}) => {
+test('the sea pattern repeats with no seam, so it can fill any screen', {tag: '@once'}, async ({page}) => {
   await page.goto('/play/art.html');
   const jump = await page.evaluate(async () => {
     const c = (await import('/js/pixelmap.js')).seaTile(), N = c.width, d = c.getContext('2d').getImageData(0, 0, N, N).data, at = (x, y) => d[(y*N + x)*4 + 2];

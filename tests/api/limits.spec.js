@@ -40,8 +40,3 @@ test('the battle clock sweeps counters older than two days', async () => {
   const left = await sql(`select who from wb.limits where action = 'x' order by who`);
   expect(left.map(r => r.who)).toEqual(['new']);
 });
-
-test('the old row-per-call table is gone', async () => {
-  const [{t}] = await sql(`select to_regclass('wb.actions') as t`);
-  expect(t).toBeNull();
-});

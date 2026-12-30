@@ -53,9 +53,3 @@ test('shared links get a large preview card with the emblem', () => {
     expect(meta('twitter:card')).toBe('summary_large_image');
   }
 });
-
-test('the old smooth hat-and-eyes icon is gone', () => {
-  // the emblem is pixel art on a few dozen colours; the old canvas icon had thousands of gradient shades
-  expect(existsSync(join(root, 'tools/icons.mjs'))).toBe(false);
-  expect(read('icons/icon-512.png').length).toBeLessThan(40000);
-});

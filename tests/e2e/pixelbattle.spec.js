@@ -2,7 +2,7 @@
 // start, every foe, outcome and Big Bad kind draws, the band moves the way the result says, and a
 // slow phone keeps up.
 import { test, expect } from './fixtures.js';
-import { asWizard, visible, sql, resetLimits, makeWizard, call, frames } from './util.js';
+import { asWizard, visible, sql, resetLimits, makeWizard, call } from './util.js';
 
 test.describe.configure({mode: 'serial'});
 test.afterAll(async () => { await sql('delete from wb.invasions'); await sql('delete from wb.bigbads'); await sql(`update wb.config set value = '1.0' where key = 'threat'`); });
@@ -19,22 +19,6 @@ async function attacked(page, request, name){
   await visible(page, 'tower');
   return w;
 }
-
-test('a fresh attack plays as a pixel battle from the start, then the results card', async ({page, request}) => {
-  const errors = []; page.on('pageerror', e => errors.push(e.message));
-  await attacked(page, request, 'Battling Bea');
-  await expect(page.locator('#tw-skip')).toBeVisible();
-  await expect.poll(() => page.evaluate(() => window.wbBattle && window.wbBattle.kind)).toBe('attack');
-  await frames(page, 20);
-  const b = await page.evaluate(() => window.wbBattle);
-  expect(b.p).toBeGreaterThan(0);
-  expect(b.p).toBeLessThan(.5);          // it started at the start, not already over
-  expect(b.foes).toBeGreaterThanOrEqual(4);
-  await page.locator('#tw-skip').click();
-  await expect(page.locator('#replay-card')).toBeVisible();
-  await expect(page.locator('#rc-title')).toContainText('Knights');
-  expect(errors).toEqual([]);
-});
 
 test('every foe, outcome and Big Bad kind draws, and the band does what the result says', async ({page, request}) => {
   await attacked(page, request, 'Drawing Dot');
@@ -203,7 +187,7 @@ test('a live Big Bad is there to be hit: its picture, its own weather, one battl
 // Every ink must keep its letters apart from their outline, and the lettering apart from the burst.
 // Shawn, Dec 23: the first bubble often sat on the attacker's face. Attackers run from a snail to a
 // minotaur, so the bubble is placed from each one's own drawn size.
-test('a frightened attacker\'s bubble never covers a face, whatever its size', async ({page, request}) => {
+test('a frightened attacker\'s bubble never covers a face, whatever its size', {tag: '@once'}, async ({page, request}) => {
   await attacked(page, request, 'Bubble Bea');
   await page.evaluate(() => window.wbReplayEnd());
   const solo = (await sql('select key, solo from wb.foes order by key'));
@@ -229,7 +213,7 @@ test('a frightened attacker\'s bubble never covers a face, whatever its size', a
   expect(bad).toEqual([]);
 });
 
-test('every comic ink is readable: letters, outlines, bubbles, captions and sky words', async ({page}) => {
+test('every comic ink is readable: letters, outlines, bubbles, captions and sky words', {tag: '@once'}, async ({page}) => {
   await page.goto('/play/?db=local');
   const r = await page.evaluate(async () => {
     const C = await import('/js/play/comic.js');
@@ -243,7 +227,7 @@ test('every comic ink is readable: letters, outlines, bubbles, captions and sky 
 });
 
 // each Big Bad kind paints its own battlefield (sky, hills, meadow), quickly enough to cache once
-test('every kind of battle has its own backdrop', async ({page}) => {
+test('every kind of battle has its own backdrop', {tag: '@once'}, async ({page}) => {
   await page.goto('/play/art.html');
   await page.waitForFunction(() => window.wbArt && window.wbArt.ready);
   const r = await page.evaluate(async () => {

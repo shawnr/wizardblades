@@ -12,7 +12,7 @@ test('the Codex lists the Rookery and never an owl', async ({page}) => {
   expect(text).toMatch(/Rookery/);
 });
 
-test('Gossiping Crows sit on the roof as black crows', async ({page}) => {
+test('Gossiping Crows sit on the roof as black crows', {tag: '@once'}, async ({page}) => {
   await page.goto('/play/?db=local');
   const got = await page.evaluate(async () => {
     const X = await import('/js/pixel.js'), PT = await import('/js/play/pixeltower.js');

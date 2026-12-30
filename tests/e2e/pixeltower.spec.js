@@ -70,7 +70,7 @@ test('a 12-floor pixel tower stacks up, scrolls, and opens a floor on tap', asyn
   expect(errors).toEqual([]);
 });
 
-test('the same tower draws the same every time, and two towers differ', async ({page}) => {
+test('the same tower draws the same every time, and two towers differ', {tag: '@once'}, async ({page}) => {
   await page.goto('/play/art.html');
   const r = await page.evaluate(async () => {
     const H = await import('/js/hodge.js');

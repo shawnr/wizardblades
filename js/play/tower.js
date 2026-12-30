@@ -15,10 +15,11 @@ import { defenses, maybeReplay, endReplay, closeBook, replayBars } from './battl
 import { syncJump, reveal, later, subFold } from './folds.js';
 import { twoTap, say } from './confirm.js';
 import { suggestFloors, suggestStudy } from './suggest.js';
-import { drawPixelTower, zoomAt, panTower, zoomShown, MAX_ZOOM, gooseState, danceGoose, DANCE_SECONDS } from './pixeltower.js';
+import { drawPixelTower, zoomAt, panTower, zoomShown, MAX_ZOOM, gooseState, danceGoose, DANCE_SECONDS, tapOn } from './pixeltower.js';
 import { drawPixelFloor, floorZoom, personAt, signAt } from './pixelfloor.js';
 import { drawPixelBattle } from './pixelbattle.js';
 import { sfx, burst } from '../sound.js';
+import { poke } from '../antics.js';
 import { portrait } from './bookart.js';
 import { liveBattle, join } from './siege.js';
 import { idle, onWake } from './awake.js';
@@ -871,11 +872,14 @@ frame.addEventListener('pointerup', e => {
     else if (signAt(e.clientX - r.left, e.clientY - r.top) && S.tw.you){ setDrawer(true); reveal('lane-min'); }   // "Nobody works here yet"
   }
   if (drag.moved < 10 && S.floorIdx === null){
-    const r = frame.getBoundingClientRect(), p = {x:(e.clientX - r.left)/r.width*VW, y:(e.clientY - r.top)/r.width*VW}, h = hits.find(b => p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h);
+    const r = frame.getBoundingClientRect(), p = {x:(e.clientX - r.left)/r.width*VW, y:(e.clientY - r.top)/r.width*VW}, u = r.width/VW;
     // a tap on a visiting goose: it dances to a funky beat
     const g = gooseState.box;
     if (g && p.x >= g.x && p.x <= g.x + g.w && p.y >= g.y && p.y <= g.y + g.h){ danceGoose(); burst('goose_dance', DANCE_SECONDS); drag = null; return; }
-    if (h){ S.floorIdx = h.idx; renderTower(); }
+    // a decoration does its trick; a room opens, tapped on its wall or its name
+    const on = tapOn(e.clientX - r.left, e.clientY - r.top, hits.map(b => ({idx:b.idx, x:b.x*u, y:b.y*u, w:b.w*u, h:b.h*u})));
+    if (on && on.decor){ if (!S.siege && !replay.r) poke(on.decor.key, {...on.decor, x:on.x, y:on.y}); }
+    else if (on){ S.floorIdx = on.room; renderTower(); }
   }
   drag = null;
 });
