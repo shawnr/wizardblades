@@ -21,6 +21,7 @@ import { RAW_DIR } from '../e2e/fixtures.js';
 import { RAN } from '../stack/ran.mjs';
 import { everything } from '../stack/shards.mjs';
 
+const ROOT = fileURLToPath(new URL('../..', import.meta.url)).replace(/\/$/, '');
 const BASELINE = fileURLToPath(new URL('./baseline.json', import.meta.url));
 const ALLOWED_DROP = 5;
 
@@ -62,8 +63,12 @@ function addUp(dir){
   for (const f of parts){
     const part = JSON.parse(readFileSync(`${dir}/${f}`, 'utf8'));
     for (const [url, {source, hit}] of Object.entries(part.js)){
-      const file = js[url] ||= {source, hit: new Uint8Array(source.length)};
-      if (file.source !== source) throw new Error(`${url} is not the same file on every machine`);
+      // the gate tests swap in their own js/sealed.js, sealed afresh each time: when two machines saw
+      // different versions of a file, count the one in the repository
+      const real = existsSync(ROOT + url) ? readFileSync(ROOT + url, 'utf8') : null;
+      if (js[url] && js[url].source !== source && source !== real) continue;
+      if (!js[url] || js[url].source !== source) js[url] = {source, hit: new Uint8Array(source.length)};
+      const file = js[url];
       for (let i = 0; i < hit.length; i++) if (hit[i] === '1') file.hit[i] = 1;
     }
     for (const r of part.sql){ const was = sql.get(r.id); if (was) was.calls += r.calls; else sql.set(r.id, r); }
