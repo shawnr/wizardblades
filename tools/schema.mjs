@@ -20,8 +20,8 @@ export const SCRATCH = 'wbschema';
 const SKIP_CONFIG = ['card_hash', 'early_hash', 'clock_at'];
 
 // path (inside docs/db/) -> file contents
-export async function snapshot({name: db = SCRATCH, blank = []} = {}){
-  await rebuild({name: db, plain: true, blank});
+export async function snapshot({name: db = SCRATCH} = {}){
+  await rebuild({name: db, plain: true});
   const c = new pg.Client({connectionString: dbUrl(db)});
   await c.connect();
   const files = {};

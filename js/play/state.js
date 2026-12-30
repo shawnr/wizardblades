@@ -105,6 +105,17 @@ export function sky(){
 // minutes past game midnight as a clock face: 570 -> "9:30 am"
 export const hm = m => { const h = Math.floor(m/60) % 24; return `${h % 12 || 12}:${String(m % 60).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`; };
 export const fmt = n => n >= 1e6 ? (n/1e6).toFixed(1) + 'M' : n >= 1e4 ? (n/1e3).toFixed(1) + 'k' : n >= 100 ? Math.floor(n).toString() : (Math.floor(n*10)/10).toString();
+// a Chronicle line as page pieces. A Big Bad's announcement is written in Pacific time; when the server
+// sends the real moment (when_at), it is said in this reader's own time instead
+export function chronWords(e){
+  const m = e.when_at && /^(.*? on )\w+ the \d+\w+ of \w+ at [^,]+, Pacific reckoning(.*)$/s.exec(e.text);
+  if (!m) return [document.createTextNode(e.text)];
+  const d = new Date(e.when_at), h = d.getHours(), n = d.getDate(), en = o => d.toLocaleString('en-US', o);
+  const th = n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th';
+  const t = document.createElement('time'); t.dateTime = e.when_at; t.className = 'yours';
+  t.textContent = `${h % 12 || 12}${d.getMinutes() ? ':' + String(d.getMinutes()).padStart(2, '0') : " o'clock"} in the ${h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening'}, your time`;
+  return [document.createTextNode(`${m[1]}${en({weekday:'long'})} the ${n}${th} of ${en({month:'long'})} at `), t, document.createTextNode(m[2])];
+}
 // now by the server's clock, for anything timed against the server (a wave's end, a band at the gate)
 export const sNow = () => Date.now() + (S.clockSkew || 0);
 export const until = iso => { const m = Math.round((new Date(iso) - sNow())/6e4); return m <= 0 ? 'any moment' : m < 60 ? `${m}m` : m < 2880 ? `${Math.floor(m/60)}h ${m % 60}m` : `${Math.round(m/1440)} days`; };

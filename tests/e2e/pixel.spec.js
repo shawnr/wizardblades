@@ -10,7 +10,7 @@ async function artPage(page){
   return errors;
 }
 
-test('every sprite in the atlas draws something', async ({page}) => {
+test('every sprite in the atlas draws something', {tag: '@once'}, async ({page}) => {
   const errors = await artPage(page);
   const atlas = await (await page.request.get('/art/atlas.json')).json();
   const n = Object.keys(atlas.sprites).length;
@@ -21,7 +21,7 @@ test('every sprite in the atlas draws something', async ({page}) => {
 });
 
 // they insist on it: each unicorn is one connected drawing, with no twinkles floating around it
-test('the Unicorns Who Are Not Sparkly have no sparkles', async ({page}) => {
+test('the Unicorns Who Are Not Sparkly have no sparkles', {tag: '@once'}, async ({page}) => {
   await artPage(page);
   const pieces = await page.evaluate(async () => {
     const atlas = await (await fetch('/art/atlas.json')).json(), out = {};

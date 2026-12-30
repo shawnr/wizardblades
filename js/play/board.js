@@ -1,6 +1,6 @@
 // The Notice Board: notes by courier, @-tags, the unread badge.
 import { store, rpc } from '../api.js';
-import { S, $, dateName, dayAt, byDay, stamp } from './state.js';
+import { S, $, dateName, dayAt, byDay, stamp, chronWords } from './state.js';
 import { refresh } from '../play.js';
 
 // ---------------------------------------------------------------- @-tags
@@ -80,7 +80,7 @@ export function renderBoard(){
   for (const t of S.world.towers.filter(t => !t.you).sort((a, b) => a.name.localeCompare(b.name))){ const o = document.createElement('option'); o.value = t.id; o.textContent = t.name; sel.appendChild(o); }
   sel.value = cur;
   if (S.world.pending && !$('e-post').textContent) $('e-post').textContent = `${S.world.pending} of your notices ${S.world.pending > 1 ? 'are' : 'is'} still on the way by snail.`;
-  byDay($('chron'), S.world.chronicle, e => dayAt(e.at), (li, e) => { stamp(li, e.at); li.append(document.createTextNode(e.text)); });
+  byDay($('chron'), S.world.chronicle, e => dayAt(e.at), (li, e) => { stamp(li, e.at); li.append(...chronWords(e)); });
   if (S.world.letters.length) localStorage.setItem(seenKey(), S.world.letters[0].at);
   const tags = S.world.posts.filter(p => p.tagged).map(p => p.at).sort();
   if (tags.length) localStorage.setItem(seenKey('Tag'), tags[tags.length - 1]);

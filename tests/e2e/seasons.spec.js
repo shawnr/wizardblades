@@ -34,7 +34,7 @@ const patch = (page, x, y, n = 10) => page.evaluate(([x, y, n]) => {
 }, [x, y, n]);
 const grass = async page => patch(page, 4, (await page.evaluate(() => window.wbTowerScene.ground))*(await page.locator('#frame').boundingBox()).width/1600 + 6);
 
-test('each month belongs to its season', async ({page}) => {
+test('each month belongs to its season', {tag: '@once'}, async ({page}) => {
   await page.goto('/codex/');
   const got = await page.evaluate(async () => { const m = await import('/js/seasons.js'); return Array.from({length: 12}, (_, i) => m.seasonOf(i)); });
   expect(got).toEqual(['winter', 'winter', 'spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter']);
@@ -103,7 +103,7 @@ test('petals, leaves and snow drift past, and fireflies wait for the dark', asyn
   expect(errors).toEqual([]);
 });
 
-test('a season arrives a little at a time over its first five days', async ({page}) => {
+test('a season arrives a little at a time over its first five days', {tag: '@once'}, async ({page}) => {
   await page.goto('/codex/');
   const r = await page.evaluate(async () => {
     const { turnOf, patchwork } = await import('/js/seasons.js'), ks = [];
@@ -144,7 +144,7 @@ test('part way through a turn both the tower and the map show some of each seaso
   expect(errors).toEqual([]);
 });
 
-test('winter days are short and summer ones long', async ({page}) => {
+test('winter days are short and summer ones long', {tag: '@once'}, async ({page}) => {
   await page.goto('/codex/');
   const r = await page.evaluate(async () => {
     const { light } = await import('/js/daylight.js'), { SEASONS } = await import('/js/seasons.js'), out = {};
@@ -279,7 +279,7 @@ test('at a festival every tower is hung with garlands, and people dance by the d
   expect(errors).toEqual([]);
 });
 
-test('the dance fits beside the tower whatever else stands there', async ({page}) => {
+test('the dance fits beside the tower whatever else stands there', {tag: '@once'}, async ({page}) => {
   await page.goto('/codex/');
   const r = await page.evaluate(async () => { const { spotFor, dancing } = await import('/js/festival.js');
     const at = (x0, aside) => { const s = spotFor({floors: [{x0}], aside}); return [s.x - s.room, s.x + s.room, x0]; };

@@ -74,6 +74,7 @@ for (const [threat, outcome, empty] of [['0.05', 'rout', 'foe'], ['10', 'shenani
     const box = await page.locator('#rp-hp').boundingBox(), skip = await page.locator('#tw-skip').boundingBox();
     expect(box.x + box.width).toBeLessThanOrEqual(skip.x);
     if (process.env.SHOTS){ await page.waitForFunction(() => window.wbBattle.p > .67); await page.screenshot({path: `${process.env.SHOTS}/replay-${outcome}-${info.project.name}.png`}); }
+    await page.evaluate(async () => { (await import('/js/towerart.js')).replay.start -= 6; });   // move the show on six seconds
     await expect.poll(() => value(meter(page, '#rp-hp', empty)), {timeout: 20000}).toBe(0);
     expect(await value(meter(page, '#rp-hp', empty === 'foe' ? 'us' : 'foe'))).toBeGreaterThan(0);
     await page.locator('#tw-skip').click();

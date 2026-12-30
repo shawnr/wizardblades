@@ -44,14 +44,19 @@ test('a wizard who forgets themselves while a shared band comes: the band goes o
 });
 
 test("one battle that can't be settled doesn't stop the clock", async ({request}) => {
-  const a = await towerFor(request);
+  const a = await towerFor(request, {x: 400, y: 400}), b = await towerFor(request, {x: 940, y: 400});
   const v = await band([a.id], 5);
-  // a band that can't be settled: writing its raid fails
+  const [w] = await sql(`insert into wb.invasions (foe, warned_at, arrives_at, targets, x, y) values ('geese', now() - interval '20 minutes', now(), array[$1::uuid], 940, 400) returning id`, [b.id]);
+  // the first band can't be settled: writing its raid fails
   await sql(`update wb.invasions set arrives_at = now() - interval '1 minute' where id = $1`, [v.id]);
   await sql(`create function wb.test_no_raids() returns trigger language plpgsql as $$ begin raise exception 'broken'; end $$`);
-  await sql(`create trigger test_no_raids before insert on wb.raids for each row execute function wb.test_no_raids()`);
+  await sql(`create trigger test_no_raids before insert on wb.raids for each row when (new.invasion_id = ${Number(v.id)}) execute function wb.test_no_raids()`);
   try {
-    await sql('select wb.invasion_tick(true)');   // no error: the clock goes on
+    await sql('select wb.invasion_tick(true)');
+    // the clock went on: the band behind it was settled, and the broken one waits
+    const done = Object.fromEntries((await sql('select id, outcome from wb.invasions where id = any($1)', [[v.id, w.id]])).map(r => [r.id, r.outcome]));
+    expect(done[v.id]).toBeNull();
+    expect(done[w.id]).not.toBeNull();
   } finally {
     await sql('drop trigger test_no_raids on wb.raids'); await sql('drop function wb.test_no_raids()');
     await sql('delete from wb.invasions');

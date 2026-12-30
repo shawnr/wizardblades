@@ -83,7 +83,7 @@ test('when the Archivist is away, the month is the plain record, and the page sa
   await expect(page.locator('#tome-note')).toContainText('could not reach one month');
 });
 
-test('a picture shows the people a passage names, never an apprentice who only shares a wizard\'s name', async ({page, request}) => {
+test('a picture shows the people a passage names, never an apprentice who only shares a wizard\'s name', {tag: '@once'}, async ({page, request}) => {
   const w = await makeWizard(request, 'Casting Cy'); await call(request, 'wb_place', {spell: w.spell, x: 800, y: 470});
   await asWizard(page, w.spell);
   await page.goto('/play/?db=local');
