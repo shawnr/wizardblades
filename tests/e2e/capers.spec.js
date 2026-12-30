@@ -30,8 +30,15 @@ test('pranks on a real tower answer a tap with their own sound, and the rooms st
     const s = (await spotsOf(page, key))[0]; expect(await doing(page, key)).toBeNull();
     await tapAt(page, s.x + s.w/2, s.y + s.h/2); expect(await doing(page, key)).toBe(1);
   }
-  // glitter fills the air: a tap beside the tower finds it
-  const [g] = await spotsOf(page, 'p_glitter'), x = Math.max(12, g.x + 8), y = g.y + g.h*.55;
+  // glitter fills the air: a tap on open sky finds it. The panel, the name chip, the clock and a Big Bad's sign cover some of the sky, more
+  // or less of it by screen, font and name, so look for a clear bit
+  const {x, y} = await page.evaluate(async () => {
+    const {tapOn} = await import('/js/play/pixeltower.js'), f = document.getElementById('frame'), r = f.getBoundingClientRect(), g = window.wbTowerScene.decor.find(s => s.key === 'p_glitter'), u = r.width/1600, walls = window.wbTowerHits().map(h => ({idx: h.idx, x: h.x*u, y: h.y*u, w: h.w*u, h: h.h*u}));
+    const what = (x, y) => { const e = document.elementFromPoint(r.left + x, r.top + y); return e && e.closest('button, .siege-hud, .replay-card') ? 'button' : f.contains(e) ? (tapOn(x, y, walls)?.decor?.key || 'room') : e?.id || e?.className; };
+    for (let y = g.y + g.h*.3; y < g.y + g.h; y += 6) for (let x = Math.max(8, g.x + 4); x < Math.min(r.width - 8, g.x + g.w); x += 6) if ([-3, 0, 3].every(d => what(x + d, y + d) === 'p_glitter')) return {x, y};
+    return {};
+  });
+  expect(x, 'some open sky to tap').toBeTruthy();
   await tapAt(page, x, y); expect(await doing(page, 'p_glitter')).toBe(1);
   expect(await page.evaluate(() => window.wbSound.log.map(l => l.name).filter(n => /^prk_/.test(n)))).toEqual(['prk_moustache', 'prk_frogs', 'prk_glitter']);
   expect(await floor(page)).toBeNull();
