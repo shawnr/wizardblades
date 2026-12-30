@@ -11,14 +11,9 @@ const { rebuild } = {}; mkdirSync('.cov', {recursive: true});
 const t0 = Date.now(); let bad = 0;
 await Promise.all(lanes.map(async (l, k) => {
   const port = 4173 + k*10, db = `wbtest${k}`, env = {...process.env, PORT: port, TEST_DB_NAME: db, COV_DIR: `${process.cwd()}/.cov/${k}`};
-  for (const p of ['api', 'desktop', 'phone']){
-    const files = l.f.map(x => x[0].split('|')).filter(x => x[0] === p).map(x => x[1].replace('.', '\\.') + '$');
-    if (!files.length) continue;
-    const s = Date.now();
-    const code = await new Promise(r => { const c = spawn('npx', ['playwright', 'test', '--trace', 'off', '--reporter=list', `--project=${p}`, `--output=test-results/${k}-${p}`, ...files], {env, stdio: 'inherit'}); c.on('exit', r); });
-    console.log(`LANE ${k} ${p}: ${files.length} files, ${Math.round((Date.now() - s)/1000)}s, exit ${code}`);
-    if (code) bad = 1;
-  }
+  const pick = {}; for (const [f] of l.f){ const [p, file] = f.split('|'); (pick[p] ||= []).push(file); }
+  const code = await new Promise(r => { const c = spawn('npx', ['playwright', 'test', '--trace', 'off', '--reporter=list'], {env: {...env, PICK: JSON.stringify(pick)}, stdio: 'inherit'}); c.on('exit', r); });
+  if (code) bad = 1;
 }));
 console.log(`TOTAL bin ${i}/${n} x${w}: ${Math.round((Date.now() - t0)/1000)}s exit ${bad}`);
 process.exit(bad);

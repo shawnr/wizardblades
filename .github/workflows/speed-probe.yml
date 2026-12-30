@@ -22,14 +22,6 @@ jobs:
           - {n: 8, w: 1, i: 6, r: 1}
           - {n: 8, w: 1, i: 7, r: 1}
           - {n: 8, w: 1, i: 8, r: 1}
-          - {n: 8, w: 1, i: 1, r: 2}
-          - {n: 8, w: 1, i: 2, r: 2}
-          - {n: 8, w: 1, i: 3, r: 2}
-          - {n: 8, w: 1, i: 4, r: 2}
-          - {n: 8, w: 1, i: 5, r: 2}
-          - {n: 8, w: 1, i: 6, r: 2}
-          - {n: 8, w: 1, i: 7, r: 2}
-          - {n: 8, w: 1, i: 8, r: 2}
     env:
       CI: "true"
       TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres

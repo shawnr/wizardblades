@@ -2,6 +2,8 @@
 // from supabase/migrations, PostgREST in front of it, and the static site.
 import { defineConfig, devices } from '@playwright/test';
 
+const PICK = process.env.PICK ? JSON.parse(process.env.PICK) : null;   // probe: {project: [files]}
+const only = (name, p) => !PICK ? [{name, ...p}] : PICK[name] ? [{name, ...p, testMatch: PICK[name].map(f => '**/' + f)}] : [];
 const PORT = Number(process.env.PORT || 4173);
 export default defineConfig({
   testDir: 'tests',
@@ -20,9 +22,9 @@ export default defineConfig({
     launchOptions: process.env.PW_CHROMIUM ? {executablePath: process.env.PW_CHROMIUM} : {},
   },
   projects: [
-    {name: 'api', testDir: 'tests/api'},
-    {name: 'desktop', testDir: 'tests/e2e', use: {...devices['Desktop Chrome'], viewport: {width: 1280, height: 900}}},
-    {name: 'phone', testDir: 'tests/e2e', use: {...devices['Pixel 7']}},
+    ...only('api', {testDir: 'tests/api'}),
+    ...only('desktop', {testDir: 'tests/e2e', use: {...devices['Desktop Chrome'], viewport: {width: 1280, height: 900}}}),
+    ...only('phone', {testDir: 'tests/e2e', use: {...devices['Pixel 7']}}),
   ],
   webServer: {
     command: 'node tests/stack/up.mjs',
