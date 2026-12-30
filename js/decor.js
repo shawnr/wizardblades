@@ -2,7 +2,7 @@
 // (tools/art/decor.py) placed in whole art pixels. Pranks are in js/pranks.js.
 import { sprite, sheet } from './pixel.js';
 import { drawWizard, wizardLook } from './figures.js';
-import { act, at, begin, boing, DUCK_HATS, duckAct, ease, fade, fishAt, passenger, ramp, ring, spot, stamp, turned } from './antics.js';
+import { act, at, boing, DUCK_HATS, duckAct, ease, fade, fishAt, passenger, ramp, ring, spot, stamp, turned } from './antics.js';
 
 export const DECOR = ['bunting', 'teapot_flag', 'banner', 'lanterns', 'window_boxes', 'ivy', 'chimes', 'fairy_lights', 'topiary',
   'vane_rooster', 'vane_dragon', 'vane_fish', 'stained_glass', 'gargoyle', 'clock', 'balloon', 'fountain', 'moat', 'statue', 'fern',
@@ -118,7 +118,7 @@ export function statue(look, mood = ''){
 // g: {floors (hodge.js floor boxes, moved to the screen, bottom up), cx, ground, tip, look, m (minute of the game day)}, all in art pixels
 export function drawDecor(L, keys, t, g){
   const {floors, cx, ground, tip, look} = g; let a;
-  begin(t, keys, g.id); for (const k of Object.keys(at)) delete at[k];
+  for (const k of Object.keys(at)) delete at[k];
   if (!floors.length) return;
   const base = floors[0], topF = floors[floors.length - 1], has = new Set(keys), plan = wallPlan(has, floors);
   const pole = (x, y0, y1) => { L.rect(x - 1, y0, 4, y1 - y0, INK); L.rect(x, y0, 1, y1 - y0, POLE); L.rect(x + 1, y0, 1, y1 - y0, POLE_DARK); };
