@@ -45,7 +45,8 @@ export function panTower(dx, dy){
   if (rest) cam.y = Math.max(0, cam.y + rest/Z*VW/free().cssW/view().z);
 }
 import { drawGarlands, drawDance, festivalLights } from '../festival.js';
-import { drawAntics, drawSays, spots, under } from '../antics.js';
+import { drawCapers, paint } from '../capers.js';
+import { begin, drawAntics, drawSays, spots, under } from '../antics.js';
 import { drawDecor, drawDecorLights, decorHeadroom, crowdsLabel, labelNudge } from '../decor.js';
 import { snowLies, drawPranks, drawPranksFront, drawPrankLights, pinkTower, prankHeadroom } from '../pranks.js';
 
@@ -87,7 +88,9 @@ export function tapOn(x, y, walls){
   if (hit) return at(hit);
   if (wall) return {room:wall.idx};
   const near = under(X, Y, NEAR/art.per);
-  return near ? at(near) : null;
+  if (near) return at(near);
+  const air = spots.find(s => s.low && X >= s.x && X <= s.x + s.w && Y >= s.y && Y <= s.y + s.h);   // what fills the air counts last of all
+  return air ? at(air) : null;
 }
 
 const rgb = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
@@ -282,14 +285,19 @@ export function drawPixelTower(P, t, dt, tw){
   landLayer.cached(`${T0.id}:${W}x${H}:${ground}:${freeW}:${step(D.m)}`, L => land(L, W, freeW, D));
   if (ground + scroll - LAND_TOP < H) P.layer.blit(landLayer, 0, ground + scroll - LAND_TOP);
   const cx = Math.floor(freeW/2), ox = cx - T.cx, oy = ground - T.ground + scroll;
-  P.layer.x.drawImage(arts.has('pink') ? pinkTower(canvas, T) : canvas, ox, oy);
+  begin(t, [...decor, ...[...arts].map(a => 'p_' + a)], tw.id);
+  if (!arts.has('pink')) P.layer.x.drawImage(canvas, ox, oy);
+  else { // a new coat runs down over the pink, and later the pink runs down over it
+    const X = P.layer.x, c = paint(), h = canvas.height, coat = (k, a, b) => { if (b > a) X.drawImage(pinkTower(canvas, T, k), 0, a, canvas.width, b - a, ox, oy + a, canvas.width, b - a); };
+    if (!c) coat(-1, 0, h); else { const p = Math.round(h*c.k), q = Math.round(h*c.back); coat(-1, 0, q); coat(c.coat, q, p); coat(-1, p, h); }
+  }
   // decorations bought in the shop and pranks played by visitors (js/pranks.js)
   const fest = festivalNow();
   const trim = {floors:decor.length || arts.size || fest ? T.floors.map(f => ({...f, x0:f.x0 + ox, x1:f.x1 + ox, y0:f.y0 + oy, y1:f.y1 + oy, windows:f.windows.map(w => ({...w, x:w.x + ox, y:w.y + oy}))})) : [],
     cx, ground:ground + scroll, tip:{x:T.roofTip.x + ox, y:T.roofTip.y + oy}, look:tw.look, id:tw.id, m:D.m, roof:!T.scaffold};
   const snow = between(T0, s => s.snow);
   if (snow > 0) snowLies(P.layer, {snow, ...trim, floors:T.floors.map(f => ({...f, x0:f.x0 + ox, x1:f.x1 + ox, y0:f.y0 + oy, y1:f.y1 + oy}))});
-  signs.length = 0; if (!decor.length) spots.length = 0; art = {per:ps*Z/k, x:zx/k, y:zy/k};
+  signs.length = 0; art = {per:ps*Z/k, x:zx/k, y:zy/k};
   if (decor.length) drawDecor(P.layer, decor, t, trim);
   const party = fest && {...trim, aside:!crowdsLabel(decor), folk:(tw.apprentices || []).map(a => a.name), turn:T0, calm:!(tw.attacks || []).some(a => a.targets && a.targets.some(x => x.id === tw.id))}, swags = fest ? drawGarlands(P.layer, fest.key, t, party) : 0;
   if (arts.size) drawPranks(P.layer, arts, t, trim);
@@ -375,7 +383,9 @@ export function drawPixelTower(P, t, dt, tw){
   // goes in behind them, and the sun or moon glows
   const drifting = {kind:SEASONS[T0.key].air, n:drift(T0, W, ground + scroll, t, D.stars, (x, y, w, h, c) => P.layer.rect(x, y, w, h, c), (x, y, a) => P.lights.push({x, y, r:7, col:[220, 255, 120], a:.35*a}))};
   tint(P.layer, D.tint);
-  if (decor.length){ drawDecorLights(P.layer, decor, t, trim, Math.min(1, D.glow)); drawAntics(P, t, trim); drawSays(P); }
+  if (decor.length){ drawDecorLights(P.layer, decor, t, trim, Math.min(1, D.glow)); }
+  if (arts.size) drawCapers(P, t, trim, arts);
+  if (decor.length || arts.size){ drawAntics(P, t, trim); drawSays(P); }
   if (fest) festivalLights(P, fest.key, t, party, Math.min(1, D.glow));
   if (arts.size) drawPrankLights(P.layer, arts, t, trim, Math.min(1, D.glow));
   P.layer.x.save(); P.layer.x.globalCompositeOperation = 'destination-over'; P.layer.blit(P.static); P.layer.x.restore();

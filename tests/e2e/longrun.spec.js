@@ -84,7 +84,7 @@ test('an old tab moves on to a new version, but only when left alone and with no
 
 test('the lists in the panel keep their buttons and pictures while the numbers tick', async ({page, request}) => {
   const w = await tower(page, request, 'Steady Sue'); await page.clock.install();
-  await sql(`insert into wb.invasions (foe, warned_at, arrives_at, targets, x, y) values ('knights', now(), now() + interval '40 minutes', array[$1::uuid], 800, 470)`, [w.id]);
+  await sql(`insert into wb.invasions (foe, warned_at, arrives_at, targets, x, y) values ('knights', now(), now() + interval '40 minutes 25 seconds', array[$1::uuid], 800, 470)`, [w.id]);
   await sql('update wb.towers set mana = 500 where wizard_id = $1', [w.id]);
   await open(page);
   await expect(page.locator('#attacks .attack')).toHaveCount(1);
@@ -93,7 +93,7 @@ test('the lists in the panel keep their buttons and pictures while the numbers t
   await page.evaluate(() => { document.querySelector('#attacks .help button').kept = true; window.face = document.querySelector('#named canvas.face'); document.getElementById('named').dataset.sig = 'stale'; });
   const mana = () => page.locator('#res .stat b').first().textContent(), was = await mana();
   await sql('update wb.towers set mana = mana + 40 where wizard_id = $1', [w.id]);
-  await expect.poll(async () => { await jump(page, 15000); return mana(); }).not.toBe(was);   // the next look at the tower
+  await expect.poll(async () => { await jump(page, 15000); return mana(); }, {intervals: [1000]}).not.toBe(was);   // the next look at the tower, with time to answer: a card is rightly written again when its minutes change
   expect(await page.evaluate(() => !!document.querySelector('#attacks .help button').kept)).toBe(true);
   // the apprentices' list was written again, with the same picture in it
   expect(await page.evaluate(() => document.getElementById('named').dataset.sig !== 'stale' && document.contains(window.face))).toBe(true);

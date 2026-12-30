@@ -4,6 +4,8 @@ import { test, expect } from './fixtures.js';
 import { asWizard, visible, sql, resetLimits, makeWizard, call, frames } from './util.js';
 
 test.describe.configure({mode: 'serial'});
+// give the tower's frame a size on a page with no tower open, so all of it lands on the test's own 420 by 520 canvas
+test.beforeEach(({page}) => page.addInitScript(() => { window.hang = () => { const f = document.getElementById('frame'); f.classList.remove('hidden'); document.body.appendChild(f); f.style.cssText = 'position:fixed;left:0;top:0;width:630px;height:780px;display:block'; }; }));
 test.beforeEach(async () => { await resetLimits(); await sql('delete from wb.towers'); await sql('delete from wb.invasions'); });
 
 const FLOORS = ['kitchen', 'library'];
@@ -56,17 +58,17 @@ test('a room opens from its name beside the tower, and from a bare piece of its 
   expect(await floor()).toBe(1);
 });
 
-test('every decoration draws cleanly from the tap to the end, second tricks and all', async ({page}) => {
+test('every decoration draws cleanly from the tap to the end, second tricks and all', {tag: '@once'}, async ({page}) => {
   await page.goto('/play/?db=local');
   const got = await page.evaluate(async () => {
     const A = await import('/js/antics.js'), D = await import('/js/decor.js'), X = await import('/js/pixel.js'), PT = await import('/js/play/pixeltower.js'), out = {errors: [], still: [], words: new Set()};
-    await X.loadAtlas();
+    await X.loadAtlas(); hang();
     const c = document.createElement('canvas').getContext('2d'), look = {school: 'fire', hat: 'cone', beard: 'none', robe: 'slim', staff: 'orb'}, floors = [0, 1, 2, 3].map(i => ({idx: i, kind: i ? 'library' : 'hearth', staff: 4}));
     const p = {layer: new X.Layer(420, 520), static: new X.Layer(420, 520), scale: 3, k: 2, w: 420, h: 520};
     let t = 1;
     const draw = (decor, id = 'antics') => { p.lights = []; p.post = []; p.layer.clear(); PT.drawPixelTower(p, t, 0, {id, look, floors, decor, pranks: []}); for (const s of A.says) out.words.add(s.text); for (const f of p.post) f(c, 3); };
     const sum = () => { const d = p.layer.x.getImageData(0, 0, 420, 520).data; let h = 0; for (let i = 0; i < d.length; i += 7) h = (h*31 + d[i]) >>> 0; return h; };
-    if (Object.keys(A.LIFE).sort().join() !== [...D.DECOR].sort().join()) out.errors.push('the antics and the decorations are not the same list');
+    if (Object.keys(A.LIFE).filter(k => !k.startsWith('p_')).sort().join() !== [...D.DECOR].sort().join()) out.errors.push('the antics and the decorations are not the same list');
     for (const key of D.DECOR) for (const set of [[key], D.DECOR]) for (let n = 0; n < (set.length > 1 ? 4 : 1); n++){
       try {
         draw(set); const s = A.spots.filter(s => s.key === key && !s.water)[0] || A.spots.find(s => s.key === key);
@@ -85,11 +87,11 @@ test('every decoration draws cleanly from the tap to the end, second tricks and 
   for (const w of ['Cock-a-doodle-doo!', 'Oh! An egg.', 'Cuckoo!', 'Quack!', 'Coo.', 'Hic!', 'Higher!']) expect(got.words).toContain(w);
 });
 
-test('they notice each other: the hedge dragon answers the brass one, and the gargoyle scores', async ({page}) => {
+test('they notice each other: the hedge dragon answers the brass one, and the gargoyle scores', {tag: '@once'}, async ({page}) => {
   await page.goto('/play/?db=local');
   const got = await page.evaluate(async () => {
     const A = await import('/js/antics.js'), D = await import('/js/decor.js'), X = await import('/js/pixel.js'), PT = await import('/js/play/pixeltower.js'), out = {};
-    await X.loadAtlas();
+    await X.loadAtlas(); hang();
     const look = {school: 'fire', hat: 'cone', beard: 'none', robe: 'slim', staff: 'orb'}, floors = [0, 1, 2].map(i => ({idx: i, kind: i ? 'library' : 'hearth', staff: 4}));
     const p = {layer: new X.Layer(420, 520), static: new X.Layer(420, 520), scale: 3, k: 2, w: 420, h: 520};
     let t = 1; const draw = (id, decor) => { p.lights = []; p.post = []; PT.drawPixelTower(p, t, 0, {id, look, floors, decor, pranks: []}); };
@@ -120,10 +122,10 @@ test('a device that asks for less motion gets sparkles and the sound', async ({p
   expect(await doing(page, 'topiary')).toBeNull();
 });
 
-test('decoration sounds are quieter than a laid stone', async ({page}) => {
+test('decoration and prank sounds are quieter than a laid stone', {tag: '@once'}, async ({page}) => {
   await page.goto('/play/?db=local');
   const loud = await page.evaluate(async () => {
-    const {LIFE, SOUNDS} = await import('/js/antics.js'), ctx = new OfflineAudioContext(1, 1, 32000), out = {};
+    const {LIFE, SOUNDS: DEC} = await import('/js/antics.js'), {SOUNDS: PRK} = await import('/js/capers.js'), SOUNDS = [...DEC, ...PRK], ctx = new OfflineAudioContext(1, 1, 32000), out = {};
     for (const name of ['tap_stone', ...SOUNDS]){
       const r = await fetch(`/audio/sfx/${name}.mp3`); if (!r.ok){ out[name] = 'missing'; continue; }
       const d = (await ctx.decodeAudioData(await r.arrayBuffer())).getChannelData(0), n = 8000; let most = 0;

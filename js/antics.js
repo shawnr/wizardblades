@@ -12,8 +12,10 @@ export const LIFE = {vane_rooster:4.2, vane_dragon:4, vane_fish:4.4, teapot_flag
   chimes:4, fairy_lights:4.6, topiary:4, stained_glass:4.6, gargoyle:3.4, clock:4.4, balloon:5.5, fountain:4.6, moat:9, statue:4.4, fern:3.4};
 // these finish what they are doing first; the rest start over on every tap
 const BUSY = new Set(['vane_fish', 'balloon', 'statue', 'gargoyle', 'clock', 'pride_flag', 'teapot_flag']);
+export const finishes = (...keys) => keys.forEach(k => BUSY.add(k));
 export const spots = [], says = [], at = {};
-const live = {}, count = {};
+const live = {};
+export const count = {};      // how many times each has been tapped this visit; the second tricks go by it
 let now = 0, queue = [], owned = new Set(), tower = null, tapped = new Set(), finale = false;
 // a frame begins. Another tower: whatever the last one's decorations were up to is forgotten
 export function begin(t, keys, id = null){
@@ -25,19 +27,19 @@ export const later = (s, f) => queue.push({t:now + s, f});
 export const spot = (key, x, y, w, h, o = {}) => spots.push({key, x, y, w, h, ...o});
 export const busy = () => Object.keys(live).some(act);
 export function act(key){ const a = live[key]; if (!a || a.still) return null; a.p = now - a.t0; if (a.p > LIFE[key] || a.p < 0){ delete live[key]; return null; } return a; }
-const say = (x, y, text, big = false) => says.push({x, y, text, big});
+export const say = (x, y, text, big = false) => says.push({x, y, text, big});
 
 // what is under a tap at (x, y), in art pixels: only what is hit exactly, or with a pad, whatever stands clear of
 // the walls and is no further off than that. What hangs on a wall has to be hit exactly, so the rest of the floor still opens
 export function under(x, y, pad = 0){
   const inside = (s, m) => x >= s.x - m && x <= s.x + s.w + m && y >= s.y - m && y <= s.y + s.h + m;
-  const hit = spots.filter(s => inside(s, 0)).sort((a, b) => a.w*a.h - b.w*b.h)[0]; if (hit) return hit;
+  const hit = spots.filter(s => !s.low && inside(s, 0)).sort((a, b) => a.w*a.h - b.w*b.h)[0]; if (hit) return hit;
   const far = s => Math.hypot(Math.max(s.x - x, 0, x - s.x - s.w), Math.max(s.y - y, 0, y - s.y - s.h));
-  return spots.filter(s => !s.wall && inside(s, Math.max(0, pad))).sort((a, b) => far(a) - far(b))[0] || null;
+  return spots.filter(s => !s.wall && !s.low && inside(s, Math.max(0, pad))).sort((a, b) => far(a) - far(b))[0] || null;
 }
 const ALL = Object.keys(LIFE), shuffled = l => l.map((k, i) => [noise(i, 77), k]).sort((a, b) => a[0] - b[0]).map(q => q[1]);
 // the sound of each: most have one, a few change with what happens
-const voice = (key, a) => key === 'bunting' ? `dec_bunting_${(a.k || 0) % 7}` : key === 'topiary' && a.n % 4 === 0 ? 'dec_hiccup' : key === 'moat' && !a.dive ? 'dec_ripple'
+const voice = (key, a) => key.startsWith('p_') ? `prk_${key.slice(2)}${key === 'p_notes' ? `_${(a.n - 1) % 2}` : ''}` : key === 'bunting' ? `dec_bunting_${(a.k || 0) % 7}` : key === 'topiary' && a.n % 4 === 0 ? 'dec_hiccup' : key === 'moat' && !a.dive ? 'dec_ripple'
   : key === 'statue' && a.n % 3 === 0 ? 'dec_pigeon' : key === 'fairy_lights' && a.n % 3 === 0 ? 'dec_fairy' : `dec_${key}`;
 export const SOUNDS = [...ALL.filter(k => k !== 'bunting').map(k => `dec_${k}`), ...[0, 1, 2, 3, 4, 5, 6].map(i => `dec_bunting_${i}`), 'dec_hiccup', 'dec_ripple', 'dec_pigeon', 'dec_fairy'];
 const SCORES = ['7', '9½', '3', '10', '6', '8', '2', 'Hm.', '4¾', '11'];
@@ -66,7 +68,7 @@ export const ramp = (p, a, b) => Math.min(1, Math.max(0, (p - a)/(b - a)));
 export const fade = (p, end, len = .5) => ramp(end - p, 0, len);
 export const boing = (p, f = 14, d = 3) => p <= 0 ? 0 : 1 - Math.exp(-p*d)*Math.cos(p*f);   // 0 to 1, overshooting
 export const ring = (p, f = 9, d = 1.4) => Math.sin(p*f)*Math.exp(-p*d);                      // a swing dying down
-const noise = (a, b = 0) => { let h = (a*374761393 + b*668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0)/4294967296; };
+export const noise = (a, b = 0) => { let h = (a*374761393 + b*668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0)/4294967296; };
 const PAL = {K:INK, W:'#ffffff', w:'#d4d8ec', S:'#a4a8c4', Y:'#ffd23c', y:'#d8961e', R:'#e8423c', r:'#982030', O:'#ff9638', B:'#5a9cf0', b:'#2c5cb0', P:'#ff8ec0', T:'#c47a34', t:'#8a4a18', G:'#5cc05c', g:'#2c7a3c', C:'#fff0cc', c:'#e0c090', s:'#7a7a9c', V:'#c8a0ff'};
 export function stamp(L, x, y, art, o = {}){
   const rows = art.split('/'), w = rows[0].length; x = Math.round(x); y = Math.round(y);
@@ -92,7 +94,7 @@ export function splash(L, x, y, p, o = {}){
   const {n = 18, up = 60, wide = 26, cols = ['#d4f4ff', '#8ad4f8', '#4aa4e8'], g = 150, size = 2} = o; if (p < 0 || p > 2) return;
   for (let k = 0; k < n; k++){ const vx = (noise(k, 1)*2 - 1)*wide, vy = -up*(.45 + noise(k, 2)*.55), yy = vy*p + g*p*p/2; if (yy > 3) continue; L.rect(x + vx*p, y + yy, k % 3 ? size : 1, k % 3 ? size : 1, cols[k % cols.length]); }
 }
-const glow = (P, x, y, r, col, a) => { if (a > .01) P.lights.unshift({x, y, r, col, a}); };
+export const glow = (P, x, y, r, col, a) => { if (a > .01) P.lights.unshift({x, y, r, col, a}); };
 // a sprite turned about its middle
 export function turned(L, name, x, y, a, o = {}){
   const s = sprite(name); if (!s) return; const X = L.x; X.save(); X.translate(Math.round(x), Math.round(y)); X.rotate(a); if (o.flip) X.scale(-1, 1); if (o.scale) X.scale(...o.scale);
