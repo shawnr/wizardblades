@@ -50,6 +50,10 @@ test('the Big Bad is put on the calendar, between 5 AM and midnight Pacific, and
   // the map shows it too
   const world = await call(request, 'wb_world', {spell: w.spell});
   expect(world.bigbad.id).toBe(t.bigbad.id);
+  // and the announcement carries the real moment, so the page can say it in each reader's own time
+  const said = world.chronicle.find(c => c.text === ch.text);
+  expect(Date.parse(said.when_at)).toBe(Date.parse(b.arrives_at));
+  expect(world.chronicle.filter(c => !c.text.startsWith('Be it known')).every(c => c.when_at === null)).toBe(true);
   // only one at a time
   await tower(request, w);
   expect((await sql('select count(*)::int as n from wb.bigbads where outcome is null'))[0].n).toBe(1);

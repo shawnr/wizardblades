@@ -5,7 +5,7 @@
 // was there) sit in RPG windows drawn smooth on top, with comic book touches under them (js/play/comic.js).
 import { towerPicture, towerKey } from './pixeltower.js';
 import { drawWizard, blinks, drawMinion, drawFoe, drawGiant, foeSprite, giantLook, giantSprite, GIANT_HOVER, GIANT_MOUTH, hash, SCHOOLS, LOOK } from '../figures.js';
-import { sprite, Layer } from '../pixel.js';
+import { sprite, Layer, loadAtlas, needSheet } from '../pixel.js';
 import { drawPower, powerOf } from '../power.js';
 import { inset, replay, REPLAY_SECONDS, replayBeats } from '../towerart.js';
 import { frame, turnNow } from './state.js';
@@ -347,6 +347,20 @@ export function drawResult(cv, kind, r, t = 0){
     if (inside) for (let d = 0; d < 9; d++) L.rect(x - 9 + d*2, y - (big ? 38 : 24) + Math.round(Math.abs(d - 4)*.8), 2, 8, d % 3 ? '#c03a4a' : '#ffd070');   // wearing your curtains
   }
   drawEnding({layer:L, lights:[]}, r.outcome === 'shenanigans' ? '' : r.outcome, 1, {W:W*1.9, gy:gy - 2, wx:206, near:160, door:null, windows:[], seed:hash(r.name || '')}, .4);
+  cv.width = W; cv.height = H; cv.getContext('2d').drawImage(L.cv, 0, 0);
+  return ok;
+}
+
+// the forecast's picture: whoever is coming, under its own sky, standing at the right so the time has the left
+export async function portrait(cv, bb, W, H = 132){
+  await loadAtlas();
+  const boss = !!bb.giant, name = boss ? giantSprite(bb.giant, giantLook(bb.traits)) : foeSprite(bb.band || 'knights'), art = sprite(name);
+  if (!art) return false;
+  await needSheet(art.s);
+  const L = new Layer(W, H), gy = H - 14, k = Math.min(1, (H - 12)/art.h, W*.42/art.w);
+  backdrop(L, W, H, Math.round(H*.62), gy, bb.kind);
+  L.x.save(); L.x.translate(Math.round(W - Math.max(62, art.w*k/2 + 8)), gy + 5); L.x.scale(k, k);
+  const ok = L.spr(name, 0, 0, {flip:true}); L.x.restore();
   cv.width = W; cv.height = H; cv.getContext('2d').drawImage(L.cv, 0, 0);
   return ok;
 }

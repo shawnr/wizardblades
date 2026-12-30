@@ -35,7 +35,8 @@ test('a quiet horizon shows no band, but the Big Bad is forecast', async ({page,
   await expect(page.locator('#attacks .attack')).toHaveCount(0);
   await expect(page.locator('#bigbad')).toBeVisible();
   await expect(page.locator('#bb-name')).toContainText('The Big Bad:');
-  await expect(page.locator('#bb-when')).toContainText('every tower');
+  await expect(page.locator('#bb-when')).toContainText('Your time');
+  await expect(page.locator('#bb-odds')).not.toBeEmpty();
 });
 
 test('a band coming for you: the alarm, the odds, and sending help', async ({page, request}) => {
@@ -139,7 +140,7 @@ test('pledging to the Big Bad\'s Ward', async ({page, request}) => {
   await page.goto('/play/?db=local');
   await visible(page, 'tower');
   await page.locator('#pledges button', {hasText: 'Pledge 100'}).click();
-  await expect(page.locator('#bb-vs')).toContainText('You pledged 100 Mana');
+  await expect(page.locator('#bb-more')).toContainText('You pledged 100 Mana');
   const left = await sql(`select mana from wb.towers where wizard_id = $1`, [w.id]);
   expect(left[0].mana).toBeLessThan(205);
 });
@@ -239,7 +240,7 @@ test('the siege takes over the screen: the wave and its mood, spells that rechar
   const w = await enter(page, request, 'Sieging Sal');
   await page.goto('/play/?db=local');
   await visible(page, 'tower');
-  await expect(page.locator('#bb-when')).toContainText('It lands itself 5 minutes later with 3 bars to empty, and it is all over in 15 minutes');
+  await expect(page.locator('#bb-clock')).toContainText('it lands, 3 bars');
   await expect(page.locator('#join-siege')).toBeHidden();
   await sql(`update wb.bigbads set arrives_at = now() - interval '1 minute', moods = '{charge,sneak,charge,charge,charge}' where outcome is null`);
   await page.goto('/play/?db=local');

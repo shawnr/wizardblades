@@ -45,6 +45,7 @@ details summary{cursor:pointer;color:var(--gold);margin-top:18px}
 .ok{color:#a6f28a}
 .chronlist{list-style:none;padding:0;margin:0;display:grid;gap:10px}
 .chronlist li{border-left:2px solid var(--trim-soft,#3a2f7a);padding-left:12px;color:#d9d1f4;max-width:66ch}
+.chron .yours,.chronlist .yours{color:var(--gold);font-weight:700}
 .chronlist b{display:block;font:600 13px var(--body);color:var(--gold);letter-spacing:.04em;text-transform:uppercase}
 /* logs under one heading per game day (byDay in js/play/state.js), each entry with its game time */
 li.day{list-style:none}
@@ -318,6 +319,32 @@ button.big .small{display:block;font-weight:600;font-size:12px;opacity:.75;line-
 .bigbad{margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,.08)}
 .bigbad h4{margin:0 0 4px;font-size:15px;color:#ffd36e}
 .bigbad p{margin:2px 0}
+.bigbad h5{margin:13px 0 6px;font:700 15px var(--head);color:var(--gold)}
+.bb-scene{position:relative;height:132px;border-radius:10px;overflow:hidden;border:1px solid rgba(201,162,74,.55);background:#0e0c2a}
+.bb-scene canvas{position:absolute;inset:0;width:100%;height:100%}
+.bb-scene::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(8,7,28,.86) 38%,rgba(8,7,28,0) 74%)}
+.bigbad .bb-when{position:absolute;z-index:1;inset:0 34% 0 0;margin:0;padding:10px 0 10px 12px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;line-height:1.15}
+.bb-lead{font-size:15px;font-weight:700;white-space:nowrap}
+.bb-when time{font:800 38px/1 var(--body);font-variant-numeric:lining-nums;color:#ffd36e;white-space:nowrap}
+.bb-yours{white-space:nowrap;font-size:14px;color:#e6e0ff}
+.bb-yours b{color:#241a10;background:#ffd36e;border-radius:5px;padding:1px 6px;margin-right:2px;white-space:nowrap}
+.bb-in{font-size:15px;font-weight:700}
+#bb-cal{margin-top:5px}
+.bb-clock{display:grid;font-size:12px;line-height:1.2;color:var(--soft);margin-bottom:4px}
+.bb-clock span{border-left:2px solid var(--gold);padding-left:5px}
+.bb-clock b{display:block;font-size:14px;color:#fff;white-space:nowrap}
+.bb-waves{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
+.bb-waves li{display:flex;flex-direction:column;align-items:center;gap:2px;margin:0;padding:6px 1px 7px;text-align:center;border-radius:7px;font-size:13px;line-height:1.15;background:rgba(120,130,230,.2)}
+.bb-waves li.boss{background:rgba(220,90,70,.26)}
+.bb-waves b{font-size:12px;font-weight:600;color:#d9d2f6}
+.bb-waves em{font-style:normal;font-weight:800;color:#ffd36e}
+.bb-waves li.now{outline:2px solid #ffd36e;outline-offset:-1px}
+.bb-waves li.past{opacity:.5}
+.bigbad .bb-fear{font-size:16px}
+.bb-fear b{color:#ffd36e}
+.bigbad .bb-oddsline{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:16px}
+.bb-oddsline span{font-size:14px}
+.bb-clock .end{border-left:0;border-right:2px solid var(--gold);padding:0 5px 0 0;text-align:right}
 .tidy p{margin:6px 0 0}
 .tidy h4{color:#ffb070}
 /* the mop on the scene: bottom middle, just above the panel, out of the way of the top row */
