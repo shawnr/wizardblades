@@ -4,7 +4,7 @@
 #   PROD_DB_URL        the prod connection string (Supabase > Connect > Session pooler URI, with the password)
 #   BACKUP_PASSPHRASE  any long phrase; keep a copy somewhere safe, or the backups can't be opened
 # Until both are set, the job says so and stops without failing.
-# To restore:  gpg -d wb-prod-<date>.sql.gz.gpg | gunzip > dump.sql   then run dump.sql with psql.
+# To restore, follow docs/backups.md. Always finish with tools/restore-locks.sql, or private functions are left open.
 name: Database backup
 on:
   schedule:
@@ -37,7 +37,7 @@ jobs:
         run: |
           set -o pipefail
           f="wb-prod-$(date -u +%Y-%m-%d).sql.gz.gpg"
-          docker run --rm -e URL postgres:17 sh -c 'pg_dump --no-owner --no-privileges --schema=wb --schema=public "$URL"' \
+          docker run --rm -e URL postgres:17 sh -c 'pg_dump --no-owner --schema=wb --schema=public "$URL"' \
             | gzip -9 \
             | gpg --batch --yes --pinentry-mode loopback --symmetric --cipher-algo AES256 --passphrase-fd 3 -o "$f" 3<<<"$PASS"
           ls -l "$f"
