@@ -90,18 +90,37 @@ test('the card opens the way with its sides swapped, and is kept the way the ser
   await expect(page.locator('#s-welcome')).toBeVisible();
 });
 
-test('swapping the sides is fine, but left and right on a side still matter', async ({page}) => {
-  await tap(page, 'Character', 'cat', 'B', .75, .5);   // the cat belongs on the left
-  await tap(page, 'Inscription', 'text', 'B', .25, .5);
-  await page.locator('.inscr textarea').fill('test card');
-  for (const [id, side] of [['glow', 'B'], ['sparkle', 'A']]) for (const [x, y] of [[.1, .15], [.9, .85]]) await tap(page, 'Effects', id, side, x, y);
-  await tap(page, 'Item', 'teacup', 'A', .25, .5);
-  await tap(page, 'Weapon', 'ladle', 'A', .75, .5);
+// each of these is the right card with something in the wrong place: the letter says so, and no more
+const HINT = 'recognises every one of these pieces, but not where you put them';
+async function refused(page){
   await expect(page.locator('#check li.done')).toHaveCount(5);
   await page.locator('#file').click();
-  await expect(page.locator('#letter')).toContainText('Committee');
+  await expect(page.locator('#letter')).toContainText('Regards, the Committee');
   await expect(page.locator('#letter')).not.toHaveClass(/ok/);
   expect(await page.evaluate(() => localStorage.getItem('wb.card'))).toBeNull();
+}
+const lay = async (page, pieces) => { for (const [drawer, id, side, x, y] of pieces){ await tap(page, drawer, id, side, x, y); if (id === 'text') await page.locator('.inscr textarea').fill('test card'); } };
+const FXS = (id, side) => [['Effects', id, side, .1, .15], ['Effects', id, side, .9, .85]];
+
+test('right pieces with left and right mixed up: still refused, but the letter says the pieces are right', async ({page}) => {
+  await lay(page, [['Character', 'cat', 'B', .75, .5], ['Inscription', 'text', 'B', .25, .5], ...FXS('glow', 'B'),
+    ['Item', 'teacup', 'A', .25, .5], ['Weapon', 'ladle', 'A', .75, .5], ...FXS('sparkle', 'A')]);
+  await refused(page);
+  await expect(page.locator('#letter')).toContainText(HINT);
+});
+
+test('right pieces shuffled between the sides, effects too, get the same letter', async ({page}) => {
+  await lay(page, [['Character', 'cat', 'A', .25, .5], ['Weapon', 'ladle', 'A', .75, .5], ['Effects', 'glow', 'A', .1, .15], ['Effects', 'sparkle', 'A', .9, .85],
+    ['Item', 'teacup', 'B', .25, .5], ['Inscription', 'text', 'B', .75, .5], ['Effects', 'glow', 'B', .1, .15], ['Effects', 'sparkle', 'B', .9, .85]]);
+  await refused(page);
+  await expect(page.locator('#letter')).toContainText(HINT);
+});
+
+test('one wrong piece among the right ones gets no such hint', async ({page}) => {
+  await lay(page, [['Character', 'frog', 'A', .25, .5], ['Inscription', 'text', 'A', .75, .5], ...FXS('glow', 'A'),
+    ['Item', 'teacup', 'B', .25, .5], ['Weapon', 'ladle', 'B', .75, .5], ...FXS('sparkle', 'B')]);
+  await refused(page);
+  await expect(page.locator('#letter')).not.toContainText(HINT);
 });
 
 test('the inscription can be stacked, one word to a line, and still opens the way', async ({page}) => {

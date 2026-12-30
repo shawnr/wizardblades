@@ -208,23 +208,33 @@ function update(){
 }
 
 // ---------- filing ----------
-// The card written out, as [as built, with the sides swapped]: nobody can tell which side of the
-// wooden card is the front, so either way round is the same card.
-function cardStrings(){
-  const side = s => slots.filter(o => o.side === s && o.item).map(({spot:zone, item:p}) => {
+// A card written out. `laid` is its pieces and where each one is: [{side, spot, item}]
+function cardString(laid){
+  const side = s => laid.filter(o => o.side === s).map(({spot:zone, item:p}) => {
     if (p.kind === 'fx') return `fx:${p.id}`;
     // line breaks count as spaces, so stacked words and one line are the same card
     if (p.kind === 'text') return `text:${p.input.value.trim().toLowerCase().replace(/\s+/g, ' ')}@${zone}`;
     return `${p.kind}:${p.id}@${zone}`;
   }).sort().join(',');
-  const a = side('A'), b = side('B');
-  return [`A[${a}]B[${b}]`, `A[${b}]B[${a}]`];
+  return `A[${side('A')}]B[${side('B')}]`;
 }
-// opens the envelope with whichever way round fits, and says which: the server only knows that one
+// nobody can tell which side of the wooden card is the front, so either way round is the same card
+const cardStrings = laid => [laid, laid.map(o => ({...o, side:o.side === 'A' ? 'B' : 'A'}))].map(cardString);
+// opens the envelope with the first card that fits, and says which: the server only knows that one
 async function tryCard(cards){
-  for (const card of cards) try { return {card, cfg:await unseal(SEALED, card)}; } catch { /* try the other way round */ }
-  throw new Error('not the card');
+  for (const card of cards) try { return {card, cfg:await unseal(SEALED, card)}; } catch { /* try the next */ }
+  return null;
 }
+// Are these the right pieces in the wrong places? Tries the player's own pieces every other way:
+// the big ones in each other's slots, the effects shared out between the sides. A few hundred cards at most.
+async function onlyMisplaced(laid){
+  const big = laid.filter(o => o.item.kind !== 'fx'), fx = laid.filter(o => o.item.kind === 'fx'), cards = new Set();
+  const orders = a => a.length < 2 ? [a] : a.flatMap((x, i) => orders([...a.slice(0, i), ...a.slice(i + 1)]).map(r => [x, ...r]));
+  for (const items of orders(big.map(o => o.item))) for (let n = 0; n < 2**fx.length; n++)
+    cards.add(cardString([...big.map((o, i) => ({...o, item:items[i]})), ...fx.map((o, i) => ({...o, side:n >> i & 1 ? 'B' : 'A'}))]));
+  return !!await tryCard(cards);
+}
+const MISPLACED = 'The committee recognises every one of these pieces, but not where you put them. It suggests another look at your card.';
 const pick = a => a[Math.floor(Math.random()*a.length)];
 function letter(){
   const all = slots.map(s => s.item).filter(Boolean);
@@ -244,9 +254,12 @@ $('file').onclick = async () => {
     $('err').textContent = count('fx') > FX ? `That is ${count('fx')} effects. The committee's cards have ${FX}. It admires the sparkle.` : 'The form is incomplete. The committee has noticed, and is disappointed in a supportive way.';
     return;
   }
-  const L = $('letter'); L.classList.remove('hidden', 'ok');
+  const L = $('letter'), laid = slots.filter(s => s.item).map(({side, spot, item}) => ({side, spot, item})); L.classList.remove('hidden', 'ok');
+  let why = null;
   try {
-    const {card, cfg} = await tryCard(cardStrings());
+    const right = await tryCard(cardStrings(laid));
+    if (!right){ if (await onlyMisplaced(laid)) why = MISPLACED; throw new Error('not the card'); }
+    const {card, cfg} = right;
     const env = new URLSearchParams(location.search).get('db'); if (env) store.env = env;
     // a right card before the solstice: recognised, but not yet let in
     const g = await gate();
@@ -265,7 +278,7 @@ $('file').onclick = async () => {
   } catch {
     sfx('ui_error');
     L.innerHTML = '<h3>From the desk of the Committee</h3><p></p><p><em>Regards, the Committee (acting)</em></p>';
-    L.querySelector('p').textContent = letter();
+    L.querySelector('p').textContent = why || letter();
   }
   L.scrollIntoView({behavior:'smooth', block:'center'});
 };
