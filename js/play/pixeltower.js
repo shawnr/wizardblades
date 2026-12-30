@@ -45,6 +45,7 @@ export function panTower(dx, dy){
   if (rest) cam.y = Math.max(0, cam.y + rest/Z*VW/free().cssW/view().z);
 }
 import { drawGarlands, drawDance, festivalLights } from '../festival.js';
+import { drawAntics, drawSays, spots, under } from '../antics.js';
 import { drawDecor, drawDecorLights, decorHeadroom, crowdsLabel, labelNudge } from '../decor.js';
 import { snowLies, drawPranks, drawPranksFront, drawPrankLights, pinkTower, prankHeadroom } from '../pranks.js';
 
@@ -70,6 +71,23 @@ function gooseMoves(g, now){
   g.flip = Math.floor(b/2) % 2 === 0; g.dir = g.flip ? -1 : 1;   // turns about every two beats
   g.frame = Math.floor(b) % 2; g.dancing = true;
   return b;
+}
+
+// What a tap on the whole tower lands on, (x, y) in CSS px from the frame's top left: a decoration ({decor}), or a
+// room by its wall or by its name beside the tower ({room}). In a crowded spot what is drawn on top wins: the duck, then the
+// names, then a decoration hit exactly, then the walls. Off the walls a near miss still finds a decoration.
+const signs = [];
+let art = {per:1, x:0, y:0};
+export const NEAR = 14;      // how near a miss may be, in CSS px
+export function tapOn(x, y, walls){
+  const X = (x - art.x)/art.per, Y = (y - art.y)/art.per, on = b => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h, at = s => ({decor:s, x:X, y:Y});
+  const hit = under(X, Y), sign = signs.find(on), wall = walls.find(on);
+  if (hit && hit.dive) return at(hit);
+  if (sign) return {room:sign.idx};
+  if (hit) return at(hit);
+  if (wall) return {room:wall.idx};
+  const near = under(X, Y, NEAR/art.per);
+  return near ? at(near) : null;
 }
 
 const rgb = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
@@ -268,9 +286,10 @@ export function drawPixelTower(P, t, dt, tw){
   // decorations bought in the shop and pranks played by visitors (js/pranks.js)
   const fest = festivalNow();
   const trim = {floors:decor.length || arts.size || fest ? T.floors.map(f => ({...f, x0:f.x0 + ox, x1:f.x1 + ox, y0:f.y0 + oy, y1:f.y1 + oy, windows:f.windows.map(w => ({...w, x:w.x + ox, y:w.y + oy}))})) : [],
-    cx, ground:ground + scroll, tip:{x:T.roofTip.x + ox, y:T.roofTip.y + oy}, look:tw.look, m:D.m, roof:!T.scaffold};
+    cx, ground:ground + scroll, tip:{x:T.roofTip.x + ox, y:T.roofTip.y + oy}, look:tw.look, id:tw.id, m:D.m, roof:!T.scaffold};
   const snow = between(T0, s => s.snow);
   if (snow > 0) snowLies(P.layer, {snow, ...trim, floors:T.floors.map(f => ({...f, x0:f.x0 + ox, x1:f.x1 + ox, y0:f.y0 + oy, y1:f.y1 + oy}))});
+  signs.length = 0; if (!decor.length) spots.length = 0; art = {per:ps*Z/k, x:zx/k, y:zy/k};
   if (decor.length) drawDecor(P.layer, decor, t, trim);
   const party = fest && {...trim, aside:!crowdsLabel(decor), folk:(tw.apprentices || []).map(a => a.name), turn:T0, calm:!(tw.attacks || []).some(a => a.targets && a.targets.some(x => x.id === tw.id))}, swags = fest ? drawGarlands(P.layer, fest.key, t, party) : 0;
   if (arts.size) drawPranks(P.layer, arts, t, trim);
@@ -306,8 +325,9 @@ export function drawPixelTower(P, t, dt, tw){
       const sub = `${label}${Math.round(data.staff || 0)} at work${f.kind === tw.affinity ? ' · ✦' : ''}`;
       const NAME = '700 15px Almendra, serif', SUB = '500 12px "Alegreya Sans", sans-serif', say = (s, x, y, font, col) => { c.font = font; c.fillStyle = col; c.strokeText(s, x, y); c.fillText(s, x, y); };
       const subCol = f.kind === tw.affinity ? '#ffd36e' : 'rgba(200,190,240,.85)';
-      if (low){ c.textAlign = 'right'; say(sub, gx*Z, gy*Z, SUB, subCol); const w = c.measureText(sub).width; say(K.name, gx*Z - w - 7, gy*Z, NAME, 'rgba(240,232,255,.95)'); }
-      else { say(K.name, lx*Z, ly*Z, NAME, 'rgba(240,232,255,.95)'); say(sub, lx*Z, ly*Z + 15, SUB, subCol); }
+      const sign = (x, y, w, h) => signs.push({idx:f.idx, x:zx/kk + x - 5, y:zy/kk + y - 5, w:w + 10, h:h + 10});   // where the name can be tapped
+      if (low){ c.textAlign = 'right'; say(sub, gx*Z, gy*Z, SUB, subCol); const w = c.measureText(sub).width; say(K.name, gx*Z - w - 7, gy*Z, NAME, 'rgba(240,232,255,.95)'); const n = c.measureText(K.name).width; sign(gx*Z - w - 7 - n, gy*Z - 13, w + 7 + n, 16); }
+      else { say(K.name, lx*Z, ly*Z, NAME, 'rgba(240,232,255,.95)'); say(sub, lx*Z, ly*Z + 15, SUB, subCol); const w = c.measureText(sub).width; c.font = NAME; sign(lx*Z, ly*Z - 13, Math.max(w, c.measureText(K.name).width), 31); }
       c.restore();
     });
   }
@@ -355,13 +375,13 @@ export function drawPixelTower(P, t, dt, tw){
   // goes in behind them, and the sun or moon glows
   const drifting = {kind:SEASONS[T0.key].air, n:drift(T0, W, ground + scroll, t, D.stars, (x, y, w, h, c) => P.layer.rect(x, y, w, h, c), (x, y, a) => P.lights.push({x, y, r:7, col:[220, 255, 120], a:.35*a}))};
   tint(P.layer, D.tint);
-  if (decor.length) drawDecorLights(P.layer, decor, t, trim, Math.min(1, D.glow));
+  if (decor.length){ drawDecorLights(P.layer, decor, t, trim, Math.min(1, D.glow)); drawAntics(P, t, trim); drawSays(P); }
   if (fest) festivalLights(P, fest.key, t, party, Math.min(1, D.glow));
   if (arts.size) drawPrankLights(P.layer, arts, t, trim, Math.min(1, D.glow));
   P.layer.x.save(); P.layer.x.globalCompositeOperation = 'destination-over'; P.layer.blit(P.static); P.layer.x.restore();
   const orb = sunMoon(D, freeW, ground);
   if (orb) P.lights.push(orb.sun ? {x:orb.x, y:orb.y, r:40, col:[255, 236, 180], a:.35} : {x:orb.x, y:orb.y, r:24, col:[200, 210, 255], a:.18});
   // where the ground line is (screen units, like the hit boxes) and whether the wizard is drawn, for tests
-  window.wbTowerScene = {power, ground:hy + (ground + 1 + scroll)*unit, wizard, goose:goose && {...goose, box:gooseState.box}, festival:fest && {key:fest.key, nth:fest.nth, swags, ...dance}, season:T0.key, turn:T0.k, snow, drifting, sky:{phase:D.phase, m:D.m, tint:D.tint, sun:!!(orb && orb.sun), moon:!!(orb && !orb.sun)}};
+  window.wbTowerScene = {signs, decor:spots.map(s => ({...s, x:art.x + s.x*art.per, y:art.y + s.y*art.per, w:s.w*art.per, h:s.h*art.per})), power, ground:hy + (ground + 1 + scroll)*unit, wizard, goose:goose && {...goose, box:gooseState.box}, festival:fest && {key:fest.key, nth:fest.nth, swags, ...dance}, season:T0.key, turn:T0.k, snow, drifting, sky:{phase:D.phase, m:D.m, tint:D.tint, sun:!!(orb && orb.sun), moon:!!(orb && !orb.sun)}};
   return {scrollable:maxUp > 0 || Z > 1};
 }
