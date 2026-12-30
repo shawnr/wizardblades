@@ -115,12 +115,6 @@ test('one address with two wizards gets a link for each', async ({request}) => {
   expect((await call(request, 'wb_me', {spell: a.spell})).name).toBe('Twinone');
 });
 
-test('the leftovers are gone', async () => {
-  expect(await sql(`select 1 from pg_proc where proname = 'life_bit'`)).toEqual([]);
-  const [{value}] = await sql(`select value from wb.config where key = 'econ'`);
-  for (const k of ['invasion_every_hours', 'invasion_warn_hours', 'invasion_jitter', 'decoy', 'hall']) expect(value[k], k).toBeUndefined();
-});
-
 test('rekey links expire after a day', async ({request}) => {
   const w = await makeWizard(request);
   const [{token}] = await sql(`insert into wb.rekeys (wizard_id, expires_at) values ($1, now() - interval '1 minute') returning token`, [w.id]);

@@ -92,6 +92,7 @@ test('the last bar empties: it goes down on the spot, and the replay tells it in
   // the replay: heralds with the hill on the horizon, then the hill
   await expect.poll(async () => (await battle(page)).heralds).toBe('dwarves');
   await expect(page.locator('#rp-hp')).toContainText('100%');
+  await page.evaluate(async () => { (await import('/js/towerart.js')).replay.start -= 3; });   // move the show on three seconds
   await expect.poll(async () => (await battle(page)).heralds, {timeout: 12_000}).toBeNull();
   await page.evaluate(() => window.wbReplayEnd());
   await expect(page.locator('#rc-title')).toHaveText('The Big Bad: a Rout');

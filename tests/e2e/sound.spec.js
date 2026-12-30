@@ -105,7 +105,7 @@ test('the tower sounds its work: conjuring, a new floor, an Odd Thing', async ({
   expect(fx).toContain('gain_odd');
 });
 
-test('the sounds tapped over and over stay soft: a conjured minion under a laid stone, and a page that crackles, not hisses', async ({page}) => {
+test('the sounds tapped over and over stay soft: a conjured minion under a laid stone, and a page that crackles, not hisses', {tag: '@once'}, async ({page}) => {
   await page.goto('/play/?db=local');
   const heard = await page.evaluate(async () => {
     const out = {}, ctx = new OfflineAudioContext(1, 1, 32000);

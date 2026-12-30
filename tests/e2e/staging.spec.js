@@ -33,7 +33,7 @@ test('the staging copy uses staging, even when asked for prod, and links back to
   await expect(page.locator('#wb-staging')).toHaveCount(1);
 });
 
-test('the live site ignores ?db=staging and a saved choice, and shows no staging tab', async ({page, baseURL}) => {
+test('the live site ignores ?db=staging and a saved choice, and shows no staging tab', {tag: '@once'}, async ({page, baseURL}) => {
   await hosts(page, baseURL);
   await page.addInitScript(() => localStorage.setItem('wb.env', 'staging'));
   await page.goto(LIVE + '/?db=staging');
@@ -42,7 +42,7 @@ test('the live site ignores ?db=staging and a saved choice, and shows no staging
   await expect(page.locator('meta[name="apple-mobile-web-app-title"]')).toHaveAttribute('content', 'Wizard Blades');
 });
 
-test('on your own machine ?db= still picks, staging is the default, and there is no tab', async ({page}) => {
+test('on your own machine ?db= still picks, staging is the default, and there is no tab', {tag: '@once'}, async ({page}) => {
   await page.route(/supabase\.co/, r => r.abort());
   await page.goto('/codex/');
   expect(await env(page)).toBe('staging');
