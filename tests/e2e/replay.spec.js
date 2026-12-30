@@ -82,8 +82,9 @@ test('the wise read more of the Big Bad forecast', async ({page, request}) => {
   await asWizard(page, w.spell);
   await page.goto('/play/?db=local');
   await visible(page, 'tower');
-  await expect(page.locator('#bb-wise')).toContainText('Your seers say it fears Mending above all.');
-  await expect(page.locator('#bb-wise')).toContainText('The waves will come in these moods: heralds 1, ');
+  await expect(page.locator('#bb-fear')).toHaveText('It fears Mending above all');
+  await expect(page.locator('#bb-waves li')).toHaveCount(5);
+  await expect(page.locator('#bb-waves li.dim')).toHaveCount(0);   // every mood can be read
 });
 
 test('one big beast comes alone: one sprite, "it" in every line, and its own replay', async ({page, request}) => {

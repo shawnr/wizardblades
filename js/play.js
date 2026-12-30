@@ -6,7 +6,7 @@ import { TRAITS, STATS, describe } from './traits.js';
 import { bench } from './bench.js';
 import { cam, replay } from './towerart.js';
 import { resetZoom } from './play/pixeltower.js';
-import { S, $, frame, esc, until, sky, dateName, dayAt } from './play/state.js';
+import { S, $, frame, esc, until, sky, dateName, dayAt, chronWords } from './play/state.js';
 import { loadAtlas, ready as atlasReady, pixelScale } from './pixel.js';
 import { mapNow, seaTile, isLand, worldSprite, U as MAP_U } from './pixelmap.js';
 import { LIGHT, foeSprite } from './figures.js';
@@ -280,7 +280,7 @@ let ci = 0;
 function chronTick(){
   if (!S.world || !S.world.chronicle.length) return;
   const e = S.world.chronicle[ci % S.world.chronicle.length]; ci++;
-  for (const el of [$('tower-chron')]){ el.innerHTML = ''; const b = document.createElement('b'); b.textContent = 'The Chronicle, ' + dateName(dayAt(e.at)) + '. '; el.append(b, document.createTextNode(e.text)); }
+  for (const el of [$('tower-chron')]){ el.innerHTML = ''; const b = document.createElement('b'); b.textContent = 'The Chronicle, ' + dateName(dayAt(e.at)) + '. '; el.append(b, ...chronWords(e)); }
 }
 setInterval(chronTick, 9000);
 

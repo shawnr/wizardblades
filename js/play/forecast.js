@@ -6,13 +6,13 @@ import { portrait } from './pixelbattle.js';
 
 const clock = iso => new Date(iso).toLocaleTimeString(undefined, {hour:'numeric', minute:'2-digit'});
 // "Pacific", "Central European": the zone this browser keeps, in words
-export const zoneName = iso => { try { return new Intl.DateTimeFormat(undefined, {timeZoneName:'longGeneric'}).formatToParts(new Date(iso)).find(p => p.type === 'timeZoneName').value.replace(/ (Standard )?Time$/, ''); } catch { return ''; } };
+const zoneName = iso => { try { return new Intl.DateTimeFormat(undefined, {timeZoneName:'longGeneric'}).formatToParts(new Date(iso)).find(p => p.type === 'timeZoneName').value.replace(/ (Standard )?Time$/, ''); } catch { return ''; } };
 // "Today", "Tomorrow", or nothing, counted in the reader's own days
 const nearDay = iso => { const d = x => { const t = new Date(x); return Math.round(Date.UTC(t.getFullYear(), t.getMonth(), t.getDate())/864e5); }, n = d(iso) - d(sNow()); return n === 0 ? 'Today · ' : n === 1 ? 'Tomorrow · ' : ''; };
-export const MOOD = {charge:['Charging', 'Might'], sneak:['Sneaky', 'Mischief'], scheme:['Scheming', 'Wisdom'], muddle:['Muddled', 'Luck, Any']};
+const MOOD = {charge:['Charging', 'Might'], sneak:['Sneaky', 'Mischief'], scheme:['Scheming', 'Wisdom'], muddle:['Muddled', 'Luck, Any']};
 const STATN = {might:'Might', wisdom:'Wisdom', mending:'Mending', mischief:'Mischief'};
 
-let drawn = '';
+let drawn = '', shown = null;
 export function forecast(bb, mine, oddsWord){
   const R = S.tw.rules, live = bb.wave >= 1, heralds = live && bb.wave <= bb.herald_waves;
   const at = live ? (heralds ? bb.boss_at : bb.ends_at) : bb.arrives_at;
@@ -43,7 +43,12 @@ export function forecast(bb, mine, oddsWord){
   repaint($('bb-more'), [mine && `Your tower adds ${bb.yours}.`, bb.pledged && `You pledged ${Math.round(bb.pledged)} Mana; the Ward holds ${Math.round(bb.ward)}.`,
     bb.omen && (bb.omen === 'as foretold' ? 'Your seers say it is exactly the size it looks.' : `Your seers say it will come <b>${esc(bb.omen)}</b> than it looks.`),
     live && 'Your plan fires each wave even if you look away.'].filter(Boolean).join(' '));
-  // its portrait only needs drawing when it, or the card's width, changes
-  const cv = $('bb-pic'), w = Math.round(cv.parentElement.clientWidth), sig = `${bb.id}:${w}`;
-  if (w && sig !== drawn) portrait(cv, bb, w).then(ok => { if (ok) drawn = sig; }).catch(() => {});
+  shown = bb; picture();
 }
+// its portrait is drawn again only when it, or the card's width, changes (a folded card has no width yet)
+function picture(){
+  const cv = $('bb-pic'), w = Math.round(cv.parentElement.clientWidth); if (!shown || !w) return;
+  const sig = `${shown.id}:${shown.variant}:${w}`; if (sig === drawn) return;
+  drawn = sig; portrait(cv, shown, w).then(ok => { if (!ok && drawn === sig) drawn = ''; }).catch(() => { if (drawn === sig) drawn = ''; });
+}
+new ResizeObserver(picture).observe($('bb-pic').parentElement);
