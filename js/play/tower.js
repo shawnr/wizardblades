@@ -342,7 +342,7 @@ function research(L){
     $('rs-prog').value = L.read / cur.need;
     $('rs-count').textContent = `${big(L.read)} / ${big(cur.need)}`;
     $('rs-note').textContent = `Studying ${U ? U.name : cur.key} (level ${lv(cur.key) + 1}).`
-      + (S.tw.rates.pages > 0 ? ` Scribes are turning ${fmt(S.tw.rates.pages)} a minute.` : ' Minions in a Library or Scriptorium turn pages on their own.');
+      + (S.tw.rates.pages > 0 ? ` Scribes are turning ${fmt(S.tw.rates.pages)} pages a minute.` : ' Minions in a Library or Scriptorium turn pages on their own.');
   } else $('rs-note').textContent = S.tw.archivist ? 'Pick a study for the Archivist\'s list. Lore is paid when it starts.' : 'Pick a study. It costs Lore up front, then pages to read.';
   // with an Archivist you list studies; the scribes start the top one when they are free, and wait when the list is empty
   const A = S.tw.archivist && S.tw.can_research, RQ = S.tw.study_queue || [], rroom = RQ.length < (S.tw.study_slots || 0);
@@ -674,21 +674,23 @@ function teaLane(L){
     + (mine ? (C.target < S.tw.rules.moods.calm ? ' A bigger tower is a thirstier one: a Kitchen, a Garden or a Tea Room would brew more.' : '') + (C.duty ? ` ${C.duty} is on kettle duty today.` : '') : '');
   const who = [...(C.away || []).map(a => `${a.name} is away for tea at ${a.at}.`), ...(C.guests || []).map(g => `${g.name} from ${g.from}'s tower is staying here for the Tea.`)];
   $('tea-away').textContent = who.join(' '); $('tea-away').classList.toggle('hidden', !who.length);
+  // Tea is only part of the Mood, and the number at the top of the lane is the Mood: a button says what it does to both
+  const gives = t => `+${Math.round(t*100)}% Tea, +${Math.round(t*C.weights.tea*100)}% Mood`;
   const left = C.kettle_at ? Date.parse(C.kettle_at) - (Date.now() + S.clockSkew) : 0, boiling = left > 0;
   $('kettle').classList.toggle('hidden', !mine);
   $('kettle').disabled = boiling || L.tea >= .999;
   // a full pot can't take more, so say so instead of showing a dimmed button with no reason
   $('kettle').classList.toggle('cooling', boiling);
-  $('kettle').textContent = boiling ? `The kettle is boiling… ready in ${wait(left)}` : L.tea >= .999 ? 'The pot is full: no kettle needed' : `Put the kettle on (+${Math.round(C.kettle*100)}%)`;
+  $('kettle').textContent = boiling ? `The kettle is boiling… ready in ${wait(left)}` : L.tea >= .999 ? 'The pot is full: no kettle needed' : `Put the kettle on (${gives(Math.min(C.kettle, 1 - L.tea))})`;
   $('party').classList.toggle('hidden', !mine || !C.tearoom);
   $('party').disabled = !C.party_ready;
   $('party').classList.toggle('cooling', !C.party_ready);
-  $('party').textContent = C.party_ready ? `Throw a tea party (+${Math.round(C.party*100)}% for every tower in reach)` : `Tea party thrown today · next in ${wait(toPacificMidnight())}`;
+  $('party').textContent = C.party_ready ? `Throw a tea party (${gives(C.party)} for every tower in reach)` : `Tea party thrown today · next in ${wait(toPacificMidnight())}`;
   const canPot = !mine && S.me && S.me.tower;
   $('pot').classList.toggle('hidden', !canPot);
   if (canPot){
     const far = Math.hypot((S.tw.x ?? S.me.tower.x) - S.me.tower.x, (S.tw.y ?? S.me.tower.y) - S.me.tower.y) > (S.tw.reach || 200);
-    $('pot').disabled = far; $('pot').textContent = far ? 'Too far to send a pot (Mending reaches farther)' : `Send a pot of Tea (+${Math.round(C.pot*100)}%, ${C.pot_mana} Mana)`;
+    $('pot').disabled = far; $('pot').textContent = far ? 'Too far to send a pot (Mending reaches farther)' : `Send a pot of Tea (${gives(C.pot)}, costs ${C.pot_mana} Mana)`;
   }
 }
 const teaAct = args => spend(async () => {

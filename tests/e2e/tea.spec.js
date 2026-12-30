@@ -32,12 +32,18 @@ test('the Tea lane: brewing against drinking, the kettle, and a tea party', asyn
   await expect(page.locator('#tea-note')).toContainText('A bigger tower is a thirstier one: a Kitchen, a Garden or a Tea Room would brew more.');
   await expect(page.locator('#pot')).toBeHidden();
   await expect(page.locator('#party')).toBeHidden();
-  // put the kettle on: five points now, then it boils for a bit
+  // put the kettle on: five points of Tea now, which is three of Mood (70% to 73%), then it boils for a bit
+  await expect(page.locator('#kettle')).toHaveText('Put the kettle on (+5% Tea, +3% Mood)');
   await page.locator('#kettle').click();
   await expect(page.locator('#ln-tea')).toContainText('73%');
   await expect(page.locator('#tea-note')).toContainText('Tea is at 55%');
   await expect(page.locator('#kettle')).toBeDisabled();
   await expect(page.locator('#kettle')).toContainText('boiling');
+  // a nearly full pot only has room for what is left
+  await sql(`update wb.towers set tea = 0.98, kettle_at = null, settled_at = now() where wizard_id = $1`, [w.id]);
+  await page.reload();
+  await visible(page, 'tower');
+  await expect(page.locator('#kettle')).toHaveText('Put the kettle on (+2% Tea, +1% Mood)');
   // a full pot says why the kettle can't go on
   await sql(`update wb.towers set tea = 1, kettle_at = null, settled_at = now() where wizard_id = $1`, [w.id]);
   await page.reload();
@@ -48,7 +54,7 @@ test('the Tea lane: brewing against drinking, the kettle, and a tea party', asyn
   await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, 1, 'tearoom')`, [w.id]);
   await page.reload();
   await visible(page, 'tower');
-  await expect(page.locator('#party')).toBeVisible();
+  await expect(page.locator('#party')).toHaveText('Throw a tea party (+10% Tea, +6% Mood for every tower in reach)');
   await page.locator('#party').click();
   await expect(page.locator('#party')).toContainText(/^Tea party thrown today · next in \d+h \d+m$|^Tea party thrown today · next in \d+:\d\d$/);
   await expect(page.locator('#party')).toBeDisabled();
@@ -85,6 +91,7 @@ test('a visitor sees the mood, sends a pot, and sees who is away for tea', async
   await expect(page.locator('#ln-tea')).toContainText('Jittery');
   await expect(page.locator('#kettle')).toBeHidden();
   await expect(page.locator('#tea-away')).toContainText(`${gone.name} is away for tea at the Crossroads Teahouse`);
+  await expect(page.locator('#pot')).toHaveText(/^Send a pot of Tea \(\+15% Tea, \+9% Mood, costs \d+ Mana\)$/);
   await page.locator('#pot').click();
   await expect(page.locator('#ln-tea')).toContainText('47%');   // Tea 30% + 15% from the pot
   await expect(page.locator('#tea-hint')).toHaveText('Tea keeps apprentices in a good mood.');
@@ -120,7 +127,7 @@ test('a tall tower wants cosy floors, and Dread builds as the Big Bad draws near
   await page.reload();
   await visible(page, 'tower');
   await expect(page.locator('#tea-note')).not.toContainText('cramped');
-  await expect(page.locator('#kettle')).toHaveText('Put the kettle on (+10%)');
+  await expect(page.locator('#kettle')).toHaveText('Put the kettle on (+10% Tea, +6% Mood)');
   await sql('delete from wb.bigbads');
   expect(errors).toEqual([]);
 });

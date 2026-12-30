@@ -244,3 +244,14 @@ test('a kind you already have costs more', async ({page, request}) => {
   await expect(page.locator('#build-pick button', {hasText: 'Kitchen'})).toBeDisabled();
   await expect(page.locator('#build-pick button', {hasText: 'Library'})).toBeEnabled();
 });
+
+test('the research lane says what the scribes are turning: pages a minute', async ({page, request}) => {
+  const w = await wizardWithTower(request, 'Paige Turner');
+  await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, 1, 'library')`, [w.id]);
+  await sql(`update wb.towers set lore = 200, minions = 20, settled_at = now() where wizard_id = $1`, [w.id]);
+  await asWizard(page, w.spell);
+  await page.goto('/play/?db=local');
+  await visible(page, 'tower');
+  await pick(page.locator('#rs-pick button[data-up=quills]'));
+  await expect(page.locator('#rs-note')).toHaveText(/^Studying Sharper Quills \(level 1\)\. Scribes are turning [\d.]+ pages a minute\.$/);
+});
