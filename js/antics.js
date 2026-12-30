@@ -50,9 +50,9 @@ export function poke(key, o = {}){
   sfx(voice(key, a));
   if (reduce) a.still = true;      // this device asked for less motion: a few sparkles where it was tapped (drawAntics)
   if (o.echo || a.still) return true;
-  // tap every one of a full set and the whole tower goes off at once, one time a visit
+  // tap every one the shop sells (the fern is a gift, so it isn't counted) and the whole tower goes off at once, one time a visit
   tapped.add(key);
-  if (!finale && tapped.size === ALL.length){ finale = true; later(4.5, () => shuffled(ALL).forEach((k, i) => later(i*.11, () => { const l = spots.filter(s => s.key === k); if (l.length) poke(k, {...pick(l, noise(i, 3)*l.length), echo:true}); }))); }
+  if (!finale && ALL.every(k => k === 'fern' || tapped.has(k))){ finale = true; later(4.5, () => shuffled(ALL).forEach((k, i) => later(i*.11, () => { const l = spots.filter(s => s.key === k); if (l.length) poke(k, {...pick(l, noise(i, 3)*l.length), echo:true}); }))); }
   // the hedge dragon answers the brass one
   if (key === 'vane_dragon' && owned.has('topiary')) later(2.6, () => { if (!act('topiary')) poke('topiary', {echo:true}); });
   // the gargoyle marks other people's work, when it feels like it

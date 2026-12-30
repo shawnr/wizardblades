@@ -97,10 +97,11 @@ test('they notice each other: the hedge dragon answers the brass one, and the ga
     draw('two', ['vane_dragon', 'topiary']); out.forgot = !A.busy();   // another tower starts quiet
     draw('three', ['gargoyle', 'moat']); let scored = 0; for (let i = 0; i < 6; i++){ A.poke('moat', {dive: true}); t += 2; draw('three', ['gargoyle', 'moat']); if (A.act('gargoyle')) scored++; t += 8; draw('three', ['gargoyle', 'moat']); t += 4; draw('three', ['gargoyle', 'moat']); }
     out.scored = scored;
-    // a full set, every one tapped: the whole tower goes off at once, one time
-    draw('four', D.DECOR); for (const k of D.DECOR) A.poke(k); t += 10; draw('four', D.DECOR); let most = 0;
-    for (let i = 0; i < 40; i++){ t += .1; draw('four', D.DECOR); most = Math.max(most, D.DECOR.filter(k => A.act(k)).length); }
-    out.most = most; for (const k of D.DECOR) A.poke(k); t += 12; draw('four', D.DECOR); let again = 0; for (let i = 0; i < 40; i++){ t += .1; draw('four', D.DECOR); again = Math.max(again, D.DECOR.filter(k => A.act(k)).length); }
+    // everything the shop sells, every one tapped (the fern is a gift): the whole tower goes off at once, one time
+    const sold = D.DECOR.filter(k => k !== 'fern');
+    draw('four', sold); for (const k of sold) A.poke(k); t += 10; draw('four', sold); let most = 0;
+    for (let i = 0; i < 40; i++){ t += .1; draw('four', sold); most = Math.max(most, sold.filter(k => A.act(k)).length); }
+    out.most = most; for (const k of sold) A.poke(k); t += 12; draw('four', sold); let again = 0; for (let i = 0; i < 40; i++){ t += .1; draw('four', sold); again = Math.max(again, sold.filter(k => A.act(k)).length); }
     out.again = again;
     return out;
   });
