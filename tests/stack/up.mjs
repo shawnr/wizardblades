@@ -29,7 +29,7 @@ function postgrestBin(){
 await rebuild();
 console.log('database rebuilt from migrations');
 
-const conf = join(root, '.cache', `postgrest-${PORT}.conf`);
+const conf = join(root, '.cache', 'postgrest.conf');
 mkdirSync(join(root, '.cache'), {recursive: true});
 writeFileSync(conf, [
   `db-uri = "${dbUrl()}"`, `db-schemas = "public"`, `db-anon-role = "anon"`,

@@ -1,5 +1,6 @@
-# Runs every test on every pull request and push. Branch protection on main
-# requires the "Tests" check to pass before anything can merge.
+# Runs every test on every pull request and push, split over eight machines that each build their own
+# database (tests/stack/shards.mjs deals out the files). Branch protection on main and staging
+# requires the "Tests" check, the last job here, to pass before anything can merge.
 name: Tests
 on:
   pull_request:
@@ -12,12 +13,17 @@ concurrency:
   group: tests-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  test:
-    name: Tests
+  machine:
+    name: Machine ${{ matrix.n }} of 8
     runs-on: ubuntu-24.04
-    timeout-minutes: 45   # about 21 minutes on most runners, over 30 on a slow one
+    timeout-minutes: 20   # about 5 minutes on most runners
+    strategy:
+      fail-fast: false   # let the others finish, so one run shows everything that is wrong
+      matrix:
+        n: [1, 2, 3, 4, 5, 6, 7, 8]
     env:
       CI: "true"
+      SHARD: ${{ matrix.n }}/8
       TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
     steps:
       - uses: actions/checkout@v4
@@ -33,28 +39,59 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Cache Playwright browsers
+      - name: Cache the browser
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
-          key: pw-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-      - run: npx playwright install --with-deps chromium
+          key: pw-shell-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      # the headless browser only; the runner image already has the system libraries it needs
+      - run: npx playwright install --only-shell chromium
       - name: Cache PostgREST
         uses: actions/cache@v4
         with:
           path: .cache/postgrest
           key: postgrest-v12.2.3
-      - name: Run tests (database, API, browser on desktop and phone)
+      - name: Run this machine's share of the tests
         run: npx playwright test
-      # fails if JavaScript or SQL coverage is 5+ points below tests/coverage/baseline.json
-      - name: Coverage gate
-        run: node tests/coverage/check.mjs
+      - name: Note what ran, for the coverage gate
+        run: node tests/coverage/check.mjs --save part-${{ matrix.n }}.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: part-${{ matrix.n }}
+          path: part-${{ matrix.n }}.json
+          retention-days: 1
+          overwrite: true   # a re-run of one machine replaces its file
       - name: Keep the report when something fails
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.n }}
           path: |
             playwright-report/
             test-results/
           retention-days: 7
+          overwrite: true
+
+  test:
+    name: Tests
+    needs: machine
+    # always runs: GitHub counts a skipped required check as passed, so this job must be here to say no
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Every machine passed
+        run: test "${{ needs.machine.result }}" = success
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: part-*
+          path: parts
+      # fails if a test file ran nowhere, or if JavaScript or SQL coverage is 5+ points below tests/coverage/baseline.json
+      - name: Coverage gate
+        run: node tests/coverage/check.mjs --parts parts

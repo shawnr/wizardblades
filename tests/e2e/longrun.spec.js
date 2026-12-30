@@ -38,7 +38,12 @@ test('after a sleep the tower catches up at once, even if a question was left ha
 test('with nobody there it asks a quarter as often and draws half as much, until somebody is back', async ({page, request}) => {
   await page.clock.install(); await tower(page, request, 'Nobody Home'); await open(page);
   const t = asked(page, 'wb_tower');
-  const polls = async () => { const a = t.n; for (let i = 0; i < 12; i++) await jump(page, 15000); return t.n - a; };   // three minutes
+  // it asks one thing at a time, so each question must be answered before the clock jumps again
+  let waiting = 0; const isTower = r => r.url().endsWith('/rpc/wb_tower');
+  page.on('request', r => { if (isTower(r)) waiting++; });
+  for (const over of ['requestfinished', 'requestfailed']) page.on(over, r => { if (isTower(r)) waiting--; });
+  const answered = async () => { await expect.poll(() => waiting, {intervals: [10, 20, 50]}).toBeLessThanOrEqual(0); await page.waitForTimeout(30); };
+  const polls = async () => { const a = t.n; for (let i = 0; i < 12; i++){ await jump(page, 15000); await answered(); } return t.n - a; };   // three minutes
   const drawn = async () => { const a = await page.evaluate(() => window.wbStage.frames); await page.clock.runFor(1000); return await page.evaluate(() => window.wbStage.frames) - a; };
   await page.mouse.move(200, 200);
   const busyFrames = await drawn(), busy = await polls();

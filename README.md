@@ -22,7 +22,8 @@ Then open http://localhost:8000/. On your own machine the site uses the staging 
 ## Tests
 
 Every pull request runs the whole suite in GitHub Actions (`.github/workflows/tests.yml`),
-and `main` only accepts merges when it passes.
+and `main` only accepts merges when it passes. The files are dealt out over eight machines
+(`tests/stack/shards.mjs`), and the last job, "Tests", passes only when all eight did.
 
 - `tests/api/`: every database function, called through the API like the site does
   (joining, plots, the Notice Board and word screen, email and lost spells, rate limits, security).
@@ -40,6 +41,8 @@ TEST_DATABASE_URL=postgres://$USER@localhost:5432/postgres POSTGREST_BIN=$(brew 
 ```
 
 (`brew install postgrest` for the last line; on Linux the stack downloads PostgREST itself.)
+`SHARD=3/8 npx playwright test` runs the third machine's share. After a full `npm test`,
+`npm run timings` saves how long each file took, so CI's eight shares stay even.
 `npm run stack` starts the same stack by hand, for poking at the game with a fresh database.
 
 The tests use their own made-up card (`tests/stack/testcard.mjs`), never the real one.
