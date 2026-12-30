@@ -1,6 +1,9 @@
 # Runs every test on every pull request and push, split over eight machines that each build their own
 # database (tests/stack/shards.mjs deals out the files). Branch protection on main and staging
 # requires the "Tests" check, the last job here, to pass before anything can merge.
+# When exactly these files already passed in the last week (a merged pull request landing on staging,
+# say), the machines are skipped and "Tests" passes on the strength of that run.
+# "Run workflow" on the Actions page always tests everything.
 name: Tests
 on:
   pull_request:
@@ -9,12 +12,41 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read   # to look for an earlier pass
 concurrency:
   group: tests-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  seen:
+    name: Already passed?
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      tree: ${{ steps.look.outputs.tree }}
+      run: ${{ steps.look.outputs.run }}
+    steps:
+      - uses: actions/checkout@v4
+      # a passing run leaves a marker named after its files' fingerprint (git's tree hash). Only markers
+      # from this repository count, never a fork's. If the look-up fails, everything is tested.
+      - name: Look for a run that passed with exactly these files
+        id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tree=$(git rev-parse 'HEAD^{tree}')
+          echo "tree=$tree" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then echo "Started by hand: testing everything."; exit 0; fi
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=tests-passed-$tree&per_page=100" \
+            --jq "[.artifacts[] | select(.expired == false and .workflow_run.head_repository_id == $GITHUB_REPOSITORY_ID)][0].workflow_run.id // empty") || run=
+          if [ -n "$run" ]; then
+            echo "run=$run" >> "$GITHUB_OUTPUT"
+            echo "These exact files already passed: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run" | tee -a "$GITHUB_STEP_SUMMARY"
+          else echo "Not tested before: running everything."; fi
+
   machine:
     name: Machine ${{ matrix.n }} of 8
+    needs: seen
+    if: needs.seen.outputs.run == ''
     runs-on: ubuntu-24.04
     timeout-minutes: 20   # about 5 minutes on most runners
     strategy:
@@ -74,24 +106,44 @@ jobs:
 
   test:
     name: Tests
-    needs: machine
+    needs: [seen, machine]
     # always runs: GitHub counts a skipped required check as passed, so this job must be here to say no
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - name: Every machine passed
-        run: test "${{ needs.machine.result }}" = success
+      - name: Every machine passed, or these files passed before
+        env:
+          MACHINES: ${{ needs.machine.result }}
+          BEFORE: ${{ needs.seen.outputs.run }}
+        run: |
+          echo "machines: $MACHINES, earlier pass: ${BEFORE:-none}"
+          [ "$MACHINES" = success ] || { [ "$MACHINES" = skipped ] && [ -n "$BEFORE" ]; }
       - uses: actions/checkout@v4
+        if: needs.machine.result == 'success'
       - uses: actions/setup-node@v4
+        if: needs.machine.result == 'success'
         with:
           node-version: 22
           cache: npm
       - run: npm ci
+        if: needs.machine.result == 'success'
       - uses: actions/download-artifact@v4
+        if: needs.machine.result == 'success'
         with:
           pattern: part-*
           path: parts
       # fails if a test file ran nowhere, or if JavaScript or SQL coverage is 5+ points below tests/coverage/baseline.json
       - name: Coverage gate
+        if: needs.machine.result == 'success'
         run: node tests/coverage/check.mjs --parts parts
+      - name: Write the marker
+        if: needs.machine.result == 'success'
+        run: echo "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > passed.txt
+      - uses: actions/upload-artifact@v4
+        if: needs.machine.result == 'success'
+        with:
+          name: tests-passed-${{ needs.seen.outputs.tree }}
+          path: passed.txt
+          retention-days: 7
+          overwrite: true

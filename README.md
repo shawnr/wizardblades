@@ -23,7 +23,8 @@ Then open http://localhost:8000/. On your own machine the site uses the staging 
 
 Every pull request runs the whole suite in GitHub Actions (`.github/workflows/tests.yml`),
 and `main` only accepts merges when it passes. The files are dealt out over eight machines
-(`tests/stack/shards.mjs`), and the last job, "Tests", passes only when all eight did.
+(`tests/stack/shards.mjs`), and the last job, "Tests", passes only when all eight did. Files that already passed in the last
+week, unchanged, are not tested again. "Run workflow" on the Actions page tests them anyway.
 
 - `tests/api/`: every database function, called through the API like the site does
   (joining, plots, the Notice Board and word screen, email and lost spells, rate limits, security).
