@@ -97,3 +97,17 @@ test('Chronicle lines start with their subject too, for every Big Bad ending', a
   expect(ends.length).toBeGreaterThan(200);
   expect(ends.filter(e => e.t.includes('In this year') || !/^[A-Z]/.test(e.t))).toEqual([]);
 });
+
+test('battle results open with their subject, for every attacker and every Big Bad', async ({request}) => {
+  const ends = await sql(`select t from wb.foes f, unnest(array[f.rout, f.standoff, f.mess]) t
+    union all select t from wb.bigbad_variants v, unnest(array[v.rout, v.standoff, v.mess]) t`);
+  expect(ends.length).toBeGreaterThan(300);
+  expect(ends.filter(e => /in this year/i.test(e.t) || !/^[A-Z]/.test(e.t))).toEqual([]);
+  // and as a player reads it, on the result card of a battle already fought
+  const w = await towerFor(request);
+  await sql(`with v as (insert into wb.invasions (foe, warned_at, arrives_at, targets, outcome, hero) select key, now() - interval '2 hours', now() - interval '1 hour', array[$1::uuid], 'rout', $1::uuid
+      from wb.foes where name = 'The Second-Best Wizards' returning id)
+    insert into wb.raids (invasion_id, wizard_id, defense, active) select id, $1::uuid, 1, true from v`, [w.id]);
+  const [{r}] = await sql(`select wb.last_raid($1) r`, [w.id]);
+  expect(r.story).toBe(`The Second-Best Wizards came to show off, and ${w.name} showed off harder. They went home to practise.`);
+});
