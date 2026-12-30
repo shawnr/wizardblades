@@ -10,7 +10,7 @@ console.log(`bin ${i}/${n}: ${Math.round(mine.s)}s on one lane; lanes ${lanes.ma
 const { rebuild } = {}; mkdirSync('.cov', {recursive: true});
 const t0 = Date.now(); let bad = 0;
 await Promise.all(lanes.map(async (l, k) => {
-  const port = 4173 + k*10, db = `wbtest${k}`, env = {...process.env, PORT: port, TEST_DB_NAME: db, COV_DIR: `${process.cwd()}/.cov/${i}-${k}`};
+  const port = 4173 + k*10, db = `wbtest${k}`, env = {...process.env, PORT: port, TEST_DB_NAME: db, COV_DIR: `${process.cwd()}/.cov/${k}`};
   for (const p of ['api', 'desktop', 'phone']){
     const files = l.f.map(x => x[0].split('|')).filter(x => x[0] === p).map(x => x[1].replace('.', '\\.') + '$');
     if (!files.length) continue;
