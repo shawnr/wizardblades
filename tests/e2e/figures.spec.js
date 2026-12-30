@@ -10,7 +10,7 @@ async function ready(page){
   return errors;
 }
 
-test('every wizard look, apprentice, minion and foe has its sprites', async ({page}) => {
+test('every wizard look, apprentice, minion and foe has its sprites', {tag: '@once'}, async ({page}) => {
   const errors = await ready(page);
   expect(await page.evaluate(() => window.wbArt.missing)).toEqual([]);
   // the foes the server can send are all drawn
@@ -20,7 +20,7 @@ test('every wizard look, apprentice, minion and foe has its sprites', async ({pa
   expect(errors).toEqual([]);
 });
 
-test('looks are complete and stable, and a stacked wizard is one whole figure', async ({page}) => {
+test('looks are complete and stable, and a stacked wizard is one whole figure', {tag: '@once'}, async ({page}) => {
   await ready(page);
   const r = await page.evaluate(async () => {
     const F = await import('/js/figures.js'), { Layer } = await import('/js/pixel.js');
@@ -56,7 +56,7 @@ test('looks are complete and stable, and a stacked wizard is one whole figure', 
   expect(r.shadowLayers).toEqual(['wiz_staff_crystal', 'wiz_robe_cloak_seeing_2', expect.stringMatching(/^wiz_skin_\d$/), expect.stringMatching(/^wiz_beard_forked_\d$/), 'wiz_shade', 'wiz_hat_wide_seeing', 'wiz_eyes']);
 });
 
-test('every foe faces right unless flipped, and a band is a crowd of different characters', async ({page}) => {
+test('every foe faces right unless flipped, and a band is a crowd of different characters', {tag: '@once'}, async ({page}) => {
   await ready(page);
   const r = await page.evaluate(async () => {
     const F = await import('/js/figures.js'), X = await import('/js/pixel.js');
@@ -77,7 +77,7 @@ test('every foe faces right unless flipped, and a band is a crowd of different c
   for (const [k, n] of Object.entries(r.looks)) expect(n, k).toBe(solo.includes(k) ? 1 : 3);
 });
 
-test('attackers are shaded, both frames stand on one spot, and beasts dwarf a band', async ({page}) => {
+test('attackers are shaded, both frames stand on one spot, and beasts dwarf a band', {tag: '@once'}, async ({page}) => {
   await ready(page);
   const r = await page.evaluate(async () => {
     const F = await import('/js/figures.js'), X = await import('/js/pixel.js');
@@ -122,7 +122,7 @@ test('attackers are shaded, both frames stand on one spot, and beasts dwarf a ba
 });
 
 // A giant's rolled colour picks its skin: the same drawing in different paint, standing on the same spot
-test('giants come in skins picked by the colour a Big Bad rolled', async ({page}) => {
+test('giants come in skins picked by the colour a Big Bad rolled', {tag: '@once'}, async ({page}) => {
   await ready(page);
   const r = await page.evaluate(async () => {
     const F = await import('/js/figures.js'), X = await import('/js/pixel.js');
@@ -153,7 +153,7 @@ test('giants come in skins picked by the colour a Big Bad rolled', async ({page}
 
 // Each layer is outlined on its own, so a hat brim's or a beard's outline could land on the eyes.
 // With a lit face, no hat, beard or hair may cover the eye whites and pupils.
-test('no hat, beard or hair covers a lit face\'s eyes', async ({page}) => {
+test('no hat, beard or hair covers a lit face\'s eyes', {tag: '@once'}, async ({page}) => {
   await ready(page);
   const covered = await page.evaluate(async () => {
     const atlas = await (await fetch('/art/atlas.json')).json();
@@ -186,7 +186,7 @@ test('no hat, beard or hair covers a lit face\'s eyes', async ({page}) => {
   expect(covered).toEqual([]);
 });
 
-test('wizards blink and change expression, and a sleeper lies down under a quilt', async ({page}) => {
+test('wizards blink and change expression, and a sleeper lies down under a quilt', {tag: '@once'}, async ({page}) => {
   const errors = await ready(page);
   const r = await page.evaluate(async () => {
     const F = await import('/js/figures.js'), { Layer } = await import('/js/pixel.js');
@@ -210,7 +210,7 @@ test('wizards blink and change expression, and a sleeper lies down under a quilt
   expect(errors).toEqual([]);
 });
 
-test('apprentices sit for meals, lean over fine work and throw their arms up to dance', async ({page}) => {
+test('apprentices sit for meals, lean over fine work and throw their arms up to dance', {tag: '@once'}, async ({page}) => {
   const errors = await ready(page);
   const r = await page.evaluate(async () => {
     const F = await import('/js/figures.js'), { poseFor } = await import('/js/play/pixelfloor.js'), { Layer } = await import('/js/pixel.js');

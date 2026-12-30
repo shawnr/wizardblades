@@ -23,7 +23,7 @@ async function tower(page, request, name, kinds){
 
 // js/roomart.js: each kind of room dresses its walls its own way (books, pans, star charts...),
 // so no two kinds come out the same picture, and a room draws fast enough to open on a phone
-test('each kind of room has its own walls and dressing', async ({page}) => {
+test('each kind of room has its own walls and dressing', {tag: '@once'}, async ({page}) => {
   await page.goto('/play/art.html');
   const r = await page.evaluate(async kinds => {
     const { drawRoom } = await import('/js/roomart.js');
@@ -116,7 +116,7 @@ test('tapping an apprentice in a room opens their card and diary', async ({page,
 });
 
 // Shawn (Dec 23) liked the visual review's rooms built round one big thing: js/roomset.js and js/rooms/
-test('a room set fits a phone and a wide screen: every piece is a real sprite, standing inside the room', async ({page}) => {
+test('a room set fits a phone and a wide screen: every piece is a real sprite, standing inside the room', {tag: '@once'}, async ({page}) => {
   await page.goto('/play/art.html');
   const bad = await page.evaluate(async () => {
     const { SETS } = await import('/js/roomset.js'), { drawRoom } = await import('/js/roomart.js'), { sprite, loadAtlas } = await import('/js/pixel.js'), { light } = await import('/js/daylight.js');
@@ -139,7 +139,7 @@ test('a room set fits a phone and a wide screen: every piece is a real sprite, s
   expect(bad).toEqual([]);
 });
 
-test('every kind of mess has its own two pictures', async ({page}) => {
+test('every kind of mess has its own two pictures', {tag: '@once'}, async ({page}) => {
   const marks = (await sql(`select distinct mark from wb.foes where mark is not null union select distinct mark from wb.bigbad_variants where mark is not null union select distinct mark from wb.tea_chaos where mark is not null`)).map(r => r.mark);
   expect(marks.length).toBeGreaterThan(5);
   await page.goto('/play/art.html');

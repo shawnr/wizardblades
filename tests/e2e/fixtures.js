@@ -9,6 +9,9 @@ export const RAW_DIR = fileURLToPath(new URL('../../.coverage/js/', import.meta.
 let n = 0;
 
 export const test = base.extend({
+  // a test tagged '@once' would do exactly the same at both sizes (it draws on its own canvas, or checks
+  // data or rules), so the phone run skips it. Anything about layout, taps, scrolling or speed runs at both.
+  once: [async ({}, use, info) => { info.skip(info.project.name === 'phone' && info.tags.includes('@once'), 'the same at any size: runs on desktop'); await use(); }, {auto: true}],
   // sound starts off in browser tests, so every test doesn't fetch and decode the music;
   // tests/e2e/sound.spec.js turns it on with test.use({sound: true})
   sound: [false, {option: true}],
