@@ -41,7 +41,8 @@ test('wb_codex answers without a spell, straight from econ', async ({request}) =
   // nothing about anyone
   expect(JSON.stringify(c)).not.toMatch(/email|wizard_id|"spell"|"card"/i);
   expect(Object.keys(c).sort()).toEqual(['affinity_pct', 'archivist_lore', 'bigbads', 'builders_after', 'cap_hours', 'clipboard_lore', 'clipboard_more', 'conjure_at', 'defenses', 'floor_cost',
-    'floors_per_defense', 'foes', 'foreman_lore', 'list_lore', 'list_max', 'list_more', 'list_slots', 'named_at', 'per_address', 'queue_max', 'queue_slots', 'rules', 'schools', 'shop', 'spells', 'start_mana', 'studies', 'unlock']);
+    'floors_per_defense', 'foes', 'foreman_lore', 'list_lore', 'list_max', 'list_more', 'list_slots', 'named_at', 'per_address', 'queue_max', 'queue_slots', 'rules', 'schools', 'shop', 'spells', 'start_mana', 'studies', 'unlock', 'works']);
+  expect(c.works).toBeNull();   // nothing about the public works until they open
 });
 
 test('a change to econ shows up in the Codex at once', async ({request}) => {

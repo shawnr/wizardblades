@@ -98,7 +98,7 @@
       <li data-co="floor"><b>A floor.</b> Its name, and how many are at work there. Tap it to look inside.</li>
       <li data-co="mop"><b>The mop.</b> It turns up while any floor is in a mess, and says how many. Tap it to go to the Tidy buttons. Inside a messy floor it mops that floor. See <a href="#messes">Messes</a>.</li>
       <li data-co="drawer"><b>The drawer.</b> Your Mana, Lore, Odd Things, Arsenal and Mood. Tap the Arsenal to see what gear is on the racks. Tap the arrow to pull up everything else.</li>
-      <li data-co="tabs"><b>The tabs.</b> Tower, Map, Board and Settings.</li>
+      <li data-co="tabs"><b>The tabs.</b> Tower, Map, <span data-council="Council">Board</span> and Settings.</li>
     </ol>
   </figure>
 
@@ -108,7 +108,7 @@
     <dd>Your tower, drawn floor by floor, and the drawer with its lanes: Minions, Mood, the Odd Things shop, Floors, Research and Defenses. Below the lanes are your named apprentices, your tower's log and the <a href="#tomes">Tomes of History</a>. The chips at the top of the drawer jump to any of them, and a lane folds away when you tap its heading.</dd>
     <dt><img class="px" src="../art/ui/map.png" alt="" width="24" height="24"> Map</dt>
     <dd>The island and every tower on it. Tap a tower to visit. Marauders and the Big Bad show up here too.</dd>
-    <dt><img class="px" src="../art/ui/board.png" alt="" width="24" height="24"> Board</dt>
+    <dt><img class="px" src="../art/ui/board.png" alt="" width="24" height="24"> <span data-council="Council">Board</span></dt>
     <dd>The Notice Board, where wizards post notes for each other. Your sealed letters arrive here, and it holds the Chronicle, which is the world's history as kept by the Hourglass.</dd>
     <dt><img class="px" src="../art/ui/gear.png" alt="" width="24" height="24"> Settings</dt>
     <dd>Crow post (email), sound, the No Pranks gnome, gentle diaries, your wardrobe and your Spell of Return.</dd>
@@ -458,6 +458,14 @@
   </dl>
   <p id="tags">To tag a wizard in a notice, write <b>@</b> and their name. Type the @ and the Board offers names to tap. A tagged wizard sees the notice glow with a <i>tagged you</i> mark, and their Board badge lights up. A notice can tag a few wizards. It cannot tag you, and a Paper Dragon tags nobody.</p>
   <p>Sign with any name you like. Notices are plain words only, and the Hourglass declines to record cruelty. If a notice is wrong, flag it and the founder will hear about it.</p>
+  <template id="cx-works"><h2 id="works">Public works</h2>
+  <p>Some things on the island belong to nobody and are for everybody. The Council decides what to build, and everyone chips in. Its page is behind the Works button on the Council tab, next to the notices.</p>
+  <p>Give by the cart. A cart holds <span data-n="works.mana" data-f="{} Mana">some Mana</span>, <span data-n="works.lore" data-f="{} Lore">some Lore</span> or <span data-n="works.odd" data-f="{} Odd Things">some Odd Things</span>, and each kind counts the same. You get <span data-n="works.daily" data-f="{} carts">a few carts</span> a day, and up to <span data-n="works.yard" data-f="{}">a yardful</span> wait for you while you are away. After those you can hire <span data-n="works.extras" data-f="{} more">a few more</span> in a day, and each costs twice the last.</p>
+  <p>A quiet island is asked for less than a busy one. Nothing given is ever lost, and there is no deadline. The last cart needs at least <span data-n="works.givers" data-f="{} different wizards">a few different wizards</span> to have given something, or everyone who is about if there are fewer.</p>
+  <h3 id="council-vote">The vote</h3>
+  <p>You have one vote for what comes next, and you can move it whenever you like. Voting closes <span data-n="works.build_hours" data-f="{} hours">a day</span> after the last cart arrives, when the finished part opens. The Council page shows the exact time. Most votes wins, a tie goes to whichever got there first, and the votes of wizards away for more than <span data-n="works.vote_days" data-f="{} days">a month</span> are not counted.</p>
+  <h3 id="island-library">The Island Library</h3>
+  <p>By the mountains on the Map. Tap it to go in. The books are real ones, old enough to belong to everyone, and you can download them for your own e-reader. For every <span data-n="works.rooms_per_place" data-f="{} rooms">few rooms</span> it opens, every Archivist on the island gets one more place on their reading list.</p></template>
   <h2 id="chronicle">The Chronicle</h2>
   <p>The world's history, kept by the Hourglass. It records Big Bad forecasts and how they turned out, heroes, crazes wild enough to sweep a tower, and dances that fill a Ballroom. Smaller things stay in diaries and tower logs. Corrections are not accepted.</p>
   <h2 id="tower-log">The tower log</h2>

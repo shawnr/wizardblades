@@ -1,6 +1,7 @@
 // The Island Library, inside: a room for every wing the island has built, and in each one a shelf of real
 // books to download. Everything here is free to every wizard, whoever paid for the walls.
 import { S, $, esc } from './state.js';
+import { visit } from './tower.js';
 import { BOOKS, FORMATS, fileOf, pageOf, readOnline } from './shelf.js';
 import { drawRoom } from '../roomart.js';
 import { light } from '../daylight.js';
@@ -16,24 +17,31 @@ const here = () => ((S.world && S.world.public) || []).find(w => w.work === 'lib
 export async function renderLibrary(){
   const w = here(), box = $('lib-wings');
   if (!w){ $('lib-say').textContent = 'There is only grass here so far.'; box.replaceChildren(); sig = ''; return; }
-  const open = w.built, key = open.join() + (w.next ? w.next.key + (w.next.opens_at || '') : '');
+  const open = w.built, towers = open.includes('library_stacks') ? [...S.world.towers].sort((a, b) => a.name.localeCompare(b.name)) : [];
+  const key = open.join() + w.places + towers.map(t => t.id + t.name).join() + (w.next ? w.next.key + (w.next.opens_at || '') : '');
   if (key === sig) return;
   sig = key;
   $('lib-say').textContent = open.length ? 'Take any book you like. It is yours to keep, and the shelf never runs out.'
     : 'The walls are still going up, but somebody left a crate of books by the path. Help yourself.';
-  const wings = w.stages.filter(s => open.includes(s.key)).map(s => wing(s, BOOKS.filter(b => b.wing === s.key)));
+  $('lib-gift').textContent = w.places ? `Thanks to the library, every Archivist on the island has ${w.places === 1 ? 'one more place' : `${w.places} more places`} on their reading list. Every ${w.per_place} rooms adds another.`
+    : `Once ${w.per_place} rooms are open, every Archivist on the island gets one more place on their reading list.`;
+  const wings = w.stages.filter(s => open.includes(s.key)).map(s => s.key === 'library_stacks' ? wing(s, [], towers) : wing(s, BOOKS.filter(b => b.wing === s.key)));
   if (!open.includes('library_reading')) wings.unshift(wing({key:'crate', name:'The crate by the path', says:'Slightly damp. Free.'}, BOOKS.filter(b => b.crate)));
   if (w.next) wings.push(`<div class="lib-next"><h3>${esc(w.next.name)}</h3><p>${w.next.opens_at ? 'The crew is hammering. It opens soon.' : 'Being built now. The Council is collecting carts for it.'}</p><button type="button" id="lib-council">See the works</button></div>`);
   box.innerHTML = wings.join('');
   if ($('lib-council')) $('lib-council').onclick = () => { document.querySelector('#nav [data-go=board]').click(); document.querySelector('#council [data-page=works]').click(); };
+  for (const b of box.querySelectorAll('[data-tomes]')) b.onclick = () => { const t = towers.find(x => x.id === b.dataset.tomes); S.tomesOf = t.id; visit(t.you ? null : t.id); };
   for (const b of box.querySelectorAll('[data-book]')) b.onclick = () => openBook(BOOKS.find(x => x.id === b.dataset.book));
   if (await loadAtlas().then(() => true, () => false)) for (const cv of box.querySelectorAll('canvas')) paint(cv, cv.dataset.room);
 }
 const cover = b => `<span class="lib-cover" style="--c:${b.col}"><b>${esc(b.title)}</b><i>${esc(b.author)}</i></span>`;
-const wing = (s, books) => `<section class="lib-wing" aria-label="${esc(s.name)}">
+// the stacks hold every tower's own Tomes of History; a book there leads to that tower's shelf
+const TOME = ['#6a3a2a', '#2c4a6a', '#4a2c5c', '#2c5a44'];
+const tome = (t, i) => `<button type="button" data-tomes="${esc(t.id)}">${cover({col:TOME[i % 4], title:'Tomes of History', author:t.name})}</button>`;
+const wing = (s, books, towers = []) => `<section class="lib-wing" aria-label="${esc(s.name)}">
   ${ROOM[s.key] ? `<canvas data-room="${s.key}" width="320" height="100" aria-hidden="true"></canvas>` : ''}
   <h3>${esc(s.name)}</h3><p>${esc(s.says)}</p>
-  ${books.length ? `<div class="lib-shelf">${books.map(b => `<button type="button" data-book="${b.id}">${cover(b)}</button>`).join('')}</div>` : '<p class="muted">The shelves are up. The books are coming by snail.</p>'}</section>`;
+  ${towers.length ? `<div class="lib-shelf">${towers.map(tome).join('')}</div>` : books.length ? `<div class="lib-shelf">${books.map(b => `<button type="button" data-book="${b.id}">${cover(b)}</button>`).join('')}</div>` : '<p class="muted">The shelves are up. The books are coming by snail.</p>'}</section>`;
 
 // the wing's room, in the light of the hour, with a few apprentices who are meant to be somewhere else
 function paint(cv, key){

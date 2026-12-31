@@ -27,3 +27,17 @@ test('the Map hears about a work once it has started, and never while the works 
   expect(await seen()).toEqual([]);
   await sql('delete from wb.work_builds'); await sql(`delete from wb.chronicle where kind = 'works'`);
 });
+
+test('every two rooms open lends every reading list one more place, while the works are open', async ({request}) => {
+  await resetLimits(); await clearTowers(); await sql('delete from wb.work_builds');
+  const [{n: before}] = await sql('select wb.study_slots(0) n'), slots = async () => (await sql('select wb.study_slots(0) n'))[0].n;
+  const open = k => sql(`insert into wb.work_builds (stage, need, got, opened_at) values ($1, 1, 1, now())`, [k]);
+  await sql(`update wb.config set value = 'true' where key = 'works_on'`);
+  await open('library_reading'); expect(await slots()).toBe(before);
+  await open('library_folk'); expect(await slots()).toBe(before + 1);
+  await open('library_cellar'); await open('library_locked'); expect(await slots()).toBe(before + 2);
+  const c = await call(request, 'wb_codex'); expect(c.works).toMatchObject({daily: 2, rooms_per_place: 2, mana: 5000});
+  await sql(`update wb.config set value = 'false' where key = 'works_on'`);
+  expect(await slots()).toBe(before);
+  await sql('delete from wb.work_builds');
+});

@@ -768,6 +768,7 @@
     "givers": 3,
     "offer": 3,
     "per_visitor": 85,
+    "rooms_per_place": 2,
     "vote_days": 30,
     "yard": 20
   },

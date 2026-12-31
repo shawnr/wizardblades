@@ -4,6 +4,8 @@
 import { store, rpc, db } from '../api.js';
 import { S, $, dateName, dayOf, names } from './state.js';
 import { ready as artReady, bytes, cover as drawCover, portrait, scene, cast, roomName, COVERS } from './bookart.js';
+import { setDrawer } from './tower.js';
+import { reveal } from './folds.js';
 import { epub, html, esc } from '../epub.js';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -15,6 +17,8 @@ export function syncTomes(){
   const wrap = $('tome-wrap'); if (!wrap || !S.tw) return;
   if (shown !== S.tw.id){ shown = S.tw.id; $('tome-list').innerHTML = ''; note(''); wrap.dataset.loaded = ''; if (wrap.open) shelf(); }
   if (!wrap.dataset.bound){ wrap.dataset.bound = '1'; wrap.addEventListener('toggle', () => { if (wrap.open && !wrap.dataset.loaded) shelf(); }); }
+  // sent here from the library's stacks: open the drawer at this tower's shelf
+  if (S.tomesOf === S.tw.id){ S.tomesOf = null; setDrawer(true, false); reveal('tome-wrap'); }
 }
 
 async function shelf(){
