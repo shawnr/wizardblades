@@ -4,7 +4,7 @@ CREATE OR REPLACE FUNCTION wb.set_bars(bid bigint, n integer)
  LANGUAGE plpgsql
 AS $function$
 declare e jsonb := wb.cfg('econ'); b wb.bigbads; hw int := (e->>'herald_waves')::int; whole double precision := wb.wave_start((e->>'siege_waves')::int + 1);
-        i int; bar double precision; live double precision := 0; ease double precision;
+        i int; bar double precision; live double precision := 0; ease double precision; plan double precision;
 begin
   select * into b from wb.bigbads where id = bid for no key update;
   if cardinality(b.bars) >= n then return; end if;
@@ -16,8 +16,9 @@ begin
       from wb.siege_casts x join wb.spell_kinds y on y.key = coalesce(x.as_spell, x.spell) join wb.moods md on md.key = b.moods[x.wave]
       where x.bigbad_id = bid and x.wave <= hw and x.slot >= 2;
   end if;
+  plan := wb.plan_worth(b, n);   -- the same for every wave
   for i in cardinality(b.bars) + 1 .. n loop
-    bar := (e->'bar_k'->>(i - 1))::float * (b.base_size * wb.wave_len(i) / whole + wb.plan_worth(b, i) * ease);
+    bar := (e->'bar_k'->>(i - 1))::float * (b.base_size * wb.wave_len(i) / whole + plan * ease);
     if i > hw then bar := bar + (e->>'live_share')::float * live * ease * wb.wave_len(i) / wb.wave_start(hw + 1); end if;
     if i = hw + 1 then bar := bar + coalesce((select sum(greatest(0, (x->>'size')::float - (x->>'power')::float)) from jsonb_array_elements(b.waves) x where (x->>'wave')::int <= hw), 0); end if;
     b.bars := b.bars || greatest(1, bar);

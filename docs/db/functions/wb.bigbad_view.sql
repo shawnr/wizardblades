@@ -7,6 +7,7 @@ AS $function$
   select (jsonb_build_object('id', b.id, 'variant', b.variant, 'kind', v.kind, 'name', v.name, 'giant', v.giant, 'traits', b.traits, 'band', v.band, 'hint', k.hint, 'arrives_at', b.arrives_at,
     'ward', b.ward, 'size', round((o->>'size')::numeric), 'power', round((o->>'power')::numeric), 'ratio', o->'ratio',
     'yours', round(wb.bigbad_power(viewer, v.kind)::numeric),
+    'match', round(((wb.bigbad_powers(viewer, v.kind))[3] * 100)::numeric), 'match_each', round((wb.cfg('econ')#>>'{bb_match,per}')::numeric * 100),
     'pledged', coalesce((select p.mana from wb.bigbad_pledges p where p.bigbad_id = b.id and p.wizard_id = viewer), 0),
     -- this wizard's share of the Ward, until the siege begins, and who has pledged so far
     'share', case when wv < 1 and exists (select 1 from wb.towers t where t.wizard_id = viewer) then (wb.pledge_share(b, viewer)->>'mana')::float end,
