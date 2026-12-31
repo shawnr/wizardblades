@@ -5,7 +5,7 @@
 
 export const STATS = [
   ['might', 'Might', 'The Arsenal hits harder and the tower holds up better'],
-  ['wisdom', 'Wisdom', 'Earlier warning, a stronger Ward and more power behind every spell'],
+  ['wisdom', 'Wisdom', 'Earlier warning, a stronger Ward, more Lore and spells that come back sooner'],
   ['mending', 'Mending', 'Faster healing and tidying, and a longer reach for your help'],
   ['mischief', 'Mischief', 'Decoys that send attackers away, and lower prices in the Odd Things shop'],
 ];

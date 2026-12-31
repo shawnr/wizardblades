@@ -180,6 +180,15 @@ function drawFaces(){
   for (const c of $('named').querySelectorAll('canvas.face')){ if (c.dataset.on === T.id) continue; const L = faceLayer, x = c.getContext('2d'); L.clear(); drawApprentice(L, dress(apprenticeLook(c.dataset.name), c.dataset.name, T), 12, 41); x.clearRect(0, 0, 24, 24); x.drawImage(L.cv, 0, 0); c.dataset.on = T.id; }
 }
 $('named-wrap').addEventListener('toggle', drawFaces);
+// a new tower with nothing to tap: how long the Mana will take, and two things to do until then
+function meanwhile(L, mine){
+  const short = S.tw.floor_cost - L.mana, who = S.tw.apprentices.find(a => !a.away), on = mine && !S.tw.building && S.tw.floors.length <= S.tw.builders_after && short > 0 && S.tw.rates.mana > 0 && !!who;
+  $('meanwhile').classList.toggle('hidden', !on); if (!on) return;
+  const m = Math.ceil(short / S.tw.rates.mana);
+  $('mw-note').textContent = `The Mana for your next floor will be here in about ${m} minute${m > 1 ? 's' : ''}, whether you stay or go. Meanwhile:`;
+  $('mw-app').textContent = `Read ${who.name.split(' ')[0]}'s diary`; $('mw-app').onclick = () => openApprentice(who.id);
+}
+$('mw-map').onclick = () => show('map');
 export function renderTower(){
   if (!S.tw) return;
   scene();
@@ -237,6 +246,7 @@ export function renderTower(){
     $('ln-floor').textContent = `Raising a ${kname(S.tw.building.kind)}.`
       + (S.tw.builders ? ` Builders are laying ${fmt(S.tw.rates.stones)} stones a minute.` : ` After ${S.tw.builders_after} floors, idle minions start building on their own.`);
   } else $('ln-floor').textContent = `The next floor costs ${S.tw.floor_cost} Mana or more (a kind you already have costs extra).${S.tw.foreman ? ' Your Foreman starts the next floor on his list when there is Mana.' : ''}`;
+  meanwhile(L, mine);
   // with a Foreman you queue floors; he builds the front of the list, and with nothing on it the builders wait for you
   const Q = S.tw.queue || [], room = Q.length < (S.tw.queue_slots || 0);
   $('queue-wrap').classList.toggle('hidden', !S.tw.foreman);
@@ -400,7 +410,8 @@ function research(L){
 const SHELF = {prank: 'Pranks', gift: 'Gifts', decoration: 'Decorations'};
 export function renderShop(){
   const s = S.tw.shop, lane = $('lane-odd');
-  lane.classList.toggle('hidden', !s);
+  // the shop opens for a new wizard with their first Odd Thing (or the first present somebody leaves them)
+  lane.classList.toggle('hidden', !s || !!S.tw.you && s.odd < 1 && !(S.tw.pranks || []).length && !s.items.some(i => i.owned));
   if (!s) return;
   const mine = !!S.tw.you;
   $('ln-odd').textContent = `${Math.floor(s.odd)} Odd Things${s.off ? ` · ${s.off}% off for Mischief` : ''}`;
@@ -455,7 +466,7 @@ const buy = (item, tower) => spend(async () => {
 
 function messLine(f){
   if (!f || !f.mess_level) return '';
-  const work = f.mess_level >= 3 ? 'stopped until somebody tidies' : `working at ${Math.round((f.works ?? 1) * 100)}%`;
+  const work = f.mess_level >= 3 ? 'stopped until it eases or somebody tidies' : `working at ${Math.round((f.works ?? 1) * 100)}%`;
   return `${MESS[f.mess_level]}: ${work}. ${f.mess_text || ''} `;
 }
 

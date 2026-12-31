@@ -17,6 +17,7 @@ AS $function$
     'queue_slots', (e->>'queue_slots')::int,
     'foreman_lore', (e->>'foreman_lore')::int,
     'clipboard_lore', (e->'clipboard_lore'->>0)::int, 'clipboard_more', (e->>'clipboard_slots')::int,
+    'queue_max', wb.queue_slots(jsonb_array_length(e->'clipboard_lore')), 'list_max', wb.study_slots(jsonb_array_length(e#>'{research,list_lore}')),
     'archivist_lore', (e#>>'{research,archivist_lore}')::int, 'list_slots', (e#>>'{research,list_slots}')::int,
     'list_lore', (e#>'{research,list_lore}'->>0)::int, 'list_more', (e#>>'{research,list_extra}')::int,
     'cap_hours', (e->>'cap_hours')::int,

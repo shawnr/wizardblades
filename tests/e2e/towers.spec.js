@@ -111,10 +111,10 @@ test('with a Foreman you queue a floor, take it off, get a second place, and the
   await expect(page.locator('#queue-note')).toContainText('1 of 1');
   await page.locator('#queue li', {hasText: 'Library'}).getByRole('button').click();
   await expect(page.locator('#queue li')).toHaveCount(0);
-  // a bigger clipboard: the price comes from the server, and there is only one
+  // a bigger clipboard: the price comes from the server, and the next one costs more
   await expect(page.locator('#clipboard')).toHaveText(`A bigger clipboard (${e.clipboard_lore[0]} Lore): one more place on the Foreman's list`);
   await page.locator('#clipboard').click();
-  await expect(page.locator('#clipboard')).toBeHidden();
+  await expect(page.locator('#clipboard')).toHaveText(`A bigger clipboard (${e.clipboard_lore[1]} Lore): one more place on the Foreman's list`);
   await pick(page.locator('#build-pick button', {hasText: 'Library'}));
   // wait for the first order to land: the cards are redrawn when it does (the tower counts as taller),
   // and one order goes at a time, so a second pick made meanwhile can be lost
@@ -258,4 +258,28 @@ test('the research lane says what the scribes are turning: pages a minute', asyn
   await page.reload();
   await visible(page, 'tower');
   await expect(page.locator('#rs-note')).toHaveText(/Scribes are turning (?!0 )[\d.]+ pages a minute\.$/);
+});
+
+test('a new tower that is waiting for Mana says how long, and offers a diary and the Map; the shop opens with the first Odd Thing', async ({page, request}) => {
+  const w = await wizardWithTower(request, 'Waiting Wyn');
+  await sql(`update wb.towers set mana = 5, minions = 20 where wizard_id = $1`, [w.id]);
+  await asWizard(page, w.spell);
+  await page.goto('/play/?db=local');
+  await visible(page, 'tower');
+  await expect(page.locator('#mw-note')).toContainText(/about \d+ minutes?, whether you stay or go/);
+  await expect(page.locator('#lane-odd')).toBeHidden();
+  await page.locator('#mw-app').click();
+  await expect(page.locator('#app-card')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.reload();
+  await visible(page, 'tower');
+  await page.locator('#mw-map').click();
+  await expect(page.locator('#nav [data-go=map]')).toHaveAttribute('aria-pressed', 'true');
+  // enough Mana: nothing to wait for. An Odd Thing: something to spend.
+  await sql(`update wb.towers set mana = 500, odd = 1 where wizard_id = $1`, [w.id]);
+  await page.reload();
+  await visible(page, 'tower');
+  await expect(page.locator('#build-pick button').first()).toBeVisible();
+  await expect(page.locator('#meanwhile')).toBeHidden();
+  await expect(page.locator('#lane-odd')).toBeVisible();
 });
