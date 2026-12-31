@@ -5,7 +5,7 @@ CREATE OR REPLACE FUNCTION public.wb_act(spell text, act text, n integer DEFAULT
  SECURITY DEFINER
  SET search_path TO ''
 AS $function$
-declare w wb.wizards := wb.who(spell); e jsonb := wb.cfg('econ'); t wb.towers; b wb.bigbads; u wb.upgrades; lvl int; st jsonb; nf int; named int; most double precision; k double precision; boost double precision; sh jsonb; more double precision;
+declare w wb.wizards := wb.who(spell); e jsonb := wb.cfg('econ'); t wb.towers; b wb.bigbads; u wb.upgrades; lvl int; st jsonb; nf int; named int; most double precision; k double precision; boost double precision; sh jsonb; more double precision; crew jsonb;
 begin
   if w.id is null then return wb.denied(); end if;
   if not exists (select 1 from wb.towers where wizard_id = w.id) then perform wb.fail('Choose where your tower will stand first.'); end if;
@@ -43,6 +43,20 @@ begin
       perform wb.fail(format('Not enough Mana for another %s yet.', wb.floor_name(kind))); end if;
     update wb.towers set mana = mana - wb.kind_cost((select array_agg(f.kind order by f.idx) from wb.floors f where f.wizard_id = w.id), wb_act.kind),
       building = jsonb_build_object('kind', kind, 'need', wb.floor_work(nf), 'done', 0, 'by', 'you') where wizard_id = w.id;
+  elsif act = 'crew' then
+    -- extra builders for Mana: a share of the floor's stones, laid at once
+    if t.building is null then perform wb.fail('Nothing is being built. Start a floor first.'); end if;
+    crew := wb.crew_offer(t, wb.rates(t, (select array_agg(f.kind order by f.idx) from wb.floors f where f.wizard_id = w.id), st, w.look->>'school', named), nf);
+    if crew is null then perform wb.fail(format('No crew will climb a tower with fewer than %s floors.', e->>'builders_after')); end if;
+    -- a price that moved a little since they looked is still the price they saw; one that moved a lot is asked again
+    if n < (crew->>'mana')::float * 0.8 then perform wb.fail(format('The crew wants %s Mana now.', to_char((crew->>'mana')::numeric, 'FM999,999,999,999'))); end if;
+    crew := crew || jsonb_build_object('mana', least(n, (crew->>'mana')::float));
+    if t.mana < (crew->>'mana')::float then perform wb.fail(format('This crew wants %s Mana.', to_char((crew->>'mana')::numeric, 'FM999,999,999,999'))); end if;
+    update wb.towers set mana = mana - (crew->>'mana')::float, hired = (crew->>'hired')::int + 1, hired_day = wb.pacific_day(now()),
+      building = jsonb_set(building, '{done}', to_jsonb(least((building->>'need')::float, (building->>'done')::float + (crew->>'stones')::float))) where wizard_id = w.id;
+    perform wb.settle(w.id);   -- finishes the floor if those were the last stones
+  elsif act = 'welcomed' then
+    update wb.wizards set away_from = null, back_at = null where id = w.id;   -- they have read the welcome back
   elsif act = 'foreman' then
     if t.foreman then perform wb.fail('You already have a Foreman. One is plenty.'); end if;
     if t.lore < (e->>'foreman_lore')::float then perform wb.fail(format('A Foreman wants %s Lore before they will sign on.', e->>'foreman_lore')); end if;

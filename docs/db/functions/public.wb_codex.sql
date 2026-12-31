@@ -13,7 +13,7 @@ AS $function$
     'conjure_at', (e->>'conjure_at')::int,
     'named_at', (e->'named_at'->>0)::int,
     'floors_per_defense', (e->>'floors_per_defense')::int,
-    'builders_after', (e->>'builders_after')::int,
+    'builders_after', (e->>'builders_after')::int, 'crew', jsonb_build_object('share', round((e#>>'{crew,share}')::numeric * 100), 'minutes', (e#>>'{crew,minutes}')::int),
     'queue_slots', (e->>'queue_slots')::int,
     'foreman_lore', (e->>'foreman_lore')::int,
     'clipboard_lore', (e->'clipboard_lore'->>0)::int, 'clipboard_more', (e->>'clipboard_slots')::int,

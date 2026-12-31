@@ -147,6 +147,12 @@
     },
     "conjure_at": 15,
     "conjure_rate": 0.4,
+    "crew": {
+      "growth": 1.5,
+      "least": 50,
+      "minutes": 60,
+      "share": 0.1
+    },
     "defense_lore": 40,
     "defense_lore_growth": 3,
     "duet_hit": 8,
@@ -631,6 +637,11 @@
       200,
       200
     ],
+    "welcome": {
+      "days": 3,
+      "easy": 0.5,
+      "hours": 48
+    },
     "wizards_per_band": 5,
     "wizards_per_email": 1,
     "work_steep_after": 14,

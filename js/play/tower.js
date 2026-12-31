@@ -11,6 +11,7 @@ import { S, $, frame, esc, fmt, names, MESS, wait, toPacificMidnight, gameNow, h
 import { SEASONS } from '../seasons.js';
 import { FESTIVALS } from '../festival.js';
 import { show, chips } from '../play.js';
+import { welcomeBack } from './welcome.js';
 import { defenses, maybeReplay, endReplay, closeBook, replayBars } from './battle.js';
 import { syncJump, reveal, later, subFold } from './folds.js';
 import { twoTap, say } from './confirm.js';
@@ -126,8 +127,9 @@ const act = args => spend(async () => {
   try { await flush(); took(await rpc('wb_act', {spell:store.spell, ...args})); renderTower(); sfx(ACTED[args.act] || 'ui_confirm'); return null; }
   catch (err){ $('e-tower').textContent = err.message; return err.message; }
 });
-const ACTED = {queue:'queue_add', unqueue:'ui_close', list_study:'queue_add', unlist_study:'ui_close', pledge:'ward_up'};
+const ACTED = {queue:'queue_add', unqueue:'ui_close', list_study:'queue_add', unlist_study:'ui_close', pledge:'ward_up', crew:'tap_stone'};
 $('hire').onclick = () => act({act:'foreman'});
+$('crew').onclick = () => act({act:'crew', n:Math.min(2e9, Number($('crew').dataset.mana))});
 $('clipboard').onclick = () => act({act:'clipboard'});
 $('archivist').onclick = () => act({act:'archivist'});
 $('longer-list').onclick = () => act({act:'longer_list'});
@@ -245,6 +247,13 @@ export function renderTower(){
     $('build-count').textContent = `${Math.floor(L.done)} / ${S.tw.building.need}`;
     $('ln-floor').textContent = `Raising a ${kname(S.tw.building.kind)}.`
       + (S.tw.builders ? ` Builders are laying ${fmt(S.tw.rates.stones)} stones a minute.` : ` After ${S.tw.builders_after} floors, idle minions start building on their own.`);
+    // an extra crew: the price is an hour of the tower's Mana to start with, and climbs until midnight (wb.crew_offer)
+    const C = S.tw.crew, b = $('crew'); b.classList.toggle('hidden', !C || !mine);
+    if (C){
+      const html = `Hire a crew for ${fmt(C.mana)} Mana <span class="small">lays ${fmt(C.stones)} stones at once${C.hired ? `. ${C.hired} hired today, and each asks for more` : ''}</span>`;
+      if (b.dataset.html !== html) b.innerHTML = b.dataset.html = html;
+      b.disabled = L.mana < C.mana; b.dataset.mana = C.mana;
+    }
   } else $('ln-floor').textContent = `The next floor costs ${S.tw.floor_cost} Mana or more (a kind you already have costs extra).${S.tw.foreman ? ' Your Foreman starts the next floor on his list when there is Mana.' : ''}`;
   meanwhile(L, mine);
   // with a Foreman you queue floors; he builds the front of the list, and with nothing on it the builders wait for you
@@ -337,7 +346,7 @@ export function renderTower(){
   $('log-sum').textContent = `${mine ? 'Your' : 'Their'} tower's log`;
   syncTomes();
   syncJump();
-  if (S.view === 'tower') maybeReplay();
+  if (S.view === 'tower' && !welcomeBack()) maybeReplay();
   chips();
 }
 // ---------------------------------------------------------------- research
@@ -756,7 +765,7 @@ function messes(L, f){
   box.appendChild(row);
 }
 // go to a messy room: the worst one when none is named
-function goTidy(idx){
+export function goTidy(idx){
   if (!S.tw) return;
   if (idx == null){ const w = [...S.tw.floors].filter(q => q.mess_level > 0).sort((a, b) => b.mess_level - a.mess_level || a.idx - b.idx)[0]; if (!w) return; idx = w.idx; }
   unfollow(); S.floorIdx = idx;

@@ -283,3 +283,20 @@ test('a new tower that is waiting for Mana says how long, and offers a diary and
   await expect(page.locator('#meanwhile')).toBeHidden();
   await expect(page.locator('#lane-odd')).toBeVisible();
 });
+
+test('hire a crew: the price and the stones on the button, and it is dearer the second time', async ({page, request}) => {
+  await resetLimits(); await sql('delete from wb.towers');
+  const w = await makeWizard(request, 'Hasty Hob');
+  await call(request, 'wb_place', {spell: w.spell, x: 800, y: 470});
+  await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, 1, 'kitchen'), ($1, 2, 'library'), ($1, 3, 'forge')`, [w.id]);
+  await sql(`update wb.towers set mana = 1000000, minions = 60, settled_at = now(), building = '{"kind": "library", "need": 5000, "done": 0, "by": "you"}' where wizard_id = $1`, [w.id]);
+  await asWizard(page, w.spell); await page.goto('/play/?db=local'); await visible(page, 'tower');
+  const b = page.locator('#crew');
+  await expect(b).toContainText(/Hire a crew for [\d.k]+ Mana/); await expect(b).toContainText('lays 500 stones at once');
+  const first = Number(await b.getAttribute('data-mana'));
+  await b.click();
+  await expect(b).toContainText('1 hired today');
+  expect(Number(await b.getAttribute('data-mana'))).toBeGreaterThan(first*1.3);
+  expect(Number((await page.locator('#build-count').textContent()).split('/')[0])).toBeGreaterThanOrEqual(500);
+  if (process.env.SHOTS) await page.locator('#building').screenshot({path: `${process.env.SHOTS}/crew-${test.info().project.name}.png`});
+});
