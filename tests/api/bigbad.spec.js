@@ -157,7 +157,7 @@ test('the right floors and stat hold off the right kind', async ({request}) => {
   await addFloors(w.id, ['bathhouse', 'garden']);
   const after = (await sql(`select wb.bigbad_power($1, 'deluge') as d, wb.bigbad_power($1, 'curse') as c`, [w.id]))[0];
   // two floors help against anything a little, against a flood a lot
-  expect(after.d - before.d).toBeGreaterThan(2 * (after.c - before.c));
+  expect(after.d - before.d).toBeGreaterThan(1.75 * (after.c - before.c));
 });
 
 test('pledging Mana strengthens the Ward, more so with Wisdom', async ({request}) => {

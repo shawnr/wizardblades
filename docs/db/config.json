@@ -84,6 +84,10 @@
       "standoff": 1
     },
     "bb_mana_per_floor": 10,
+    "bb_match": {
+      "max": 0.6,
+      "per": 0.08
+    },
     "bb_mess_max": 4,
     "bb_messes": 2,
     "bb_odd": {
