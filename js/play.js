@@ -134,7 +134,11 @@ function draw(t, dt){
 function drawMaker(){ c.fillStyle = lin(0, 0, 0, VH, ['#140f34', '#0b0920']); c.fillRect(0, 0, VW, VH); }
 function towers(){ return (S.world && S.world.towers) || []; }
 // how far apart towers stand comes from the server (wb.config plot_gap), which checks the same
-function plotFree(x, y){ const gap = S.world ? S.world.plot_gap : Infinity; return plotOk(x, y) && !towers().some(p => Math.hypot(p.x - x, p.y - y) < gap); }
+// the live database doesn't send its kept patches yet, so until it does the map uses these (the same two as staging's wb.config held_spots)
+const HELD = [{x:640, y:290, r:90}, {x:1020, y:290, r:90}];
+const held = () => (S.world && S.world.held) || HELD;
+const heldAt = (x, y) => held().some(h => Math.hypot(h.x - x, h.y - y) < h.r);   // kept for everyone (wb.config held_spots)
+function plotFree(x, y){ const gap = S.world ? S.world.plot_gap : Infinity; return plotOk(x, y) && !heldAt(x, y) && !towers().some(p => Math.hypot(p.x - x, p.y - y) < gap); }
 // until the pixel art has loaded, the map is just sea
 function drawMap(){ c.fillStyle = '#0a1430'; c.fillRect(0, 0, VW, VH); }
 // what sits on top of the island, in world units: names, the
@@ -142,6 +146,7 @@ function drawMap(){ c.fillStyle = '#0a1430'; c.fillRect(0, 0, VW, VH); }
 function mapMarks(P, t, foes = []){
   const T = towers();
   if (placing){
+    for (const h of held()){ c.strokeStyle = 'rgba(255,211,110,.7)'; c.lineWidth = 2; c.setLineDash([6, 8]); c.beginPath(); c.arc(h.x, h.y, h.r, 0, 7); c.stroke(); c.setLineDash([]); }
     for (const p of T){ c.strokeStyle = 'rgba(255,255,255,.12)'; c.lineWidth = 2; c.setLineDash([6, 8]); c.beginPath(); c.ellipse(p.x, p.y, 60, 20, 0, 0, 7); c.stroke(); c.setLineDash([]); }
   }
   [...T].sort((a, b) => a.y - b.y).forEach(p => {
@@ -239,7 +244,7 @@ frame.addEventListener('pointerup', e => {
   const p = st.toWorld(e);
   if (S.view === 'map' && placing){
     if (plotFree(p.x, p.y)){ chosen = {x:Math.round(p.x), y:Math.round(p.y)}; $('place-btn').classList.remove('hidden'); $('e-place').textContent = ''; }
-    else $('e-place').textContent = plotOk(p.x, p.y) ? 'Too close to a neighbour. Everyone needs a little garden.' : 'That spot is in the sea or the mountains.';
+    else $('e-place').textContent = heldAt(p.x, p.y) ? 'That patch is being kept for everyone. Pick a spot outside the gold ring.' : plotOk(p.x, p.y) ? 'Too close to a neighbour. Everyone needs a little garden.' : 'That spot is in the sea or the mountains.';
     return;
   }
   if (S.view === 'map' && S.world){
