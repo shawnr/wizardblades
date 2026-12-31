@@ -642,11 +642,13 @@
   "held_spots": [
     {
       "r": 90,
+      "work": "library",
       "x": 640,
       "y": 290
     },
     {
       "r": 90,
+      "work": "museum",
       "x": 1020,
       "y": 290
     }

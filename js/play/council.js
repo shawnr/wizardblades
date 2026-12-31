@@ -4,6 +4,7 @@
 import { store, rpc } from '../api.js';
 import { S, $, esc, fmt, repaint } from './state.js';
 import { twoTap } from './confirm.js';
+import { show } from '../play.js';
 
 let page = 'notices', w = null, sig = '', busy = false, said = null;
 const GOODS = {mana: 'Mana', lore: 'Lore', odd: 'Odd Things'};
@@ -63,7 +64,7 @@ function voteCard(){
     <p class="muted small">One vote each. It stays until you move it, and counts if you have dropped by in the last ${w.rules.vote_days} days.</p></div>`;
 }
 const doneCard = () => !w.done.length ? '' : `<div class="card wk-done"><h2>Open to everyone</h2><ul>${w.done.map(d =>
-  `<li><b>${esc(d.name)}</b>${d.givers.length ? `<span>Built by ${esc(list(d.givers))}</span>` : ''}</li>`).join('')}</ul></div>`;
+  `<li><b>${esc(d.name)}</b>${d.givers.length ? `<span>Built by ${esc(list(d.givers))}</span>` : ''}</li>`).join('')}</ul><button type="button" id="wk-visit">Visit the library</button></div>`;
 
 // redrawn only when something on it changed, so a pick waiting for its second tap stays put
 function draw(){
@@ -76,5 +77,6 @@ function draw(){
     const k = b.dataset.give;
     twoTap(b, 'give:' + k, 'Send it?', () => ask('give', k, v => v.stage && v.stage.opens_at ? 'That was the last cart. The crew has started hammering.' : `A cart of ${GOODS[k]} is on its way.`));
   }
+  if ($('wk-visit')) $('wk-visit').onclick = () => show('library');
   for (const b of box.querySelectorAll('[data-vote]')) b.onclick = () => ask('vote', b.dataset.vote, v => `Your vote is with ${(v.choices.find(c => c.key === v.vote) || {name: 'the winner'}).name}.`);
 }
