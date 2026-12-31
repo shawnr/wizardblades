@@ -56,3 +56,31 @@ test('while the works are shut there is no library on the Map', {tag: '@once'}, 
   await expect.poll(() => page.evaluate(() => window.wbMap && window.wbMap.works.length)).toBe(0);
   await clickWorld(page, 640, 300); await visible(page, 'map');
 });
+
+test('the stacks hold every tower\'s Tomes, and one leads to that tower\'s shelf', async ({page, request}) => {
+  const errors = []; page.on('pageerror', e => errors.push(e.message));
+  await enter(page, request);
+  const n = await makeWizard(request, 'Neighbour Nan'); await call(request, 'wb_place', {spell: n.spell, x: 1000, y: 560});
+  await sql('delete from wb.work_builds'); await open('library_reading', 'library_stacks');
+  await page.reload(); await visible(page, 'tower'); await nav(page, 'map');
+  await expect.poll(() => page.evaluate(() => window.wbMap && window.wbMap.works.length)).toBe(1);
+  await clickWorld(page, 640, 300); await visible(page, 'library');
+  await expect(page.locator('#lib-gift')).toContainText('one more place');
+  await expect(page.locator('[data-tomes]')).toHaveCount(2);
+  await page.locator('[data-tomes]', {hasText: 'Neighbour Nan'}).click();
+  await visible(page, 'tower');
+  await expect(page.locator('#tome-wrap')).toHaveAttribute('open', '');
+  await expect(page.locator('#tome-note')).toBeInViewport();
+  expect(errors).toEqual([]);
+});
+
+test('the Codex writes up the public works only while they are open', {tag: '@once'}, async ({page}) => {
+  await page.goto('/codex/?db=local#neighbours');
+  await expect(page.locator('#works')).toBeVisible();
+  await expect(page.locator('#works ~ p [data-n="works.mana"]')).toHaveText('5000 Mana');
+  await expect(page.locator('[data-council]').first()).toHaveText('Council');
+  await flip(false); await page.reload();
+  await expect.poll(() => page.evaluate(() => !!window.wbCodex.rules)).toBe(true);
+  await expect(page.locator('#works')).toHaveCount(0);
+  await expect(page.locator('[data-council]').first()).toHaveText('Board');
+});
