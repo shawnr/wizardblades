@@ -49,7 +49,7 @@ test('a band coming for you: how ready the Arsenal looks, and what the lookouts 
 
 test('Shenanigans: the result card names the gear that got dented', async ({page, request}) => {
   const w = await armed(request, 'Dented Dot');
-  await sql(`update wb.config set value = '5' where key = 'threat'`);
+  await sql(`update wb.config set value = '20' where key = 'threat'`);
   await sql(`insert into wb.invasions (foe, warned_at, arrives_at, targets, x, y) values ('weeds', now() - interval '40 minutes', now() - interval '1 second', array[$1::uuid], 800, 470)`, [w.id]);
   await call(request, 'wb_tower', {spell: w.spell});   // the band arrives
   await sql(`update wb.config set value = '1.0' where key = 'threat'`);
@@ -59,7 +59,7 @@ test('Shenanigans: the result card names the gear that got dented', async ({page
   await expect(page.locator('#tw-skip')).toBeVisible();   // the replay has started; skip to its card
   await page.evaluate(() => window.wbReplayEnd());
   await expect(page.locator('#replay-card')).toBeVisible();
-  await expect(page.locator('#rc-tower')).toContainText('6 sword-staffs got bent and 2 flying war carpets flew off to sulk on the roof');
+  await expect(page.locator('#rc-tower')).toContainText('3 sword-staffs got bent and 1 flying war carpet flew off to sulk on the roof');
   await expect(page.locator('#rc-rounds')).toContainText('your sword-staffs and flying war carpets');
   await expect(page.locator('#replay-card')).not.toContainText('Blades');
 });

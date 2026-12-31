@@ -21,7 +21,7 @@ async function enter(page, request, name, x = 800, y = 470){
 }
 
 test('help buttons and the tidy cost follow econ', async ({page, request}) => {
-  await sql(ECON, [JSON.stringify({help_sizes: [{mana: 25}, {blades: 3}], tidy_mana: 35})]);
+  await sql(ECON, [JSON.stringify({help: {...saved.help, mana_min: 25, minutes: 0, gear_min: 3}, tidy_mana: 35})]);
   const w = await enter(page, request, 'Rulebook Rue');
   await sql(`insert into wb.invasions (foe, warned_at, arrives_at, targets, x, y) select 'geese', now() - interval '1 minute', now() + interval '20 minutes', array[$1::uuid], t.x, t.y from wb.towers t where t.wizard_id = $1`, [w.id]);
   await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, 1, 'kitchen')`, [w.id]);

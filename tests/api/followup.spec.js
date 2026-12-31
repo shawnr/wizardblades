@@ -26,8 +26,6 @@ test('Blades add to a tower\'s Big Bad power', async ({request}) => {
   const none = await power();
   await sql('update wb.towers set blades = 400 where wizard_id = $1', [w.id]);
   expect(await power()).toBeGreaterThan(none + 20);
-  const [{used}] = await sql(`select value->'blades_used'->>'rout' as used from wb.config where key = 'econ'`);
-  expect(Number(used)).toBe(0);
 });
 
 test('rolling a title takes the card', async ({request}) => {

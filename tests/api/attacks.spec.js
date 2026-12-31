@@ -23,12 +23,13 @@ const pending = () => sql(`select * from wb.invasions where outcome is null orde
 // replace whatever is coming with one band, seen and arriving this many minutes from now
 async function band(targets, foe = 'geese', warnIn = -1, arriveIn = 29){
   await sql('delete from wb.invasions');
-  return (await sql(`insert into wb.invasions (foe, warned_at, arrives_at, targets, x, y)
-    select $1, now() + make_interval(mins => $2), now() + make_interval(mins => $3), $4::uuid[], t.x, t.y from wb.towers t where t.wizard_id = ($4::uuid[])[1] returning *`,
+  return (await sql(`insert into wb.invasions (foe, warned_at, arrives_at, targets, x, y, luck)
+    select $1, now() + make_interval(mins => $2), now() + make_interval(mins => $3), $4::uuid[], t.x, t.y, 1 from wb.towers t where t.wizard_id = ($4::uuid[])[1] returning *`,
     [foe, warnIn, arriveIn, targets]))[0];
 }
 const arrive = (id) => sql(`update wb.invasions set arrives_at = now() - interval '1 second' where id = $1`, [id]);
-const threat = async () => Number((await sql(`select value #>> '{}' as v from wb.config where key = 'threat'`))[0].v);
+const threatOf = async w => (await sql('select threat from wb.towers where wizard_id = $1', [w.id]))[0].threat;
+const econ = async () => (await sql(`select value v from wb.config where key = 'econ'`))[0].v;
 
 test('a band sets out 45 minutes to 2 hours away and is seen half an hour out', async ({request}) => {
   const w = await towerFor(request);
@@ -82,24 +83,32 @@ test('a band only hits towers close together, never more than three', async ({re
   }
 });
 
-test('anyone can send Mana or Blades from anywhere, and Wisdom and Might make it count', async ({request}) => {
+test('anyone can help once from anywhere: sized to the fight, priced to the sender', async ({request}) => {
   const near = await towerFor(request, {x: 400, y: 400});
-  const far = await towerFor(request, {x: 1240, y: 590});
+  const far = await towerFor(request, {x: 1240, y: 590}), rich = await towerFor(request, {x: 1000, y: 300});
+  await addFloors(near.id, ['kitchen', 'library', 'garden', 'hall', 'forge', 'workshop']);
+  await sql('update wb.towers set threat = 40 where wizard_id = $1', [near.id]);   // a fight they are losing
   const v = await band([near.id]);
-  await sql(`update wb.towers set mana = 100, blades = 40 where wizard_id = $1`, [far.id]);
-  const st = (await tower(request, far)).stats;
-  let r = await help(request, far, {attack: v.id, mana: 30, blades: 10});
-  expect(r.ok).toBe(true);
-  const ward = 30 * 0.1 * (1 + 0.08 * st.wisdom) + 10 * 0.5 * (1 + 0.08 * st.might);
-  expect(r.body[0].ward).toBeCloseTo(ward, 5);
-  expect(r.body[0].helped).toEqual({mana: 30, blades: 10});
-  const t = await tower(request, far);
-  expect(t.mana).toBeCloseTo(70, 0); expect(t.blades).toBeCloseTo(30, 0);
-  // never more than you have; nothing at all is refused
-  r = await help(request, far, {attack: v.id, mana: 0, blades: 0});
-  expect(r.error).toContain('nothing to send');
-  r = await help(request, far, {attack: v.id, mana: 1000});
-  expect(r.body[0].helped.mana).toBeCloseTo(100, 0);
+  await sql(`update wb.towers set mana = 100, blades = 0 where wizard_id = $1`, [far.id]);
+  await sql(`update wb.towers set mana = 100, blades = 4000 where wizard_id = $1`, [rich.id]);
+  const {help: h} = (await econ());
+  let [a] = (await tower(request, far)).attacks;
+  expect(a.help.mana).toBeGreaterThanOrEqual(h.mana_min);
+  const gap = (await econ()).rout_at * (a.size - a.scared) - a.power;
+  expect(a.help.ward / (gap * h.gap)).toBeCloseTo(1, 1);          // three of these make up the difference
+  // nothing at all, or gear you don't have, is refused
+  expect((await help(request, far, {attack: v.id, mana: 0, blades: 0})).error).toContain('nothing to send');
+  expect((await help(request, far, {attack: v.id, blades: 5})).error).toContain('gear, and you have 0');
+  // the amount asked for is ignored: the price is the server's
+  let r = await help(request, far, {attack: v.id, mana: 1000});
+  expect(r.body[0].helped).toEqual({mana: a.help.mana, blades: 0});
+  expect(r.body[0].ward).toBeCloseTo(a.help.ward, 3);
+  expect((await tower(request, far)).mana).toBeCloseTo(100 - a.help.mana, -1);
+  expect((await help(request, far, {attack: v.id, mana: 10})).error).toContain('already helped');
+  // a rich tower pays more gear for the same sort of help
+  r = await help(request, rich, {attack: v.id, blades: 1});
+  expect(r.body[0].helped.blades).toBe(Math.ceil(4000 * h.gear));
+  expect(r.body[0].ward).toBeGreaterThan(a.help.ward * 1.5);
   // a band nobody can see yet
   const hidden = await band([near.id], 'geese', 60, 90);
   r = await help(request, far, {attack: hidden.id, mana: 1});
@@ -109,21 +118,41 @@ test('anyone can send Mana or Blades from anywhere, and Wisdom and Might make it
   expect((await rpc(request, 'wb_help', {spell: 'nope nope nope nope', attack: v.id, mana: 1})).error).toBeTruthy();
 });
 
+test('a brand new tower, one Hearth high, sees its first band off even with bad luck', async ({request}) => {
+  const w = await towerFor(request), v = await band([w.id], 'knights');
+  await sql('update wb.invasions set luck = 1 + $2::float where id = $1', [v.id, (await econ()).attack_luck]);
+  await arrive(v.id);
+  expect((await tower(request, w)).last_raid.outcome).toBe('rout');
+});
+
+test('three friends turn a fight that was going to be lost', async ({request}) => {
+  const near = await towerFor(request, {x: 400, y: 400}), friends = [];
+  for (const x of [800, 1000, 1200]) friends.push(await towerFor(request, {x, y: 450}));
+  await addFloors(near.id, ['kitchen', 'library', 'garden', 'hall']);
+  await sql('update wb.towers set threat = 10 where wizard_id = $1', [near.id]);
+  const v = await band([near.id]);
+  await sql('update wb.invasions set luck = 1 where id = $1', [v.id]);
+  const [{r0}] = await sql(`select (wb.attack_odds(v)->>'ratio')::float r0 from wb.invasions v where id = $1`, [v.id]);
+  expect(r0).toBeLessThan((await econ()).standoff_at);
+  await sql('update wb.towers set mana = 500 where wizard_id = any($1::uuid[])', [friends.map(f => f.id)]);
+  for (const f of friends) expect((await help(request, f, {attack: v.id, mana: 1})).ok).toBe(true);
+  const [{r1}] = await sql(`select (wb.attack_odds(v)->>'ratio')::float r1 from wb.invasions v where id = $1`, [v.id]);
+  expect(r1).toBeGreaterThan((r0 + 2 * (await econ()).rout_at) / 3);
+});
+
 test('a Rout: helpers get half their Mana back and a thank-you, and the chronicle names them', async ({request}) => {
   const near = await towerFor(request, {x: 400, y: 400});
   const far = await towerFor(request, {x: 1240, y: 590});
   const v = await band([near.id], 'geese');
-  await sql(`update wb.towers set mana = 2000 where wizard_id = $1`, [far.id]);
-  await help(request, far, {attack: v.id, mana: 1000});
-  const t0 = await threat();
+  await sql(`update wb.towers set mana = 100, odd = 0 where wizard_id = $1`, [far.id]);
+  const sent = (await help(request, far, {attack: v.id, mana: 1})).body[0].helped.mana;
   await arrive(v.id);
   await tower(request, far);
   const [done] = await sql('select * from wb.invasions where id = $1', [v.id]);
   expect(done.outcome).toBe('rout');
   expect(done.hero).toBe(near.id);
-  expect(await threat()).toBeCloseTo(t0 * 1.2, 5);
   const t = await tower(request, far);
-  expect(t.mana).toBeGreaterThan(1490); expect(t.odd).toBeGreaterThanOrEqual(1);
+  expect(t.mana).toBeGreaterThan(100 - sent / 2 - 1); expect(t.odd).toBeGreaterThanOrEqual(1);
   const [ch] = await sql(`select text from wb.chronicle where kind = 'help' order by id desc limit 1`);
   expect(ch.text).toContain(far.name);
   expect(ch.text).toContain(near.name);
@@ -131,6 +160,60 @@ test('a Rout: helpers get half their Mana back and a thank-you, and the chronicl
   expect(ch.text).not.toContain('In this year');
   const mine = await tower(request, near);
   expect(mine.last_raid.outcome).toBe('rout');
+});
+
+test('help that came while you were out is in the next bundle of mail; if you were around it is not', async ({request}) => {
+  const near = await towerFor(request, {x: 400, y: 400}), far = await towerFor(request, {x: 1240, y: 590});
+  const letters = () => sql(`select subject, body from wb.mailbag where wizard_id = $1 and kind = 'help'`, [near.id]);
+  for (const [away, n] of [['1 minute', 0], ['9 hours', 1]]){
+    const v = await band([near.id]);
+    await sql(`update wb.towers set mana = 100 where wizard_id = $1`, [far.id]);
+    await help(request, far, {attack: v.id, mana: 1});
+    await sql(`update wb.wizards set last_seen = now() - $2::interval where id = $1`, [near.id, away]);
+    await arrive(v.id); await tower(request, far);
+    expect(await letters()).toHaveLength(n);
+  }
+  expect((await letters())[0].body).toContain(`${far.name} sent help`);
+  await sql('delete from wb.emails where wizard_id = $1', [near.id]);
+  await sql(`insert into wb.emails (wizard_id, email, confirmed, level) values ($1, 'near-help@example.test', true, 'letters')`, [near.id]);
+  await sql(`select wb.build_digests(date_trunc('day', now() at time zone 'America/Los_Angeles') at time zone 'America/Los_Angeles' + interval '1 day 12 hours')`);
+  const [mail] = await sql(`select subject, body from wb.outbox where to_email = 'near-help@example.test' order by id desc limit 1`);
+  expect(mail.subject).toBe(`${far.name} helped defend your tower`);
+  expect(mail.body).toContain('while you were out');
+  await sql(`delete from wb.outbox where to_email = 'near-help@example.test'`);
+});
+
+test('each tower has its own threat: strong ones meet bigger bands next time, struggling ones smaller, and help never counts against you', async ({request}) => {
+  const strong = await towerFor(request, {x: 400, y: 400}), weak = await towerFor(request, {x: 1240, y: 590}), fresh = await towerFor(request, {x: 1000, y: 300});
+  const e = await econ(), move = async (w, luck = 1) => {
+    const v = await band([w.id]); await sql('update wb.invasions set luck = $2 where id = $1', [v.id, luck]);
+    const before = await threatOf(w); await arrive(v.id); const t = await tower(request, w);
+    return {by: await threatOf(w) / before, next: t.last_raid.next, outcome: t.last_raid.outcome};
+  };
+  await sql('update wb.towers set blades = 4000 where wizard_id = $1', [strong.id]);
+  await sql('update wb.towers set threat = 50 where wizard_id = $1', [weak.id]);
+  const up = await move(strong), down = await move(weak);
+  expect(up.by).toBeCloseTo(e.threat_track.up_max, 3); expect(up.next).toBe(1);
+  expect(down.by).toBeCloseTo(e.threat_track.down_min, 3); expect(down.next).toBe(-1);
+  expect(await threatOf(fresh)).toBe(0.6);                       // nobody else's bands moved
+  // luck and a friend's Ward change the fight, never the size of the next one
+  const [{hold}] = await sql(`select wb.tower_hold(jsonb_populate_record(null::wb.invasions, '{"foe": "geese"}'), $1) hold`, [weak.id]);
+  await sql('update wb.towers set threat = threat * $2 where wizard_id = $1', [weak.id, hold / e.threat_track.target]);
+  const v = await band([weak.id]); await sql('update wb.invasions set ward = 1e6 where id = $1', [v.id]);
+  const before = await threatOf(weak); await arrive(v.id);
+  expect((await tower(request, weak)).last_raid.outcome).toBe('rout');
+  expect(await threatOf(weak) / before).toBeCloseTo(1, 1);
+});
+
+test('every fight dents some gear, and losing dents more', async ({request}) => {
+  const w = await towerFor(request), {blades_used: u} = await econ();
+  expect(u.rout).toBeGreaterThan(0); expect(u.standoff).toBeGreaterThan(u.rout); expect(u.shenanigans).toBeGreaterThan(u.standoff);
+  await sql('update wb.towers set blades = 1000 where wizard_id = $1', [w.id]);
+  const v = await band([w.id]); await arrive(v.id);
+  const t = await tower(request, w);
+  expect(t.last_raid.outcome).toBe('rout');
+  expect(t.last_raid.blades).toBeCloseTo(-1000 * u.rout, 0);
+  expect(t.blades).toBeCloseTo(1000 * (1 - u.rout), 0);
 });
 
 test('Shenanigans leave two upper floors Untidy; nobody writes it in the chronicle', async ({request}) => {

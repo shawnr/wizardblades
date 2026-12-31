@@ -7,7 +7,7 @@ AS $function$
   select jsonb_build_object(
     'moods', jsonb_build_object('calm', (e#>>'{teacups,calm}')::float, 'fine', (e#>>'{teacups,fine}')::float, 'jittery', (e#>>'{teacups,jittery}')::float),
     'tidy_mana', (e->>'tidy_mana')::int,
-    'help', e->'help_sizes',
+    'help', '[]'::jsonb,   -- for tabs opened before each band carried its own price (wb.help_offer)
     'waves', (e->>'siege_waves')::int, 'herald_waves', (e->>'herald_waves')::int, 'boss_bars', (e->>'siege_waves')::int - (e->>'herald_waves')::int,
     'siege_minutes', round(wb.wave_start((e->>'siege_waves')::int + 1)::numeric / 60)::int, 'boss_minutes', round(wb.wave_start((e->>'herald_waves')::int + 1)::numeric / 60)::int,
     'bonus_max', (e#>>'{bonus,max}')::int, 'bonus_odd', (e#>>'{bonus,odd_every}')::int,

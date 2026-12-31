@@ -54,12 +54,14 @@ test('a band coming for you: the alarm, the odds, and sending help', async ({pag
   const card = page.locator('#attacks .attack');
   await expect(card).toHaveCount(1);
   await expect(card).toContainText('is after you');
-  await card.getByRole('button', {name: 'Send 50 Mana'}).click();
-  await expect(card).toContainText('You sent 50 Mana');
-  await card.getByRole('button', {name: 'Send 10 gear'}).click();
-  await expect(card).toContainText('50 Mana and 10 gear');
+  // one send each, Mana or gear; then the buttons go
+  await expect(card.getByRole('button', {name: /^Send \d+ gear$/})).toBeEnabled();
+  const mana = card.getByRole('button', {name: /^Send \d+ Mana$/}), n = Number((await mana.textContent()).match(/\d+/)[0]);
+  await mana.click();
+  await expect(card).toContainText(`You sent ${n} Mana`);
+  await expect(card.getByRole('button', {name: /^Send/})).toHaveCount(0);
   const left = await sql(`select mana, blades from wb.towers where wizard_id = $1`, [w.id]);
-  expect(left[0].mana).toBeLessThan(255); expect(left[0].blades).toBeLessThan(21);
+  expect(left[0].mana).toBeLessThan(301 - n + 5); expect(left[0].blades).toBeGreaterThan(29);
 });
 
 test('a plural band "are" after you, a lone beast "is", and the lookouts add a line about each', async ({page, request}) => {

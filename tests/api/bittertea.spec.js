@@ -11,8 +11,8 @@ async function towerFor(request){
   return w;
 }
 const pour = (request, w, attack) => rpc(request, 'wb_pour', {spell: w.spell, attack});
-const band = async (ids, warn = -1) => (await sql(`insert into wb.invasions (foe, warned_at, arrives_at, targets, x, y)
-  select 'geese', now() + make_interval(mins => $2), now() + interval '20 minutes', $1::uuid[], t.x, t.y from wb.towers t where t.wizard_id = ($1::uuid[])[1] returning *`, [ids, warn]))[0];
+const band = async (ids, warn = -1) => (await sql(`insert into wb.invasions (foe, warned_at, arrives_at, targets, x, y, luck)
+  select 'geese', now() + make_interval(mins => $2), now() + interval '20 minutes', $1::uuid[], t.x, t.y, 1 from wb.towers t where t.wizard_id = ($1::uuid[])[1] returning *`, [ids, warn]))[0];
 const econ = async () => (await sql(`select value from wb.config where key = 'econ'`))[0].value;
 
 test('pouring costs pots from the Arsenal, scares more of the band, once, and somebody tastes it', async ({request}) => {

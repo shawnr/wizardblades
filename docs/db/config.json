@@ -51,6 +51,7 @@
     "affinity": 1.5,
     "armory_guard": 0.02,
     "attack_live_s": 120,
+    "attack_luck": 0.3,
     "attack_max_minutes": 120,
     "attack_messes": {
       "rout": 0,
@@ -111,9 +112,9 @@
       "workshop": 0.005
     },
     "blades_used": {
-      "rout": 0,
-      "shenanigans": 0.2,
-      "standoff": 0.1
+      "rout": 0.01,
+      "shenanigans": 0.1,
+      "standoff": 0.04
     },
     "bonus": {
       "grow": 1.35,
@@ -318,18 +319,15 @@
     "guard_base": 10,
     "guard_per_floor": 3,
     "heart_lore": 50,
+    "help": {
+      "floor": 0.1,
+      "gap": 0.34,
+      "gear": 0.02,
+      "gear_min": 5,
+      "mana_min": 10,
+      "minutes": 10
+    },
     "help_blade_ward": 0.5,
-    "help_sizes": [
-      {
-        "mana": 10
-      },
-      {
-        "mana": 50
-      },
-      {
-        "blades": 10
-      }
-    ],
     "herald_waves": 2,
     "level_bonus": 0.02,
     "level_exp": 1.6,
@@ -516,7 +514,7 @@
     "solo_scare": 0.5,
     "solo_size": 0.85,
     "spell_power": 0.5,
-    "standoff_at": 0.8,
+    "standoff_at": 1.05,
     "standoff_lore_per_floor": 2,
     "start_mana": 40,
     "stat_k": 0.08,
@@ -568,6 +566,14 @@
       "rout": 1.2,
       "shenanigans": 0.85,
       "standoff": 1.05
+    },
+    "threat_track": {
+      "down": 0.6,
+      "down_min": 0.6,
+      "min": 0.3,
+      "target": 1.35,
+      "up": 0.3,
+      "up_max": 1.2
     },
     "tidy_mana": 20,
     "unlock": {

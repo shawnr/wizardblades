@@ -11,6 +11,6 @@ AS $function$
     'fled', round((least(1, fled / greatest(1, total)))::numeric, 3),
     'dealt', round(dealt::numeric, 1), 'thrown', round(thrown::numeric, 1), 'held', round(least(thrown, stood)::numeric, 1))
   from (select greatest(0, 1 - (dealt / (e->>'rout_at')::float + fled) / greatest(1, total)) as foe,
-               1 - least(1, greatest(0, far)) * least(1, greatest(0, thrown - stood) / greatest(0.001, thrown) / (1 - (e->>'standoff_at')::float)) as tower
+               1 - least(1, greatest(0, far)) * least(1, greatest(0, (e->>'rout_at')::float - stood / greatest(0.001, thrown)) / ((e->>'rout_at')::float - (e->>'standoff_at')::float)) as tower
         from (select wb.cfg('econ') e) c) h
 $function$;
