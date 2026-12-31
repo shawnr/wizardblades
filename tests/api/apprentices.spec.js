@@ -230,7 +230,29 @@ test('an attack turns up in the diary that day', async ({request}) => {
   await sql(`insert into wb.invasions (foe, warned_at, arrives_at, targets, x, y) values ('geese', now() - interval '3 hours 40 minutes', now() - interval '3 hours', array[$1::uuid], 0, 0)`, [w.id]);
   await call(request, 'wb_tower', {spell: w.spell});
   const p = await life(request, w, t.apprentices[0].id);
-  expect(p.diary[0].text).toContain('Gaggle of Geese came to the tower');
+  expect(p.diary[0].text).toMatch(/gaggle of geese|geese/i);
+  await sql('delete from wb.invasions');
+});
+
+test('there are plenty of lines about attacks, each names the attacker the right way, and an easy win over the same lot is mostly left out', async ({request}) => {
+  const lines = await sql(`select kind, text from wb.life_lines where kind like 'raid\\_%'`);
+  expect(lines.length).toBeGreaterThan(60);
+  for (const k of ['raid_rout', 'raid_standoff', 'raid_shenanigans']) expect(lines.filter(l => l.kind === k)).toHaveLength(15);
+  const foes = (await sql('select key from wb.foes')).map(f => f.key);
+  for (const l of lines) if (l.kind.startsWith('raid_foe_')) expect(foes).toContain(l.kind.slice(9)); else expect(l.text).toContain('{foe}');
+  // twelve game days of easy wins over the same geese: the first makes the page, few of the rest do
+  const w = await towerFor(request), t = await call(request, 'wb_tower', {spell: w.spell});
+  await sql(`update wb.apprentices set joined_at = now() - interval '39 hours' where wizard_id = $1`, [w.id]);
+  await sql('delete from wb.invasions');
+  await sql(`with v as (insert into wb.invasions (foe, warned_at, arrives_at, targets, outcome, resolved_at, rounds)
+      select 'geese', now() - interval '3 hours' * n, now() - interval '3 hours' * n, array[$1::uuid], 'rout', now(), '{"might": {"odds": 3}}' from generate_series(1, 12) n returning id)
+    insert into wb.raids (invasion_id, wizard_id, defense, active) select id, $1, 1, true from v`, [w.id]);
+  await life(request, w, t.apprentices[0].id);
+  const pages = await sql(`select keys, text from wb.diary where apprentice_id = $1 order by day`, [t.apprentices[0].id]);
+  const about = pages.filter(p => p.keys.some(k => k.startsWith('raid_')));
+  expect(about.length).toBeGreaterThan(0); expect(about.length).toBeLessThan(9);
+  expect(new Set(about.map(p => p.keys.find(k => k.startsWith('raid_')))).size).toBe(about.length);   // no line twice
+  for (const p of pages) expect(p.text).not.toMatch(/\{foe\}|\. a Gaggle/);
   await sql('delete from wb.invasions');
 });
 

@@ -48,8 +48,9 @@ test('conjuring minions by hand: Wisdom helps, nooks cap it, clicks are limited 
 test('building a floor costs Mana and stones; laying the last stone raises it', async ({request}) => {
   const w = await towerFor(request);
   expect((await rpc(request, 'wb_act', {spell: w.spell, act: 'build', kind: 'dungeon'})).error).toMatch(/do not know how/);
+  const [{start}] = await sql(`select (value->>'start_mana')::float start from wb.config where key = 'econ'`);
   let t = await act(request, w, {act: 'build', kind: 'kitchen'});
-  expect(t.mana).toBeLessThan(11);   // 40 to start, 30 for the first floor
+  expect(t.mana).toBeLessThan(start - 29);   // 30 for the first floor
   expect(t.building).toMatchObject({kind: 'kitchen', done: 0});
   expect((await rpc(request, 'wb_act', {spell: w.spell, act: 'build', kind: 'library'})).error).toMatch(/One floor at a time/);
   await rewind(w.id, 1);
@@ -190,4 +191,24 @@ test('the server and the character sheet agree on every stat', async () => {
     expect([r.part, r.opt, r.might, r.wisdom, r.mending, r.mischief]).toEqual([r.part, r.opt, s.might, s.wisdom, s.mending, s.mischief]);
   }
   expect(rows.length).toBe(Object.values(TRAITS).reduce((n, o) => n + Object.keys(o).length, 0));
+});
+
+test('stones: each floor takes more than the last, by less once the tower is tall', async () => {
+  const [{e}] = await sql(`select value as e from wb.config where key = 'econ'`), n = e.work_steep_after;
+  const rows = await sql('select wb.floor_work(n) w from generate_series(1, 40) n'), w = rows.map(r => r.w);
+  expect(w[n - 1] / w[n - 2]).toBeCloseTo(e.floor_work_growth, 2);
+  expect(w[n] / w[n - 1]).toBeCloseTo(e.work_steep_growth, 2);
+  expect(w[39] / w[38]).toBeCloseTo(e.work_steep_growth, 2);
+});
+
+test('a new tower can pay for its first four floors at once', async ({request}) => {
+  const w = await towerFor(request);
+  let t = await tower(request, w);
+  for (const kind of ['kitchen', 'library', 'forge', 'observatory']){
+    expect(t.mana).toBeGreaterThanOrEqual(t.floor_cost);
+    await act(request, w, {act: 'build', kind});
+    await sql(`update wb.towers set building = jsonb_set(building, '{done}', building->'need') where wizard_id = $1`, [w.id]);
+    t = await tower(request, w);
+  }
+  expect(t.floors).toHaveLength(5);
 });

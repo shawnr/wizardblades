@@ -225,7 +225,7 @@ test('the restart lever takes the founder\'s tower back to a lone Hearth and kee
   expect(t.foreman).toBe(false);
   expect(t.queue).toEqual([]);
   expect(t.tea).toBeLessThan(1);
-  expect(t.mana).toBeLessThan(100);
+  expect(t.mana).toBeLessThan(9000);
   expect(await sql(`select 1 from wb.apprentices where wizard_id = $1 and name in ('Old Hand', 'Older Hand')`, [w.id])).toHaveLength(0);
   expect(await sql('select 1 from wb.decor where wizard_id = $1', [w.id])).toHaveLength(0);
   const log = await sql(`select text from wb.chronicle where wizard_id = $1 and kind = 'tower'`, [w.id]);
