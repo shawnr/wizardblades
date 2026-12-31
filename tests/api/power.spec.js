@@ -69,22 +69,22 @@ test('a real Big Bad leaves everyone who was around a little more of the stat it
   expect((await tower(request, a)).stats[stat]).toBe(s1[stat]);
 });
 
-test('the tower answer says where a wizard stands, and which stats nobody beats', async ({request}) => {
-  const a = await towerFor(request), b = await towerFor(request);
-  const solo = (await tower(request, a)).standing;
-  expect(solo.of).toBe(2);
-  await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, 1, 'maze'), ($1, 2, 'jokeshop'), ($1, 3, 'mirrors')`, [b.id]);
-  const ta = await tower(request, a), tb = await tower(request, b);
-  expect(total(tb.stats)).toBeGreaterThan(total(ta.stats));
-  expect(tb.standing).toEqual({place: 1, of: 2, best: expect.arrayContaining(['mischief'])});
-  expect(ta.standing.place).toBe(2);
-  expect(ta.standing.best).not.toContain('mischief');
-  // a tie leads nobody
-  await sql(`update wb.towers set deeds = jsonb_build_object('mischief', $2::numeric) where wizard_id = $1`, [a.id, tb.stats.mischief - ta.stats.mischief]);
-  expect((await tower(request, a)).standing.best).not.toContain('mischief');
-  expect((await tower(request, b)).standing.best).not.toContain('mischief');
-  // anyone looking at b's tower sees b's standing, not their own
-  expect((await call(request, 'wb_tower', {spell: a.spell, id: b.id})).standing.place).toBe(1);
+test('the tower answer says what a tower is known for, and never where it ranks', async ({request}) => {
+  const a = await towerFor(request), b = await towerFor(request), ask = (w, of = w) => call(request, 'wb_tower', {spell: w.spell, id: of.id});
+  let t = await ask(a);
+  expect(t.known_for).toEqual([]);
+  expect(t).not.toHaveProperty('standing');
+  await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, 1, 'maze'), ($1, 2, 'library'), ($1, 3, 'library')`, [a.id]);
+  // helped the same neighbour twice, once with Mana and once with a spell; and turned up for a Big Bad
+  for (const how of ['mana', 'spell']){
+    const [v] = await sql(`insert into wb.invasions (foe, warned_at, arrives_at, targets, x, y, outcome, resolved_at) values ('geese', now() - interval '2 hours', now() - interval '1 hour', array[$1::uuid], 0, 0, 'rout', now()) returning id`, [b.id]);
+    if (how === 'mana') await sql('insert into wb.pledges (invasion_id, wizard_id, mana) values ($1, $2, 5)', [v.id, a.id]);
+    else await sql(`insert into wb.strikes (invasion_id, wizard_id, spell, n, power) values ($1, $2, 'spark', 1, 1)`, [v.id, a.id]);
+  }
+  await sql(`insert into wb.sent_items (item, from_id, to_id) select key, $1, $2 from wb.shop_items where kind = 'gift' limit 1`, [a.id, b.id]);
+  t = await ask(b, a);   // anyone can read it
+  expect(t.known_for).toEqual([{what: 'floor', kind: 'library', n: 2}, {what: 'helped', n: 1}, {what: 'gifts', n: 1}]);
+  expect((await ask(b)).known_for).toEqual([]);   // being helped is not a deed
 });
 
 test('the tower and the Map know the look step a wizard has reached', async ({request}) => {

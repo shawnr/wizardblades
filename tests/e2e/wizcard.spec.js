@@ -34,7 +34,8 @@ test('tapping your name opens a character sheet with your four stats', async ({p
   // no bars: stats have no top
   await expect(page.locator('#wz-stats .bar')).toHaveCount(0);
   await expect(page.locator('#wz-tier')).toContainText(mine.rules.power.tiers[mine.tier].word);
-  await expect(page.locator('#wz-tier')).toContainText(/of 2 wizards/);
+  await expect(card).not.toContainText(/of 2 wizards|Best in the world/);   // no league table
+  await expect(page.locator('#wz-known li')).toHaveText(['Nothing yet. The island is watching with interest.']);
   await expect(page.locator('#wz-face')).toBeVisible();
   await expect(page.locator('#wz-grow')).toContainText('Your stats grow as your tower does');
   await expect(page.locator('#wz-grow')).not.toContainText(/\d/);        // no numbers on how stats grow
@@ -95,15 +96,17 @@ test('big stats get bigger words, stars past the last, and a wizard that looks t
   const might = top.at*2, wisdom = ranks[2].at;
   await sql(`update wb.towers set deeds = jsonb_build_object('might', $2::numeric - $3::numeric, 'wisdom', $4::numeric - $5::numeric) where wizard_id = $1`,
     [w.id, might, t0.stats.might, wisdom, t0.stats.wisdom]);
+  await sql(`insert into wb.sent_items (item, from_id, to_id) select key, $1, $2 from wb.shop_items where kind = 'gift' order by ord limit 2`, [w.id, n.id]);
   await page.reload();
   await visible(page, 'tower');
   await page.locator('#chipL').click();
   await expect(page.locator('#wz-stats li[data-stat="might"] .n')).toHaveText(String(might));
+  if (process.env.SHOTS) await page.locator('#wiz-card').screenshot({path: `${process.env.SHOTS}/known-${test.info().project.name}.png`});
   await expect(page.locator('#wz-stats li[data-stat="might"] .rk').first()).toHaveText(`${top.word}★★`);
   await expect(page.locator('#wz-stats li[data-stat="might"]')).toHaveClass(`r${ranks.length - 1}`);
   await expect(page.locator('#wz-stats li[data-stat="wisdom"] .rk').first()).toHaveText(ranks[2].word);
-  // well ahead of the only neighbour
-  await expect(page.locator('#wz-stats li[data-stat="might"] .best')).toHaveText('Best in the world');
+  // what the tower has done, in words
+  await expect(page.locator('#wz-known li')).toHaveText(['Sending 2 presents this past month.']);
   const t1 = await call(request, 'wb_tower', {spell: w.spell});
   expect(t1.tier).toBeGreaterThanOrEqual(tiers.length - 1);
   await expect(page.locator('#wz-tier b')).toHaveText(tiers[t1.tier].word);

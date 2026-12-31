@@ -13,7 +13,9 @@ AS $function$
     'share', case when wv < 1 and exists (select 1 from wb.towers t where t.wizard_id = viewer) then (wb.pledge_share(b, viewer)->>'mana')::float end,
     'pledgers', (select coalesce(jsonb_agg(z.name order by z.name), '[]') from wb.bigbad_pledges p join wb.wizards z on z.id = p.wizard_id where p.bigbad_id = b.id and p.ward > 0),
     -- the wizards with a hand in it so far, and how many each of its bars needs
-    'hands', (select jsonb_build_object('in', coalesce(jsonb_agg(z.name order by z.name), '[]'), 'you', coalesce(bool_or(z.id = viewer), false), 'need', to_jsonb(wb.hands_need(b)))
+    'hands', (select jsonb_build_object('in', coalesce(jsonb_agg(z.name order by z.name), '[]'), 'you', coalesce(bool_or(z.id = viewer), false), 'need', to_jsonb(wb.hands_need(b)),
+        -- and the five spells each of them brings
+        'bring', coalesce(jsonb_agg(jsonb_build_object('name', z.name, 'spells', wb.bag(z.id, false)) order by z.name), '[]'))
       from wb.hands_in(b, greatest(1, wv)) h(id) join wb.wizards z on z.id = h.id),
     'fears', case when wis >= (wb.cfg('econ')->>'fears_wisdom')::float then k.stat end,
     'omen', case when wis < (wb.cfg('econ')->>'omen_wisdom')::float then null
@@ -43,6 +45,7 @@ AS $function$
     'moves', case when spd is not null then (select coalesce(jsonb_agg(jsonb_build_object('key', k.key, 'name', k.name, 'stat', k.stat, 'does', k.does, 'gear', k.gear,
         'n', floor(coalesce((t.gear->>k.gear)::float, 0))) order by k.ord), '[]')
       from wb.spell_kinds k join wb.towers t on t.wizard_id = viewer where k.gear is not null and coalesce((t.gear->>k.gear)::float, 0) >= 1) end,
+    'bag', case when spd is not null then to_jsonb(wb.bag(viewer, false)) end,
     'recharge', case when spd is not null then (select jsonb_object_agg(k.key, round(wb.recharge_at(k.recharge, spd)::numeric, 1)) from wb.spell_kinds k) end,
     'ready', case when spd is not null then
       (select coalesce(jsonb_object_agg(q.spell, q.ready_at), '{}') from (select x.spell, max(x.cast_at) + make_interval(secs => wb.recharge_at(k.recharge, spd)) as ready_at

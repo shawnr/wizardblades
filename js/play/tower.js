@@ -127,8 +127,9 @@ const act = args => spend(async () => {
   try { await flush(); took(await rpc('wb_act', {spell:store.spell, ...args})); renderTower(); sfx(ACTED[args.act] || 'ui_confirm'); return null; }
   catch (err){ $('e-tower').textContent = err.message; return err.message; }
 });
-const ACTED = {queue:'queue_add', unqueue:'ui_close', list_study:'queue_add', unlist_study:'ui_close', pledge:'ward_up', crew:'tap_stone'};
+const ACTED = {queue:'queue_add', unqueue:'ui_close', list_study:'queue_add', unlist_study:'ui_close', pledge:'ward_up', crew:'tap_stone', call:'tap_stone'};
 $('hire').onclick = () => act({act:'foreman'});
+$('callin').onclick = () => act({act:'call'});
 $('crew').onclick = () => act({act:'crew', n:Math.min(2e9, Number($('crew').dataset.mana))});
 $('clipboard').onclick = () => act({act:'clipboard'});
 $('archivist').onclick = () => act({act:'archivist'});
@@ -522,7 +523,15 @@ let cardDrawer = false, cardFrom = null;
 // It shows the four stats as they stand and what each does, never how much a floor adds.
 let wizDrawer = false, wizFrom = null;
 let wizSig = '', wizPower = null, faceOn = false;
-const ordinal = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+// what a tower is known for (wb.known_for): its own doings, never a place in a list
+const times = (n, one, many) => n === 1 ? one : many.replace('#', fmt(n));
+const KNOWN = {
+  floor: x => `Building one more ${kname(x.kind)}. There are ${fmt(x.n)} so far.`,
+  helped: x => times(x.n, 'Coming to a neighbour’s rescue.', 'Coming to the rescue of # neighbours.'),
+  bigbads: x => times(x.n, 'Turning up when a Big Bad came.', 'Turning up for # Big Bads.'),
+  gifts: x => times(x.n, 'Sending somebody a present this past month.', 'Sending # presents this past month.'),
+  pranks: x => times(x.n, 'One prank this past month, never quite proven.', '# pranks this past month, none of them proven.'),
+};
 // the portrait: the wizard on a little dais under a night sky, with whatever its power brings
 const FW = 64, FH = 80, faceL = new Layer(FW, FH), still = matchMedia('(prefers-reduced-motion: reduce)');
 function faceBack(L){
@@ -555,23 +564,24 @@ function faceLoop(){
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('wiz-card').classList.contains('hidden')) faceLoop(); });
 function fillWiz(force = false){
   // redraw only when something changed: emptying the lists every second made the card jump to the top
-  const sig = JSON.stringify([S.tw.id, S.tw.you, S.tw.name, S.tw.title, S.tw.look, STATS.map(([k]) => Math.floor(S.tw.stats[k] ?? 0)), S.tw.standing, S.tw.rules && S.tw.rules.power]);
+  const sig = JSON.stringify([S.tw.id, S.tw.you, S.tw.name, S.tw.title, S.tw.look, STATS.map(([k]) => Math.floor(S.tw.stats[k] ?? 0)), S.tw.known_for, S.tw.rules && S.tw.rules.power]);
   if (!force && sig === wizSig) return; wizSig = sig;
   const t = S.tw, mine = t.you, sch = SCH[t.look.school] || {name: t.look.school}, d = describe(t.look, t.name, sch.name, t.title || '');
   $('wz-school').textContent = `${sch.name} wizard`;
   $('wz-name').textContent = d.title;
-  const R = t.rules, st = t.stats || {}, sd = t.standing, tier = tierOf(st, R), ranks = ((R && R.power && R.power.ranks) || []).length, ul = $('wz-stats'); ul.innerHTML = '';
+  const R = t.rules, st = t.stats || {}, tier = tierOf(st, R), ranks = ((R && R.power && R.power.ranks) || []).length, ul = $('wz-stats'); ul.innerHTML = '';
   for (const [k, label, what] of STATS){
     const v = Math.floor(st[k] ?? 0), r = rankOf(v, R), li = document.createElement('li'); li.dataset.stat = k; li.className = `r${r.i}`;
-    const lead = sd && (sd.best || []).includes(k) ? `<span class="rk best">Best in the world</span>` : '';
-    li.innerHTML = `<b>${label}</b><span class="val"><span class="n">${v}</span><span class="rk">${esc(r.word)}${'★'.repeat(r.stars)}</span>${lead}</span><small>${esc(what)}</small>${ranks > 1 ? `<span class="pips" aria-hidden="true">${Array.from({length:ranks}, (_, i) => `<i${i <= r.i ? ' class="on"' : ''}></i>`).join('')}</span>` : ''}`;
+    li.innerHTML = `<b>${label}</b><span class="val"><span class="n">${v}</span><span class="rk">${esc(r.word)}${'★'.repeat(r.stars)}</span></span><small>${esc(what)}</small>${ranks > 1 ? `<span class="pips" aria-hidden="true">${Array.from({length:ranks}, (_, i) => `<i${i <= r.i ? ' class="on"' : ''}></i>`).join('')}</span>` : ''}`;
     ul.appendChild(li);
   }
-  $('wz-tier').innerHTML = [tier.word && `<b>${esc(tier.word)}</b>`, sd && sd.of > 1 && `${ordinal(sd.place)} of ${sd.of} wizards`].filter(Boolean).join(' · ');
+  $('wz-tier').innerHTML = tier.word ? `<b>${esc(tier.word)}</b>` : '';
   wizPower = powerOf(st, R);
   $('wz-grow').textContent = mine ? 'Your stats grow as your tower does. Every kind of floor helps a different stat, some more than others.'
     : 'Stats grow as a tower does. Every kind of floor helps a different stat.';
   const list = (id, xs) => { const u = $(id); u.innerHTML = ''; for (const x of xs){ const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = x.from + ': '; li.append(b, x.text); u.appendChild(li); } };
+  const seen = (t.known_for || []).filter(x => KNOWN[x.what]);
+  $('wz-known').innerHTML = (seen.length ? seen.map(x => KNOWN[x.what](x)) : ['Nothing yet. The island is watching with interest.']).map(x => `<li>${esc(x)}</li>`).join('');
   list('wz-good', d.strengths); list('wz-bad', d.quirks);
 }
 export function openWiz(){
@@ -655,6 +665,12 @@ function dayList(app){
   }
 }
 window.wbFollowing = () => follow.name;   // for tests
+// a spell at a band after somebody else
+export const throwSpell = (band, key) => spend(async () => {
+  $('e-tower').textContent = '';
+  try { await flush(); await rpc('wb_strike', {spell:store.spell, key, band}); sfx('spell_cast'); await loadTower(); }
+  catch (err){ $('e-tower').textContent = err.message; }
+});
 export const help = (attack, args) => spend(async () => {
   $('e-tower').textContent = '';
   try { await flush(); await rpc('wb_help', {spell:store.spell, attack, ...args}); sfx(args.mana ? 'mend' : 'spell_cast'); await loadTower(); }

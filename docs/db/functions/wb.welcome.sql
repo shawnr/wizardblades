@@ -14,7 +14,7 @@ AS $function$
     -- who looked after the place: helped at the gate, sent Tea, or sent a gift
     'helped', (select coalesce(jsonb_agg(jsonb_build_object('name', q.name, 'how', q.how) order by q.name), '[]') from (
         select z.name, jsonb_agg(distinct h.how) as how from (
-          select p.wizard_id as id, 'gate' as how from wb.pledges p join wb.invasions v on v.id = p.invasion_id
+          select wb.band_helpers(v) as id, 'gate' as how from wb.invasions v
             where w.id = any(v.targets) and v.arrives_at > w.away_from and v.arrives_at <= w.back_at
           union all select t.from_id, 'tea' from wb.tea_pots t where t.to_id = w.id and t.at > w.away_from and t.at <= w.back_at
           union all select s.from_id, 'gift' from wb.sent_items s join wb.shop_items i on i.key = s.item where s.to_id = w.id and i.kind = 'gift' and s.at > w.away_from and s.at <= w.back_at) h

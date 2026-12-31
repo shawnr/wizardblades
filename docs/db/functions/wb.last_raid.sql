@@ -11,8 +11,7 @@ AS $function$
     'size', round(coalesce(v.size, 0)::numeric), 'scared', round(coalesce(v.scared, 0)::numeric), 'power', round(coalesce(v.power, 0)::numeric),
     'health', wb.battle_health(coalesce(v.size, 0), coalesce(v.scared, 0), coalesce(v.power, 0), coalesce(v.size - v.scared, 0), coalesce(v.power, 0), 1, v.outcome),
     'with', (select json_agg(z.name order by z.name) from unnest(v.targets) u join wb.wizards z on z.id = u where u <> wid),
-    'helpers', (select json_agg(z.name order by z.name) from wb.pledges p join wb.wizards z on z.id = p.wizard_id
-                where p.invasion_id = v.id and not (p.wizard_id = any(coalesce(v.targets, '{}')))),
+    'helpers', (select json_agg(z.name order by z.name) from wb.wizards z where z.id in (select wb.band_helpers(v))),
     'hero', (select name from wb.wizards where id = v.hero),
     'story', case v.outcome when 'rout' then format(f.rout, coalesce((select name from wb.wizards where id = v.hero), 'Somebody'))
                             when 'standoff' then f.standoff else f.mess end)

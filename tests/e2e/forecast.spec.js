@@ -82,13 +82,18 @@ test('who is in, how many wizards each bar needs, and that a pledge makes you on
   await sql('update wb.towers set mana = 5000');
   await open(page);
   const box = page.locator('#bb-hands'), bars = box.locator('li');
-  await expect(box.locator('p')).toHaveText('Nobody is in yet. Pledge, line up a plan or turn up, and you count.');
+  await expect(box.locator('> p')).toHaveText('Nobody is in yet. Pledge, line up a plan or turn up, and you count.');
   await expect(bars).toHaveText(['Bar 1: 1 wizard', 'Bar 2: 2 wizards', 'Bar 3: 3 wizards']);
   await expect(box.locator('.met')).toHaveCount(0);
   await call(request, 'wb_plan', {spell: friends[0].spell, spells: ['spark']});
   await page.locator('#pledge').click();
-  await expect(box.locator('p')).toHaveText('2 wizards in so far: Handy Hal and Pledging Pia. You count.');
+  await expect(box.locator('> p')).toHaveText('2 wizards in so far: Handy Hal and Pledging Pia. You count.');
   await expect(box.locator('.met')).toHaveCount(2);
-  expect(await page.evaluate(() => [...document.querySelectorAll('#bb-hands, #bb-hands li')].filter(e => e.scrollWidth > e.clientWidth + 1).length)).toBe(0);
+  // who brings what, and what nobody has packed
+  const rows = box.locator('.bb-bring div');
+  await expect(rows.locator('b')).toHaveText(['Handy Hal', 'Pledging Pia']);
+  expect(await rows.first().locator('img').evaluateAll(l => l.map(i => i.alt).sort())).toEqual(['Shimmer', 'Spark']);
+  await expect(box.locator('.bb-bring')).toContainText('Nobody has packed any Mending or Mischief yet.');
+  expect(await page.evaluate(() => [...document.querySelectorAll('#bb-hands, #bb-hands li, #bb-hands .bb-bring div')].filter(e => e.scrollWidth > e.clientWidth + 1).length)).toBe(0);
   if (process.env.SHOTS) await box.screenshot({path: `${process.env.SHOTS}/hands-${test.info().project.name}.png`});
 });

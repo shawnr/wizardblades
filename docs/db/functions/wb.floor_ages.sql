@@ -8,7 +8,7 @@ AS $function$
   from (select coalesce(array_agg(v.day), '{}') ds from wb.visits v where v.wizard_id = wid) vs,
        (select (wb.cfg('econ')->>'level_exp')::float x) c,
        wb.floors f cross join lateral (select (f.built_at at time zone 'America/Los_Angeles')::date bd) b
-       cross join lateral (select count(*)::int d from unnest(vs.ds) dd where dd >= b.bd) n
+       cross join lateral (select wb.growth_days(vs.ds, b.bd) d) n
   where f.wizard_id = wid
   order by f.idx
 $function$;

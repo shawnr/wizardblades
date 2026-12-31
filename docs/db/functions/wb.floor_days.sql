@@ -4,5 +4,5 @@ CREATE OR REPLACE FUNCTION wb.floor_days(wid uuid, built timestamp with time zon
  LANGUAGE sql
  STABLE
 AS $function$
-  select count(*)::int from wb.visits v where v.wizard_id = wid and v.day >= wb.pacific_day(built)
+  select wb.growth_days((select coalesce(array_agg(v.day), '{}') from wb.visits v where v.wizard_id = wid), wb.pacific_day(built))
 $function$;
