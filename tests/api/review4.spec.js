@@ -112,7 +112,7 @@ test('IPv6 callers count by their /64', async () => {
 });
 
 test('the thank-you Odd Thing after a Rout goes to anyone from another tower who helped, and never for helping yourself', async ({request}) => {
-  const near = await towerFor(request, {x: 400, y: 400}), tiny = await towerFor(request, {x: 1240, y: 590}), real = await towerFor(request, {x: 1000, y: 300});
+  const near = await towerFor(request, {x: 400, y: 400}), tiny = await towerFor(request, {x: 1240, y: 590}), real = await towerFor(request, {x: 1160, y: 300});
   const v = await band([near.id]);
   await sql('update wb.towers set mana = 2000, odd = 0 where wizard_id = any($1::uuid[])', [[near.id, tiny.id, real.id]]);
   await call(request, 'wb_help', {spell: real.spell, attack: v.id, mana: 1000});

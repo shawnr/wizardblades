@@ -85,7 +85,7 @@ test('a band only hits towers close together, never more than three', async ({re
 
 test('anyone can help once from anywhere: sized to the fight, priced to the sender', async ({request}) => {
   const near = await towerFor(request, {x: 400, y: 400});
-  const far = await towerFor(request, {x: 1240, y: 590}), rich = await towerFor(request, {x: 1000, y: 300});
+  const far = await towerFor(request, {x: 1240, y: 590}), rich = await towerFor(request, {x: 1160, y: 300});
   await addFloors(near.id, ['kitchen', 'library', 'garden', 'hall', 'forge', 'workshop']);
   await sql('update wb.towers set threat = 40 where wizard_id = $1', [near.id]);   // a fight they are losing
   const v = await band([near.id]);
@@ -184,7 +184,7 @@ test('help that came while you were out is in the next bundle of mail; if you we
 });
 
 test('each tower has its own threat: strong ones meet bigger bands next time, struggling ones smaller, and help never counts against you', async ({request}) => {
-  const strong = await towerFor(request, {x: 400, y: 400}), weak = await towerFor(request, {x: 1240, y: 590}), fresh = await towerFor(request, {x: 1000, y: 300});
+  const strong = await towerFor(request, {x: 400, y: 400}), weak = await towerFor(request, {x: 1240, y: 590}), fresh = await towerFor(request, {x: 1160, y: 300});
   const e = await econ(), move = async (w, luck = 1) => {
     const v = await band([w.id]); await sql('update wb.invasions set luck = $2 where id = $1', [v.id, luck]);
     const before = await threatOf(w); await arrive(v.id); const t = await tower(request, w);
