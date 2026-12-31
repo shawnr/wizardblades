@@ -148,12 +148,20 @@ function fill(){
   floors();
   lists();
 }
+// the public works are written up in a <template>, and only join the book while they are open
+function openWorks(){
+  const t = $('cx-works'); if (!rules || !rules.works || !t) return;
+  t.replaceWith(t.content);
+  for (const el of document.querySelectorAll('[data-council]')) el.textContent = el.dataset.council;
+  sections(current);
+}
 async function fetchRules(){
   try {
     const r = await rpc('wb_codex');
     const clock = r.rules && r.rules.clock;
     rules = {...r, game_hours: clock && clock.day_s ? Math.round(clock.day_s/360)/10 : null, cal_year: clock && clock.year != null ? clock.year : null};
   } catch { rules = false; }
+  openWorks();
   fill();
   if (target().el) show();   // a deep link into a list row can only land once the row exists
 }
