@@ -31,7 +31,7 @@ begin
       steady := coalesce(b.base_power, (o->>'power')::float) * wb.wave_len(i) / whole + r.planned + wb.siege_echo(b.id, i) + case when i = b.done + 1 then b.carry else 0 end;
       did := g * steady + r.taps;
       fled := fled + bar - size; total := total + bar; dealt := dealt + did; thrown := thrown + g * size; stood := stood + least(g * size, did);
-      foe := greatest(0, (size - did) / bar); crowd := 0;
+      foe := greatest(case when wb.hands_short(b, i) > 0 then (e#>>'{hands,sliver}')::float * size / bar else 0 end, (size - did) / bar); crowd := 0;
       if foe <= 0 and i < nwaves then
         extra := wb.bonus_rounds(did - size, bar);
         crowd := least((e#>>'{bonus,max}')::int, floor(extra)::int + 1); foe := case when extra >= (e#>>'{bonus,max}')::int then 0 else 1 - (extra - floor(extra)) end;

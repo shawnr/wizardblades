@@ -1,6 +1,6 @@
 // The Big Bad's forecast in the tower panel: who is coming, when (on this reader's own clock), how the
 // fight unfolds wave by wave, what works against it, and the odds. Every number comes from the server.
-import { S, $, esc, until, dateName, dayAt, sNow, repaint } from './state.js';
+import { S, $, esc, names, until, dateName, dayAt, sNow, repaint } from './state.js';
 import { waveName } from './siege.js';
 import { portrait } from './pixelbattle.js';
 
@@ -31,6 +31,11 @@ export function forecast(bb, mine, oddsWord){
   repaint($('bb-clock'), `<span><b>${esc(clock(bb.arrives_at))}</b> heralds</span><span><b>${esc(clock(bb.boss_at))}</b> it lands, ${R.boss_bars} bars</span><span class="end"><b>${esc(clock(bb.ends_at))}</b> over</span>`);
   $('bb-clock').style.gridTemplateColumns = `${h}fr ${(n - h)/2}fr ${(n - h)/2}fr`;
   $('bb-key').textContent = moods.filter(Boolean).length < n ? 'Spells of the kind shown count double in that wave. Wiser wizards can read further ahead.' : 'Spells of the kind shown count double in that wave.';
+  // each of its bars needs a number of wizards with a hand in it, as well as damage
+  const H = bb.hands || {in:[], need:[]}, now = H.in.length, asks = H.need.some(k => k > 0);
+  $('bb-hands').classList.toggle('hidden', !asks);
+  repaint($('bb-hands'), asks ? `<p><b>${now ? `${now} wizard${now > 1 ? 's' : ''} in so far` : 'Nobody is in yet'}</b>${now ? `: ${esc(names(H.in))}.` : '.'} ${H.you ? 'You count.' : live ? 'Join the siege and you count too.' : 'Pledge, line up a plan or turn up, and you count.'}</p>
+    <ul>${H.need.map((k, i) => `<li class="${now >= k ? 'met' : ''}">${waveName(h + i + 1, h)}: ${k ? `${k} wizard${k > 1 ? 's' : ''}` : 'anyone'}</li>`).join('')}</ul>` : '');
   // what works
   $('bb-fear').classList.toggle('hidden', !bb.fears);
   repaint($('bb-fear'), bb.fears ? `It fears <b>${STATN[bb.fears]}</b> above all` : '');
