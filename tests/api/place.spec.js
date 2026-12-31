@@ -34,3 +34,17 @@ test('every tower keeps a garden: neighbours stand plot_gap apart, and the map i
 test('placing needs a real spell', async ({request}) => {
   expect((await rpc(request, 'wb_place', {spell: 'who goes there', x: 800, y: 470})).error).toMatch(/opens no door/);
 });
+
+test('the patches kept for public works take no new towers, and the map is told where they are', async ({request}) => {
+  const w = await makeWizard(request), {held} = await call(request, 'wb_world', {spell: w.spell});
+  expect(held).toHaveLength(2);
+  for (const h of held) expect((await rpc(request, 'wb_place', {spell: w.spell, x: h.x, y: h.y + 20})).error).toMatch(/kept for everyone/);
+  const h = held[0];
+  await call(request, 'wb_place', {spell: w.spell, x: h.x, y: h.y + h.r});   // right at the edge is fine
+});
+
+test('a tower already standing on a kept patch stays put', async ({request}) => {
+  const w = await makeWizard(request);
+  await sql('insert into wb.towers (wizard_id, x, y) values ($1, 640, 300)', [w.id]);
+  expect((await call(request, 'wb_me', {spell: w.spell})).tower).toEqual({x: 640, y: 300});
+});

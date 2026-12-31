@@ -86,6 +86,18 @@ test('a neighbour\'s garden cannot be built on', async ({page, request}) => {
   await expect(page.locator('#place-btn')).toBeHidden();
 });
 
+test('a patch kept for everyone cannot be built on', async ({page, request}) => {
+  const w = await makeWizard(request, 'Hopeful Hob');
+  await asWizard(page, w.spell);
+  await page.goto('/play/?db=local');
+  await visible(page, 'map');
+  await clickWorld(page, 640, 310);
+  await expect(page.locator('#e-place')).toContainText('kept for everyone');
+  await expect(page.locator('#place-btn')).toBeHidden();
+  await clickWorld(page, 640, 420);
+  await expect(page.locator('#place-btn')).toBeVisible();
+});
+
 test('a returning wizard comes back with the spell', async ({page, request}) => {
   const w = await makeWizard(request, 'Returning Rowan');
   await call(request, 'wb_place', {spell: w.spell, x: 640, y: 450});
