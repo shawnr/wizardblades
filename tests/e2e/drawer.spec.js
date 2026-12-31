@@ -145,6 +145,7 @@ test('locked floors and defenses not found yet wait in a closed fold at the end 
   const w = await makeWizard(request, 'Later Lou');
   await call(request, 'wb_place', {spell: w.spell, x: 800, y: 470});
   await sql(`insert into wb.floors (wizard_id, idx, kind) select $1, g, 'kitchen' from generate_series(1, 5) g`, [w.id]);
+  await sql('update wb.towers set odd = 1 where wizard_id = $1', [w.id]);   // the shop opens with the first Odd Thing
   await asWizard(page, w.spell);
   await page.goto('/play/?db=local');
   await visible(page, 'tower');

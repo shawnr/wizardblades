@@ -59,13 +59,22 @@ begin
     end if;
 
     -- an attack or the Big Bad that day
-    select v.outcome, fo.name into raid from wb.raids rd join wb.invasions v on v.id = rd.invasion_id join wb.foes fo on fo.key = v.foe
-      where rd.wizard_id = a.wizard_id and wb.game_day(v.arrives_at) = d limit 1;
-    if raid.outcome is not null then
-      parts := parts || format('%s came to the tower. %s', raid.name,
-        case raid.outcome when 'rout' then (array['We sent them packing! I cheered until I was hoarse.', 'We won! I threw a spoon at one. It helped.'])[1 + wb.pick(s || 'rv', 2)]
-                          when 'standoff' then (array['Nobody won. I hid behind a barrel, just in case.', 'A draw. Everyone is pretending they meant it.'])[1 + wb.pick(s || 'rv', 2)]
-                          else (array['They made a terrible mess. I spent the evening tidying and found three of my own socks.', 'They tracked mud up every stair. I mopped till midnight.'])[1 + wb.pick(s || 'rv', 2)] end);
+    -- (the worst one, if there were several; an easy win only makes the page when it was close, a first, or now and then)
+    select v.outcome, fo.name, v.foe,
+        v.outcome <> 'rout' or (v.rounds#>>'{might,odds}')::float < 1.15 * (wb.cfg('econ')->>'rout_at')::float
+        or not exists (select 1 from wb.raids r2 join wb.invasions v2 on v2.id = r2.invasion_id
+                       where r2.wizard_id = a.wizard_id and v2.foe = v.foe and v2.arrives_at < v.arrives_at) as told
+      into raid from wb.raids rd join wb.invasions v on v.id = rd.invasion_id join wb.foes fo on fo.key = v.foe
+      where rd.wizard_id = a.wizard_id and wb.game_day(v.arrives_at) = d
+      order by array_position(array['shenanigans', 'standoff', 'rout'], v.outcome), v.arrives_at limit 1;
+    if raid.outcome is not null and (raid.told or wb.pick(s || 'raid', 5) = 0) then
+      -- half the time something only this sort of attacker would do, if there is a line for it they haven't used
+      l := case when wb.pick(s || 'rf', 2) = 0 then wb.fresh_line('raid_foe_' || raid.foe, s, aid, d, 200) end;
+      if l.n is null or exists (select 1 from wb.diary x where x.apprentice_id = aid and (l.kind || ':' || l.n) = any(x.keys)) then
+        l := wb.fresh_line('raid_' || raid.outcome, s, aid, d, 60);
+      end if;
+      ks := ks || (l.kind || ':' || l.n);
+      parts := parts || wb.fill(l.text, ctx || jsonb_build_object('foe', regexp_replace(regexp_replace(raid.name, '^The ', 'the '), '^A(n?) ', 'a\1 '), 'other', coalesce(other.name, 'one of the minions')));
       v_memo := coalesce(v_memo, 'the attack');
     end if;
     select v.name, b.outcome into bb from wb.bigbad_raids rd join wb.bigbads b on b.id = rd.bigbad_id cross join lateral wb.bb_words(b) v

@@ -114,10 +114,10 @@ export function defenses(L){
   $('def-last').textContent = (last ? `Last attack: ${OUTCOME[last.outcome]} against ${lower(last.name)}. `
     + [last.odd > 0 && `+${Math.round(last.odd)} Odd Things`, last.lore > 0 && `+${Math.round(last.lore)} Lore`,
        last.mana < 0 && `${Math.round(-last.mana)} Mana went missing`, last.blades < -.5 && (gearLost(-last.blades) || `${Math.round(-last.blades)} gear dented`),
-       last.mess_floor != null && `floor ${last.mess_floor + 1} left in a mess`].filter(Boolean).join(', ') + '. ' : '')
+       (last.mess_floors || []).length && `floor${last.mess_floors.length > 1 ? 's' : ''} ${names(last.mess_floors.map(i => i + 1))} left in a mess`].filter(Boolean).join(', ') + '. ' : '')
     + (lb ? `Last Big Bad: ${OUTCOME[lb.outcome]} against ${lower(lb.name)}. `
        + (!lb.active ? 'This wizard was away.' : [`+${Math.round(lb.mana)} Mana`, lb.odd > 0 && `+${Math.round(lb.odd)} Odd Things`,
-          lb.mess_floors && `${lb.mess_floors.length} floors left in a mess`].filter(Boolean).join(', ') + '.') : '');
+          (lb.mess_floors || []).length && `${lb.mess_floors.length} floor${lb.mess_floors.length > 1 ? 's' : ''} left in a mess`].filter(Boolean).join(', ') + '.') : '');
 }
 // the moods a siege's waves come in (the live siege itself is js/play/siege.js)
 const MOODW = {charge:'charging (Might)', sneak:'sneaky (Mischief)', scheme:'scheming (Wisdom)', muddle:'muddled (Luck and Any)'};
@@ -290,7 +290,12 @@ let hitT = null;
 export function maybeReplay(){
   if (!S.tw || !S.tw.you || S.siege || replay.r || !$('replay-card').classList.contains('hidden') || !$('app-card').classList.contains('hidden') || !$('book-card').classList.contains('hidden') || !$('wiz-card').classList.contains('hidden')) return;
   const s = seen(), fresh = x => x && x.active && x.id && x.outcome && Date.now() - new Date(x.at) < 3*864e5;
-  if (fresh(S.tw.last_raid) && s.attack !== S.tw.last_raid.id) playReplay('attack', S.tw.last_raid);
+  const R = S.tw.last_raid;
+  if (fresh(R) && s.attack !== R.id){
+    playReplay('attack', R);
+    // whoever was at the gate has seen the fight already: straight to how it went (Watch again still plays it)
+    if (S.me && R.rounds && R.rounds.strikes && (R.rounds.strikes.who || []).includes(S.me.name)) endReplay();
+  }
   else if (fresh(S.tw.last_bigbad) && s.bigbad !== S.tw.last_bigbad.id) playReplay('bigbad', S.tw.last_bigbad);
 }
 // the Odd Things shop: decorations at home; pranks and gifts when visiting

@@ -123,7 +123,7 @@ test('a Disaster says so, and the room\'s button mops all of it on fast-forward'
   await page.goto('/play/?db=local');
   await visible(page, 'tower');
   await page.locator('#tidy button', {hasText: 'Library: Disaster'}).click();
-  await expect(page.locator('#tw-hint')).toContainText('Disaster: stopped until somebody tidies.');
+  await expect(page.locator('#tw-hint')).toContainText('Disaster: stopped until it eases or somebody tidies.');
   // three levels of mess, 20 Mana a level, all at once
   const pill = page.locator('#tw-tidy');
   await expect(pill).toHaveText('Tidy this room · 60 Mana');
@@ -362,13 +362,12 @@ test('a band at the gate takes over the screen for a fight, and the result remem
   await expect(page.locator('#join-what')).toHaveText(' the fight');
   await page.locator('#join-siege').click();
   await expect(hud).toBeVisible();
-  // it lands: the fight screen goes, the replay plays, and the result card names the strikes
+  // it lands: the fight screen goes and the result card names the strikes (they saw the fight, so no replay first)
   await sql(`update wb.invasions set arrives_at = now() - interval '1 second'`);
   await page.goto('/play/?db=local');
   await expect(hud).toBeHidden();
-  await expect(page.locator('#tw-skip')).toBeVisible();
-  await page.evaluate(() => window.wbReplayEnd());
   await expect(page.locator('#rc-rounds')).toContainText('At the gate, you struck 1 time');
+  await expect(page.locator('#tw-skip')).toBeHidden();
 });
 
 test('a band beaten before its time is up runs at once, and the victory plays', async ({page, request}) => {
@@ -381,7 +380,8 @@ test('a band beaten before its time is up runs at once, and the victory plays', 
   await sql(`insert into wb.strikes (invasion_id, wizard_id, n, spell, power, scare) select id, $1, 1, 'spark', 100000, 0 from wb.invasions`, [w.id]);
   await page.locator('#sg-cmds .cmd[data-key=spark]').click();
   await expect(page.locator('#siege-hud')).toBeHidden();
-  await expect(page.locator('#tw-skip')).toBeVisible();   // the replay, well before the clock ran out
+  await expect(page.locator('#replay-card')).toBeVisible();   // well before the clock ran out; they saw the fight, so no replay first
+  await expect(page.locator('#rc-title')).toContainText('Rout');
   expect((await sql('select outcome from wb.invasions where id = (select max(id) from wb.invasions where outcome is not null)'))[0].outcome).toBe('rout');
 });
 

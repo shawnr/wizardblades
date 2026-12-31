@@ -116,7 +116,10 @@ test('the Archivist works down a short reading list, paying Lore as each study s
   await sql(`update wb.towers set lore = 1000 where wizard_id = $1`, [w.id]);
   t = await act(request, w, {act: 'longer_list'});
   expect(t.study_slots).toBe(2);
-  expect(t.list_lore).toBeNull();
+  expect(t.list_lore).toBe(e.research.list_lore[1]);
+  await sql(`update wb.towers set reading_list = $2 where wizard_id = $1`, [w.id, e.research.list_lore.length]);
+  t = await tower(request, w);
+  expect(t.study_slots).toBe(6); expect(t.list_lore).toBeNull();
   r = await rpc(request, 'wb_act', {spell: w.spell, act: 'longer_list'});
   expect(r.error).toContain('reaches the floor');
   await act(request, w, {act: 'list_study', kind: 'teapot'});

@@ -73,7 +73,7 @@ test('the Foreman builds from the list in order, and the builders wait when it i
   expect(t.mana).toBeGreaterThan(500);
 });
 
-test('one bigger clipboard costs Lore and adds a second place', async ({request}) => {
+test('each bigger clipboard costs more Lore and adds a place, up to six', async ({request}) => {
   const w = await towerFor(request);
   let r = await rpc(request, 'wb_act', {spell: w.spell, act: 'clipboard'});
   expect(r.error).toContain('without a Foreman');
@@ -88,12 +88,22 @@ test('one bigger clipboard costs Lore and adds a second place', async ({request}
   await sql(`update wb.towers set lore = 1000 where wizard_id = $1`, [w.id]);
   t = await act(request, w, {act: 'clipboard'});
   expect(t.queue_slots).toBe(2);
-  expect(t.clipboard_lore).toBeNull();
+  expect(t.clipboard_lore).toBe(e.clipboard_lore[1]);
   expect(t.lore).toBeCloseTo(1000 - e.clipboard_lore[0], 0);
+  for (let i = 1; i < e.clipboard_lore.length; i++){
+    expect(e.clipboard_lore[i]).toBeGreaterThan(e.clipboard_lore[i - 1]);
+    await sql(`update wb.towers set lore = $2 where wizard_id = $1`, [w.id, e.clipboard_lore[i] + 1]);
+    t = await act(request, w, {act: 'clipboard'});
+  }
+  expect(t.queue_slots).toBe(6); expect(t.clipboard_lore).toBeNull();
   r = await rpc(request, 'wb_act', {spell: w.spell, act: 'clipboard'});
   expect(r.error).toContain('big as a door');
   const chron = await sql(`select text from wb.chronicle where text like '%bigger clipboard%' and wizard_id = $1`, [w.id]);
-  expect(chron).toHaveLength(1);
+  expect(chron).toHaveLength(e.clipboard_lore.length);
+  // six floors on the list, and nothing ever gets on it by itself
+  await sql(`update wb.towers set mana = 0 where wizard_id = $1`, [w.id]);
+  for (const k of ['kitchen', 'library', 'garden', 'hall', 'forge', 'kitchen']) t = await act(request, w, {act: 'queue', kind: k});
+  expect(t.queue).toEqual(['kitchen', 'library', 'garden', 'hall', 'forge', 'kitchen']);
 });
 
 test('the hands-on migration trims long lists and refunds the extra clipboards', async ({request}) => {
