@@ -21,8 +21,8 @@ const strike = (request, w, key, band) => rpc(request, 'wb_strike', {spell: w.sp
 // one band after these towers, landing this many seconds from now
 async function band(targets, inSecs){
   await sql('delete from wb.invasions');
-  const [row] = await sql(`insert into wb.invasions (foe, warned_at, arrives_at, targets, x, y)
-    select 'geese', now() - interval '20 minutes', now() + make_interval(secs => $1), $2::uuid[], t.x, t.y from wb.towers t where t.wizard_id = ($2::uuid[])[1] returning *`,
+  const [row] = await sql(`insert into wb.invasions (foe, warned_at, arrives_at, targets, x, y, luck)
+    select 'geese', now() - interval '20 minutes', now() + make_interval(secs => $1), $2::uuid[], t.x, t.y, 1 from wb.towers t where t.wizard_id = ($2::uuid[])[1] returning *`,
     [inSecs, targets]);
   return {...row, id: Number(row.id)};
 }
@@ -44,8 +44,8 @@ test('the fight at the gate opens in the last minutes, for the towers the band i
   expect(a.hud.spells).toContain('spark');
   expect(a.hud.spells).not.toContain('kettle_whistle');   // Mending is for the Big Bad
   expect(a.struck.n).toBe(0);
-  // someone the band isn't after can't strike at it
-  expect((await strike(request, other, 'spark', v.id)).error).toContain('has gone');
+  // someone the band isn't after gets no fight screen, only a spell or two to throw (tests/api/friendsgate.spec.js)
+  expect((await strike(request, other, 'spark', v.id)).ok).toBe(true);
   // too late once it has landed
   await sql(`update wb.invasions set arrives_at = now() - interval '1 second' where id = $1`, [v.id]);
   expect((await strike(request, w, 'spark', v.id)).error).toMatch(/has gone|Too late/);

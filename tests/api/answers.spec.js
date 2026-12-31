@@ -1,7 +1,9 @@
 // Shawn's answers on the Dec 20 review: a second crow for the one-hour Big Bad warning, a one-level Long Spyglass
 // and the visit days a floor needs for level 5.
 import { test, expect } from '@playwright/test';
-import { call, rpc, makeWizard, sql, resetLimits, freeSpot } from '../helpers.js';
+import { call, rpc, makeWizard, sql, resetLimits, freeSpot, clearTowers } from '../helpers.js';
+// towers another file left standing could be on the plots used here
+test.beforeAll(clearTowers);
 
 async function towerFor(request){
   const w = await makeWizard(request);

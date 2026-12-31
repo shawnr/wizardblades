@@ -92,6 +92,7 @@ create table wb.bigbad_pledges (
   bigbad_id bigint not null,
   wizard_id uuid not null,
   mana double precision default 0 not null,
+  ward double precision default 0 not null,
   PRIMARY KEY (bigbad_id, wizard_id),
   FOREIGN KEY (bigbad_id) REFERENCES wb.bigbads(id) ON DELETE CASCADE,
   FOREIGN KEY (wizard_id) REFERENCES wb.wizards(id) ON DELETE CASCADE
@@ -157,6 +158,7 @@ create table wb.bigbads (
   traits jsonb default '{}'::jsonb not null,
   opened integer default 0 not null,
   bars double precision[] default '{}'::double precision[] not null,
+  hands integer[] default '{}'::integer[] not null,
   PRIMARY KEY (id),
   FOREIGN KEY (drill_by) REFERENCES wb.wizards(id) ON DELETE CASCADE,
   FOREIGN KEY (hero) REFERENCES wb.wizards(id) ON DELETE SET NULL,
@@ -187,6 +189,15 @@ create table wb.bonds (
   CHECK ((kind = ANY (ARRAY['friend'::text, 'best'::text, 'mentor'::text, 'crush'::text, 'courting'::text, 'sweetheart'::text, 'steady'::text, 'rival'::text])))
 );
 CREATE INDEX bonds_b_idx ON wb.bonds USING btree (b);
+
+create table wb.carts (
+  wizard_id uuid not null,
+  parked integer not null,
+  extras integer default 0 not null,
+  day date not null,
+  PRIMARY KEY (wizard_id),
+  FOREIGN KEY (wizard_id) REFERENCES wb.wizards(id) ON DELETE CASCADE
+);
 
 create table wb.chronicle (
   id bigint generated always as identity not null,
@@ -338,7 +349,7 @@ create table wb.invasions (
   x integer,
   y integer,
   scared double precision,
-  luck double precision default wb.roll_luck(),
+  luck double precision default wb.roll_attack_luck(),
   rounds jsonb,
   drill boolean default false not null,
   PRIMARY KEY (id),
@@ -423,7 +434,7 @@ create table wb.mailbag (
   PRIMARY KEY (id),
   FOREIGN KEY (post_id) REFERENCES wb.posts(id) ON DELETE CASCADE,
   FOREIGN KEY (wizard_id) REFERENCES wb.wizards(id) ON DELETE CASCADE,
-  CHECK ((kind = ANY (ARRAY['alert'::text, 'letter'::text, 'tag'::text])))
+  CHECK ((kind = ANY (ARRAY['alert'::text, 'letter'::text, 'tag'::text, 'help'::text])))
 );
 CREATE INDEX mailbag_wizard ON wb.mailbag USING btree (wizard_id);
 
@@ -581,6 +592,7 @@ create table wb.raids (
   mess_floor integer,
   mess_floors integer[],
   mess_hours double precision,
+  threat_move double precision default 1 not null,
   PRIMARY KEY (invasion_id, wizard_id),
   FOREIGN KEY (invasion_id) REFERENCES wb.invasions(id) ON DELETE CASCADE,
   FOREIGN KEY (wizard_id) REFERENCES wb.wizards(id) ON DELETE CASCADE
@@ -685,14 +697,6 @@ create table wb.spell_kinds (
 create table wb.spell_words (
   word text not null,
   PRIMARY KEY (word)
-);
-
-create table wb.stat_cache (
-  wizard_id uuid not null,
-  st jsonb not null,
-  at timestamp with time zone default now() not null,
-  PRIMARY KEY (wizard_id),
-  FOREIGN KEY (wizard_id) REFERENCES wb.wizards(id) ON DELETE CASCADE
 );
 
 create table wb.strikes (
@@ -827,6 +831,10 @@ create table wb.towers (
   deeds jsonb default '{}'::jsonb not null,
   study_queue text[] default '{}'::text[] not null,
   reading_list integer default 0 not null,
+  threat double precision default 0.6 not null,
+  hired integer default 0 not null,
+  hired_day date,
+  called_day date,
   PRIMARY KEY (wizard_id),
   FOREIGN KEY (wizard_id) REFERENCES wb.wizards(id) ON DELETE CASCADE
 );
@@ -872,6 +880,56 @@ create table wb.wizards (
   look_changed_at timestamp with time zone,
   school_changed_at timestamp with time zone,
   gentle boolean default false not null,
+  away_from timestamp with time zone,
+  back_at timestamp with time zone,
   UNIQUE (spell_hash),
   PRIMARY KEY (id)
+);
+
+create table wb.work_builds (
+  id bigint generated always as identity not null,
+  stage text not null,
+  need integer not null,
+  got integer default 0 not null,
+  started_at timestamp with time zone default now() not null,
+  filled_at timestamp with time zone,
+  opens_at timestamp with time zone,
+  opened_at timestamp with time zone,
+  UNIQUE (stage),
+  PRIMARY KEY (id),
+  FOREIGN KEY (stage) REFERENCES wb.work_stages(key),
+  CHECK ((need > 0))
+);
+CREATE UNIQUE INDEX work_builds_one_at_a_time ON wb.work_builds USING btree ((true)) WHERE (opened_at IS NULL);
+
+create table wb.work_gifts (
+  build_id bigint not null,
+  wizard_id uuid not null,
+  carts integer default 0 not null,
+  mana bigint default 0 not null,
+  lore bigint default 0 not null,
+  odd bigint default 0 not null,
+  PRIMARY KEY (build_id, wizard_id),
+  FOREIGN KEY (build_id) REFERENCES wb.work_builds(id) ON DELETE CASCADE,
+  FOREIGN KEY (wizard_id) REFERENCES wb.wizards(id) ON DELETE CASCADE
+);
+CREATE INDEX work_gifts_wizard ON wb.work_gifts USING btree (wizard_id);
+
+create table wb.work_stages (
+  key text not null,
+  work text not null,
+  sort integer not null,
+  name text not null,
+  says text not null,
+  UNIQUE (sort),
+  PRIMARY KEY (key)
+);
+
+create table wb.work_votes (
+  wizard_id uuid not null,
+  stage text not null,
+  at timestamp with time zone default now() not null,
+  PRIMARY KEY (wizard_id),
+  FOREIGN KEY (stage) REFERENCES wb.work_stages(key),
+  FOREIGN KEY (wizard_id) REFERENCES wb.wizards(id) ON DELETE CASCADE
 );

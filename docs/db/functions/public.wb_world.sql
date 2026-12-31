@@ -13,6 +13,9 @@ begin
     'now', now(),
     'clock', wb.cfg('clock'),
     'plot_gap', (wb.cfg('plot_gap') #>> '{}')::int,   -- how far apart towers stand; the map checks taps against it
+    'works', wb.works_on(),   -- are the public works open? The Board is the Council while they are
+    'public', wb.works_map(),   -- the public works standing (or going up) on the Map
+    'held', coalesce(wb.cfg('held_spots'), '[]'),   -- patches of the island nobody may build on; the map checks taps against them
     'towers', (select coalesce(json_agg(json_build_object('id', z.id, 'name', z.name, 'title', z.title, 'look', z.look, 'x', t.x, 'y', t.y, 'you', z.id = w.id, 'tier', wb.power_tier(wb.tower_stats(t.wizard_id)),
                  'floors', (select count(*) from wb.floors f where f.wizard_id = t.wizard_id),
                  -- the floor kinds, bottom up, so the map's mini tower can echo the real one

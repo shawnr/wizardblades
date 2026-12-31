@@ -30,7 +30,8 @@ begin
   select sum(x::float) * (select avg(array_length(floors, 1)) from wb.bigbad_kinds) / (select count(distinct fs.kind) from wb.floor_stats fs)
     into plain_match from jsonb_array_elements_text(r->'staff') x;
   return array[
-    (guard + (e->>'bb_floor')::float * match) * (1 + (e->>'bb_stat')::float * (st->>bk.stat)::float + (e->>'bb_stat_other')::float * others) * per_def,
-    (guard + (e->>'bb_floor')::float * coalesce(plain_match, 0))
-      * (1 + ((e->>'bb_stat')::float + 3 * (e->>'bb_stat_other')::float) / 4 * (others + (st->>bk.stat)::float)) * per_def];
+    (guard + (e->>'bb_floor')::float * coalesce(plain_match, 0)) * (1 + wb.match_bonus(match)) * (1 + (e->>'bb_stat')::float * (st->>bk.stat)::float + (e->>'bb_stat_other')::float * others) * per_def,
+    (guard + (e->>'bb_floor')::float * coalesce(plain_match, 0)) * (1 + wb.match_bonus(coalesce(plain_match, 0)))
+      * (1 + ((e->>'bb_stat')::float + 3 * (e->>'bb_stat_other')::float) / 4 * (others + (st->>bk.stat)::float)) * per_def,
+    wb.match_bonus(match)];   -- and what its matching floors are adding, for the forecast
 end $function$;

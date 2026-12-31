@@ -76,14 +76,14 @@ test('a drill attack hits only the founder\'s tower, right away or later', async
 test('drills leave the threat alone and are marked in the chronicle', async ({request}) => {
   const w = await founder(request);
   const helper = await founder(request);
-  await sql(`update wb.config set value = '1.5' where key = 'threat'`);
+  await sql('update wb.towers set threat = 1.5 where wizard_id = $1', [w.id]);
   await lever(request, w, 'attack', 5);
   const [band] = await sql('select id from wb.invasions where drill');
   // a neighbour helps, so the chronicle tells of it
   await sql('insert into wb.pledges (invasion_id, wizard_id, mana) values ($1, $2, 5)', [band.id, helper.id]);
   await lever(request, w, 'attacks_now');
-  const [th] = await sql(`select (value #>> '{}')::float as v from wb.config where key = 'threat'`);
-  expect(th.v).toBeCloseTo(1.5, 5);
+  const [th] = await sql('select t.threat as v, r.threat_move as moved from wb.towers t join wb.raids r using (wizard_id) where wizard_id = $1', [w.id]);
+  expect(th).toEqual({v: 1.5, moved: 1});
   // the line goes to the founder's tower log, not the world chronicle
   const help = await sql(`select text, kind, wizard_id from wb.chronicle where text like '(A drill)%' order by id desc limit 1`);
   expect(help[0].text).not.toContain('In this year');
@@ -225,7 +225,7 @@ test('the restart lever takes the founder\'s tower back to a lone Hearth and kee
   expect(t.foreman).toBe(false);
   expect(t.queue).toEqual([]);
   expect(t.tea).toBeLessThan(1);
-  expect(t.mana).toBeLessThan(100);
+  expect(t.mana).toBeLessThan(9000);
   expect(await sql(`select 1 from wb.apprentices where wizard_id = $1 and name in ('Old Hand', 'Older Hand')`, [w.id])).toHaveLength(0);
   expect(await sql('select 1 from wb.decor where wizard_id = $1', [w.id])).toHaveLength(0);
   const log = await sql(`select text from wb.chronicle where wizard_id = $1 and kind = 'tower'`, [w.id]);

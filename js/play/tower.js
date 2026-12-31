@@ -11,6 +11,7 @@ import { S, $, frame, esc, fmt, names, MESS, wait, toPacificMidnight, gameNow, h
 import { SEASONS } from '../seasons.js';
 import { FESTIVALS } from '../festival.js';
 import { show, chips } from '../play.js';
+import { welcomeBack } from './welcome.js';
 import { defenses, maybeReplay, endReplay, closeBook, replayBars } from './battle.js';
 import { syncJump, reveal, later, subFold } from './folds.js';
 import { twoTap, say } from './confirm.js';
@@ -126,8 +127,10 @@ const act = args => spend(async () => {
   try { await flush(); took(await rpc('wb_act', {spell:store.spell, ...args})); renderTower(); sfx(ACTED[args.act] || 'ui_confirm'); return null; }
   catch (err){ $('e-tower').textContent = err.message; return err.message; }
 });
-const ACTED = {queue:'queue_add', unqueue:'ui_close', list_study:'queue_add', unlist_study:'ui_close', pledge:'ward_up'};
+const ACTED = {queue:'queue_add', unqueue:'ui_close', list_study:'queue_add', unlist_study:'ui_close', pledge:'ward_up', crew:'tap_stone', call:'tap_stone'};
 $('hire').onclick = () => act({act:'foreman'});
+$('callin').onclick = () => act({act:'call'});
+$('crew').onclick = () => act({act:'crew', n:Math.min(2e9, Number($('crew').dataset.mana))});
 $('clipboard').onclick = () => act({act:'clipboard'});
 $('archivist').onclick = () => act({act:'archivist'});
 $('longer-list').onclick = () => act({act:'longer_list'});
@@ -180,6 +183,15 @@ function drawFaces(){
   for (const c of $('named').querySelectorAll('canvas.face')){ if (c.dataset.on === T.id) continue; const L = faceLayer, x = c.getContext('2d'); L.clear(); drawApprentice(L, dress(apprenticeLook(c.dataset.name), c.dataset.name, T), 12, 41); x.clearRect(0, 0, 24, 24); x.drawImage(L.cv, 0, 0); c.dataset.on = T.id; }
 }
 $('named-wrap').addEventListener('toggle', drawFaces);
+// a new tower with nothing to tap: how long the Mana will take, and two things to do until then
+function meanwhile(L, mine){
+  const short = S.tw.floor_cost - L.mana, who = S.tw.apprentices.find(a => !a.away), on = mine && !S.tw.building && S.tw.floors.length <= S.tw.builders_after && short > 0 && S.tw.rates.mana > 0 && !!who;
+  $('meanwhile').classList.toggle('hidden', !on); if (!on) return;
+  const m = Math.ceil(short / S.tw.rates.mana);
+  $('mw-note').textContent = `The Mana for your next floor will be here in about ${m} minute${m > 1 ? 's' : ''}, whether you stay or go. Meanwhile:`;
+  $('mw-app').textContent = `Read ${who.name.split(' ')[0]}'s diary`; $('mw-app').onclick = () => openApprentice(who.id);
+}
+$('mw-map').onclick = () => show('map');
 export function renderTower(){
   if (!S.tw) return;
   scene();
@@ -236,7 +248,15 @@ export function renderTower(){
     $('build-count').textContent = `${Math.floor(L.done)} / ${S.tw.building.need}`;
     $('ln-floor').textContent = `Raising a ${kname(S.tw.building.kind)}.`
       + (S.tw.builders ? ` Builders are laying ${fmt(S.tw.rates.stones)} stones a minute.` : ` After ${S.tw.builders_after} floors, idle minions start building on their own.`);
+    // an extra crew: the price is an hour of the tower's Mana to start with, and climbs until midnight (wb.crew_offer)
+    const C = S.tw.crew, b = $('crew'); b.classList.toggle('hidden', !C || !mine);
+    if (C){
+      const html = `Hire a crew for ${fmt(C.mana)} Mana <span class="small">lays ${fmt(C.stones)} stones at once${C.hired ? `. ${C.hired} hired today, and each asks for more` : ''}</span>`;
+      if (b.dataset.html !== html) b.innerHTML = b.dataset.html = html;
+      b.disabled = L.mana < C.mana; b.dataset.mana = C.mana;
+    }
   } else $('ln-floor').textContent = `The next floor costs ${S.tw.floor_cost} Mana or more (a kind you already have costs extra).${S.tw.foreman ? ' Your Foreman starts the next floor on his list when there is Mana.' : ''}`;
+  meanwhile(L, mine);
   // with a Foreman you queue floors; he builds the front of the list, and with nothing on it the builders wait for you
   const Q = S.tw.queue || [], room = Q.length < (S.tw.queue_slots || 0);
   $('queue-wrap').classList.toggle('hidden', !S.tw.foreman);
@@ -327,7 +347,7 @@ export function renderTower(){
   $('log-sum').textContent = `${mine ? 'Your' : 'Their'} tower's log`;
   syncTomes();
   syncJump();
-  if (S.view === 'tower') maybeReplay();
+  if (S.view === 'tower' && !welcomeBack()) maybeReplay();
   chips();
 }
 // ---------------------------------------------------------------- research
@@ -400,7 +420,8 @@ function research(L){
 const SHELF = {prank: 'Pranks', gift: 'Gifts', decoration: 'Decorations'};
 export function renderShop(){
   const s = S.tw.shop, lane = $('lane-odd');
-  lane.classList.toggle('hidden', !s);
+  // the shop opens for a new wizard with their first Odd Thing (or the first present somebody leaves them)
+  lane.classList.toggle('hidden', !s || !!S.tw.you && s.odd < 1 && !(S.tw.pranks || []).length && !s.items.some(i => i.owned));
   if (!s) return;
   const mine = !!S.tw.you;
   $('ln-odd').textContent = `${Math.floor(s.odd)} Odd Things${s.off ? ` · ${s.off}% off for Mischief` : ''}`;
@@ -455,7 +476,7 @@ const buy = (item, tower) => spend(async () => {
 
 function messLine(f){
   if (!f || !f.mess_level) return '';
-  const work = f.mess_level >= 3 ? 'stopped until somebody tidies' : `working at ${Math.round((f.works ?? 1) * 100)}%`;
+  const work = f.mess_level >= 3 ? 'stopped until it eases or somebody tidies' : `working at ${Math.round((f.works ?? 1) * 100)}%`;
   return `${MESS[f.mess_level]}: ${work}. ${f.mess_text || ''} `;
 }
 
@@ -502,7 +523,15 @@ let cardDrawer = false, cardFrom = null;
 // It shows the four stats as they stand and what each does, never how much a floor adds.
 let wizDrawer = false, wizFrom = null;
 let wizSig = '', wizPower = null, faceOn = false;
-const ordinal = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+// what a tower is known for (wb.known_for): its own doings, never a place in a list
+const times = (n, one, many) => n === 1 ? one : many.replace('#', fmt(n));
+const KNOWN = {
+  floor: x => `Building one more ${kname(x.kind)}. There are ${fmt(x.n)} so far.`,
+  helped: x => times(x.n, 'Coming to a neighbour’s rescue.', 'Coming to the rescue of # neighbours.'),
+  bigbads: x => times(x.n, 'Turning up when a Big Bad came.', 'Turning up for # Big Bads.'),
+  gifts: x => times(x.n, 'Sending somebody a present this past month.', 'Sending # presents this past month.'),
+  pranks: x => times(x.n, 'One prank this past month, never quite proven.', '# pranks this past month, none of them proven.'),
+};
 // the portrait: the wizard on a little dais under a night sky, with whatever its power brings
 const FW = 64, FH = 80, faceL = new Layer(FW, FH), still = matchMedia('(prefers-reduced-motion: reduce)');
 function faceBack(L){
@@ -535,23 +564,24 @@ function faceLoop(){
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('wiz-card').classList.contains('hidden')) faceLoop(); });
 function fillWiz(force = false){
   // redraw only when something changed: emptying the lists every second made the card jump to the top
-  const sig = JSON.stringify([S.tw.id, S.tw.you, S.tw.name, S.tw.title, S.tw.look, STATS.map(([k]) => Math.floor(S.tw.stats[k] ?? 0)), S.tw.standing, S.tw.rules && S.tw.rules.power]);
+  const sig = JSON.stringify([S.tw.id, S.tw.you, S.tw.name, S.tw.title, S.tw.look, STATS.map(([k]) => Math.floor(S.tw.stats[k] ?? 0)), S.tw.known_for, S.tw.rules && S.tw.rules.power]);
   if (!force && sig === wizSig) return; wizSig = sig;
   const t = S.tw, mine = t.you, sch = SCH[t.look.school] || {name: t.look.school}, d = describe(t.look, t.name, sch.name, t.title || '');
   $('wz-school').textContent = `${sch.name} wizard`;
   $('wz-name').textContent = d.title;
-  const R = t.rules, st = t.stats || {}, sd = t.standing, tier = tierOf(st, R), ranks = ((R && R.power && R.power.ranks) || []).length, ul = $('wz-stats'); ul.innerHTML = '';
+  const R = t.rules, st = t.stats || {}, tier = tierOf(st, R), ranks = ((R && R.power && R.power.ranks) || []).length, ul = $('wz-stats'); ul.innerHTML = '';
   for (const [k, label, what] of STATS){
     const v = Math.floor(st[k] ?? 0), r = rankOf(v, R), li = document.createElement('li'); li.dataset.stat = k; li.className = `r${r.i}`;
-    const lead = sd && (sd.best || []).includes(k) ? `<span class="rk best">Best in the world</span>` : '';
-    li.innerHTML = `<b>${label}</b><span class="val"><span class="n">${v}</span><span class="rk">${esc(r.word)}${'★'.repeat(r.stars)}</span>${lead}</span><small>${esc(what)}</small>${ranks > 1 ? `<span class="pips" aria-hidden="true">${Array.from({length:ranks}, (_, i) => `<i${i <= r.i ? ' class="on"' : ''}></i>`).join('')}</span>` : ''}`;
+    li.innerHTML = `<b>${label}</b><span class="val"><span class="n">${v}</span><span class="rk">${esc(r.word)}${'★'.repeat(r.stars)}</span></span><small>${esc(what)}</small>${ranks > 1 ? `<span class="pips" aria-hidden="true">${Array.from({length:ranks}, (_, i) => `<i${i <= r.i ? ' class="on"' : ''}></i>`).join('')}</span>` : ''}`;
     ul.appendChild(li);
   }
-  $('wz-tier').innerHTML = [tier.word && `<b>${esc(tier.word)}</b>`, sd && sd.of > 1 && `${ordinal(sd.place)} of ${sd.of} wizards`].filter(Boolean).join(' · ');
+  $('wz-tier').innerHTML = tier.word ? `<b>${esc(tier.word)}</b>` : '';
   wizPower = powerOf(st, R);
   $('wz-grow').textContent = mine ? 'Your stats grow as your tower does. Every kind of floor helps a different stat, some more than others.'
     : 'Stats grow as a tower does. Every kind of floor helps a different stat.';
   const list = (id, xs) => { const u = $(id); u.innerHTML = ''; for (const x of xs){ const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = x.from + ': '; li.append(b, x.text); u.appendChild(li); } };
+  const seen = (t.known_for || []).filter(x => KNOWN[x.what]);
+  $('wz-known').innerHTML = (seen.length ? seen.map(x => KNOWN[x.what](x)) : ['Nothing yet. The island is watching with interest.']).map(x => `<li>${esc(x)}</li>`).join('');
   list('wz-good', d.strengths); list('wz-bad', d.quirks);
 }
 export function openWiz(){
@@ -635,6 +665,12 @@ function dayList(app){
   }
 }
 window.wbFollowing = () => follow.name;   // for tests
+// a spell at a band after somebody else
+export const throwSpell = (band, key) => spend(async () => {
+  $('e-tower').textContent = '';
+  try { await flush(); await rpc('wb_strike', {spell:store.spell, key, band}); sfx('spell_cast'); await loadTower(); }
+  catch (err){ $('e-tower').textContent = err.message; }
+});
 export const help = (attack, args) => spend(async () => {
   $('e-tower').textContent = '';
   try { await flush(); await rpc('wb_help', {spell:store.spell, attack, ...args}); sfx(args.mana ? 'mend' : 'spell_cast'); await loadTower(); }
@@ -745,7 +781,7 @@ function messes(L, f){
   box.appendChild(row);
 }
 // go to a messy room: the worst one when none is named
-function goTidy(idx){
+export function goTidy(idx){
   if (!S.tw) return;
   if (idx == null){ const w = [...S.tw.floors].filter(q => q.mess_level > 0).sort((a, b) => b.mess_level - a.mess_level || a.idx - b.idx)[0]; if (!w) return; idx = w.idx; }
   unfollow(); S.floorIdx = idx;
@@ -769,7 +805,7 @@ export const tidyRoom = (idx, levels) => spend(async () => {
   } catch (err){ S.tidying = null; $('e-tower').textContent = err.message; }
   renderTower();
 });
-for (const b of document.querySelectorAll('#pledges button')) b.onclick = () => act({act:'pledge', n:Number(b.dataset.pledge)});
+$('pledge').onclick = () => act({act:'pledge', n:Number($('pledge').dataset.pledge)});
 $('tw-alert').onclick = () => { if (liveBattle()) return join(); setDrawer(true); reveal('lane-def'); };
 // the control panel slides away and back; it remembers how you left it
 const wideUI = matchMedia('(min-width: 900px)');

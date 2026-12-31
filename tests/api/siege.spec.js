@@ -182,6 +182,7 @@ test('the five waves add up to one result, and Rewrite the Ending turns a Stando
   const a = await towerFor(request);
   const b2 = await towerFor(request);
   await tower(request, b2);
+  await call(request, 'wb_plan', {spell: b2.spell, spells: ['spark']});   // a hand in it, or none of its bars could fall
   const b = await coming();
   // a siege where the towers do just what they would on an ordinary day: two of the three bars
   await sql(`update wb.bigbads set luck = 1, base_size = 100, base_power = 100, moods = '{muddle,muddle,muddle,muddle,muddle}' where id = $1`, [b.id]);

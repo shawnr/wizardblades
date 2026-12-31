@@ -145,22 +145,25 @@ function renderWaves(bb){
   }
   $('sg-name').textContent = ahead ? ahead.name : bb.name;
   $('sg-wave').textContent = waveOf(bb);
-  $('sg-lands').classList.toggle('hidden', !ahead && !(h && h.bonus));
+  // a bar needs hands as well as damage: say so while it is short of them
+  const H = bb.hands || {in:[], need:[]}, needs = k => H.need[k - bb.herald_waves - 1] || 0, short = Math.max(0, needs(n) - H.in.length);
+  $('sg-lands').classList.toggle('hidden', !ahead && !(h && h.bonus) && !short);
   $('sg-lands').textContent = h && h.bonus ? (h.foe > 0 ? `${ahead ? 'Seen off early' : 'That bar is down'}! Bonus crowd ${h.bonus} of ${S.tw.rules.bonus_max}.` : 'Every bonus crowd seen off! Catch your breath.') + (ahead ? ` The Big Bad lands in ${clock(lands - sNow())}.` : '')
-    : ahead ? `The Big Bad lands in ${clock(lands - sNow())}: ${bb.name}.` : '';
+    : ahead ? `The Big Bad lands in ${clock(lands - sNow())}: ${bb.name}.`
+    : short ? `This bar needs ${needs(n)} wizards and has ${H.in.length}. It hangs on until ${short} more turn${short > 1 ? '' : 's'} up.` : '';
   $('sg-left').textContent = `${clock(ends - sNow())} left`;
   health(h, h && h.bonus ? 'Bonus crowd' : ahead ? 'The heralds' : 'The Big Bad', 'All the towers');
   const cur = (bb.moods || [])[n - 1], next = (bb.moods || [])[n];
   $('sg-mood').textContent = last && h && h.foe <= 0 ? 'It has had enough. Watch it go.' : cur ? cur.says : '';
   pips(bb);
-  $('sg-next').textContent = next ? `Next, ${waveName(n + 1, bb.herald_waves).toLowerCase()}: ${MOODW[next.key]}.` : !last ? 'Nobody can tell what the next wave will be like.' : 'This is its last bar.';
+  $('sg-next').textContent = (next ? `Next, ${waveName(n + 1, bb.herald_waves).toLowerCase()}: ${MOODW[next.key]}.` : !last ? 'Nobody can tell what the next wave will be like.' : 'This is its last bar.') + (needs(n + 1) > 1 ? ` It needs ${needs(n + 1)} wizards, and ${H.in.length || 'none'} ${H.in.length === 1 ? 'is' : 'are'} in.` : '');
   $('sg-online').textContent = others.length ? `Here with you: ${names(others)}. Rally: your spells count ${S.tw.rules.rally_pct + S.tw.rules.rally_each_pct*others.length}% more.`
     : `Nobody else is here this wave. Being here still gives your spells a ${S.tw.rules.rally_pct}% Rally.`;
   $('sg-chat').classList.toggle('hidden', $('chat').classList.contains('hidden'));
   const nameOf = k => ([...(S.tw.spells || []), ...(bb.moves || [])].find(x => x.key === k) || {name:k}).name;
   $('sg-done').classList.toggle('hidden', !bb.cast);
   $('sg-done').textContent = bb.cast ? `Last cast: ${nameOf(bb.cast)}. Your plan casts ${nameOf(bb.plan_now || 'spark')} this wave as well.` : '';
-  const found = (S.tw.spells || []).filter(x => x.level > 0), fav = cur && cur.key ? MOOD_STAT[cur.key] : null;
+  const bag = new Set(bb.bag || []), found = (S.tw.spells || []).filter(x => x.level > 0 && bag.has(x.key)), fav = cur && cur.key ? MOOD_STAT[cur.key] : null;
   bars(found, bb.moves || [], fav, bb);
   const wsig = JSON.stringify(bb.waves || []);
   if ($('sg-waves').dataset.sig !== wsig){
@@ -168,7 +171,7 @@ function renderWaves(bb){
     for (const w of bb.waves || []){
       const li = document.createElement('li'), held = w.power >= w.size, early = w.wave <= bb.herald_waves;
       li.className = held ? 'held' : 'lost';
-      li.textContent = `${waveName(w.wave, bb.herald_waves)}: ${held ? (early ? 'seen off' : 'emptied') : early ? 'still here, and joining in' : 'still standing'}, ${Math.round(w.power)} against ${Math.round(w.size)}${w.scared ? ` (${w.scared} ran off)` : ''}.${w.bonus ? ` ${w.bonus} bonus crowd${w.bonus > 1 ? 's' : ''} as well.` : ''}${w.best ? ` Best: ${w.best}.` : ''}`;
+      li.textContent = `${waveName(w.wave, bb.herald_waves)}: ${held ? (early ? 'seen off' : 'emptied') : early ? 'still here, and joining in' : 'still standing'}, ${Math.round(w.power)} against ${Math.round(w.size)}${w.scared ? ` (${w.scared} ran off)` : ''}.${w.short ? ` It needed ${w.short} more wizard${w.short > 1 ? 's' : ''}.` : ''}${w.bonus ? ` ${w.bonus} bonus crowd${w.bonus > 1 ? 's' : ''} as well.` : ''}${w.best ? ` Best: ${w.best}.` : ''}`;
       $('sg-waves').appendChild(li);
     }
   }
@@ -201,7 +204,7 @@ function renderFight(a){
   bars(found, hud.moves || [], null, hud);
   return ends;
 }
-// the spell bar and the Arsenal: every spell and gear move you know that works here, with the stat
+// the spell bar and the Arsenal: the five spells you brought (wb.bag) and every gear move that works here, with the stat
 // it leans on; a mood marks the ones it favours. Each button drains as its spell comes back.
 function bars(found, moves, fav, from){
   const sp = Number(from.speed) || 1, pct = Math.round(Math.abs(sp - 1)*100);

@@ -41,7 +41,7 @@ export async function makeWizard(request, name = `Testwiz ${++n}`, look = LOOK){
 let slot = 0;
 export function freeSpot(){
   const spots = [];
-  for (let y = 330; y <= 640; y += 130) for (let x = 330; x <= 1270; x += 130) spots.push({x, y});
+  for (let y = 330; y <= 640; y += 130) for (let x = 330; x <= 1270; x += 130) if (y > 330 || ![590, 720, 980].includes(x)) spots.push({x, y});   // those three are on the patches kept for public works
   return spots[slot++ % spots.length];
 }
 export const clearTowers = () => sql('delete from wb.towers');

@@ -4,6 +4,7 @@ import { test, expect } from '@playwright/test';
 import { rpc, call, makeWizard, sql, resetLimits, clearTowers, freeSpot } from '../helpers.js';
 
 test.beforeEach(async () => { await resetLimits(); await clearTowers(); });
+test.afterEach(async () => { await sql(`update wb.config set value = '1.0' where key = 'threat'`); });
 
 async function towerFor(request){
   const w = await makeWizard(request);
@@ -83,8 +84,8 @@ test('a real Shenanigans dents the gear in proportion, and the battle sums still
   expect((await sql(`select wb.tower_defense($1) as d`, [w.id]))[0].d).toBeCloseTo(def, 5);   // the mix never changes the sum
   await sql(`update wb.towers set gear = '{"swordstaff": 30, "carpet": 10}' where wizard_id = $1`, [w.id]);
   await sql('delete from wb.invasions');
-  const [v] = await sql(`insert into wb.invasions (foe, warned_at, arrives_at, targets, x, y)
-    select 'weeds', now() - interval '1 hour', now() - interval '1 second', array[$1::uuid], t.x, t.y from wb.towers t where t.wizard_id = $1 returning *`, [w.id]);
+  const [v] = await sql(`insert into wb.invasions (foe, warned_at, arrives_at, targets, x, y, luck)
+    select 'weeds', now() - interval '1 hour', now() - interval '1 second', array[$1::uuid], t.x, t.y, 1 from wb.towers t where t.wizard_id = $1 returning *`, [w.id]);
   const t = await tower(request, w);
   expect((await sql('select outcome from wb.invasions where id = $1', [v.id]))[0].outcome).toBe('shenanigans');
   const e = await econ(), left = 40 * (1 - e.blades_used.shenanigans);
@@ -96,13 +97,13 @@ test('a real Shenanigans dents the gear in proportion, and the battle sums still
 test('helping a neighbour sends gear from the Arsenal, and the mix shrinks evenly', async ({request}) => {
   const near = await towerFor(request), far = await towerFor(request);
   await sql('delete from wb.invasions');
-  const [v] = await sql(`insert into wb.invasions (foe, warned_at, arrives_at, targets, x, y)
-    select 'geese', now() - interval '1 minute', now() + interval '29 minutes', array[$1::uuid], t.x, t.y from wb.towers t where t.wizard_id = $1 returning *`, [near.id]);
+  const [v] = await sql(`insert into wb.invasions (foe, warned_at, arrives_at, targets, x, y, luck)
+    select 'geese', now() - interval '1 minute', now() + interval '29 minutes', array[$1::uuid], t.x, t.y, 1 from wb.towers t where t.wizard_id = $1 returning *`, [near.id]);
   await sql(`update wb.towers set blades = 40, gear = '{"wandsword": 20, "hat": 20}' where wizard_id = $1`, [far.id]);
   const r = await rpc(request, 'wb_help', {spell: far.spell, attack: v.id, blades: 10});
   expect(r.ok).toBe(true);
   const t = await tower(request, far);
-  expect(t.gear.wandsword).toBeCloseTo(15, 0); expect(t.gear.hat).toBeCloseTo(15, 0);
+  expect(t.gear.wandsword).toBeCloseTo(17.5, 0); expect(t.gear.hat).toBeCloseTo(17.5, 0);   // 5 pieces is the least anyone sends
 });
 
 test('the words say Arsenal now, not Blades', async () => {

@@ -20,6 +20,7 @@ begin
     perform wb.fail(case when sk.gear is not null then format('Your Arsenal needs some %s for %s.', (select g->>'many' from jsonb_array_elements(wb.cfg('econ')#>'{gear,kinds}') g where g->>'key' = sk.gear), sk.name)
                          else format('Your floors have not found %s yet.', sk.name) end);
   end if;
+  if sk.gear is null and not (sk.key = any(wb.bag(w.id, false))) then perform wb.fail(format('%s is at home on the shelf. You brought five others.', sk.name)); end if;
   n := wb.siege_wave(b);
   if n > (wb.cfg('econ')->>'siege_waves')::int then perform wb.fail('The last wave is over. The towers are counting up.'); end if;
   -- a spell comes back on its own clock: Wisdom and a happy tower bring it back sooner

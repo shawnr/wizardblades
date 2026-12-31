@@ -13,6 +13,9 @@ const SAY = {
   wave: () => 'That wave is over. The next one is on.',
   finish: () => 'The siege is over. The tower shows the result.',
   calloff: () => 'Every drill is called off.',
+  works_on: () => 'The public works are open, for everybody. The Board is the Council now.',
+  works_off: () => 'The public works are shut. Everything given so far is kept.',
+  works_finish: () => 'The stage is finished, and the vote is counted.',
   restart: () => 'Your tower is back to its Hearth. Good luck, beginner.'
 };
 const inMin = iso => { const m = Math.round((Date.parse(iso) - Date.now()) / 6e4); return m <= 0 ? 'now' : m < 120 ? `in ${m} min` : `in ${Math.round(m / 60)} h`; };
@@ -35,6 +38,7 @@ export function bench({onChange = () => {}} = {}){
       li.push(`${b.drill ? 'Drill: ' : 'Real: '}${b.name}, ${when}`);
     }
     li.push(`Threat ${(+s.threat).toFixed(2)}, Big Bad threat ${(+s.bb_threat).toFixed(2)}`);
+    li.push(`Public works: ${s.works ? 'open' : 'shut'}`);
     const ul = $('bench-now'); ul.replaceChildren();
     for (const t of li){ const el = document.createElement('li'); el.textContent = t; ul.append(el); }
   }

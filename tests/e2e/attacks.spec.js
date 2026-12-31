@@ -54,12 +54,14 @@ test('a band coming for you: the alarm, the odds, and sending help', async ({pag
   const card = page.locator('#attacks .attack');
   await expect(card).toHaveCount(1);
   await expect(card).toContainText('is after you');
-  await card.getByRole('button', {name: 'Send 50 Mana'}).click();
-  await expect(card).toContainText('You sent 50 Mana');
-  await card.getByRole('button', {name: 'Send 10 gear'}).click();
-  await expect(card).toContainText('50 Mana and 10 gear');
+  // one send each, Mana or gear; then the buttons go
+  await expect(card.getByRole('button', {name: /^Send \d+ gear$/})).toBeEnabled();
+  const mana = card.getByRole('button', {name: /^Send \d+ Mana$/}), n = Number((await mana.textContent()).match(/\d+/)[0]);
+  await mana.click();
+  await expect(card).toContainText(`You sent ${n} Mana`);
+  await expect(card.getByRole('button', {name: /^Send/})).toHaveCount(0);
   const left = await sql(`select mana, blades from wb.towers where wizard_id = $1`, [w.id]);
-  expect(left[0].mana).toBeLessThan(255); expect(left[0].blades).toBeLessThan(21);
+  expect(left[0].mana).toBeLessThan(301 - n + 5); expect(left[0].blades).toBeGreaterThan(29);
 });
 
 test('a plural band "are" after you, a lone beast "is", and the lookouts add a line about each', async ({page, request}) => {
@@ -121,7 +123,7 @@ test('a Disaster says so, and the room\'s button mops all of it on fast-forward'
   await page.goto('/play/?db=local');
   await visible(page, 'tower');
   await page.locator('#tidy button', {hasText: 'Library: Disaster'}).click();
-  await expect(page.locator('#tw-hint')).toContainText('Disaster: stopped until somebody tidies.');
+  await expect(page.locator('#tw-hint')).toContainText('Disaster: stopped until it eases or somebody tidies.');
   // three levels of mess, 20 Mana a level, all at once
   const pill = page.locator('#tw-tidy');
   await expect(pill).toHaveText('Tidy this room · 60 Mana');
@@ -136,13 +138,20 @@ test('a Disaster says so, and the room\'s button mops all of it on fast-forward'
 
 test('pledging to the Big Bad\'s Ward', async ({page, request}) => {
   const w = await enter(page, request, 'Pledging Pru');
-  await sql(`update wb.towers set mana = 300 where wizard_id = $1`, [w.id]);
+  await sql(`update wb.towers set mana = 300, blades = 400 where wizard_id = $1`, [w.id]);
   await page.goto('/play/?db=local');
   await visible(page, 'tower');
-  await page.locator('#pledges button', {hasText: 'Pledge 100'}).click();
-  await expect(page.locator('#bb-more')).toContainText('You pledged 100 Mana');
+  // one button, for this wizard's share of the Ward; once it is in, the button goes and the names stay
+  await expect(page.locator('#pledge-who')).toContainText('Nobody has pledged yet');
+  const b = page.locator('#pledge');
+  await expect(b).toHaveText(/^Pledge your share \(\d+ Mana\)$/);
+  const share = Number((await b.textContent()).match(/\d+/)[0]);
+  await b.click();
+  await expect(page.locator('#pledge-who')).toContainText('Pledged so far: Pledging Pru. Your share is in.');
+  await expect(b).toBeHidden();
+  await expect(page.locator('#bb-more')).toContainText(/You pledged \d+ Mana\. The Ward holds/);
   const left = await sql(`select mana from wb.towers where wizard_id = $1`, [w.id]);
-  expect(left[0].mana).toBeLessThan(205);
+  expect(left[0].mana).toBeLessThan(301 - share + 5);
 });
 
 test('every invader, nervous or not, and every mess draws cleanly', async ({page, request}) => {
@@ -334,7 +343,8 @@ test('a band at the gate takes over the screen for a fight, and the result remem
   const w = await enter(page, request, 'Gatekeeper Gil');
   await sql('delete from wb.bigbads');
   await band([w.id], 'geese', 1);
-  await sql(`update wb.invasions set arrives_at = now() + interval '70 seconds', warned_at = now() - interval '20 minutes'`);
+  // (luck is rolled: a small enough gaggle would be beaten before the test has finished with it)
+  await sql(`update wb.invasions set luck = 3, arrives_at = now() + interval '70 seconds', warned_at = now() - interval '20 minutes'`);
   await page.goto('/play/?db=local');
   const hud = page.locator('#siege-hud');
   await expect(hud).toBeVisible();
@@ -353,13 +363,12 @@ test('a band at the gate takes over the screen for a fight, and the result remem
   await expect(page.locator('#join-what')).toHaveText(' the fight');
   await page.locator('#join-siege').click();
   await expect(hud).toBeVisible();
-  // it lands: the fight screen goes, the replay plays, and the result card names the strikes
+  // it lands: the fight screen goes and the result card names the strikes (they saw the fight, so no replay first)
   await sql(`update wb.invasions set arrives_at = now() - interval '1 second'`);
   await page.goto('/play/?db=local');
   await expect(hud).toBeHidden();
-  await expect(page.locator('#tw-skip')).toBeVisible();
-  await page.evaluate(() => window.wbReplayEnd());
   await expect(page.locator('#rc-rounds')).toContainText('At the gate, you struck 1 time');
+  await expect(page.locator('#tw-skip')).toBeHidden();
 });
 
 test('a band beaten before its time is up runs at once, and the victory plays', async ({page, request}) => {
@@ -372,7 +381,8 @@ test('a band beaten before its time is up runs at once, and the victory plays', 
   await sql(`insert into wb.strikes (invasion_id, wizard_id, n, spell, power, scare) select id, $1, 1, 'spark', 100000, 0 from wb.invasions`, [w.id]);
   await page.locator('#sg-cmds .cmd[data-key=spark]').click();
   await expect(page.locator('#siege-hud')).toBeHidden();
-  await expect(page.locator('#tw-skip')).toBeVisible();   // the replay, well before the clock ran out
+  await expect(page.locator('#replay-card')).toBeVisible();   // well before the clock ran out; they saw the fight, so no replay first
+  await expect(page.locator('#rc-title')).toContainText('Rout');
   expect((await sql('select outcome from wb.invasions where id = (select max(id) from wb.invasions where outcome is not null)'))[0].outcome).toBe('rout');
 });
 
@@ -380,7 +390,8 @@ test('when the database runs out of time mid-fight, the game says so in its own 
   const w = await enter(page, request, 'Timeout Tim');
   await sql('delete from wb.bigbads');
   await band([w.id], 'geese', 1);
-  await sql(`update wb.invasions set arrives_at = now() + interval '70 seconds', warned_at = now() - interval '20 minutes'`);
+  // (luck is rolled: a small enough gaggle would be beaten before the test has finished with it)
+  await sql(`update wb.invasions set luck = 3, arrives_at = now() + interval '70 seconds', warned_at = now() - interval '20 minutes'`);
   await page.goto('/play/?db=local');
   await expect(page.locator('#siege-hud')).toBeVisible();
   await page.route('**/rest/v1/rpc/wb_strike', r => r.fulfill({status: 500, json: {code: '57014', message: 'canceling statement due to statement timeout'}}));
@@ -443,4 +454,34 @@ test('siege chat opens before the Big Bad, and everyone can talk', async ({page,
   await call(request, 'wb_chat', {spell: o.spell, say: 'I did!'});
   await expect(page.locator('#ch-list p')).toHaveCount(2, {timeout: 10000});
   await expect(page.locator('#ch-list p').last()).toContainText('Other Olu');
+});
+
+test('a band after a neighbour: throw a spell at it from home, once each', async ({page, request}) => {
+  const pal = await placed(request, 'Besieged Bea', 930, 470);
+  await enter(page, request, 'Throwing Thea');
+  await band([pal.id]);
+  await page.goto('/play/?db=local'); await visible(page, 'tower');
+  const row = page.locator('#attacks .throws');
+  await expect(row.locator('button')).toHaveText(['Throw Shimmer', 'Throw Spark']);
+  if (process.env.SHOTS) await page.locator('#attacks .attack').screenshot({path: `${process.env.SHOTS}/throw-${test.info().project.name}.png`});
+  await row.locator('button', {hasText: 'Spark'}).click();
+  await expect(row.locator('button', {hasText: 'Spark'})).toHaveText('Spark is on its way');
+  await expect(row.locator('button', {hasText: 'Spark'})).toBeDisabled();
+  await expect(row.locator('button', {hasText: 'Shimmer'})).toBeEnabled();
+  expect((await sql('select spell from wb.strikes')).map(r => r.spell)).toEqual(['spark']);
+});
+
+test('five minutes to spare: call a band in, and the fight opens at once', async ({page, request}) => {
+  const w = await enter(page, request, 'Restless Rue');
+  await sql('delete from wb.bigbads'); await sql('delete from wb.invasions');
+  await page.goto('/play/?db=local'); await visible(page, 'tower');
+  const b = page.locator('#callin');
+  await expect(b).toContainText('Call a band in now');
+  await b.scrollIntoViewIfNeeded();
+  if (process.env.SHOTS) await page.screenshot({path: `${process.env.SHOTS}/callin-${test.info().project.name}.png`});
+  await b.click();
+  await expect(page.locator('#siege-hud')).toBeVisible();
+  await expect(page.locator('#siege-hud')).toHaveAttribute('data-mode', 'attack');
+  await expect(b).toBeHidden();
+  expect((await sql('select called_day = wb.pacific_day(now()) as today from wb.towers where wizard_id = $1', [w.id]))[0].today).toBe(true);
 });

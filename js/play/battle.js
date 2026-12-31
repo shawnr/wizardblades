@@ -8,10 +8,11 @@ import { drawResult } from './pixelbattle.js';
 import { siegeTick, liveBigBad, join, waveName, waveOf } from './siege.js';
 import { idle } from './awake.js';
 import { cardPic } from './cardart.js';
+import { spellIcon } from './spellart.js';
 import { reveal, later } from './folds.js';
 import { forecast } from './forecast.js';
 import { showHealth, replayHealth, replayAct } from './health.js';
-import { took, flush, renderTower, renderShop, help, pour, setDrawer, closeCard, closeWiz } from './tower.js';
+import { took, flush, renderTower, renderShop, help, throwSpell, pour, setDrawer, closeCard, closeWiz } from './tower.js';
 
 // ---------------------------------------------------------------- attacks and the Big Bad
 
@@ -50,10 +51,13 @@ export function defenses(L){
   repaint($('tw-alert'), alarm ? `<img class="ico" src="../art/ui/${alarm[0]}.png" alt="" width="20" height="20">${esc(alarm[1])}` : '');
   $('ln-def').textContent = list.length ? list.length === 1 && list[0].solo ? 'A beast in sight' : `${list.length} band${list.length > 1 ? 's' : ''} in sight` : '';
   $('def-note').textContent = list.length ? '' : `No bands in sight. Small bands of marauders go after one to three towers every hour or so; the lookouts shout ${S.tw.rules.attack_warn_minutes} minutes ahead.`
-    + (mine ? ' Observatories and Bell Towers see them sooner. Anyone can send Mana or gear from their Arsenal to help, from anywhere on the map.' : '');
+    + (mine ? ' Observatories and Bell Towers see them sooner. Anyone can send Mana or gear once to help, from anywhere on the map, and a new wizard is as much help as an old one.' : '');
+  // five minutes to spare: one band a day comes when it is asked (wb.can_call)
+  $('callin').classList.toggle('hidden', !mine || !S.tw.can_call);
+  repaint($('callin'), `Call a band in now <span class="small">One a day. The fight starts at once and lasts ${S.tw.rules.attack_live_minutes} minutes</span>`);
   // one card per band, with its odds and the help buttons
   const tea = (gearMix(L.blades).find(k => k.key === 'tea') || {n: 0}).n, P = (S.tw.rules.gear || {}).pour;
-  const box = $('attacks'), sig = JSON.stringify(list.map(a => [a.id, a.ratio, a.ward, a.helped, a.poured, Math.floor(tea), Math.round((new Date(a.arrives_at) - Date.now())/6e4)])) + S.tw.rules.help.map(h => Object.entries(h).every(([k, v]) => purse[k] >= v)) + !!S.me;   // what you can afford, not the purse itself: that moves every second
+  const box = $('attacks'), sig = JSON.stringify(list.map(a => [a.id, a.ratio, a.ward, a.helped, a.poured, a.help, a.throw, a.help && [purse.mana >= a.help.mana, purse.blades >= a.help.gear], Math.floor(tea), Math.round((new Date(a.arrives_at) - Date.now())/6e4)])) + !!S.me;   // what you can afford, not the purse itself: that moves every second
   if (box.dataset.sig !== sig){
     box.dataset.sig = sig; box.innerHTML = '';
     for (const a of list){
@@ -64,13 +68,25 @@ export function defenses(L){
         <p class="muted small">Defenders ${a.power} against ${a.size}${a.scared ? (a.solo ? ', and it already looks a little nervous' : `, and ${a.scared} of them already look nervous`) : ''}. ${a.you && mine && readyWord(r) ? `Your Arsenal: ${readyWord(r)}.${scout(a)}` : oddsWord(r)}${a.helped ? ` You sent ${[a.helped.mana && `${Math.round(a.helped.mana)} Mana`, a.helped.blades && `${Math.round(a.helped.blades)} gear`].filter(Boolean).join(' and ')}.` : ''}</p></div>`;
       d.prepend(cardPic('foe', a.foe));
       if (S.me && S.me.tower){
-        const row = document.createElement('div'); row.className = 'pledges help';
-        for (const args of S.tw.rules.help){   // the help sizes come from the server (econ.help_sizes)
-          const [k, v] = Object.entries(args)[0];
-          const b = document.createElement('button'); b.type = 'button'; b.textContent = `Send ${v} ${k === 'mana' ? 'Mana' : 'gear'}`; b.disabled = purse[k] < v;
-          b.onclick = () => help(a.id, args); row.appendChild(b);
+        // one send each, Mana or gear, priced by the server to what you earn (wb.help_offer). Either is worth the same.
+        if (a.help && !a.helped){
+          const row = document.createElement('div'); row.className = 'pledges again help';
+          for (const [k, v] of [['mana', a.help.mana], ['blades', a.help.gear]]){
+            const b = document.createElement('button'); b.type = 'button'; b.textContent = `Send ${fmt(v)} ${k === 'mana' ? 'Mana' : 'gear'}`; b.disabled = purse[k] < v;
+            b.onclick = () => help(a.id, {[k]: v}); row.appendChild(b);
+          }
+          d.appendChild(row);
         }
-        d.appendChild(row);
+        // a spell or two for a friend's gate, each of them once (wb.throw_offer)
+        if (a.throw && a.throw.length){
+          const row = document.createElement('div'); row.className = 'pledges again throws';
+          for (const x of a.throw){
+            const b = document.createElement('button'); b.type = 'button'; b.dataset.key = x.key; b.disabled = x.thrown;
+            b.innerHTML = `<img src="${spellIcon(x.key)}" alt="" width="24" height="24"> ${x.thrown ? `${esc(x.name)} is on its way` : `Throw ${esc(x.name)}`}`;
+            b.onclick = () => throwSpell(a.id, x.key); row.appendChild(b);
+          }
+          d.appendChild(row);
+        }
         // your own doorstep: pour the bitter tea out for them, once
         if (a.you && mine && P){
           if (a.poured){ const p = document.createElement('p'); p.className = 'small poured'; p.textContent = `You poured the bitter tea. ${a.solo ? 'It sniffed it and looks less sure of itself.' : 'Several of them are reconsidering.'}`; d.appendChild(p); }
@@ -97,9 +113,12 @@ export function defenses(L){
   $('bb-plan').classList.toggle('hidden', !mine || !!liveBigBad());
   $('pledges').classList.toggle('hidden', !bb || !mine || bb.wave >= 1);
   if (bb && mine && !bb.wave){
-    const half = Math.floor(L.mana/2);
-    $('pledge-half').textContent = `Pledge half (${fmt(half)})`; $('pledge-half').dataset.pledge = half;
-    for (const b of $('pledges').querySelectorAll('button')) b.disabled = L.mana < Math.max(1, Number(b.dataset.pledge));
+    // one button that fills this wizard's share of the Ward (bb.share is the Mana it still takes; the server caps it)
+    const need = bb.share || 0, n = Math.min(need, Math.floor(L.mana)), who = bb.pledgers || [], b = $('pledge');
+    b.dataset.pledge = n; b.disabled = n < 1; b.classList.toggle('hidden', !need);
+    b.textContent = n >= need ? `Pledge your share (${fmt(need)} Mana)` : n < 1 ? 'No Mana to pledge yet' : `Pledge what you have (${fmt(n)} of ${fmt(need)} Mana)`;
+    $('pledge-who').textContent = [who.length ? `Pledged so far: ${names(who)}.` : 'Nobody has pledged yet.',
+      need ? 'Everyone has a share of the Ward to fill. It takes a lot of wizards.' : 'Your share is in.'].join(' ');
   }
   towerDefenses(L);
   spellbook();
@@ -108,11 +127,11 @@ export function defenses(L){
   $('again-bb').classList.toggle('hidden', !(mine && lb && lb.active && lb.id));
   $('def-last').textContent = (last ? `Last attack: ${OUTCOME[last.outcome]} against ${lower(last.name)}. `
     + [last.odd > 0 && `+${Math.round(last.odd)} Odd Things`, last.lore > 0 && `+${Math.round(last.lore)} Lore`,
-       last.mana < 0 && `${Math.round(-last.mana)} Mana went missing`, last.blades < 0 && (gearLost(-last.blades) || `${Math.round(-last.blades)} gear dented`),
-       last.mess_floor != null && `floor ${last.mess_floor + 1} left in a mess`].filter(Boolean).join(', ') + '. ' : '')
+       last.mana < 0 && `${Math.round(-last.mana)} Mana went missing`, last.blades < -.5 && (gearLost(-last.blades) || `${Math.round(-last.blades)} gear dented`),
+       (last.mess_floors || []).length && `floor${last.mess_floors.length > 1 ? 's' : ''} ${names(last.mess_floors.map(i => i + 1))} left in a mess`].filter(Boolean).join(', ') + '. ' : '')
     + (lb ? `Last Big Bad: ${OUTCOME[lb.outcome]} against ${lower(lb.name)}. `
        + (!lb.active ? 'This wizard was away.' : [`+${Math.round(lb.mana)} Mana`, lb.odd > 0 && `+${Math.round(lb.odd)} Odd Things`,
-          lb.mess_floors && `${lb.mess_floors.length} floors left in a mess`].filter(Boolean).join(', ') + '.') : '');
+          (lb.mess_floors || []).length && `${lb.mess_floors.length} floor${lb.mess_floors.length > 1 ? 's' : ''} left in a mess`].filter(Boolean).join(', ') + '.') : '');
 }
 // the moods a siege's waves come in (the live siege itself is js/play/siege.js)
 const MOODW = {charge:'charging (Might)', sneak:'sneaky (Mischief)', scheme:'scheming (Wisdom)', muddle:'muddled (Luck and Any)'};
@@ -191,7 +210,7 @@ function spellbook(){
   if (!mine){ closeBook(); return; }
   const found = all.filter(x => x.level > 0), plan = S.tw.plan || [], slots = S.tw.plan_slots || 5;
   $('sb-sum').textContent = `${found.length} of ${all.length} known`;
-  $('sb-note').textContent = `You know ${found.length} of ${all.length} spells. Line up one for each wave of the Big Bad (${S.tw.rules.herald_waves} of heralds, then its own ${S.tw.rules.boss_bars} bars); your plan goes off even if you can't be there. Empty waves cast Spark.`
+  $('sb-note').textContent = `You know ${found.length} of ${all.length} spells. Line up one for each wave of the Big Bad (${S.tw.rules.herald_waves} of heralds, then its own ${S.tw.rules.boss_bars} bars); your plan goes off even if you can't be there. These five are also what you bring to every fight, here or at the gate, and any gaps are filled with the best of the rest.`
     + ' A spell that fits its wave\'s mood counts double: those are starred.';
   // the battle plan: a card per wave, with the mood the forecast shows for it
   const moods = (S.tw.bigbad && S.tw.bigbad.moods) || [];
@@ -285,7 +304,12 @@ let hitT = null;
 export function maybeReplay(){
   if (!S.tw || !S.tw.you || S.siege || replay.r || !$('replay-card').classList.contains('hidden') || !$('app-card').classList.contains('hidden') || !$('book-card').classList.contains('hidden') || !$('wiz-card').classList.contains('hidden')) return;
   const s = seen(), fresh = x => x && x.active && x.id && x.outcome && Date.now() - new Date(x.at) < 3*864e5;
-  if (fresh(S.tw.last_raid) && s.attack !== S.tw.last_raid.id) playReplay('attack', S.tw.last_raid);
+  const R = S.tw.last_raid;
+  if (fresh(R) && s.attack !== R.id){
+    playReplay('attack', R);
+    // whoever was at the gate has seen the fight already: straight to how it went (Watch again still plays it)
+    if (S.me && R.rounds && R.rounds.strikes && (R.rounds.strikes.who || []).includes(S.me.name)) endReplay();
+  }
   else if (fresh(S.tw.last_bigbad) && s.bigbad !== S.tw.last_bigbad.id) playReplay('bigbad', S.tw.last_bigbad);
 }
 // the Odd Things shop: decorations at home; pranks and gifts when visiting
@@ -309,7 +333,7 @@ export function endReplay(){
        r.feast && `A victory feast: every floor works ${r.feast_pct ?? S.tw.rules.feast_pct}% better for ${S.tw.rules.feast_hours} hours`,
        messes.length && `${r.mess_levels || messes.length} level${(r.mess_levels || messes.length) > 1 ? 's' : ''} of mess on ${names(messes.map(roomName))}`]
     : [r.odd > 0 && `+${Math.round(r.odd)} Odd Things`, r.lore > 0 && `+${Math.round(r.lore)} Lore`,
-       r.mana < 0 && `${Math.round(-r.mana)} Mana went missing`, r.blades < 0 && (gearLost(-r.blades) || `${Math.round(-r.blades)} gear dented`),
+       r.mana < 0 && `${Math.round(-r.mana)} Mana went missing`, r.blades < -.5 && (gearLost(-r.blades) || `${Math.round(-r.blades)} gear dented`),
        messes.length && `${names(messes.map(roomName))} left in a mess`];
   // one line per round of the fight: what happened, never the stat behind it
   const R = r.rounds || {}, L = battleLines(kind, r), say = x => x && x[0];
@@ -319,6 +343,7 @@ export function endReplay(){
     // (a siege from before the heralds has only its waves to tell of)
     if (R.heralds) rounds.push(won(early) === early.length ? 'You saw off all of its heralds before it landed.' : `${won(early) ? 'Some' : 'All'} of its heralds were still standing when it landed, and joined in.`);
     rounds.push(`${R.heralds ? `The Big Bad: the towers emptied ${won(own)} of its ${own.length} bars` : `The siege: your side held ${won(R.waves)} of ${R.waves.length} waves`} with ${R.spells} spells${R.live ? `, and ${R.live} wizard${R.live > 1 ? 's were' : ' was'} there live` : ''}.`);
+    const few = own.find(w => w.short); if (few) rounds.push(`Bar ${few.wave - R.heralds} was all but gone, and hung on: it needed ${few.short} more wizard${few.short > 1 ? 's' : ''} with a hand in it.`);
     const best = R.waves.map(w => w.best).filter(Boolean); if (best.length) rounds.push(`Best spell: ${best[best.length - 1]}.`);
     if (r.bonus) rounds.push(`${r.bonus} bonus crowd${r.bonus > 1 ? 's' : ''} rushed in while you were there, and rushed out again. They dropped some of the Mana${S.tw.rules.bonus_odd && r.bonus >= S.tw.rules.bonus_odd ? ' and Odd Things' : ''} below.`);
     if (R.rewrite) rounds.push('Someone rewrote the ending: a Standoff became a Rout.');
@@ -339,7 +364,7 @@ export function endReplay(){
   $('rc-world').textContent = kind === 'bigbad'
     ? `${R.bars ? (R.lost ? `${R.lost} of its ${R.bars} bars ${R.lost > 1 ? 'were' : 'was'} still standing at the end.` : 'Not one of its bars was left standing.') : `Every tower stood ${r.power} against ${r.size}.`}${r.hero ? ` ${r.hero} did the most.` : ''} ${r.outcome === 'shenanigans' ? 'Everyone who was around got a little Mana.' : 'Everyone who was around got Mana and Odd Things.'}`
     : [r.with && r.with.length && `${names(r.with)} stood with you.`, r.helpers && r.helpers.length ? `${names(r.helpers)} sent help from afar, and the chronicle remembers it.` : 'Nobody else sent help this time.',
-       r.outcome === 'rout' ? 'Word gets around: the next bands will be a little bigger.' : r.outcome === 'shenanigans' ? 'The next bands will be a little smaller.' : ''].filter(Boolean).join(' ');
+       r.next > 0 ? 'Word gets around: your next bands will be a little bigger.' : r.next < 0 ? 'Your next bands will be a little smaller.' : ''].filter(Boolean).join(' ');
   // a slice of the battlefield along the top; a beast's own sheet may still be on its way
   let tries = 0; clearTimeout(picT); (function paint(){ if (!drawResult($('rc-pic'), kind, r) && tries++ < 20) picT = setTimeout(paint, 250); })();
   $('replay-card').classList.remove('hidden');

@@ -60,6 +60,13 @@
     <button type="button" data-bench="finish">Finish the siege</button>
   </div>
   <div class="bench-row"><button type="button" class="danger" data-bench="calloff">Call off every drill</button></div>
+  <h3>Public works</h3>
+  <p class="muted small">Opens or shuts the Council's works for everybody, on this copy of the game only.</p>
+  <div class="bench-row">
+    <button type="button" data-bench="works_on">Open the works</button>
+    <button type="button" data-bench="works_finish" data-confirm="Tap again: it really opens">Finish this stage</button>
+    <button type="button" data-bench="works_off">Shut the works</button>
+  </div>
   <h3>Start over</h3>
   <p class="muted small">Takes your tower back to a lone Hearth. You keep your wizard, title, Spell of Return and spot on the Map.</p>
   <div class="bench-row"><button type="button" class="danger" data-bench="restart" data-confirm="Tap again to knock it all down">Start my tower over</button></div>
@@ -83,7 +90,7 @@
 <nav class="tabbar hidden" id="nav" aria-label="Screens">
   <button data-go="tower" aria-pressed="true" id="nav-home"><img class="ico" src="../art/ui/tower.png" alt="" width="28" height="28"><span class="lbl">Tower</span></button>
   <button data-go="map" aria-pressed="false"><img class="ico" src="../art/ui/map.png" alt="" width="28" height="28"><span class="lbl">Map</span></button>
-  <button data-go="board" aria-pressed="false"><img class="ico" src="../art/ui/board.png" alt="" width="28" height="28"><span class="lbl">Board</span><span id="nletters" class="badge hidden"></span></button>
+  <button data-go="board" aria-pressed="false"><img class="ico" src="../art/ui/board.png" alt="" width="28" height="28"><span class="lbl" id="board-lbl">Board</span><span id="nletters" class="badge hidden"></span></button>
   <button data-go="settings" aria-pressed="false"><img class="ico" src="../art/ui/gear.png" alt="" width="28" height="28"><span class="lbl">Settings</span></button>
 </nav>
 
@@ -149,6 +156,8 @@
         <h3 id="wz-name"></h3>
         <p class="small" id="wz-tier"></p></div>
       </div>
+      <h4>Known for</h4>
+      <ul class="small" id="wz-known"></ul>
       <ul class="wz-stats" id="wz-stats"></ul>
       <p class="small muted" id="wz-grow"></p>
       <h4>Good at</h4>
@@ -167,6 +176,16 @@
       </div>
       <div id="sb-list" class="td-list"></div>
       <button type="button" id="bk-close">Close</button>
+    </div>
+    <div id="welcome-card" class="replay-card wiz-card hidden" role="dialog" aria-labelledby="wb-title">
+      <p class="kicker" id="wb-days"></p>
+      <h3 id="wb-title"></h3>
+      <ul class="small" id="wb-story"></ul>
+      <div id="wb-helped-wrap" class="hidden"><h4>They looked after the place</h4><ul class="small" id="wb-helped"></ul></div>
+      <p class="small muted">The next few bands will go easy on you while you settle in.</p>
+      <h4>One thing to do first</h4>
+      <button type="button" class="primary" id="wb-first"></button>
+      <button type="button" id="wb-close">I'll find my own way</button>
     </div>
     <div id="replay-card" class="replay-card hidden" role="dialog" aria-labelledby="rc-title">
       <canvas id="rc-pic" class="rc-pic" aria-hidden="true"></canvas>
@@ -324,10 +343,15 @@
         <div id="building" class="hidden">
           <div class="progrow"><progress id="build-prog" max="1" value="0"></progress><span class="count" id="build-count"></span></div>
           <button class="primary big" id="stone" data-sfx="none">Lay a stone <span class="small">(hold to keep laying)</span></button>
+          <button class="big hidden" id="crew"></button>
         </div>
         <div id="queue-wrap" class="hidden">
           <p class="muted small" id="queue-note"></p>
           <ol class="queue" id="queue"></ol>
+        </div>
+        <div class="meanwhile hidden" id="meanwhile">
+          <p class="small" id="mw-note"></p>
+          <div class="pledges again"><button type="button" id="mw-app"></button><button type="button" id="mw-map">Look around the Map</button></div>
         </div>
         <div class="picks" id="build-pick"></div>
         <button id="hire" class="hidden"></button>
@@ -351,6 +375,7 @@
       <div class="lane card" id="lane-def">
         <h3>Defenses <span class="muted small" id="ln-def"></span></h3>
         <p class="small" id="def-note"></p>
+        <button class="big hidden" id="callin"></button>
         <details id="arsenal" class="hidden">
           <summary><b>Arsenal</b> <span class="muted small" id="ar-sum"></span></summary>
           <ul id="ar-list"></ul>
@@ -366,16 +391,16 @@
           <ol class="bb-waves" id="bb-waves"></ol>
           <p class="small muted" id="bb-key"></p>
           <h5>What works</h5>
+          <div class="bb-hands small hidden" id="bb-hands"></div>
           <p class="bb-fear hidden" id="bb-fear"></p>
           <p class="small" id="bb-hint"></p>
           <h5>The odds, every tower together</h5>
           <div class="odds"><p class="bb-oddsline"><b id="bb-odds"></b><span id="bb-vs"></span></p><div class="mbar" aria-hidden="true"><i id="bb-bar"></i></div><p class="small" id="bb-more"></p></div>
           <button type="button" id="bb-join" class="bb-join hidden"><img class="ico" src="../art/ui/blade.png" alt="" width="20" height="20"> Join the siege</button>
           <button type="button" id="bb-plan" class="bb-plan hidden">Line up your battle plan</button>
-          <div class="pledges hidden" id="pledges">
-            <button type="button" data-pledge="10">Pledge 10 Mana</button>
-            <button type="button" data-pledge="100">Pledge 100</button>
-            <button type="button" data-pledge="half" id="pledge-half">Pledge half</button>
+          <div class="pledge hidden" id="pledges">
+            <p class="small" id="pledge-who"></p>
+            <button type="button" id="pledge">Pledge your share</button>
           </div>
         </div>
         <div id="chat-home"><div id="chat" class="chat hidden">
@@ -413,8 +438,22 @@
     <p class="err" id="e-place" role="status"></p>
   </section>
 
+  <!-- the Island Library: real books, free to take (js/play/library.js) -->
+  <section id="s-library" class="screen hidden library">
+    <div class="lib-top"><h2>The Island Library</h2><button type="button" data-go="map">Back to the Map</button></div>
+    <p id="lib-say"></p>
+    <p class="small muted" id="lib-gift"></p>
+    <div id="lib-wings"></div>
+  </section>
+  <dialog id="lib-book" class="lib-book" aria-labelledby="lb-title"></dialog>
+
   <!-- the Notice Board -->
   <section id="s-board" class="screen hidden board">
+    <div id="council" class="council hidden" role="group" aria-label="The Council">
+      <button type="button" data-page="notices" aria-pressed="true">Notices</button>
+      <button type="button" data-page="works" aria-pressed="false">Works</button>
+    </div>
+    <div id="works" class="hidden"></div>
     <div class="card" id="write">
       <h2>Write a notice</h2>
       <form id="f-post">

@@ -3,7 +3,7 @@ import { light } from '../daylight.js';
 import { turnOf, between, spellOf, festivalOf } from '../seasons.js';
 
 // what every screen reads and writes: who you are, the world, which screen, the tower on screen
-export const S = {me: null, world: null, view: 'none', clockSkew: 0, nowT: 0, tw: null, watching: null, floorIdx: null, flushT: null, siege: null, tidying: null};
+export const S = {me: null, world: null, view: 'none', clockSkew: 0, nowT: 0, tw: null, watching: null, floorIdx: null, flushT: null, siege: null, tidying: null, tomesOf: null};
 export const $ = id => document.getElementById(id);
 export const frame = $('frame');
 export const esc = s => s.replace(/[&<>"']/g, ch => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[ch]));

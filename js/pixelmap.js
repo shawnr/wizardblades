@@ -8,6 +8,7 @@ import { hash } from './figures.js';
 import { wall, R7, WALL } from './facade.js';
 import { sprite, sheet, needSheet } from './pixel.js';
 import { SEASONS, patchwork } from './seasons.js';
+import { drawLibrary } from './worksart.js';
 
 export const U = 2;                 // world units per art pixel
 const AW = VW/U, AH = VH/U;
@@ -135,9 +136,12 @@ function cloudShade(){
   return (shade0 = Uint32Array.from(out));
 }
 
-export function mapPicture(towers = [], season = 'summer'){
+// the public works standing on the Map (wb.works_map): where, and a key that changes when they look different
+const worksKey = works => works.map(w => `${w.work}@${w.x},${w.y}:${w.built.join(',')}+${w.next ? w.next.key + w.next.part : ''}`).join('|');
+const WORK_FOOT = 34;   // a work's front step stands this far below the middle of its patch
+export function mapPicture(towers = [], season = 'summer', works = []){
   if (season !== worn) wear(season);
-  const key = towers.map(p => `${p.id || p.name}@${Math.round(p.x)},${Math.round(p.y)}:${(p.kinds || []).join(',') || p.floors || 1}:${p.look && p.look.school}`).join('|');
+  const key = towers.map(p => `${p.id || p.name}@${Math.round(p.x)},${Math.round(p.y)}:${(p.kinds || []).join(',') || p.floors || 1}:${p.look && p.look.school}`).join('|') + '#' + worksKey(works);
   if (base && key === baseKey) return base;
   const p = new Pix(AW, AH);
   p.d.set(terrain().d);
@@ -167,7 +171,7 @@ export function mapPicture(towers = [], season = 'summer'){
   for (const [bx, by] of bridges){ for (let i = -7; i <= 7; i++) for (let k = -2; k <= 2; k++) p.set(bx + i, by + k - Math.round((1 - (i/7)**2)*2), Math.abs(k) === 2 ? R7('#7a4a28')[k < 0 ? 5 : 1] : i % 3 === 0 ? R7('#b07a44')[2] : R7('#b07a44')[4]); }
   // woods: trees keep company, each wood with its own kind, a few loners between. Lit from the upper left.
   const KIND = SE.trees, trees = [];
-  const free = (x, y, gap = 40) => isLand(x, y) && isLand(x + 18, y + 14) && isLand(x - 18, y + 14) && isLand(x, y - 20) && !inMountains(x, y - 4) && !nearRiver(x, y) && !nearRiver(x + 10, y - 4) && !nearRiver(x - 10, y - 4) && !towers.some(t => Math.abs(t.x - x) < gap && y < t.y + 58 && y > t.y - 20) && !walked.some(([wx, wy]) => Math.abs(wx - x) < 9 && y - wy > -4 && y - wy < 14);
+  const free = (x, y, gap = 40) => !works.some(w => Math.abs(w.x - x) < 112 && y > w.y - 60 && y < w.y + WORK_FOOT + 40) && isLand(x, y) && isLand(x + 18, y + 14) && isLand(x - 18, y + 14) && isLand(x, y - 20) && !inMountains(x, y - 4) && !nearRiver(x, y) && !nearRiver(x + 10, y - 4) && !nearRiver(x - 10, y - 4) && !towers.some(t => Math.abs(t.x - x) < gap && y < t.y + 58 && y > t.y - 20) && !walked.some(([wx, wy]) => Math.abs(wx - x) < 9 && y - wy > -4 && y - wy < 14);
   for (let i = 0; i < 34; i++){ const cx = 200 + hv(i*31, 7, 71)*1240, cy = 230 + hv(i*47, 11, 72)*560, kind = i % 7, n = 5 + hv(i*3, 13, 73)*9;
     for (let k = 0; k < n; k++){ const a = hv(i*61, k*7, 74)*6.3, r = Math.sqrt(hv(i*67, k*11, 75))*(26 + n*3); trees.push([cx + Math.cos(a)*r*1.4, cy + Math.sin(a)*r*.6, KIND[hv(i, k*5, 76) < .85 ? kind : (kind + 2) % 7], hv(k*7, i*13, 77)]); } }
   for (let i = 0; i < 90; i++){ const x = 500 + hv(i*19, 3, 78)*660; trees.push([x, ridge(x) + 6 + hv(i*23, 5, 79)*22, KIND[i % 3 ? 1 : 4], hv(i*7, 9, 80)]); }
@@ -189,12 +193,13 @@ export function mapPicture(towers = [], season = 'summer'){
   // slow cloud shadows over the land (not the sea)
   const sh = cloudShade();
   for (let j = 0; j < sh.length; j += 2){ const i = sh[j]*4, k = sh[j + 1]/255; p.d[i] *= k; p.d[i + 1] *= k; p.d[i + 2] *= k; }
-  // the towers
+  // the public works, then the towers
+  const stands = works.filter(w => w.work === 'library').map(w => ({...w, top:drawLibrary(p, Math.round(w.x/U), Math.round((w.y + WORK_FOOT)/U), w, {snow:!!SE.snow, meadow:MEADOW}).top*U}));
   const marks = [];
   for (const t of [...towers].sort((a, b) => a.y - b.y)) marks.push(miniTower(p, t));
   const cv = document.createElement('canvas'); cv.width = AW; cv.height = AH;
   cv.getContext('2d').putImageData(new ImageData(p.d, AW, AH), 0, 0);
-  base = {canvas:cv, marks, pix:p, sights}; baseKey = key;
+  base = {canvas:cv, marks, pix:p, sights, works:stands}; baseKey = key;
   return base;
 }
 
@@ -271,10 +276,10 @@ export function miniTower(p, t){
 // the island at this moment of the year: one season's picture, or in the first days of a new one the
 // old picture with patches of the new (both kept until the towers change, then mixed again each step)
 let mixed = null;
-export function mapNow(towers, T){
-  if (T.k >= 1){ mixed = null; return mapPicture(towers, T.key); }
-  const id = `${T.from}>${T.key}|${towers.map(p => `${p.id || p.name}@${p.x},${p.y}:${(p.kinds || []).join(',') || p.floors || 1}:${p.look && p.look.school}`).join('|')}`;
-  if (!mixed || mixed.id !== id) mixed = {id, k:0, old:mapPicture(towers, T.from).pix.d, pic:mapPicture(towers, T.key)};
+export function mapNow(towers, T, works = []){
+  if (T.k >= 1){ mixed = null; return mapPicture(towers, T.key, works); }
+  const id = `${T.from}>${T.key}|${towers.map(p => `${p.id || p.name}@${p.x},${p.y}:${(p.kinds || []).join(',') || p.floors || 1}:${p.look && p.look.school}`).join('|')}#${worksKey(works)}`;
+  if (!mixed || mixed.id !== id) mixed = {id, k:0, old:mapPicture(towers, T.from, works).pix.d, pic:mapPicture(towers, T.key, works)};
   if (mixed.k !== T.k){
     const cv = document.createElement('canvas'); cv.width = AW; cv.height = AH;
     cv.getContext('2d').putImageData(new ImageData(patchwork(mixed.old, mixed.pic.pix.d, AW, AH, T.k), AW, AH), 0, 0);

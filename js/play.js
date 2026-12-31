@@ -13,6 +13,8 @@ import { LIGHT, foeSprite } from './figures.js';
 import { drawPixelMaker, partThumb, SKIN_SWATCH, HAIR_SWATCH, SKIN_NAMES, HAIR_NAMES } from './play/pixelmaker.js';
 import { loadTower, renderTower, closeCard, closeWiz, openWiz, drawTowerScreen, visit, pixelTower, unfollow } from './play/tower.js';
 import { renderBoard, badge } from './play/board.js';
+import { renderCouncil } from './play/council.js';
+import { renderLibrary } from './play/library.js';
 import { doorstep } from './play/doorstep.js';
 import { renderSettings } from './play/settings.js';
 import { sfx, muteButton } from './sound.js';
@@ -32,7 +34,7 @@ zoomGuard();
 function randomLook(){ const r = a => a[Math.floor(Math.random()*a.length)], n = k => Math.floor(Math.random()*k); return {school:r(SK), hat:r(OPT.hat), beard:r(OPT.beard), robe:r(OPT.robe), staff:r(OPT.staff), skin:n(5), hair:n(5), face:'lit'}; }
 
 // ---------------------------------------------------------------- screens
-const SCREENS = ['door', 'offline', 'welcome', 'maker', 'spell', 'tower', 'map', 'board', 'settings'];
+const SCREENS = ['door', 'offline', 'welcome', 'maker', 'spell', 'tower', 'map', 'board', 'settings', 'library'];
 const DRAWN = {maker:'maker', map:'map', tower:'tower'};
 const SCENES = ['tower', 'map'];   // these fill the screen between the header and the tab bar
 export function show(name){
@@ -58,9 +60,10 @@ export function show(name){
   document.body.dataset.screen = name;
   $('tw-ctl').classList.toggle('hidden', name !== 'tower');
   if (name === 'map' && S.me && S.me.tower && !placing){ mapCam.x = S.me.tower.x; mapCam.y = S.me.tower.y; }
-  for (const b of document.querySelectorAll('#nav button')) b.setAttribute('aria-pressed', b.dataset.go === name);
+  for (const b of document.querySelectorAll('#nav button')) b.setAttribute('aria-pressed', b.dataset.go === (name === 'library' ? 'map' : name));
   $('tip').classList.add('hidden');
-  if (name === 'board') renderBoard();
+  if (name === 'board'){ renderBoard(); renderCouncil(); }
+  if (name === 'library'){ renderLibrary(); scrollTo(0, 0); }
   if (name === 'settings') renderSettings();
   if (name === 'map') renderMapNote();
   if (name === 'tower') loadTower().catch(err => { $('e-tower').textContent = err.message; });
@@ -133,11 +136,11 @@ function draw(t, dt){
 // until the pixel art has loaded, the maker is just its dusk
 function drawMaker(){ c.fillStyle = lin(0, 0, 0, VH, ['#140f34', '#0b0920']); c.fillRect(0, 0, VW, VH); }
 function towers(){ return (S.world && S.world.towers) || []; }
+const works = () => (S.world && S.world.public) || [];   // the public works standing on the Map
 // how far apart towers stand comes from the server (wb.config plot_gap), which checks the same
-// the live database doesn't send its kept patches yet, so until it does the map uses these (the same two as staging's wb.config held_spots)
-const HELD = [{x:640, y:290, r:90}, {x:1020, y:290, r:90}];
-const held = () => (S.world && S.world.held) || HELD;
-const heldAt = (x, y) => held().some(h => Math.hypot(h.x - x, h.y - y) < h.r);   // kept for everyone (wb.config held_spots)
+// is this point on a public work? (its drawing fills the patch kept for it)
+const workAt = p => works().find(w => Math.abs(w.x - p.x) < 92 && p.y > w.y - 70 && p.y < w.y + 56);
+const heldAt = (x, y) => (S.world && S.world.held || []).some(h => Math.hypot(h.x - x, h.y - y) < h.r);   // kept for everyone (wb.config held_spots)
 function plotFree(x, y){ const gap = S.world ? S.world.plot_gap : Infinity; return plotOk(x, y) && !heldAt(x, y) && !towers().some(p => Math.hypot(p.x - x, p.y - y) < gap); }
 // until the pixel art has loaded, the map is just sea
 function drawMap(){ c.fillStyle = '#0a1430'; c.fillRect(0, 0, VW, VH); }
@@ -146,7 +149,7 @@ function drawMap(){ c.fillStyle = '#0a1430'; c.fillRect(0, 0, VW, VH); }
 function mapMarks(P, t, foes = []){
   const T = towers();
   if (placing){
-    for (const h of held()){ c.strokeStyle = 'rgba(255,211,110,.7)'; c.lineWidth = 2; c.setLineDash([6, 8]); c.beginPath(); c.arc(h.x, h.y, h.r, 0, 7); c.stroke(); c.setLineDash([]); }
+    for (const h of S.world && S.world.held || []){ c.strokeStyle = 'rgba(255,211,110,.7)'; c.lineWidth = 2; c.setLineDash([6, 8]); c.beginPath(); c.arc(h.x, h.y, h.r, 0, 7); c.stroke(); c.setLineDash([]); }
     for (const p of T){ c.strokeStyle = 'rgba(255,255,255,.12)'; c.lineWidth = 2; c.setLineDash([6, 8]); c.beginPath(); c.ellipse(p.x, p.y, 60, 20, 0, 0, 7); c.stroke(); c.setLineDash([]); }
   }
   [...T].sort((a, b) => a.y - b.y).forEach(p => {
@@ -169,7 +172,7 @@ function mapMarks(P, t, foes = []){
 // the map in pixel art: the island picture under the map camera, soft lights for lit towers and
 // bands, pixel foes, then the smooth marks (names, rings) on top at full resolution
 function pixelMapDraw(P, t){
-  const k = P.cam, D = sky(), pic = mapNow(towers(), D.turn);
+  const k = P.cam, D = sky(), pic = mapNow(towers(), D.turn, works());
   P.vignette = Math.min(.4, D.vignette); P.bloomK = 0;
   P.under.push(cv => {
     cv.setTransform(1, 0, 0, 1, 0, 0); cv.fillStyle = '#0a1430'; cv.fillRect(0, 0, cv.canvas.width, cv.canvas.height);
@@ -200,20 +203,22 @@ function pixelMapDraw(P, t){
     for (const a of foes) for (let i = 0; i < (a.solo ? 1 : 3); i++)
       worldSprite(cv, foeSprite(a.foe, i, Math.floor(t*3 + i)), a.x - 108 + i*28, a.y + 34 + (i % 2)*6, k, {scale:.5});
     cv.setTransform(k.s, 0, 0, k.s, k.ox, k.oy);
+    if (!placing) for (const w of works()){ c.font = '600 20px "Alegreya Sans", sans-serif'; c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = 'rgba(10,8,30,.7)'; c.strokeText('The Island Library', w.x, w.y + 72); c.fillStyle = '#c9f0ff'; c.fillText('The Island Library', w.x, w.y + 72); }
     mapMarks(P, t, foes);
     cv.setTransform(1, 0, 0, 1, 0, 0);
   });
-  window.wbMap = {season:D.turn.key, turn:D.turn.k, tiers:Object.fromEntries(tierOf), marks:pic.marks, land:isLand, bands:foes, sky:{phase:D.phase, m:D.m, tint:D.tint}};
+  window.wbMap = {season:D.turn.key, turn:D.turn.k, tiers:Object.fromEntries(tierOf), marks:pic.marks, works:pic.works, land:isLand, bands:foes, sky:{phase:D.phase, m:D.m, tint:D.tint}};
 }
 frame.addEventListener('pointermove', e => {
   const p = st.toWorld(e); hoverPt = p;
   if (S.view !== 'map') return;
   let best = null, bd = 50; for (const tw of towers()){ const d = Math.hypot(tw.x - p.x, tw.y - 25 - p.y); if (d < bd){ bd = d; best = tw; } }
   const tip = $('tip');
-  if (!best){ tip.classList.add('hidden'); return; }
-  const fr = frame.getBoundingClientRect(), sp = st.toScreen(best.x, best.y - 60);
+  const wk = !best && !placing && workAt(p);
+  if (!best && !wk){ tip.classList.add('hidden'); return; }
+  const fr = frame.getBoundingClientRect(), sp = st.toScreen((best || wk).x, (best || wk).y - 60);
   tip.classList.remove('hidden'); tip.style.left = (sp.x - fr.left) + 'px'; tip.style.top = (sp.y - fr.top) + 'px';
-  tip.textContent = `${best.name}${best.title ? ' ' + best.title : ''} · ${SCH[best.look.school].name} school`;
+  tip.textContent = wk ? 'The Island Library · come in' : `${best.name}${best.title ? ' ' + best.title : ''} · ${SCH[best.look.school].name} school`;
 });
 frame.addEventListener('pointerleave', () => { hoverPt = null; $('tip').classList.add('hidden'); });
 // the map: drag to pan, pinch or scroll to zoom, tap to choose
@@ -250,6 +255,7 @@ frame.addEventListener('pointerup', e => {
   if (S.view === 'map' && S.world){
     let best = null, bd = 60; for (const tw2 of towers()){ const d = Math.hypot(tw2.x - p.x, tw2.y - 25 - p.y); if (d < bd){ bd = d; best = tw2; } }
     if (best){ visit(best.you ? null : best.id); return; }
+    if (workAt(p)) show('library');
   }
 });
 // tap your wizard for a little surprise
@@ -413,7 +419,7 @@ function renderMapNote(){
   $('place-btn').classList.toggle('hidden', !(placing && chosen));
   $('map-note').textContent = placing
     ? 'Choose where your tower will stand. Click an open spot on the island. Each tower keeps a garden around it, and once raised, a tower does not move.'
-    : (S.world ? `${S.world.towers.length} ${S.world.towers.length === 1 ? 'tower' : 'towers'} on the map. Tap one to look inside.` : '')
+    : (S.world ? `${S.world.towers.length} ${S.world.towers.length === 1 ? 'tower' : 'towers'} on the map. Tap one to look inside.${works().length ? ' The library is by the mountains, and everyone may walk in.' : ''}` : '')
       + (S.world && S.world.attacks && S.world.attacks.length ? ` ${S.world.attacks.length === 1 ? 'A band of marauders is' : `${S.world.attacks.length} bands of marauders are`} on the move.` : '')
       + (S.world && S.world.bigbad ? (new Date(S.world.bigbad.arrives_at) <= Date.now() ? ` The Big Bad, ${S.world.bigbad.name}, is here. Every tower is in the fight.` : ` The Big Bad, ${S.world.bigbad.name}, comes in ${until(S.world.bigbad.arrives_at)}.`) : '');
 }
@@ -434,7 +440,8 @@ export async function refresh(){
   S.world = await rpc('wb_world', {spell:store.spell});
   S.clockSkew = Date.parse(S.world.now) - Date.now();
   if (S.me){ const mine = S.world.towers.find(t => t.you); if (mine) S.me.tower = {x:mine.x, y:mine.y}; }
-  chips(); badge();
+  chips(); badge(); renderCouncil();
+  if (document.body.dataset.screen === 'library') renderLibrary();
   if (S.view === 'map') renderMapNote();
   if (!$('s-board').classList.contains('hidden') && document.activeElement?.closest('#f-post') == null) renderBoard();
   if (!$('tower-chron').textContent) chronTick();
@@ -452,7 +459,7 @@ onWake(lookAround);
 // battle, a replay or some writing, nor on a screen that would be lost (the maker, the Spell of Return)
 const writing = () => ['h-in', 'b-in', 'ch-say'].some(id => $(id).value.trim()) ||   // a notice or a word in the siege chat, even folded away
   [...document.querySelectorAll('input, textarea')].some(x => x.offsetParent && !['checkbox', 'radio', 'range'].includes(x.type) && x.value);
-keepFresh(() => S.me && ['tower', 'map', 'board', 'settings'].includes(document.body.dataset.screen) && !placing && !S.siege && !replay.r && !writing());
+keepFresh(() => S.me && ['tower', 'map', 'board', 'settings', 'library'].includes(document.body.dataset.screen) && !placing && !S.siege && !replay.r && !writing());
 
 async function enter(){ await refresh(); if (S.me.tower) show('tower'); else startPlacing(); benchCheck(); }
 // the founder's bench: after a drill, look again at the world and the tower on screen

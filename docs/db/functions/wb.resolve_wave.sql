@@ -7,7 +7,7 @@ declare e jsonb := wb.cfg('econ'); b wb.bigbads; c record; sk wb.spell_kinds; ek
         cast_row wb.siege_casts; worth jsonb; online int; dbl boolean;
         pw double precision := 0; sc double precision := 0; carry_out double precision := 0; p double precision; s double precision;
         w_size double precision; w_power double precision; best_p double precision := -1; best text; nwaves int := (e->>'siege_waves')::int;
-        bar double precision; extra double precision := 0;
+        bar double precision; extra double precision := 0; short int;
 begin
   select * into b from wb.bigbads where id = bid for no key update;
   if b.done >= n then return; end if;
@@ -46,10 +46,14 @@ begin
   bar := b.bars[n];
   w_size := bar * (1 - least((e->>'siege_scare_max')::float, sc));
   w_power := b.base_power * wb.wave_len(n) / wb.wave_start(nwaves + 1) + pw + b.carry + wb.siege_echo(bid, n);
+  -- beaten by too few: it hangs on at a sliver
+  short := wb.hands_short(b, n);
+  if w_power < w_size * (1 - (e#>>'{hands,sliver}')::float) then short := 0; end if;   -- it had plenty left anyway
+  if short > 0 then w_power := w_size * (1 - (e#>>'{hands,sliver}')::float); end if;
   if n < nwaves and w_power >= w_size then extra := floor(wb.bonus_rounds(w_power - w_size, bar)); end if;
   update wb.bigbads set done = n, carry = carry_out,
     waves = waves || jsonb_build_array(jsonb_build_object('wave', n, 'mood', mood.key, 'power', round(w_power::numeric, 1), 'size', round(w_size::numeric, 1),
       'spells', round(pw::numeric), 'scared', round((bar - w_size)::numeric), 'online', online, 'best', best,
-      'bar', round(bar::numeric, 1), 'held', w_power >= w_size, 'bonus', extra))
+      'bar', round(bar::numeric, 1), 'held', w_power >= w_size, 'bonus', extra, 'short', short))
   where id = bid;
 end $function$;

@@ -86,7 +86,7 @@ test('building for the forecast and pledging to the Ward never make it bigger', 
   const w = await towerFor(request);
   const [k] = await sql('select k.floors from wb.bigbads b join wb.bigbad_variants v on v.key = b.variant join wb.bigbad_kinds k on k.key = v.kind');
   const other = (await sql(`select distinct kind from wb.floor_stats where kind <> all($1) and kind <> 'hearth' order by 1`, [k.floors]))[0].kind;
-  await sql('update wb.towers set minions = 20 where wizard_id = $1', [w.id]);
+  await sql('update wb.towers set minions = 60 where wizard_id = $1', [w.id]);   // enough to staff the Hearth and the floor above it
   const odds = async kind => { await sql('delete from wb.floors where wizard_id = $1 and idx = 1', [w.id]); await sql('insert into wb.floors (wizard_id, idx, kind) values ($1, 1, $2)', [w.id, kind]);
     return (await sql(`select wb.bigbad_powers($1, v.kind) p from wb.bigbads b join wb.bigbad_variants v on v.key = b.variant`, [w.id]))[0].p; };
   const fits = await odds(k.floors[0]), plain = await odds(other);
@@ -151,6 +151,7 @@ test('bonus crowds: each a third bigger, shown on the bar, and a little loot for
 
 test('three bars down is a Rout, two a Standoff, one or none Shenanigans; the heralds alone decide nothing', async ({request}) => {
   const w = await towerFor(request), e = await econ();
+  await call(request, 'wb_plan', {spell: w.spell, spells: ['spark']});   // one wizard with a hand in it is enough here
   const go = async k => {
     await clean(); await tower(request, w);
     await sql(`update wb.config set value = value || jsonb_build_object('bar_k', $1::jsonb) where key = 'econ'`, [JSON.stringify(k)]);
@@ -174,6 +175,7 @@ test('three bars down is a Rout, two a Standoff, one or none Shenanigans; the he
 
 test('left to themselves the towers manage a Standoff', async ({request}) => {
   const w = await towerFor(request, ['kitchen', 'library', 'forge']);
+  await call(request, 'wb_plan', {spell: w.spell, spells: ['spark']});   // somebody lined up a plan, and nobody is there
   await towerFor(request, ['garden', 'library']);
   await at(901); await tower(request, w);
   const {last_bigbad: r} = await tower(request, w);
@@ -240,4 +242,99 @@ test('it comes back smaller after winning, and a drill teaches it nothing', asyn
     expect((await sql('select outcome from wb.bigbads where drill'))[0].outcome).toBe('shenanigans');
     expect(await threat()).toBeCloseTo(e.threat_after.shenanigans, 5);
   } finally { await sql(`update wb.config set value = value || jsonb_build_object('bar_k', $1::jsonb) where key = 'econ'`, [JSON.stringify(e.bar_k)]); }
+});
+
+test('its bars count wizards: a pledge, a plan and turning up are each a hand in it', async ({request}) => {
+  const crew = []; for (let i = 0; i < 5; i++) crew.push(await towerFor(request));
+  const [a, b, c, d] = crew, hands = async (w = d) => (await tower(request, w)).bigbad.hands, e = await econ();
+  await at(-7200);
+  expect(await hands()).toMatchObject({in: [], you: false, need: [1, 2, 3]});
+  await sql('update wb.towers set mana = 1000');
+  await call(request, 'wb_act', {spell: a.spell, act: 'pledge', n: Math.ceil((await tower(request, a)).bigbad.share)});
+  await call(request, 'wb_plan', {spell: b.spell, spells: ['spark']});
+  expect(await hands()).toMatchObject({in: [a.name, b.name].sort(), you: false});
+  expect((await hands(b)).you).toBe(true);
+  // an empty plan is no plan, and one from somebody who has gone away doesn't fire, so it doesn't count
+  await call(request, 'wb_plan', {spell: c.spell, spells: []});
+  await sql(`update wb.wizards set last_seen = now() - interval '9 days' where id = $1`, [b.id]);
+  expect((await hands()).in).toEqual([a.name]);
+  await sql(`update wb.wizards set last_seen = now() where id = $1`, [b.id]);
+  // looking in on the fight counts from then on, and the number needed is settled when it lands
+  await at(1); await tower(request, c);
+  await at(301); await tower(request, a);
+  expect((await now()).hands).toEqual([1, 2, 3]);
+  expect((await hands(a)).in).toEqual([a.name, b.name, c.name].sort());
+});
+
+test('a bar beaten by too few hangs on at a sliver, until somebody else turns up', async ({request}) => {
+  const crew = []; for (let i = 0; i < 5; i++) crew.push(await towerFor(request));
+  const [a, b, c] = crew;
+  await at(1); await tower(request, a);
+  await sql('update wb.bigbads set base_power = 1000000');   // one tower strong enough for everything
+  await at(301); await tower(request, a);
+  await at(501); let t = await tower(request, a);
+  expect(t.bigbad.waves[2]).toMatchObject({held: true, short: 0});   // the first bar needs one wizard
+  await at(690); t = await tower(request, a);
+  expect(t.bigbad.health.foe).toBeCloseTo(.1, 2); expect(t.bigbad.health.bonus).toBe(0);
+  await at(701); t = await tower(request, a);
+  expect(t.bigbad.waves[3]).toMatchObject({held: false, short: 1, bonus: 0});
+  expect(t.bigbad.waves[3].power/t.bigbad.waves[3].size).toBeCloseTo(.9, 2);
+  // the last bar needs three: two more look in, and it goes at once
+  await at(890); await tower(request, a); expect((await now()).outcome).toBe(null);
+  await tower(request, b); expect((await now()).outcome).toBe(null);
+  await tower(request, c); await tower(request, a);
+  const r = (await sql('select outcome, rounds from wb.bigbads where outcome is not null'))[0];
+  expect([r.outcome, r.rounds.lost]).toEqual(['standoff', 1]);
+});
+
+test('a big crowd never needs everyone, and a tower on its own needs only itself', async ({request}) => {
+  await towerFor(request);
+  const need = async () => (await sql('select wb.hands_need(b) h from wb.bigbads b'))[0].h, e = await econ();
+  await at(-60); expect(await need()).toEqual([0, 0, 1]);
+  for (const n of [10, 40]){
+    const have = Number((await sql('select count(*) n from wb.towers'))[0].n);
+    for (let i = have; i < n; i++) await sql(`with w as (insert into wb.wizards (name, title, look, spell_hash) select 'Crowd ' || $1::int, title, look, 'crowd' || $1::int from wb.wizards limit 1 returning id), v as (insert into wb.visits (wizard_id, day) select id, wb.pacific_day(now()) from w) insert into wb.towers (wizard_id, x, y) select id, $1::int * 60, 40 from w`, [i]);
+    expect(await need()).toEqual(n === 10 ? [2, 3, 5] : e.hands.max);
+  }
+  await sql(`delete from wb.wizards where name like 'Crowd %'`);
+});
+
+test('it is sized for a middling plan, so a careful one is all to the good, and enough careful ones win with nobody there', async ({request}) => {
+  const mix = ['kitchen', 'library', 'forge', 'garden', 'observatory', 'workshop', 'armory', 'bathhouse', 'tearoom', 'belfry'], crew = [];
+  for (let i = 0; i < 3; i++) crew.push(await towerFor(request, mix));
+  // one that none of these towers was built for
+  const [{variant}] = await sql(`select v.key as variant from wb.bigbad_variants v join wb.bigbad_kinds k on k.key = v.kind order by (select count(*) from unnest(k.floors) f where f = any($1)), v.key limit 1`, [mix]);
+  await sql('update wb.towers set minions = 200, blades = 80');
+  // ten days of visits, so a few spells are known
+  await sql(`insert into wb.visits (wizard_id, day) select w.id, wb.pacific_day(now()) - g from wb.wizards w join wb.towers t on t.wizard_id = w.id, generate_series(1, 20) g on conflict do nothing`);
+  const moods = `luck = 1, moods = '{charge,charge,charge,charge,charge}', variant = '${variant}'`;
+  const go = async careful => {
+    await sql('delete from wb.plans'); await clean(); await tower(request, crew[0]);
+    await at(-60, moods);
+    for (const w of crew){
+      const [{key}] = await sql(`select k.key from wb.spell_kinds k, wb.moods m, wb.bigbads b where k.gear is null and wb.spell_level($1, k) > 0 and m.key = 'charge'
+        order by (wb.cast_worth(row(b.id, 1, $1, 1, k.key, null, false, 0, 0, now())::wb.siege_casts, k, k, m, 0, false)->>'power')::float desc limit 1`, [w.id]);
+      await sql('insert into wb.plans (wizard_id, spells) values ($1, $2)', [w.id, careful ? Array(5).fill(key) : ['spark']]);
+    }
+    await at(301, moods); await sql(`select wb.siege_turn(b) from wb.bigbads b`);
+    const {bars} = await now();
+    await at(901, moods); await sql(`select wb.siege_turn(b) from wb.bigbads b`);
+    return {bars, outcome: (await now()).outcome};
+  };
+  const plain = await go(false), careful = await go(true);
+  // the bars don't care who planned what (but for the leftovers of the heralds, which join the first)
+  for (const i of [3, 4]) expect(careful.bars[i]/plain.bars[i], `bar ${i - 1}`).toBeCloseTo(1, 1);   // (the towers grew a little in between)
+  expect([plain.outcome, careful.outcome]).toEqual(['standoff', 'rout']);
+});
+
+test('floors that suit it are a percentage on everything the tower brings, up to a limit', async ({request}) => {
+  const w = await towerFor(request), e = await econ();
+  const [{floors, kind}] = await sql('select k.floors, k.key as kind from wb.bigbads b join wb.bigbad_variants v on v.key = b.variant join wb.bigbad_kinds k on k.key = v.kind');
+  expect((await tower(request, w)).bigbad).toMatchObject({match_each: 100*e.bb_match.per});
+  await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, 1, $2), ($1, 2, $2)`, [w.id, floors[0]]);
+  await sql('update wb.towers set minions = 60 where wizard_id = $1', [w.id]);
+  const base = floors.includes('hearth') ? 3 : 2;
+  expect((await tower(request, w)).bigbad.match).toBe(Math.round(base*100*e.bb_match.per));
+  for (const [staff, want] of [[0, 0], [10, e.bb_match.per/2], [1e6, e.bb_match.max]]) expect((await sql('select wb.match_bonus($1) m', [staff]))[0].m).toBeCloseTo(want, 6);
+  expect(kind).toBeTruthy();
 });

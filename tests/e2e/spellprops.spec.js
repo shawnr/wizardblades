@@ -80,7 +80,8 @@ test('a replay ends the way it went, with the real head count, and the card has 
 test('in a siege each spell button shows its picture, a cast brings it onto the field, and shields count the waves', async ({page, request}) => {
   const w = await makeWizard(request, 'Picture Pru');
   await call(request, 'wb_place', {spell:w.spell, x:800, y:470});
-  await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, 1, 'kitchen'), ($1, 2, 'mirrors')`, [w.id]);
+  await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, 1, 'kitchen'), ($1, 2, 'mirrors'), ($1, 3, 'library'), ($1, 4, 'forge'), ($1, 5, 'garden'), ($1, 6, 'bathhouse')`, [w.id]);
+  await call(request, 'wb_plan', {spell: w.spell, spells: ['shimmer']});   // packed, whatever else is in the book
   await sql(`insert into wb.bigbads (variant, arrives_at, moods) values ('careers_fair', now() - interval '1 minute', '{charge,sneak,charge,charge,charge}')`);
   await asWizard(page, w.spell);
   await page.goto('/play/?db=local');
@@ -89,6 +90,7 @@ test('in a siege each spell button shows its picture, a cast brings it onto the 
   await expect(page.locator('#sg-pips i').first()).toHaveClass('now');
   const buttons = page.locator('#sg-cmds .cmd');
   await expect(buttons.first()).toBeVisible();
+  await expect(buttons).toHaveCount(5);   // the five you brought, not the whole book
   expect(await buttons.locator('img').count()).toBe(await buttons.count());
   const h = await buttons.first().evaluate(b => b.offsetHeight);
   expect(h).toBeLessThan(62);

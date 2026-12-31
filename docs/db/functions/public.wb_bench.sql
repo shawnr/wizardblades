@@ -46,6 +46,16 @@ begin
   elsif act = 'calloff' then
     delete from wb.invasions where outcome is null and drill and w.id = any(targets);
     delete from wb.bigbads where outcome is null and drill_by = w.id;
+  elsif act in ('works_on', 'works_off') then
+    -- the public works show for everybody, or for nobody; turning them off keeps everything given so far
+    insert into wb.config (key, value) values ('works_on', to_jsonb(act = 'works_on')) on conflict (key) do update set value = excluded.value;
+    perform wb.works_tick();
+  elsif act = 'works_finish' then
+    -- fills the stage being built and opens it, so the vote closes now
+    if not wb.works_on() then perform wb.fail('Open the public works first.'); end if;
+    perform wb.works_tick();
+    update wb.work_builds set got = need, filled_at = now(), opens_at = now() where opened_at is null;
+    perform wb.works_tick();
   elsif act = 'restart' then
     perform wb.restart_tower(w.id);
   elsif act <> 'look' then

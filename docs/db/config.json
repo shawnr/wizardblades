@@ -51,6 +51,7 @@
     "affinity": 1.5,
     "armory_guard": 0.02,
     "attack_live_s": 120,
+    "attack_luck": 0.3,
     "attack_max_minutes": 120,
     "attack_messes": {
       "rout": 0,
@@ -76,6 +77,11 @@
     "bb_floor": 1,
     "bb_guard_base": 10,
     "bb_guard_per_floor": 3,
+    "bb_hours": {
+      "from": 8,
+      "surprise": 0.2,
+      "to": 14
+    },
     "bb_mana_base": 40,
     "bb_mana_mult": {
       "rout": 3,
@@ -83,6 +89,10 @@
       "standoff": 1
     },
     "bb_mana_per_floor": 10,
+    "bb_match": {
+      "max": 0.6,
+      "per": 0.08
+    },
     "bb_mess_max": 4,
     "bb_messes": 2,
     "bb_odd": {
@@ -111,9 +121,9 @@
       "workshop": 0.005
     },
     "blades_used": {
-      "rout": 0,
-      "shenanigans": 0.2,
-      "standoff": 0.1
+      "rout": 0.01,
+      "shenanigans": 0.1,
+      "standoff": 0.04
     },
     "bonus": {
       "grow": 1.35,
@@ -124,6 +134,9 @@
     },
     "builder_rate": 0.3,
     "builders_after": 3,
+    "call_in": {
+      "away_minutes": 15
+    },
     "cap_hours": 72,
     "chat_after_minutes": 60,
     "chat_before_minutes": 60,
@@ -133,7 +146,11 @@
     "click_stones": 1,
     "clicks_per_sec": 6,
     "clipboard_lore": [
-      120
+      120,
+      1500,
+      8000,
+      30000,
+      100000
     ],
     "clipboard_slots": 1,
     "conjure": {
@@ -142,6 +159,12 @@
     },
     "conjure_at": 15,
     "conjure_rate": 0.4,
+    "crew": {
+      "growth": 1.5,
+      "least": 50,
+      "minutes": 60,
+      "share": 0.1
+    },
     "defense_lore": 40,
     "defense_lore_growth": 3,
     "duet_hit": 8,
@@ -164,6 +187,7 @@
     "foe_base": 10,
     "foe_per_floor": 4,
     "foreman_lore": 40,
+    "full_week_visits": 2,
     "gear": {
       "all": [
         "armory",
@@ -317,19 +341,29 @@
     },
     "guard_base": 10,
     "guard_per_floor": 3,
+    "hands": {
+      "max": [
+        4,
+        7,
+        12
+      ],
+      "share": [
+        0.2,
+        0.3,
+        0.5
+      ],
+      "sliver": 0.1
+    },
     "heart_lore": 50,
+    "help": {
+      "floor": 0.1,
+      "gap": 0.34,
+      "gear": 0.02,
+      "gear_min": 5,
+      "mana_min": 10,
+      "minutes": 10
+    },
     "help_blade_ward": 0.5,
-    "help_sizes": [
-      {
-        "mana": 10
-      },
-      {
-        "mana": 50
-      },
-      {
-        "blades": 10
-      }
-    ],
     "herald_waves": 2,
     "level_bonus": 0.02,
     "level_exp": 1.6,
@@ -415,6 +449,7 @@
     "per_floors": 10,
     "plan_slots": 5,
     "pledge_refund": 0.5,
+    "pledge_share": 0.1,
     "power": {
       "ranks": [
         {
@@ -492,7 +527,11 @@
       "growth": 8,
       "list_extra": 1,
       "list_lore": [
-        150
+        150,
+        2000,
+        10000,
+        40000,
+        120000
       ],
       "list_slots": 1,
       "pages": 20,
@@ -515,9 +554,9 @@
     "solo_scare": 0.5,
     "solo_size": 0.85,
     "spell_power": 0.5,
-    "standoff_at": 0.8,
+    "standoff_at": 1.05,
     "standoff_lore_per_floor": 2,
-    "start_mana": 40,
+    "start_mana": 450,
     "stat_k": 0.08,
     "stat_ttl_s": 90,
     "steep_after": 10,
@@ -568,6 +607,15 @@
       "shenanigans": 0.85,
       "standoff": 1.05
     },
+    "threat_track": {
+      "down": 0.6,
+      "down_min": 0.6,
+      "min": 0.3,
+      "target": 1.35,
+      "up": 0.3,
+      "up_max": 1.2
+    },
+    "throws": 3,
     "tidy_mana": 20,
     "unlock": {
       "alchemy": 6,
@@ -603,12 +651,33 @@
       200,
       200
     ],
+    "welcome": {
+      "days": 3,
+      "easy": 0.5,
+      "hours": 48
+    },
     "wizards_per_band": 5,
     "wizards_per_email": 1,
+    "work_steep_after": 14,
+    "work_steep_growth": 1.3,
     "workshop": 0.02,
     "yard": 10
   },
   "email_caps": {},
+  "held_spots": [
+    {
+      "r": 90,
+      "work": "library",
+      "x": 640,
+      "y": 290
+    },
+    {
+      "r": 90,
+      "work": "museum",
+      "x": 1020,
+      "y": 290
+    }
+  ],
   "keep": {
     "days": 30,
     "tower_log": 20
@@ -709,5 +778,24 @@
       900,
       1600
     ]
-  }
+  },
+  "works": {
+    "build_hours": 24,
+    "cart": {
+      "lore": 1500,
+      "mana": 5000,
+      "odd": 12
+    },
+    "daily": 2,
+    "days": 14,
+    "extras": 5,
+    "first": 35,
+    "givers": 3,
+    "offer": 3,
+    "per_visitor": 85,
+    "rooms_per_place": 2,
+    "vote_days": 30,
+    "yard": 20
+  },
+  "works_on": false
 }
