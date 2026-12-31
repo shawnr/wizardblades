@@ -5,7 +5,7 @@ CREATE OR REPLACE FUNCTION wb.bench_view(wid uuid)
  STABLE
 AS $function$
   select json_build_object(
-    'founder', true,
+    'founder', true, 'works', wb.works_on(),
     'attacks', coalesce((select json_agg(json_build_object('id', i.id, 'foe', f.name, 'arrives_at', i.arrives_at, 'drill', i.drill) order by i.arrives_at)
                  from wb.invasions i join wb.foes f on f.key = i.foe where i.outcome is null and wid = any(i.targets)), '[]'),
     'bigbads', coalesce((select json_agg(json_build_object('id', b.id, 'name', v.name, 'arrives_at', b.arrives_at, 'drill', b.drill,

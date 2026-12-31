@@ -13,6 +13,7 @@ import { LIGHT, foeSprite } from './figures.js';
 import { drawPixelMaker, partThumb, SKIN_SWATCH, HAIR_SWATCH, SKIN_NAMES, HAIR_NAMES } from './play/pixelmaker.js';
 import { loadTower, renderTower, closeCard, closeWiz, openWiz, drawTowerScreen, visit, pixelTower, unfollow } from './play/tower.js';
 import { renderBoard, badge } from './play/board.js';
+import { renderCouncil } from './play/council.js';
 import { doorstep } from './play/doorstep.js';
 import { renderSettings } from './play/settings.js';
 import { sfx, muteButton } from './sound.js';
@@ -60,7 +61,7 @@ export function show(name){
   if (name === 'map' && S.me && S.me.tower && !placing){ mapCam.x = S.me.tower.x; mapCam.y = S.me.tower.y; }
   for (const b of document.querySelectorAll('#nav button')) b.setAttribute('aria-pressed', b.dataset.go === name);
   $('tip').classList.add('hidden');
-  if (name === 'board') renderBoard();
+  if (name === 'board'){ renderBoard(); renderCouncil(); }
   if (name === 'settings') renderSettings();
   if (name === 'map') renderMapNote();
   if (name === 'tower') loadTower().catch(err => { $('e-tower').textContent = err.message; });
@@ -431,7 +432,7 @@ export async function refresh(){
   S.world = await rpc('wb_world', {spell:store.spell});
   S.clockSkew = Date.parse(S.world.now) - Date.now();
   if (S.me){ const mine = S.world.towers.find(t => t.you); if (mine) S.me.tower = {x:mine.x, y:mine.y}; }
-  chips(); badge();
+  chips(); badge(); renderCouncil();
   if (S.view === 'map') renderMapNote();
   if (!$('s-board').classList.contains('hidden') && document.activeElement?.closest('#f-post') == null) renderBoard();
   if (!$('tower-chron').textContent) chronTick();

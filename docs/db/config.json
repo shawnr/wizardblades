@@ -751,5 +751,23 @@
       900,
       1600
     ]
-  }
+  },
+  "works": {
+    "build_hours": 24,
+    "cart": {
+      "lore": 1500,
+      "mana": 5000,
+      "odd": 12
+    },
+    "daily": 2,
+    "days": 14,
+    "extras": 5,
+    "first": 35,
+    "givers": 3,
+    "offer": 3,
+    "per_visitor": 85,
+    "vote_days": 30,
+    "yard": 20
+  },
+  "works_on": false
 }
