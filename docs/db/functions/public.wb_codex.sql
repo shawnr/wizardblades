@@ -6,6 +6,10 @@ CREATE OR REPLACE FUNCTION public.wb_codex()
  SET search_path TO ''
 AS $function$
   select json_build_object(
+    -- the public works, only while they are open: the Codex keeps quiet about them until then
+    'works', case when wb.works_on() then (select json_build_object('mana', (k->'cart'->>'mana')::int, 'lore', (k->'cart'->>'lore')::int, 'odd', (k->'cart'->>'odd')::int,
+      'daily', (k->>'daily')::int, 'yard', (k->>'yard')::int, 'extras', (k->>'extras')::int, 'givers', (k->>'givers')::int, 'build_hours', (k->>'build_hours')::int,
+      'vote_days', (k->>'vote_days')::int, 'rooms_per_place', (k->>'rooms_per_place')::int) from (select wb.cfg('works') k) x) end,
     'unlock', e->'unlock',
     'schools', (select json_object_agg(s, wb.affinity(s)) from unnest(array['fire','hedge','seeing','trickery','weather']) s),
     'start_mana', (e->>'start_mana')::int,
