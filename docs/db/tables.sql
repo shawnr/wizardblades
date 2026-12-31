@@ -189,6 +189,15 @@ create table wb.bonds (
 );
 CREATE INDEX bonds_b_idx ON wb.bonds USING btree (b);
 
+create table wb.carts (
+  wizard_id uuid not null,
+  parked integer not null,
+  extras integer default 0 not null,
+  day date not null,
+  PRIMARY KEY (wizard_id),
+  FOREIGN KEY (wizard_id) REFERENCES wb.wizards(id) ON DELETE CASCADE
+);
+
 create table wb.chronicle (
   id bigint generated always as identity not null,
   at timestamp with time zone default now() not null,
@@ -877,4 +886,52 @@ create table wb.wizards (
   gentle boolean default false not null,
   UNIQUE (spell_hash),
   PRIMARY KEY (id)
+);
+
+create table wb.work_builds (
+  id bigint generated always as identity not null,
+  stage text not null,
+  need integer not null,
+  got integer default 0 not null,
+  started_at timestamp with time zone default now() not null,
+  filled_at timestamp with time zone,
+  opens_at timestamp with time zone,
+  opened_at timestamp with time zone,
+  UNIQUE (stage),
+  PRIMARY KEY (id),
+  FOREIGN KEY (stage) REFERENCES wb.work_stages(key),
+  CHECK ((need > 0))
+);
+CREATE UNIQUE INDEX work_builds_one_at_a_time ON wb.work_builds USING btree ((true)) WHERE (opened_at IS NULL);
+
+create table wb.work_gifts (
+  build_id bigint not null,
+  wizard_id uuid not null,
+  carts integer default 0 not null,
+  mana bigint default 0 not null,
+  lore bigint default 0 not null,
+  odd bigint default 0 not null,
+  PRIMARY KEY (build_id, wizard_id),
+  FOREIGN KEY (build_id) REFERENCES wb.work_builds(id) ON DELETE CASCADE,
+  FOREIGN KEY (wizard_id) REFERENCES wb.wizards(id) ON DELETE CASCADE
+);
+CREATE INDEX work_gifts_wizard ON wb.work_gifts USING btree (wizard_id);
+
+create table wb.work_stages (
+  key text not null,
+  work text not null,
+  sort integer not null,
+  name text not null,
+  says text not null,
+  UNIQUE (sort),
+  PRIMARY KEY (key)
+);
+
+create table wb.work_votes (
+  wizard_id uuid not null,
+  stage text not null,
+  at timestamp with time zone default now() not null,
+  PRIMARY KEY (wizard_id),
+  FOREIGN KEY (stage) REFERENCES wb.work_stages(key),
+  FOREIGN KEY (wizard_id) REFERENCES wb.wizards(id) ON DELETE CASCADE
 );

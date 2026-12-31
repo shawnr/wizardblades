@@ -60,6 +60,13 @@
     <button type="button" data-bench="finish">Finish the siege</button>
   </div>
   <div class="bench-row"><button type="button" class="danger" data-bench="calloff">Call off every drill</button></div>
+  <h3>Public works</h3>
+  <p class="muted small">Opens or shuts the Council's works for everybody, on this copy of the game only.</p>
+  <div class="bench-row">
+    <button type="button" data-bench="works_on">Open the works</button>
+    <button type="button" data-bench="works_finish" data-confirm="Tap again: it really opens">Finish this stage</button>
+    <button type="button" data-bench="works_off">Shut the works</button>
+  </div>
   <h3>Start over</h3>
   <p class="muted small">Takes your tower back to a lone Hearth. You keep your wizard, title, Spell of Return and spot on the Map.</p>
   <div class="bench-row"><button type="button" class="danger" data-bench="restart" data-confirm="Tap again to knock it all down">Start my tower over</button></div>
@@ -83,7 +90,7 @@
 <nav class="tabbar hidden" id="nav" aria-label="Screens">
   <button data-go="tower" aria-pressed="true" id="nav-home"><img class="ico" src="../art/ui/tower.png" alt="" width="28" height="28"><span class="lbl">Tower</span></button>
   <button data-go="map" aria-pressed="false"><img class="ico" src="../art/ui/map.png" alt="" width="28" height="28"><span class="lbl">Map</span></button>
-  <button data-go="board" aria-pressed="false"><img class="ico" src="../art/ui/board.png" alt="" width="28" height="28"><span class="lbl">Board</span><span id="nletters" class="badge hidden"></span></button>
+  <button data-go="board" aria-pressed="false"><img class="ico" src="../art/ui/board.png" alt="" width="28" height="28"><span class="lbl" id="board-lbl">Board</span><span id="nletters" class="badge hidden"></span></button>
   <button data-go="settings" aria-pressed="false"><img class="ico" src="../art/ui/gear.png" alt="" width="28" height="28"><span class="lbl">Settings</span></button>
 </nav>
 
@@ -418,6 +425,11 @@
 
   <!-- the Notice Board -->
   <section id="s-board" class="screen hidden board">
+    <div id="council" class="council hidden" role="group" aria-label="The Council">
+      <button type="button" data-page="notices" aria-pressed="true">Notices</button>
+      <button type="button" data-page="works" aria-pressed="false">Works</button>
+    </div>
+    <div id="works" class="hidden"></div>
     <div class="card" id="write">
       <h2>Write a notice</h2>
       <form id="f-post">
