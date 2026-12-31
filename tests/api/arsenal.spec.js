@@ -4,6 +4,7 @@ import { test, expect } from '@playwright/test';
 import { rpc, call, makeWizard, sql, resetLimits, clearTowers, freeSpot } from '../helpers.js';
 
 test.beforeEach(async () => { await resetLimits(); await clearTowers(); });
+test.afterEach(async () => { await sql(`update wb.config set value = '1.0' where key = 'threat'`); });
 
 async function towerFor(request){
   const w = await makeWizard(request);

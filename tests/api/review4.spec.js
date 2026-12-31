@@ -8,6 +8,7 @@ test.describe.configure({mode: 'serial'});
 test.beforeEach(async () => {
   await resetLimits(); await clearTowers();
   await sql('delete from wb.invasions'); await sql('delete from wb.bigbads'); await sql('delete from wb.odds_cache');
+  await sql(`update wb.config set value = '1.0' where key = 'threat'`);
 });
 test.afterAll(async () => {
   await sql('delete from wb.invasions'); await sql('delete from wb.bigbads'); await sql('delete from wb.odds_cache');
