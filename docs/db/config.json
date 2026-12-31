@@ -322,6 +322,19 @@
     },
     "guard_base": 10,
     "guard_per_floor": 3,
+    "hands": {
+      "max": [
+        4,
+        7,
+        12
+      ],
+      "share": [
+        0.2,
+        0.3,
+        0.5
+      ],
+      "sliver": 0.1
+    },
     "heart_lore": 50,
     "help": {
       "floor": 0.1,

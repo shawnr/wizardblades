@@ -11,6 +11,9 @@ AS $function$
     -- this wizard's share of the Ward, until the siege begins, and who has pledged so far
     'share', case when wv < 1 and exists (select 1 from wb.towers t where t.wizard_id = viewer) then (wb.pledge_share(b, viewer)->>'mana')::float end,
     'pledgers', (select coalesce(jsonb_agg(z.name order by z.name), '[]') from wb.bigbad_pledges p join wb.wizards z on z.id = p.wizard_id where p.bigbad_id = b.id and p.ward > 0),
+    -- the wizards with a hand in it so far, and how many each of its bars needs
+    'hands', (select jsonb_build_object('in', coalesce(jsonb_agg(z.name order by z.name), '[]'), 'you', coalesce(bool_or(z.id = viewer), false), 'need', to_jsonb(wb.hands_need(b)))
+      from wb.hands_in(b, greatest(1, wv)) h(id) join wb.wizards z on z.id = h.id),
     'fears', case when wis >= (wb.cfg('econ')->>'fears_wisdom')::float then k.stat end,
     'omen', case when wis < (wb.cfg('econ')->>'omen_wisdom')::float then null
                  when coalesce(b.luck, 1) > 1.03 then 'bigger' when coalesce(b.luck, 1) < 0.97 then 'smaller' else 'as foretold' end)

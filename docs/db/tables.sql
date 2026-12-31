@@ -158,6 +158,7 @@ create table wb.bigbads (
   traits jsonb default '{}'::jsonb not null,
   opened integer default 0 not null,
   bars double precision[] default '{}'::double precision[] not null,
+  hands integer[] default '{}'::integer[] not null,
   PRIMARY KEY (id),
   FOREIGN KEY (drill_by) REFERENCES wb.wizards(id) ON DELETE CASCADE,
   FOREIGN KEY (hero) REFERENCES wb.wizards(id) ON DELETE SET NULL,

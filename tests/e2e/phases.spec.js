@@ -103,3 +103,20 @@ test('the last bar empties: it goes down on the spot, and the replay tells it in
   await shot(page, info, 'card');
   expect(errors).toEqual([]);
 });
+
+test('a bar short of wizards says how many it is waiting for, until they turn up', async ({page, request}) => {
+  await enter(page, request, 'Lonely Lou');
+  const friends = [];
+  for (let i = 0; i < 4; i++){
+    const w = await makeWizard(request, `Late Friend ${'ABCD'[i]}`); friends.push(w);
+    await call(request, 'wb_place', {spell: w.spell, x: [540, 670, 930, 1060][i], y: 470}); await call(request, 'wb_tower', {spell: w.spell});
+  }
+  await at(520);
+  await page.goto('/play/?db=local');
+  await expect(page.locator('#sg-wave')).toHaveText('Bar 2 of 3');
+  await expect(page.locator('#sg-lands')).toHaveText('This bar needs 2 wizards and has 1. It hangs on until 1 more turns up.');
+  await expect(page.locator('#sg-next')).toContainText('It needs 3 wizards, and 1 is in.');
+  await call(request, 'wb_tower', {spell: friends[0].spell});
+  await expect(page.locator('#sg-lands')).toBeHidden({timeout: 12_000});
+  await expect(page.locator('#sg-next')).toContainText('It needs 3 wizards, and 2 are in.');
+});

@@ -329,6 +329,7 @@ export function endReplay(){
     // (a siege from before the heralds has only its waves to tell of)
     if (R.heralds) rounds.push(won(early) === early.length ? 'You saw off all of its heralds before it landed.' : `${won(early) ? 'Some' : 'All'} of its heralds were still standing when it landed, and joined in.`);
     rounds.push(`${R.heralds ? `The Big Bad: the towers emptied ${won(own)} of its ${own.length} bars` : `The siege: your side held ${won(R.waves)} of ${R.waves.length} waves`} with ${R.spells} spells${R.live ? `, and ${R.live} wizard${R.live > 1 ? 's were' : ' was'} there live` : ''}.`);
+    const few = own.find(w => w.short); if (few) rounds.push(`Bar ${few.wave - R.heralds} was all but gone, and hung on: it needed ${few.short} more wizard${few.short > 1 ? 's' : ''} with a hand in it.`);
     const best = R.waves.map(w => w.best).filter(Boolean); if (best.length) rounds.push(`Best spell: ${best[best.length - 1]}.`);
     if (r.bonus) rounds.push(`${r.bonus} bonus crowd${r.bonus > 1 ? 's' : ''} rushed in while you were there, and rushed out again. They dropped some of the Mana${S.tw.rules.bonus_odd && r.bonus >= S.tw.rules.bonus_odd ? ' and Odd Things' : ''} below.`);
     if (R.rewrite) rounds.push('Someone rewrote the ending: a Standoff became a Rout.');

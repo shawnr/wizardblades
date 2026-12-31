@@ -71,3 +71,24 @@ test('a panel opened from folded still gets its picture', async ({page, request}
   await page.locator('#bigbad h4 .fold').click();
   await expect.poll(() => page.evaluate(() => document.querySelector('#bb-pic').height)).toBe(132);
 });
+
+test('who is in, how many wizards each bar needs, and that a pledge makes you one of them', async ({page, request}) => {
+  const me = await enter(page, request, 'Handy Hal'), friends = [];
+  for (const [i, name] of ['Pledging Pia', 'Idle Ike', 'Idle Una', 'Idle Oz'].entries()){
+    const w = await makeWizard(request, name); friends.push(w);
+    await call(request, 'wb_place', {spell: w.spell, x: [540, 670, 930, 1060][i], y: 470}); await call(request, 'wb_tower', {spell: w.spell});
+  }
+  await sql(`update wb.bigbads set arrives_at = now() + interval '3 hours' where outcome is null`);
+  await sql('update wb.towers set mana = 5000');
+  await open(page);
+  const box = page.locator('#bb-hands'), bars = box.locator('li');
+  await expect(box.locator('p')).toHaveText('Nobody is in yet. Pledge, line up a plan or turn up, and you count.');
+  await expect(bars).toHaveText(['Bar 1: 1 wizard', 'Bar 2: 2 wizards', 'Bar 3: 3 wizards']);
+  await expect(box.locator('.met')).toHaveCount(0);
+  await call(request, 'wb_plan', {spell: friends[0].spell, spells: ['spark']});
+  await page.locator('#pledge').click();
+  await expect(box.locator('p')).toHaveText('2 wizards in so far: Handy Hal and Pledging Pia. You count.');
+  await expect(box.locator('.met')).toHaveCount(2);
+  expect(await page.evaluate(() => [...document.querySelectorAll('#bb-hands, #bb-hands li')].filter(e => e.scrollWidth > e.clientWidth + 1).length)).toBe(0);
+  if (process.env.SHOTS) await box.screenshot({path: `${process.env.SHOTS}/hands-${test.info().project.name}.png`});
+});
