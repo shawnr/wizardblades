@@ -22,5 +22,5 @@ begin
     if i = hw + 1 then bar := bar + coalesce((select sum(greatest(0, (x->>'size')::float - (x->>'power')::float)) from jsonb_array_elements(b.waves) x where (x->>'wave')::int <= hw), 0); end if;
     b.bars := b.bars || greatest(1, bar);
   end loop;
-  update wb.bigbads set bars = b.bars where id = bid;
+  update wb.bigbads set bars = b.bars, hands = case when n > hw then wb.hands_need(b) else hands end where id = bid;
 end $function$;
