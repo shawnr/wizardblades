@@ -147,6 +147,12 @@
     },
     "conjure_at": 15,
     "conjure_rate": 0.4,
+    "crew": {
+      "growth": 1.5,
+      "least": 50,
+      "minutes": 60,
+      "share": 0.1
+    },
     "defense_lore": 40,
     "defense_lore_growth": 3,
     "duet_hit": 8,
