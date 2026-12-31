@@ -15,8 +15,8 @@ const tower = (request, w) => call(request, 'wb_tower', {spell: w.spell});
 const addFloors = async (id, kinds) => { for (const [i, k] of kinds.entries()) await sql(`insert into wb.floors (wizard_id, idx, kind) values ($1, $2, $3)`, [id, i + 1, k]); };
 const econ = async () => (await sql(`select value from wb.config where key = 'econ'`))[0].value;
 const one = async (q, args) => (await sql(q, args))[0].v;
-const band = async id => (await sql(`insert into wb.invasions (foe, warned_at, arrives_at, targets, x, y)
-  select 'geese', now() - interval '1 minute', now() + interval '20 minutes', array[$1::uuid], t.x, t.y from wb.towers t where t.wizard_id = $1 returning *`, [id]))[0];
+const band = async id => (await sql(`insert into wb.invasions (foe, warned_at, arrives_at, targets, x, y, luck)
+  select 'geese', now() - interval '1 minute', now() + interval '20 minutes', array[$1::uuid], t.x, t.y, 1 from wb.towers t where t.wizard_id = $1 returning *`, [id]))[0];
 
 test('each gear adds to its own round: Ward, toughness, scare and reach, square-rooted', async ({request}) => {
   const P = (await econ()).gear.perks, w = await towerFor(request);

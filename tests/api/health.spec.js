@@ -25,20 +25,21 @@ async function band(w, inSecs, luck = 1){
 
 test('an empty bar is the result: theirs a Rout, yours Shenanigans, a Standoff neither', async () => {
   const e = await econ();
-  for (const fled of [0, 20]) for (const r of [.2, e.standoff_at - .01, e.standoff_at + .01, 1, e.rout_at - .01, e.rout_at + .01, 3]){
+  for (const fled of [0, 20]) for (const r of [.2, 1, e.standoff_at - .01, e.standoff_at + .01, e.rout_at - .01, e.rout_at + .01, 3]){
     const net = 100 - fled, [{h}] = await sql('select wb.battle_health(100, $1, $2, $3, $2, 1) h', [fled, r*net, net]);
     expect(h.foe === 0, `foe at ${r}`).toBe(r >= e.rout_at);
     expect(h.tower <= .01, `tower at ${r}`).toBe(r < e.standoff_at);
     expect(h.held).toBeCloseTo(Math.min(net, r*net), 1);
   }
   // the outcome has the last word: a Standoff rewritten into a Rout empties their bar, and a Standoff never shows an empty one
-  const [{a, b}] = await sql(`select wb.battle_health(100, 0, 90, 100, 90, 1, 'rout') a, wb.battle_health(100, 0, 80, 100, 80, 1, 'standoff') b`);
+  const [{a, b}] = await sql(`select wb.battle_health(100, 0, 90, 100, 90, 1, 'rout') a, wb.battle_health(100, 0, 105, 100, 105, 1, 'standoff') b`);
   expect(a.foe).toBe(0);
   expect(b.tower).toBeGreaterThan(0);
 });
 
 test('a band at the gate: health falls through the fight, and a strike lands at once', async ({request}) => {
   const w = await towerFor(request), s = (await econ()).attack_live_s;
+  await sql('update wb.towers set threat = 1.2 where wizard_id = $1', [w.id]);   // a fight that lasts to the end
   let id = await band(w, s + 60);
   const at = async () => (await tower(request, w)).attacks.find(x => x.id === id).health;
   expect(await at()).toBeNull();   // not at the gate yet

@@ -4,14 +4,16 @@ CREATE OR REPLACE FUNCTION wb.attack_odds(v wb.invasions)
  LANGUAGE plpgsql
  STABLE
 AS $function$
-declare e jsonb := wb.cfg('econ'); size double precision := 0; power double precision := 0; scare double precision := 0; tid uuid; nf int; hush double precision := 0; home double precision := 0;
+declare e jsonb := wb.cfg('econ'); part double precision; size double precision := 0; power double precision := 0; scare double precision := 0; tid uuid; nf int; hush double precision := 0; home double precision := 0;
         fo wb.foes; solo boolean;
 begin
   select * into fo from wb.foes f where f.key = v.foe;
   solo := coalesce(fo.solo, false);
   foreach tid in array coalesce(v.targets, '{}') loop
     select count(*) into nf from wb.floors where wizard_id = tid;
-    size := size + (e->>'foe_base')::float + (e->>'foe_per_floor')::float * nf;
+    -- each tower brings a part sized to its floors and its own threat
+    select x.threat into part from wb.towers x where x.wizard_id = tid;
+    size := size + ((e->>'foe_base')::float + (e->>'foe_per_floor')::float * nf) * coalesce(part, 1);
     power := power + wb.tower_defense(tid);
     -- wand-swords and bitter tea hold up the Ward; battle hats make the tower harder to knock about
     power := power + coalesce((wb.gear_perks(tid)->>'ward')::float, 0) + coalesce((wb.gear_perks(tid)->>'guard')::float, 0);

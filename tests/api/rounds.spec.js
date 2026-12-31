@@ -28,19 +28,20 @@ const addFloors = async (id, kinds, from = 1) => { for (const [i, k] of kinds.en
 async function band(targets, luck){
   await sql('delete from wb.invasions');
   return (await sql(`insert into wb.invasions (foe, warned_at, arrives_at, targets, x, y, luck)
-    select 'geese', now() - interval '40 minutes', now() - interval '1 second', $1::uuid[], t.x, t.y, coalesce($2, wb.roll_luck()) from wb.towers t where t.wizard_id = ($1::uuid[])[1] returning *`,
+    select 'geese', now() - interval '40 minutes', now() - interval '1 second', $1::uuid[], t.x, t.y, coalesce($2, wb.roll_attack_luck()) from wb.towers t where t.wizard_id = ($1::uuid[])[1] returning *`,
     [targets, luck ?? null]))[0];
 }
 const outcome = async (id) => (await sql('select outcome from wb.invasions where id = $1', [id]))[0].outcome;
 
-test('every band and every Big Bad gets its luck when it is put on the calendar, within 10% either way', async ({request}) => {
+test('every band and every Big Bad gets its luck when it is put on the calendar: a band within 30% either way, a Big Bad within 5%', async ({request}) => {
   const w = await towerFor(request);
   await tower(request, w);   // the tick schedules a band and a Big Bad
-  const rolls = await sql(`select luck from wb.invasions union all select luck from wb.bigbads`);
+  const [{value: e}] = await sql(`select value from wb.config where key = 'econ'`);
+  const rolls = await sql(`select luck, $1::float k from wb.invasions union all select luck, $2::float k from wb.bigbads`, [e.attack_luck, e.luck / 2]);
   expect(rolls.length).toBeGreaterThanOrEqual(2);
-  for (const r of rolls){ expect(r.luck).toBeGreaterThanOrEqual(0.9); expect(r.luck).toBeLessThanOrEqual(1.1); }
-  const many = await sql(`select min(wb.roll_luck()) as lo, max(wb.roll_luck()) as hi from generate_series(1, 400)`);
-  expect(many[0].lo).toBeLessThan(0.95); expect(many[0].hi).toBeGreaterThan(1.05);
+  for (const r of rolls){ expect(r.luck).toBeGreaterThanOrEqual(1 - r.k); expect(r.luck).toBeLessThanOrEqual(1 + r.k); }
+  const [many] = await sql(`select min(wb.roll_attack_luck()) as lo, max(wb.roll_attack_luck()) as hi from generate_series(1, 400)`);
+  expect(many.lo).toBeLessThan(1 - e.attack_luck / 2); expect(many.hi).toBeGreaterThan(1 + e.attack_luck / 2);
 });
 
 test('luck can tip a close fight either way', async ({request}) => {
@@ -51,15 +52,16 @@ test('luck can tip a close fight either way', async ({request}) => {
   // find the odds as they stand, then set the threat so they sit right on the Standoff line
   const probe = await band([w.id], 1);
   const [o] = await sql(`select wb.attack_odds(v) as o from wb.invasions v where id = $1`, [probe.id]);
-  await sql(`update wb.config set value = to_jsonb($1::float) where key = 'threat'`, [o.o.ratio / 1.0]);   // odds 1.0 with no luck
+  await sql(`update wb.config set value = to_jsonb($1::float) where key = 'threat'`, [o.o.ratio / 1.15]);   // a Standoff with no luck
+  const same = () => sql('update wb.towers set threat = 0.6 where wizard_id = $1', [w.id]);   // each fight moves the tower's own threat
   let v = await band([w.id], 0.7);    // the band overslept
   await tower(request, w);
   expect(await outcome(v.id)).toBe('rout');
-  await sql(`update wb.config set value = to_jsonb($1::float) where key = 'threat'`, [o.o.ratio / 1.0]);
+  await same();
   v = await band([w.id], 1.4);        // it brought cousins
   await tower(request, w);
   expect(await outcome(v.id)).toBe('shenanigans');
-  await sql(`update wb.config set value = to_jsonb($1::float) where key = 'threat'`, [o.o.ratio / 1.0]);
+  await same();
   v = await band([w.id], 1);
   await tower(request, w);
   expect(await outcome(v.id)).toBe('standoff');

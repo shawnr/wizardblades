@@ -339,7 +339,7 @@ create table wb.invasions (
   x integer,
   y integer,
   scared double precision,
-  luck double precision default wb.roll_luck(),
+  luck double precision default wb.roll_attack_luck(),
   rounds jsonb,
   drill boolean default false not null,
   PRIMARY KEY (id),
@@ -424,7 +424,7 @@ create table wb.mailbag (
   PRIMARY KEY (id),
   FOREIGN KEY (post_id) REFERENCES wb.posts(id) ON DELETE CASCADE,
   FOREIGN KEY (wizard_id) REFERENCES wb.wizards(id) ON DELETE CASCADE,
-  CHECK ((kind = ANY (ARRAY['alert'::text, 'letter'::text, 'tag'::text])))
+  CHECK ((kind = ANY (ARRAY['alert'::text, 'letter'::text, 'tag'::text, 'help'::text])))
 );
 CREATE INDEX mailbag_wizard ON wb.mailbag USING btree (wizard_id);
 
@@ -582,6 +582,7 @@ create table wb.raids (
   mess_floor integer,
   mess_floors integer[],
   mess_hours double precision,
+  threat_move double precision default 1 not null,
   PRIMARY KEY (invasion_id, wizard_id),
   FOREIGN KEY (invasion_id) REFERENCES wb.invasions(id) ON DELETE CASCADE,
   FOREIGN KEY (wizard_id) REFERENCES wb.wizards(id) ON DELETE CASCADE
@@ -828,6 +829,7 @@ create table wb.towers (
   deeds jsonb default '{}'::jsonb not null,
   study_queue text[] default '{}'::text[] not null,
   reading_list integer default 0 not null,
+  threat double precision default 0.6 not null,
   PRIMARY KEY (wizard_id),
   FOREIGN KEY (wizard_id) REFERENCES wb.wizards(id) ON DELETE CASCADE
 );

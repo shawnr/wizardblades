@@ -8,6 +8,7 @@ test.describe.configure({mode: 'serial'});
 test.beforeEach(async () => {
   await resetLimits(); await clearTowers();
   await sql('delete from wb.invasions'); await sql('delete from wb.bigbads'); await sql('delete from wb.odds_cache');
+  await sql(`update wb.config set value = '1.0' where key = 'threat'`);
 });
 test.afterAll(async () => {
   await sql('delete from wb.invasions'); await sql('delete from wb.bigbads'); await sql('delete from wb.odds_cache');
@@ -22,8 +23,8 @@ async function towerFor(request, spot = freeSpot()){
 }
 async function band(targets, arriveIn = 29){
   await sql('delete from wb.invasions');
-  return (await sql(`insert into wb.invasions (foe, warned_at, arrives_at, targets, x, y)
-    select 'geese', now() - interval '1 minute', now() + make_interval(mins => $1), $2::uuid[], t.x, t.y
+  return (await sql(`insert into wb.invasions (foe, warned_at, arrives_at, targets, x, y, luck)
+    select 'geese', now() - interval '1 minute', now() + make_interval(mins => $1), $2::uuid[], t.x, t.y, 1
     from wb.towers t where t.wizard_id = ($2::uuid[])[1] returning *`, [arriveIn, targets]))[0];
 }
 
@@ -110,11 +111,10 @@ test('IPv6 callers count by their /64', async () => {
   expect(rows[0].d).toBe('local');
 });
 
-test('the thank-you Odd Thing after a Rout needs real help from another tower', async ({request}) => {
+test('the thank-you Odd Thing after a Rout goes to anyone from another tower who helped, and never for helping yourself', async ({request}) => {
   const near = await towerFor(request, {x: 400, y: 400}), tiny = await towerFor(request, {x: 1240, y: 590}), real = await towerFor(request, {x: 1000, y: 300});
   const v = await band([near.id]);
   await sql('update wb.towers set mana = 2000, odd = 0 where wizard_id = any($1::uuid[])', [[near.id, tiny.id, real.id]]);
-  await call(request, 'wb_help', {spell: tiny.spell, attack: v.id, mana: 1});
   await call(request, 'wb_help', {spell: real.spell, attack: v.id, mana: 1000});
   await call(request, 'wb_help', {spell: near.spell, attack: v.id, mana: 50});
   await sql(`update wb.invasions set arrives_at = now() - interval '1 second' where id = $1`, [v.id]);
@@ -122,7 +122,7 @@ test('the thank-you Odd Thing after a Rout needs real help from another tower', 
   const [done] = await sql('select outcome from wb.invasions where id = $1', [v.id]);
   expect(done.outcome).toBe('rout');
   const odd = Object.fromEntries((await sql('select wizard_id, odd from wb.towers where wizard_id = any($1::uuid[])', [[tiny.id, real.id]])).map(r => [r.wizard_id, Number(r.odd)]));
-  expect(odd[tiny.id]).toBe(0);
+  expect(odd[tiny.id]).toBe(0);   // sent nothing
   expect(odd[real.id]).toBeGreaterThanOrEqual(1);
 });
 

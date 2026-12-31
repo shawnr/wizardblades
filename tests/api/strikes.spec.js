@@ -21,8 +21,8 @@ const strike = (request, w, key, band) => rpc(request, 'wb_strike', {spell: w.sp
 // one band after these towers, landing this many seconds from now
 async function band(targets, inSecs){
   await sql('delete from wb.invasions');
-  const [row] = await sql(`insert into wb.invasions (foe, warned_at, arrives_at, targets, x, y)
-    select 'geese', now() - interval '20 minutes', now() + make_interval(secs => $1), $2::uuid[], t.x, t.y from wb.towers t where t.wizard_id = ($2::uuid[])[1] returning *`,
+  const [row] = await sql(`insert into wb.invasions (foe, warned_at, arrives_at, targets, x, y, luck)
+    select 'geese', now() - interval '20 minutes', now() + make_interval(secs => $1), $2::uuid[], t.x, t.y, 1 from wb.towers t where t.wizard_id = ($2::uuid[])[1] returning *`,
     [inSecs, targets]);
   return {...row, id: Number(row.id)};
 }

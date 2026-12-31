@@ -3,7 +3,7 @@ CREATE OR REPLACE FUNCTION wb.build_digests(at timestamp with time zone DEFAULT 
  RETURNS integer
  LANGUAGE plpgsql
 AS $function$
-declare r record; n int := 0; subs text[]; bodies text[]; letters int; tsig text[]; ttxt text[]; ntags int; total int; body text := '';
+declare r record; n int := 0; subs text[]; bodies text[]; letters int; tsig text[]; ttxt text[]; ntags int; hs text[]; hb text[]; total int; body text := '';
         awake boolean := extract(hour from at at time zone 'America/Los_Angeles') between 7 and 22;
 begin
   -- nothing goes to wizards who stopped the mail (or the letters), and nothing waits past 3 days
@@ -30,13 +30,20 @@ begin
            coalesce(array_agg(t.body order by t.urgent desc, t.id) filter (where t.kind = 'alert'), '{}'),
            count(*) filter (where t.kind = 'letter'),
            coalesce(array_agg(t.subject order by t.id) filter (where t.kind = 'tag'), '{}'),
-           coalesce(array_agg(t.body order by t.id) filter (where t.kind = 'tag'), '{}')
-      into subs, bodies, letters, tsig, ttxt from taken t;
+           coalesce(array_agg(t.body order by t.id) filter (where t.kind = 'tag'), '{}'),
+           coalesce(array_agg(t.subject order by t.id) filter (where t.kind = 'help'), '{}'),
+           coalesce(array_agg(t.body order by t.id) filter (where t.kind = 'help'), '{}')
+      into subs, bodies, letters, tsig, ttxt, hs, hb from taken t;
     if letters > 0 then
       subs := subs || case when letters = 1 then 'A paper dragon has landed on your tower'
                            else letters || ' paper dragons have landed on your tower' end;
       bodies := bodies || (case when letters = 1 then 'A sealed letter is' else letters || ' sealed letters are' end
                            || E' waiting for you at your tower.\n\nhttps://wizardblades.com/play/');
+    end if;
+    -- everybody's help while they were out makes one item
+    if cardinality(hs) > 0 then
+      subs := subs || case when cardinality(hs) = 1 then hs[1] || ' helped defend your tower' else 'Your neighbours helped defend your tower' end;
+      bodies := bodies || (array_to_string(hb[1:5], E'\n\n') || case when cardinality(hb) > 5 then format(E'\n\n...and %s more.', cardinality(hb) - 5) else '' end || E'\n\nhttps://wizardblades.com/play/');
     end if;
     ntags := coalesce(cardinality(tsig), 0);
     if ntags = 1 then

@@ -50,10 +50,10 @@ export function defenses(L){
   repaint($('tw-alert'), alarm ? `<img class="ico" src="../art/ui/${alarm[0]}.png" alt="" width="20" height="20">${esc(alarm[1])}` : '');
   $('ln-def').textContent = list.length ? list.length === 1 && list[0].solo ? 'A beast in sight' : `${list.length} band${list.length > 1 ? 's' : ''} in sight` : '';
   $('def-note').textContent = list.length ? '' : `No bands in sight. Small bands of marauders go after one to three towers every hour or so; the lookouts shout ${S.tw.rules.attack_warn_minutes} minutes ahead.`
-    + (mine ? ' Observatories and Bell Towers see them sooner. Anyone can send Mana or gear from their Arsenal to help, from anywhere on the map.' : '');
+    + (mine ? ' Observatories and Bell Towers see them sooner. Anyone can send Mana or gear once to help, from anywhere on the map, and a new wizard is as much help as an old one.' : '');
   // one card per band, with its odds and the help buttons
   const tea = (gearMix(L.blades).find(k => k.key === 'tea') || {n: 0}).n, P = (S.tw.rules.gear || {}).pour;
-  const box = $('attacks'), sig = JSON.stringify(list.map(a => [a.id, a.ratio, a.ward, a.helped, a.poured, Math.floor(tea), Math.round((new Date(a.arrives_at) - Date.now())/6e4)])) + S.tw.rules.help.map(h => Object.entries(h).every(([k, v]) => purse[k] >= v)) + !!S.me;   // what you can afford, not the purse itself: that moves every second
+  const box = $('attacks'), sig = JSON.stringify(list.map(a => [a.id, a.ratio, a.ward, a.helped, a.poured, a.help, a.help && [purse.mana >= a.help.mana, purse.blades >= a.help.gear], Math.floor(tea), Math.round((new Date(a.arrives_at) - Date.now())/6e4)])) + !!S.me;   // what you can afford, not the purse itself: that moves every second
   if (box.dataset.sig !== sig){
     box.dataset.sig = sig; box.innerHTML = '';
     for (const a of list){
@@ -64,13 +64,15 @@ export function defenses(L){
         <p class="muted small">Defenders ${a.power} against ${a.size}${a.scared ? (a.solo ? ', and it already looks a little nervous' : `, and ${a.scared} of them already look nervous`) : ''}. ${a.you && mine && readyWord(r) ? `Your Arsenal: ${readyWord(r)}.${scout(a)}` : oddsWord(r)}${a.helped ? ` You sent ${[a.helped.mana && `${Math.round(a.helped.mana)} Mana`, a.helped.blades && `${Math.round(a.helped.blades)} gear`].filter(Boolean).join(' and ')}.` : ''}</p></div>`;
       d.prepend(cardPic('foe', a.foe));
       if (S.me && S.me.tower){
-        const row = document.createElement('div'); row.className = 'pledges help';
-        for (const args of S.tw.rules.help){   // the help sizes come from the server (econ.help_sizes)
-          const [k, v] = Object.entries(args)[0];
-          const b = document.createElement('button'); b.type = 'button'; b.textContent = `Send ${v} ${k === 'mana' ? 'Mana' : 'gear'}`; b.disabled = purse[k] < v;
-          b.onclick = () => help(a.id, args); row.appendChild(b);
+        // one send each, Mana or gear, priced by the server to what you earn (wb.help_offer). Either is worth the same.
+        if (a.help && !a.helped){
+          const row = document.createElement('div'); row.className = 'pledges again help';
+          for (const [k, v] of [['mana', a.help.mana], ['blades', a.help.gear]]){
+            const b = document.createElement('button'); b.type = 'button'; b.textContent = `Send ${fmt(v)} ${k === 'mana' ? 'Mana' : 'gear'}`; b.disabled = purse[k] < v;
+            b.onclick = () => help(a.id, {[k]: v}); row.appendChild(b);
+          }
+          d.appendChild(row);
         }
-        d.appendChild(row);
         // your own doorstep: pour the bitter tea out for them, once
         if (a.you && mine && P){
           if (a.poured){ const p = document.createElement('p'); p.className = 'small poured'; p.textContent = `You poured the bitter tea. ${a.solo ? 'It sniffed it and looks less sure of itself.' : 'Several of them are reconsidering.'}`; d.appendChild(p); }
@@ -111,7 +113,7 @@ export function defenses(L){
   $('again-bb').classList.toggle('hidden', !(mine && lb && lb.active && lb.id));
   $('def-last').textContent = (last ? `Last attack: ${OUTCOME[last.outcome]} against ${lower(last.name)}. `
     + [last.odd > 0 && `+${Math.round(last.odd)} Odd Things`, last.lore > 0 && `+${Math.round(last.lore)} Lore`,
-       last.mana < 0 && `${Math.round(-last.mana)} Mana went missing`, last.blades < 0 && (gearLost(-last.blades) || `${Math.round(-last.blades)} gear dented`),
+       last.mana < 0 && `${Math.round(-last.mana)} Mana went missing`, last.blades < -.5 && (gearLost(-last.blades) || `${Math.round(-last.blades)} gear dented`),
        last.mess_floor != null && `floor ${last.mess_floor + 1} left in a mess`].filter(Boolean).join(', ') + '. ' : '')
     + (lb ? `Last Big Bad: ${OUTCOME[lb.outcome]} against ${lower(lb.name)}. `
        + (!lb.active ? 'This wizard was away.' : [`+${Math.round(lb.mana)} Mana`, lb.odd > 0 && `+${Math.round(lb.odd)} Odd Things`,
@@ -312,7 +314,7 @@ export function endReplay(){
        r.feast && `A victory feast: every floor works ${r.feast_pct ?? S.tw.rules.feast_pct}% better for ${S.tw.rules.feast_hours} hours`,
        messes.length && `${r.mess_levels || messes.length} level${(r.mess_levels || messes.length) > 1 ? 's' : ''} of mess on ${names(messes.map(roomName))}`]
     : [r.odd > 0 && `+${Math.round(r.odd)} Odd Things`, r.lore > 0 && `+${Math.round(r.lore)} Lore`,
-       r.mana < 0 && `${Math.round(-r.mana)} Mana went missing`, r.blades < 0 && (gearLost(-r.blades) || `${Math.round(-r.blades)} gear dented`),
+       r.mana < 0 && `${Math.round(-r.mana)} Mana went missing`, r.blades < -.5 && (gearLost(-r.blades) || `${Math.round(-r.blades)} gear dented`),
        messes.length && `${names(messes.map(roomName))} left in a mess`];
   // one line per round of the fight: what happened, never the stat behind it
   const R = r.rounds || {}, L = battleLines(kind, r), say = x => x && x[0];
@@ -342,7 +344,7 @@ export function endReplay(){
   $('rc-world').textContent = kind === 'bigbad'
     ? `${R.bars ? (R.lost ? `${R.lost} of its ${R.bars} bars ${R.lost > 1 ? 'were' : 'was'} still standing at the end.` : 'Not one of its bars was left standing.') : `Every tower stood ${r.power} against ${r.size}.`}${r.hero ? ` ${r.hero} did the most.` : ''} ${r.outcome === 'shenanigans' ? 'Everyone who was around got a little Mana.' : 'Everyone who was around got Mana and Odd Things.'}`
     : [r.with && r.with.length && `${names(r.with)} stood with you.`, r.helpers && r.helpers.length ? `${names(r.helpers)} sent help from afar, and the chronicle remembers it.` : 'Nobody else sent help this time.',
-       r.outcome === 'rout' ? 'Word gets around: the next bands will be a little bigger.' : r.outcome === 'shenanigans' ? 'The next bands will be a little smaller.' : ''].filter(Boolean).join(' ');
+       r.next > 0 ? 'Word gets around: your next bands will be a little bigger.' : r.next < 0 ? 'Your next bands will be a little smaller.' : ''].filter(Boolean).join(' ');
   // a slice of the battlefield along the top; a beast's own sheet may still be on its way
   let tries = 0; clearTimeout(picT); (function paint(){ if (!drawResult($('rc-pic'), kind, r) && tries++ < 20) picT = setTimeout(paint, 250); })();
   $('replay-card').classList.remove('hidden');
