@@ -48,6 +48,7 @@ begin
           exists (select 1 from wb.life_marks m where m.apprentice_id = a.id and m.day = today and m.kind = 'sick'), mnow)) end as b) rt on true),
     'building', t.building, 'floor_cost', wb.floor_cost(nf), 'kind_growth', (e->>'same_kind_growth')::float,
     'conjuring', t.conjuring, 'conjure_at', (e->>'conjure_at')::int,
+    'crew', case when viewer = wid then wb.crew_offer(t, r, nf) end,
     'builders', nf >= (e->>'builders_after')::int, 'builders_after', (e->>'builders_after')::int,
     'foreman', t.foreman, 'foreman_lore', (e->>'foreman_lore')::int,
     'heart', t.foreman or 'hall' = any(kinds), 'heart_lore', (e->>'heart_lore')::int,

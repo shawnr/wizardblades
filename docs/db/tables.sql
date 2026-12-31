@@ -840,6 +840,8 @@ create table wb.towers (
   study_queue text[] default '{}'::text[] not null,
   reading_list integer default 0 not null,
   threat double precision default 0.6 not null,
+  hired integer default 0 not null,
+  hired_day date,
   PRIMARY KEY (wizard_id),
   FOREIGN KEY (wizard_id) REFERENCES wb.wizards(id) ON DELETE CASCADE
 );
