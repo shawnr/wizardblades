@@ -343,7 +343,8 @@ test('a band at the gate takes over the screen for a fight, and the result remem
   const w = await enter(page, request, 'Gatekeeper Gil');
   await sql('delete from wb.bigbads');
   await band([w.id], 'geese', 1);
-  await sql(`update wb.invasions set arrives_at = now() + interval '70 seconds', warned_at = now() - interval '20 minutes'`);
+  // (luck is rolled: a small enough gaggle would be beaten before the test has finished with it)
+  await sql(`update wb.invasions set luck = 3, arrives_at = now() + interval '70 seconds', warned_at = now() - interval '20 minutes'`);
   await page.goto('/play/?db=local');
   const hud = page.locator('#siege-hud');
   await expect(hud).toBeVisible();
@@ -389,7 +390,8 @@ test('when the database runs out of time mid-fight, the game says so in its own 
   const w = await enter(page, request, 'Timeout Tim');
   await sql('delete from wb.bigbads');
   await band([w.id], 'geese', 1);
-  await sql(`update wb.invasions set arrives_at = now() + interval '70 seconds', warned_at = now() - interval '20 minutes'`);
+  // (luck is rolled: a small enough gaggle would be beaten before the test has finished with it)
+  await sql(`update wb.invasions set luck = 3, arrives_at = now() + interval '70 seconds', warned_at = now() - interval '20 minutes'`);
   await page.goto('/play/?db=local');
   await expect(page.locator('#siege-hud')).toBeVisible();
   await page.route('**/rest/v1/rpc/wb_strike', r => r.fulfill({status: 500, json: {code: '57014', message: 'canceling statement due to statement timeout'}}));
