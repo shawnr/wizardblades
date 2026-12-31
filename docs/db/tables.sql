@@ -92,6 +92,7 @@ create table wb.bigbad_pledges (
   bigbad_id bigint not null,
   wizard_id uuid not null,
   mana double precision default 0 not null,
+  ward double precision default 0 not null,
   PRIMARY KEY (bigbad_id, wizard_id),
   FOREIGN KEY (bigbad_id) REFERENCES wb.bigbads(id) ON DELETE CASCADE,
   FOREIGN KEY (wizard_id) REFERENCES wb.wizards(id) ON DELETE CASCADE

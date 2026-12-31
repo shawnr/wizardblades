@@ -97,9 +97,12 @@ export function defenses(L){
   $('bb-plan').classList.toggle('hidden', !mine || !!liveBigBad());
   $('pledges').classList.toggle('hidden', !bb || !mine || bb.wave >= 1);
   if (bb && mine && !bb.wave){
-    const half = Math.floor(L.mana/2);
-    $('pledge-half').textContent = `Pledge half (${fmt(half)})`; $('pledge-half').dataset.pledge = half;
-    for (const b of $('pledges').querySelectorAll('button')) b.disabled = L.mana < Math.max(1, Number(b.dataset.pledge));
+    // one button that fills this wizard's share of the Ward (bb.share is the Mana it still takes; the server caps it)
+    const need = bb.share || 0, n = Math.min(need, Math.floor(L.mana)), who = bb.pledgers || [], b = $('pledge');
+    b.dataset.pledge = n; b.disabled = n < 1; b.classList.toggle('hidden', !need);
+    b.textContent = n >= need ? `Pledge your share (${fmt(need)} Mana)` : n < 1 ? 'No Mana to pledge yet' : `Pledge what you have (${fmt(n)} of ${fmt(need)} Mana)`;
+    $('pledge-who').textContent = [who.length ? `Pledged so far: ${names(who)}.` : 'Nobody has pledged yet.',
+      need ? 'Everyone has a share of the Ward to fill. It takes a lot of wizards.' : 'Your share is in.'].join(' ');
   }
   towerDefenses(L);
   spellbook();

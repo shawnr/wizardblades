@@ -375,6 +375,8 @@ button.big .small{display:block;font-weight:600;font-size:12px;opacity:.75;line-
 .replay-card ul.rounds li+li{margin-top:4px}
 .replay-card button{min-height:44px;width:100%;margin-top:6px}
 .pledges.again{grid-template-columns:1fr 1fr}
+.pledge{margin:8px 0}
+.pledge button{width:100%;min-height:44px}
 /* an apprentice's life */
 .ap-top{display:grid;grid-template-columns:90px minmax(0,1fr);gap:12px;align-items:start}
 .ap-pic{width:90px;height:110px;border-radius:6px;image-rendering:pixelated;background:#2a1c3a}

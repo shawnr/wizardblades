@@ -5,7 +5,7 @@ CREATE OR REPLACE FUNCTION public.wb_act(spell text, act text, n integer DEFAULT
  SECURITY DEFINER
  SET search_path TO ''
 AS $function$
-declare w wb.wizards := wb.who(spell); e jsonb := wb.cfg('econ'); t wb.towers; b wb.bigbads; u wb.upgrades; lvl int; st jsonb; nf int; named int; most double precision; k double precision; boost double precision;
+declare w wb.wizards := wb.who(spell); e jsonb := wb.cfg('econ'); t wb.towers; b wb.bigbads; u wb.upgrades; lvl int; st jsonb; nf int; named int; most double precision; k double precision; boost double precision; sh jsonb; more double precision;
 begin
   if w.id is null then return wb.denied(); end if;
   if not exists (select 1 from wb.towers where wizard_id = w.id) then perform wb.fail('Choose where your tower will stand first.'); end if;
@@ -117,12 +117,16 @@ begin
     select * into b from wb.bigbads where outcome is null and (drill_by is null or drill_by = w.id) order by arrives_at limit 1;
     if b.id is null then perform wb.fail('The horizon is quiet. There is nothing to pledge against yet.'); end if;
     if b.arrives_at <= now() then perform wb.fail('The siege has begun and the Ward is set. Cast a spell instead.'); end if;
-    n := least(coalesce(n, 0), floor(t.mana)::int);
+    -- up to this wizard's share of it, so no one tower can win the fight alone (wb.pledge_share)
+    sh := wb.pledge_share(b, w.id);
+    if (sh->>'mana')::float < 1 then perform wb.fail('Your share of the Ward is in. The rest is up to everybody else.'); end if;
+    n := least(coalesce(n, 0), floor(t.mana)::int, (sh->>'mana')::float)::int;
     if n < 1 then perform wb.fail('Not enough Mana to pledge.'); end if;
+    more := least(n * (sh->>'rate')::float, (sh->>'cap')::float - (sh->>'given')::float);
     update wb.towers set mana = mana - n where wizard_id = w.id;
-    insert into wb.bigbad_pledges (bigbad_id, wizard_id, mana) values (b.id, w.id, n)
-      on conflict (bigbad_id, wizard_id) do update set mana = wb.bigbad_pledges.mana + excluded.mana;
-    update wb.bigbads set ward = ward + n * (e->>'ward_per_mana')::float * (1 + k * (st->>'wisdom')::float) where id = b.id;
+    insert into wb.bigbad_pledges (bigbad_id, wizard_id, mana, ward) values (b.id, w.id, n, more)
+      on conflict (bigbad_id, wizard_id) do update set mana = wb.bigbad_pledges.mana + excluded.mana, ward = wb.bigbad_pledges.ward + excluded.ward;
+    update wb.bigbads set ward = ward + more where id = b.id;
   else
     perform wb.fail('The apprentices do not understand that order.');
   end if;

@@ -79,7 +79,7 @@ begin
                    then deeds || jsonb_build_object(bk.stat, round((coalesce((deeds->>bk.stat)::numeric, 0) + (e->>'bb_stat_gain')::numeric), 1))
                    else deeds end
     where wizard_id = t.wizard_id;
-    p := p + coalesce((select mana from wb.bigbad_pledges x where x.bigbad_id = bid and x.wizard_id = t.wizard_id), 0) * (e->>'ward_per_mana')::float
+    p := p + coalesce((select ward from wb.bigbad_pledges x where x.bigbad_id = bid and x.wizard_id = t.wizard_id), 0)
       + coalesce((select sum(x.power) from wb.siege_casts x where x.bigbad_id = bid and x.wizard_id = t.wizard_id), 0);
     if p > best then best := p; hero_id := t.wizard_id; hero_name := w.name; end if;   -- whoever did the most, spells and pledges counted
     insert into wb.bigbad_raids (bigbad_id, wizard_id, power, active, mana, odd, lore, mess_floors, mess_levels, mess_hours, bonus) values (bid, t.wizard_id, p, true, d_mana, d_odd, d_lore, messes, nmess, hours, nbonus);
