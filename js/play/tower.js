@@ -11,6 +11,7 @@ import { S, $, frame, esc, fmt, names, MESS, wait, toPacificMidnight, gameNow, h
 import { SEASONS } from '../seasons.js';
 import { FESTIVALS } from '../festival.js';
 import { show, chips } from '../play.js';
+import { welcomeBack } from './welcome.js';
 import { defenses, maybeReplay, endReplay, closeBook, replayBars } from './battle.js';
 import { syncJump, reveal, later, subFold } from './folds.js';
 import { twoTap, say } from './confirm.js';
@@ -345,7 +346,7 @@ export function renderTower(){
   $('log-sum').textContent = `${mine ? 'Your' : 'Their'} tower's log`;
   syncTomes();
   syncJump();
-  if (S.view === 'tower') maybeReplay();
+  if (S.view === 'tower' && !welcomeBack()) maybeReplay();
   chips();
 }
 // ---------------------------------------------------------------- research
@@ -764,7 +765,7 @@ function messes(L, f){
   box.appendChild(row);
 }
 // go to a messy room: the worst one when none is named
-function goTidy(idx){
+export function goTidy(idx){
   if (!S.tw) return;
   if (idx == null){ const w = [...S.tw.floors].filter(q => q.mess_level > 0).sort((a, b) => b.mess_level - a.mess_level || a.idx - b.idx)[0]; if (!w) return; idx = w.idx; }
   unfollow(); S.floorIdx = idx;

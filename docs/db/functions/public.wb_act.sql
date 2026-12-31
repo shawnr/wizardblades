@@ -55,6 +55,8 @@ begin
     update wb.towers set mana = mana - (crew->>'mana')::float, hired = (crew->>'hired')::int + 1, hired_day = wb.pacific_day(now()),
       building = jsonb_set(building, '{done}', to_jsonb(least((building->>'need')::float, (building->>'done')::float + (crew->>'stones')::float))) where wizard_id = w.id;
     perform wb.settle(w.id);   -- finishes the floor if those were the last stones
+  elsif act = 'welcomed' then
+    update wb.wizards set away_from = null, back_at = null where id = w.id;   -- they have read the welcome back
   elsif act = 'foreman' then
     if t.foreman then perform wb.fail('You already have a Foreman. One is plenty.'); end if;
     if t.lore < (e->>'foreman_lore')::float then perform wb.fail(format('A Foreman wants %s Lore before they will sign on.', e->>'foreman_lore')); end if;

@@ -887,6 +887,8 @@ create table wb.wizards (
   look_changed_at timestamp with time zone,
   school_changed_at timestamp with time zone,
   gentle boolean default false not null,
+  away_from timestamp with time zone,
+  back_at timestamp with time zone,
   UNIQUE (spell_hash),
   PRIMARY KEY (id)
 );

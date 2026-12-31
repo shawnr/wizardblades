@@ -637,6 +637,11 @@
       200,
       200
     ],
+    "welcome": {
+      "days": 3,
+      "easy": 0.5,
+      "hours": 48
+    },
     "wizards_per_band": 5,
     "wizards_per_email": 1,
     "work_steep_after": 14,
