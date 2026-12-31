@@ -86,7 +86,7 @@ test('building for the forecast and pledging to the Ward never make it bigger', 
   const w = await towerFor(request);
   const [k] = await sql('select k.floors from wb.bigbads b join wb.bigbad_variants v on v.key = b.variant join wb.bigbad_kinds k on k.key = v.kind');
   const other = (await sql(`select distinct kind from wb.floor_stats where kind <> all($1) and kind <> 'hearth' order by 1`, [k.floors]))[0].kind;
-  await sql('update wb.towers set minions = 20 where wizard_id = $1', [w.id]);
+  await sql('update wb.towers set minions = 60 where wizard_id = $1', [w.id]);   // enough to staff the Hearth and the floor above it
   const odds = async kind => { await sql('delete from wb.floors where wizard_id = $1 and idx = 1', [w.id]); await sql('insert into wb.floors (wizard_id, idx, kind) values ($1, 1, $2)', [w.id, kind]);
     return (await sql(`select wb.bigbad_powers($1, v.kind) p from wb.bigbads b join wb.bigbad_variants v on v.key = b.variant`, [w.id]))[0].p; };
   const fits = await odds(k.floors[0]), plain = await odds(other);
@@ -248,7 +248,7 @@ test('its bars count wizards: a pledge, a plan and turning up are each a hand in
   const crew = []; for (let i = 0; i < 5; i++) crew.push(await towerFor(request));
   const [a, b, c, d] = crew, hands = async (w = d) => (await tower(request, w)).bigbad.hands, e = await econ();
   await at(-7200);
-  expect(await hands()).toEqual({in: [], you: false, need: [1, 2, 3]});
+  expect(await hands()).toMatchObject({in: [], you: false, need: [1, 2, 3]});
   await sql('update wb.towers set mana = 1000');
   await call(request, 'wb_act', {spell: a.spell, act: 'pledge', n: Math.ceil((await tower(request, a)).bigbad.share)});
   await call(request, 'wb_plan', {spell: b.spell, spells: ['spark']});

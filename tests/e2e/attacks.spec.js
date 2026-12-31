@@ -455,3 +455,33 @@ test('siege chat opens before the Big Bad, and everyone can talk', async ({page,
   await expect(page.locator('#ch-list p')).toHaveCount(2, {timeout: 10000});
   await expect(page.locator('#ch-list p').last()).toContainText('Other Olu');
 });
+
+test('a band after a neighbour: throw a spell at it from home, once each', async ({page, request}) => {
+  const pal = await placed(request, 'Besieged Bea', 930, 470);
+  await enter(page, request, 'Throwing Thea');
+  await band([pal.id]);
+  await page.goto('/play/?db=local'); await visible(page, 'tower');
+  const row = page.locator('#attacks .throws');
+  await expect(row.locator('button')).toHaveText(['Throw Shimmer', 'Throw Spark']);
+  if (process.env.SHOTS) await page.locator('#attacks .attack').screenshot({path: `${process.env.SHOTS}/throw-${test.info().project.name}.png`});
+  await row.locator('button', {hasText: 'Spark'}).click();
+  await expect(row.locator('button', {hasText: 'Spark'})).toHaveText('Spark is on its way');
+  await expect(row.locator('button', {hasText: 'Spark'})).toBeDisabled();
+  await expect(row.locator('button', {hasText: 'Shimmer'})).toBeEnabled();
+  expect((await sql('select spell from wb.strikes')).map(r => r.spell)).toEqual(['spark']);
+});
+
+test('five minutes to spare: call a band in, and the fight opens at once', async ({page, request}) => {
+  const w = await enter(page, request, 'Restless Rue');
+  await sql('delete from wb.bigbads'); await sql('delete from wb.invasions');
+  await page.goto('/play/?db=local'); await visible(page, 'tower');
+  const b = page.locator('#callin');
+  await expect(b).toContainText('Call a band in now');
+  await b.scrollIntoViewIfNeeded();
+  if (process.env.SHOTS) await page.screenshot({path: `${process.env.SHOTS}/callin-${test.info().project.name}.png`});
+  await b.click();
+  await expect(page.locator('#siege-hud')).toBeVisible();
+  await expect(page.locator('#siege-hud')).toHaveAttribute('data-mode', 'attack');
+  await expect(b).toBeHidden();
+  expect((await sql('select called_day = wb.pacific_day(now()) as today from wb.towers where wizard_id = $1', [w.id]))[0].today).toBe(true);
+});

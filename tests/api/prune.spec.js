@@ -1,9 +1,11 @@
 // The nightly tidy-up (wb.prune, pg_cron 'nightly-prune'): 30 days of non-permanent records,
 // and the world's history kept for good.
 import { test, expect } from '@playwright/test';
-import { call, makeWizard, sql, resetLimits, freeSpot } from '../helpers.js';
+import { call, makeWizard, sql, resetLimits, freeSpot, clearTowers } from '../helpers.js';
 
 test.beforeEach(async () => { await resetLimits(); });
+// towers another file left standing could be on the plots used here
+test.beforeAll(clearTowers);
 
 async function towerWithApprentice(request){
   const w = await makeWizard(request);

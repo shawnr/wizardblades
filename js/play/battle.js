@@ -8,10 +8,11 @@ import { drawResult } from './pixelbattle.js';
 import { siegeTick, liveBigBad, join, waveName, waveOf } from './siege.js';
 import { idle } from './awake.js';
 import { cardPic } from './cardart.js';
+import { spellIcon } from './spellart.js';
 import { reveal, later } from './folds.js';
 import { forecast } from './forecast.js';
 import { showHealth, replayHealth, replayAct } from './health.js';
-import { took, flush, renderTower, renderShop, help, pour, setDrawer, closeCard, closeWiz } from './tower.js';
+import { took, flush, renderTower, renderShop, help, throwSpell, pour, setDrawer, closeCard, closeWiz } from './tower.js';
 
 // ---------------------------------------------------------------- attacks and the Big Bad
 
@@ -51,9 +52,12 @@ export function defenses(L){
   $('ln-def').textContent = list.length ? list.length === 1 && list[0].solo ? 'A beast in sight' : `${list.length} band${list.length > 1 ? 's' : ''} in sight` : '';
   $('def-note').textContent = list.length ? '' : `No bands in sight. Small bands of marauders go after one to three towers every hour or so; the lookouts shout ${S.tw.rules.attack_warn_minutes} minutes ahead.`
     + (mine ? ' Observatories and Bell Towers see them sooner. Anyone can send Mana or gear once to help, from anywhere on the map, and a new wizard is as much help as an old one.' : '');
+  // five minutes to spare: one band a day comes when it is asked (wb.can_call)
+  $('callin').classList.toggle('hidden', !mine || !S.tw.can_call);
+  repaint($('callin'), `Call a band in now <span class="small">One a day. The fight starts at once and lasts ${S.tw.rules.attack_live_minutes} minutes</span>`);
   // one card per band, with its odds and the help buttons
   const tea = (gearMix(L.blades).find(k => k.key === 'tea') || {n: 0}).n, P = (S.tw.rules.gear || {}).pour;
-  const box = $('attacks'), sig = JSON.stringify(list.map(a => [a.id, a.ratio, a.ward, a.helped, a.poured, a.help, a.help && [purse.mana >= a.help.mana, purse.blades >= a.help.gear], Math.floor(tea), Math.round((new Date(a.arrives_at) - Date.now())/6e4)])) + !!S.me;   // what you can afford, not the purse itself: that moves every second
+  const box = $('attacks'), sig = JSON.stringify(list.map(a => [a.id, a.ratio, a.ward, a.helped, a.poured, a.help, a.throw, a.help && [purse.mana >= a.help.mana, purse.blades >= a.help.gear], Math.floor(tea), Math.round((new Date(a.arrives_at) - Date.now())/6e4)])) + !!S.me;   // what you can afford, not the purse itself: that moves every second
   if (box.dataset.sig !== sig){
     box.dataset.sig = sig; box.innerHTML = '';
     for (const a of list){
@@ -70,6 +74,16 @@ export function defenses(L){
           for (const [k, v] of [['mana', a.help.mana], ['blades', a.help.gear]]){
             const b = document.createElement('button'); b.type = 'button'; b.textContent = `Send ${fmt(v)} ${k === 'mana' ? 'Mana' : 'gear'}`; b.disabled = purse[k] < v;
             b.onclick = () => help(a.id, {[k]: v}); row.appendChild(b);
+          }
+          d.appendChild(row);
+        }
+        // a spell or two for a friend's gate, each of them once (wb.throw_offer)
+        if (a.throw && a.throw.length){
+          const row = document.createElement('div'); row.className = 'pledges again throws';
+          for (const x of a.throw){
+            const b = document.createElement('button'); b.type = 'button'; b.dataset.key = x.key; b.disabled = x.thrown;
+            b.innerHTML = `<img src="${spellIcon(x.key)}" alt="" width="24" height="24"> ${x.thrown ? `${esc(x.name)} is on its way` : `Throw ${esc(x.name)}`}`;
+            b.onclick = () => throwSpell(a.id, x.key); row.appendChild(b);
           }
           d.appendChild(row);
         }
@@ -196,7 +210,7 @@ function spellbook(){
   if (!mine){ closeBook(); return; }
   const found = all.filter(x => x.level > 0), plan = S.tw.plan || [], slots = S.tw.plan_slots || 5;
   $('sb-sum').textContent = `${found.length} of ${all.length} known`;
-  $('sb-note').textContent = `You know ${found.length} of ${all.length} spells. Line up one for each wave of the Big Bad (${S.tw.rules.herald_waves} of heralds, then its own ${S.tw.rules.boss_bars} bars); your plan goes off even if you can't be there. Empty waves cast Spark.`
+  $('sb-note').textContent = `You know ${found.length} of ${all.length} spells. Line up one for each wave of the Big Bad (${S.tw.rules.herald_waves} of heralds, then its own ${S.tw.rules.boss_bars} bars); your plan goes off even if you can't be there. These five are also what you bring to every fight, here or at the gate, and any gaps are filled with the best of the rest.`
     + ' A spell that fits its wave\'s mood counts double: those are starred.';
   // the battle plan: a card per wave, with the mood the forecast shows for it
   const moods = (S.tw.bigbad && S.tw.bigbad.moods) || [];

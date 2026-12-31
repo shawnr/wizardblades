@@ -77,6 +77,11 @@
     "bb_floor": 1,
     "bb_guard_base": 10,
     "bb_guard_per_floor": 3,
+    "bb_hours": {
+      "from": 8,
+      "surprise": 0.2,
+      "to": 14
+    },
     "bb_mana_base": 40,
     "bb_mana_mult": {
       "rout": 3,
@@ -129,6 +134,9 @@
     },
     "builder_rate": 0.3,
     "builders_after": 3,
+    "call_in": {
+      "away_minutes": 15
+    },
     "cap_hours": 72,
     "chat_after_minutes": 60,
     "chat_before_minutes": 60,
@@ -179,6 +187,7 @@
     "foe_base": 10,
     "foe_per_floor": 4,
     "foreman_lore": 40,
+    "full_week_visits": 2,
     "gear": {
       "all": [
         "armory",
@@ -606,6 +615,7 @@
       "up": 0.3,
       "up_max": 1.2
     },
+    "throws": 3,
     "tidy_mana": 20,
     "unlock": {
       "alchemy": 6,

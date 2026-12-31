@@ -699,14 +699,6 @@ create table wb.spell_words (
   PRIMARY KEY (word)
 );
 
-create table wb.stat_cache (
-  wizard_id uuid not null,
-  st jsonb not null,
-  at timestamp with time zone default now() not null,
-  PRIMARY KEY (wizard_id),
-  FOREIGN KEY (wizard_id) REFERENCES wb.wizards(id) ON DELETE CASCADE
-);
-
 create table wb.strikes (
   invasion_id bigint not null,
   wizard_id uuid not null,
@@ -842,6 +834,7 @@ create table wb.towers (
   threat double precision default 0.6 not null,
   hired integer default 0 not null,
   hired_day date,
+  called_day date,
   PRIMARY KEY (wizard_id),
   FOREIGN KEY (wizard_id) REFERENCES wb.wizards(id) ON DELETE CASCADE
 );

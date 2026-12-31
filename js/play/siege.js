@@ -163,7 +163,7 @@ function renderWaves(bb){
   const nameOf = k => ([...(S.tw.spells || []), ...(bb.moves || [])].find(x => x.key === k) || {name:k}).name;
   $('sg-done').classList.toggle('hidden', !bb.cast);
   $('sg-done').textContent = bb.cast ? `Last cast: ${nameOf(bb.cast)}. Your plan casts ${nameOf(bb.plan_now || 'spark')} this wave as well.` : '';
-  const found = (S.tw.spells || []).filter(x => x.level > 0), fav = cur && cur.key ? MOOD_STAT[cur.key] : null;
+  const bag = new Set(bb.bag || []), found = (S.tw.spells || []).filter(x => x.level > 0 && bag.has(x.key)), fav = cur && cur.key ? MOOD_STAT[cur.key] : null;
   bars(found, bb.moves || [], fav, bb);
   const wsig = JSON.stringify(bb.waves || []);
   if ($('sg-waves').dataset.sig !== wsig){
@@ -204,7 +204,7 @@ function renderFight(a){
   bars(found, hud.moves || [], null, hud);
   return ends;
 }
-// the spell bar and the Arsenal: every spell and gear move you know that works here, with the stat
+// the spell bar and the Arsenal: the five spells you brought (wb.bag) and every gear move that works here, with the stat
 // it leans on; a mood marks the ones it favours. Each button drains as its spell comes back.
 function bars(found, moves, fav, from){
   const sp = Number(from.speed) || 1, pct = Math.round(Math.abs(sp - 1)*100);

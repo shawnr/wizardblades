@@ -58,14 +58,11 @@ begin
   end loop;
   -- helpers: a thank-you on a Rout, half their Mana back
   for pl in select * from wb.pledges where invasion_id = iid loop
-    if oc = 'rout' and not (pl.wizard_id = any(v.targets)) then
-      update wb.towers set odd = odd + 1 where wizard_id = pl.wizard_id;
-    end if;
     if oc = 'rout' then update wb.towers set mana = mana + pl.mana * (e->>'pledge_refund')::float where wizard_id = pl.wizard_id; end if;
   end loop;
+  if oc = 'rout' then update wb.towers set odd = odd + 1 where wizard_id in (select wb.band_helpers(v)); end if;
   -- the chronicle notes it only when someone came to help: that is the news
-  select string_agg(z.name, ' and ' order by z.name) into helpers from wb.pledges p join wb.wizards z on z.id = p.wizard_id
-    where p.invasion_id = iid and not (p.wizard_id = any(v.targets));
+  select string_agg(z.name, ' and ' order by z.name) into helpers from wb.wizards z where z.id in (select wb.band_helpers(v));
   if helpers is not null then
     insert into wb.chronicle (at, text, kind) values (v.arrives_at,
       format('%s came against the tower of %s, and %s sent help from afar%s', f.name, coalesce(hero_name, 'a wizard'), helpers,

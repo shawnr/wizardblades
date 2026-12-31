@@ -19,6 +19,8 @@ AS $function$
                   then wb.strike_hud(viewer, v) end,
       'health', case when viewer = any(v.targets) and now() >= v.arrives_at - make_interval(secs => (wb.cfg('econ')->>'attack_live_s')::float) and now() < v.arrives_at
                   then wb.attack_health(v, o) end,
+      -- the spells they could throw at a band after somebody else
+      'throw', wb.throw_offer(viewer, v),
       -- what one send of help costs this viewer (one each per band)
       'help', wb.help_offer(viewer, o),
       'helped', (select json_build_object('mana', p.mana, 'blades', p.blades) from wb.pledges p where p.invasion_id = v.id and p.wizard_id = viewer)) as x

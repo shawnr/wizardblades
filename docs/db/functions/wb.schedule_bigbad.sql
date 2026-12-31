@@ -4,7 +4,7 @@ CREATE OR REPLACE FUNCTION wb.schedule_bigbad()
  LANGUAGE plpgsql
 AS $function$
 declare b wb.bigbads; last_at timestamptz; wk timestamp; arrive timestamptz; v wb.bigbad_variants; k wb.bigbad_kinds; local timestamp; hr text; sn text;
-        last_slot int; mins int; tries int := 0; slot_m int := 60 * (wb.cfg('econ')->>'bb_slot_hours')::int;
+        last_slot int; mins int; tries int := 0; slot_m int := 60 * (wb.cfg('econ')->>'bb_slot_hours')::int; hrs jsonb := wb.cfg('econ')->'bb_hours';
 begin
   select arrives_at into last_at from wb.bigbads where not drill order by arrives_at desc limit 1;
   last_slot := case when last_at is null then null else floor(extract(epoch from (last_at at time zone 'America/Los_Angeles')::time) / 60 / slot_m)::int end;
@@ -12,7 +12,9 @@ begin
   wk := date_trunc('week', (coalesce(last_at + interval '7 days', now() + interval '1 day')) at time zone 'America/Los_Angeles');
   loop
     loop
-      mins := 300 + floor(random() * 1140)::int;
+      -- mostly in the middle of the day; now and then any time from 5 AM to midnight
+      mins := case when random() < (hrs->>'surprise')::float then 300 + floor(random() * 1140)::int
+                   else 60 * (hrs->>'from')::int + floor(random() * 60 * ((hrs->>'to')::int - (hrs->>'from')::int))::int end;
       tries := tries + 1;
       exit when last_slot is null or mins / slot_m <> last_slot or tries > 50;
     end loop;

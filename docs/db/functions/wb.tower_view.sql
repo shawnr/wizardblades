@@ -86,7 +86,7 @@ begin
     'no_pranks', w.no_pranks, 'shop', wb.shop_view(wid, viewer), 'mess_fade_h', round((wb.mess_fade(st) / 3600)::numeric, 1),
     'log', (select coalesce(json_agg(json_build_object('at', l.at, 'text', l.text) order by l.at desc), '[]') from (
       select c.at, c.text from wb.chronicle c where c.wizard_id = wid and wb.tower_news(c.kind) and c.at <= now() order by c.at desc limit 20) l)
-  ) || jsonb_build_object('rules', wb.rules(), 'visitors', wb.visitors_now(wid, today, mnow), 'standing', wb.standing(wid), 'tier', wb.power_tier(st), 'welcome', case when viewer = wid then wb.welcome(w) end,
+  ) || jsonb_build_object('rules', wb.rules(), 'visitors', wb.visitors_now(wid, today, mnow), 'known_for', wb.known_for(wid), 'tier', wb.power_tier(st), 'welcome', case when viewer = wid then wb.welcome(w) end, 'can_call', viewer = wid and wb.can_call(t),
     -- the Foreman's clipboard and the Archivist's reading list (jsonb_build_object takes 100 arguments at most, so they live here)
     'clipboard_more', (e->>'clipboard_slots')::int,
     'study_queue', to_jsonb(t.study_queue), 'study_slots', wb.study_slots(t.reading_list), 'list_more', (e#>>'{research,list_extra}')::int, 'click_pages', (e#>>'{research,click_pages}')::float,

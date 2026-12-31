@@ -125,15 +125,3 @@ test('the thank-you Odd Thing after a Rout goes to anyone from another tower who
   expect(odd[tiny.id]).toBe(0);   // sent nothing
   expect(odd[real.id]).toBeGreaterThanOrEqual(1);
 });
-
-test('standing and the map read stats the clock cached; your own are always fresh', async ({request}) => {
-  const a = await towerFor(request), b = await towerFor(request);
-  await sql(`insert into wb.stat_cache (wizard_id, st) values ($1, '{"might": 999, "wisdom": 0, "mending": 0, "mischief": 0}')`, [b.id]);
-  const t = await call(request, 'wb_tower', {spell: a.spell});
-  expect(t.standing.place).toBe(2);
-  // stale entries are ignored
-  await sql(`update wb.stat_cache set at = now() - interval '1 hour' where wizard_id = $1`, [b.id]);
-  expect((await call(request, 'wb_tower', {spell: a.spell})).standing.place).toBe(1);
-  await sql('select wb.refresh_stats()');
-  expect(Number((await sql('select count(*) as n from wb.stat_cache'))[0].n)).toBe(2);
-});
