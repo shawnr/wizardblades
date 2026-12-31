@@ -40,7 +40,7 @@ export function forecast(bb, mine, oddsWord){
   $('bb-bar').style.width = `${Math.round(r/2*100)}%`;
   $('bb-odds').textContent = live ? 'Spells decide the rest' : oddsWord(r).replace(/\.$/, '');
   repaint($('bb-vs'), `<b>${bb.power}</b> against <b>${bb.size}</b>`);
-  repaint($('bb-more'), [mine && `Your tower adds ${bb.yours}.`, bb.pledged && `You pledged ${Math.round(bb.pledged)} Mana; the Ward holds ${Math.round(bb.ward)}.`,
+  repaint($('bb-more'), [mine && `Your tower adds ${bb.yours}.`, bb.pledged && `You pledged ${Math.round(bb.pledged)} Mana.`, bb.ward > 0 && `The Ward holds ${Math.round(bb.ward)}.`,
     bb.omen && (bb.omen === 'as foretold' ? 'Your seers say it is exactly the size it looks.' : `Your seers say it will come <b>${esc(bb.omen)}</b> than it looks.`),
     live && 'Your plan fires each wave even if you look away.'].filter(Boolean).join(' '));
   shown = bb; picture();

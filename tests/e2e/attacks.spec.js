@@ -136,13 +136,20 @@ test('a Disaster says so, and the room\'s button mops all of it on fast-forward'
 
 test('pledging to the Big Bad\'s Ward', async ({page, request}) => {
   const w = await enter(page, request, 'Pledging Pru');
-  await sql(`update wb.towers set mana = 300 where wizard_id = $1`, [w.id]);
+  await sql(`update wb.towers set mana = 300, blades = 400 where wizard_id = $1`, [w.id]);
   await page.goto('/play/?db=local');
   await visible(page, 'tower');
-  await page.locator('#pledges button', {hasText: 'Pledge 100'}).click();
-  await expect(page.locator('#bb-more')).toContainText('You pledged 100 Mana');
+  // one button, for this wizard's share of the Ward; once it is in, the button goes and the names stay
+  await expect(page.locator('#pledge-who')).toContainText('Nobody has pledged yet');
+  const b = page.locator('#pledge');
+  await expect(b).toHaveText(/^Pledge your share \(\d+ Mana\)$/);
+  const share = Number((await b.textContent()).match(/\d+/)[0]);
+  await b.click();
+  await expect(page.locator('#pledge-who')).toContainText('Pledged so far: Pledging Pru. Your share is in.');
+  await expect(b).toBeHidden();
+  await expect(page.locator('#bb-more')).toContainText(/You pledged \d+ Mana\. The Ward holds/);
   const left = await sql(`select mana from wb.towers where wizard_id = $1`, [w.id]);
-  expect(left[0].mana).toBeLessThan(205);
+  expect(left[0].mana).toBeLessThan(301 - share + 5);
 });
 
 test('every invader, nervous or not, and every mess draws cleanly', async ({page, request}) => {

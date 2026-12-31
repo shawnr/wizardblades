@@ -162,14 +162,35 @@ test('the right floors and stat hold off the right kind', async ({request}) => {
 
 test('pledging Mana strengthens the Ward, more so with Wisdom', async ({request}) => {
   const w = await towerFor(request);
-  await sql(`update wb.towers set mana = 100 where wizard_id = $1`, [w.id]);
+  await sql(`update wb.towers set mana = 100, blades = 400 where wizard_id = $1`, [w.id]);
   const t0 = await tower(request, w);
-  const t = await act(request, w, {act: 'pledge', n: 50});
-  expect(t.bigbad.pledged).toBe(50);
-  expect(t.bigbad.ward).toBeCloseTo(50 * 0.1 * (1 + 0.08 * t0.stats.wisdom), 5);
-  expect(t.mana).toBeLessThan(t0.mana - 49);
+  const t = await act(request, w, {act: 'pledge', n: 20});
+  expect(t.bigbad.pledged).toBe(20);
+  expect(t.bigbad.ward).toBeCloseTo(20 * 0.1 * (1 + 0.08 * t0.stats.wisdom), 5);
+  expect(t.bigbad.pledgers).toEqual([w.name]);
+  expect(t.mana).toBeLessThan(t0.mana - 19);
   const r = await rpc(request, 'wb_act', {spell: w.spell, act: 'pledge', n: 0});
   expect(r.error).toContain('Not enough Mana');
+});
+
+test('a wizard can fill only their own share of the Ward, a tenth of what their tower brings', async ({request}) => {
+  const rich = await towerFor(request), poor = await towerFor(request);
+  await sql(`update wb.towers set mana = 5e6, blades = 40000 where wizard_id = $1`, [rich.id]);
+  const t0 = await tower(request, rich), b = await coming();
+  const [{plain}] = await sql(`select (wb.bigbad_powers($1, (select kind from wb.bigbad_variants where key = $2)))[2] as plain`, [rich.id, b.variant]);
+  expect(t0.bigbad.share).toBeGreaterThan(0);
+  const t = await act(request, rich, {act: 'pledge', n: 2500000});   // what "Pledge half" used to send
+  expect(t.bigbad.ward).toBeGreaterThan(plain * 0.099); expect(t.bigbad.ward).toBeLessThan(plain * 0.101);
+  expect(t.bigbad.pledged).toBeLessThanOrEqual(t0.bigbad.share + 1);
+  expect(t.mana).toBeGreaterThan(4.9e6);                             // only the share was taken
+  expect(t.bigbad.share).toBe(0);
+  const again = await rpc(request, 'wb_act', {spell: rich.spell, act: 'pledge', n: 100});
+  expect(again.error).toContain('Your share of the Ward is in');
+  // the next wizard has a share of their own, and it adds to the same Ward
+  await sql(`update wb.towers set mana = 1000 where wizard_id = $1`, [poor.id]);
+  const t2 = await act(request, poor, {act: 'pledge', n: 1000});
+  expect(t2.bigbad.ward).toBeGreaterThan(t.bigbad.ward);
+  expect(t2.bigbad.pledgers.sort()).toEqual([rich.name, poor.name].sort());
 });
 
 test('a Rout: everyone around gets triple Mana, Lore, Odd Things and a feast, the hero is named, and the next one is set', async ({request}) => {
@@ -182,6 +203,7 @@ test('a Rout: everyone around gets triple Mana, Lore, Odd Things and a feast, th
   await sql(`update wb.towers set mana = 5000 where wizard_id = $1`, [a.id]);
   await act(request, a, {act: 'pledge', n: 4000});
   const first = await coming();
+  await sql('update wb.bigbads set ward = 500 where id = $1', [first.id]);   // as if a crowd had pledged: a Rout for sure
   const odd0 = (await tower(request, b)).odd;
   await arrive();
   const tb = await tower(request, b);

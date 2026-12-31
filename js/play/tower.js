@@ -769,7 +769,7 @@ export const tidyRoom = (idx, levels) => spend(async () => {
   } catch (err){ S.tidying = null; $('e-tower').textContent = err.message; }
   renderTower();
 });
-for (const b of document.querySelectorAll('#pledges button')) b.onclick = () => act({act:'pledge', n:Number(b.dataset.pledge)});
+$('pledge').onclick = () => act({act:'pledge', n:Number($('pledge').dataset.pledge)});
 $('tw-alert').onclick = () => { if (liveBattle()) return join(); setDrawer(true); reveal('lane-def'); };
 // the control panel slides away and back; it remembers how you left it
 const wideUI = matchMedia('(min-width: 900px)');

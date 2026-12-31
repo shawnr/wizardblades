@@ -415,6 +415,7 @@
     "per_floors": 10,
     "plan_slots": 5,
     "pledge_refund": 0.5,
+    "pledge_share": 0.1,
     "power": {
       "ranks": [
         {
